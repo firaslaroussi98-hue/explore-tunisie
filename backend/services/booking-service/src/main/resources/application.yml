@@ -1,91 +1,24 @@
 server:
   port: ${SERVER_PORT:8083}
-  shutdown: graceful
 
 spring:
   application:
     name: booking-service
+  config:
+    import: classpath:etx-service-defaults.yml
   datasource:
-    url: ${BOOKING_DB_URL:jdbc:postgresql://localhost:5432/booking_db}
+    # Local defaults match infra/docker-compose.
+    url: ${BOOKING_DB_URL:jdbc:postgresql://localhost:5433/booking_db}
     username: ${BOOKING_DB_USER:booking}
-    password: ${BOOKING_DB_PASSWORD:booking}
-    hikari:
-      maximum-pool-size: ${BOOKING_DB_POOL_SIZE:10}
-  jpa:
-    hibernate:
-      ddl-auto: validate
-    open-in-view: false
-    properties:
-      hibernate.jdbc.time_zone: UTC
-  flyway:
-    enabled: true
-    locations: classpath:db/migration
-  kafka:
-    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
-    producer:
-      key-serializer: org.apache.kafka.common.serialization.StringSerializer
-      value-serializer: org.apache.kafka.common.serialization.StringSerializer
-      acks: all
-      retries: 5
-      properties:
-        enable.idempotence: true
-    consumer:
-      group-id: ${spring.application.name}
-      auto-offset-reset: earliest
-      enable-auto-commit: false
-      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
-      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
-    listener:
-      ack-mode: record
-  security:
-    oauth2:
-      resourceserver:
-        jwt:
-          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8081/realms/explore-tunisia/protocol/openid-connect/certs}
+    password: ${BOOKING_DB_PASSWORD:booking_pw}
 
 etx:
-  security:
-    enabled: ${SECURITY_ENABLED:true}
-    dev-user-id: ${DEV_USER_ID:00000000-0000-0000-0000-000000000001}
-  cors:
-    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
   booking:
     hold-duration: ${BOOKING_HOLD_DURATION:PT15M}
     expiry-job:
-      enabled: ${BOOKING_EXPIRY_JOB_ENABLED:true}
       interval-ms: ${BOOKING_EXPIRY_INTERVAL_MS:60000}
-      initial-delay-ms: ${BOOKING_EXPIRY_INITIAL_DELAY_MS:30000}
-  outbox:
-    publisher:
-      enabled: ${OUTBOX_PUBLISHER_ENABLED:true}
-    poll-interval-ms: ${OUTBOX_POLL_INTERVAL_MS:5000}
-    initial-delay-ms: ${OUTBOX_INITIAL_DELAY_MS:5000}
   clients:
     catalog:
       base-url: ${CATALOG_SERVICE_URL:http://localhost:8082}
       connect-timeout-ms: ${CATALOG_CONNECT_TIMEOUT_MS:2000}
       read-timeout-ms: ${CATALOG_READ_TIMEOUT_MS:3000}
-
-management:
-  endpoints:
-    web:
-      exposure:
-        include: health,info,metrics,prometheus
-  endpoint:
-    health:
-      probes:
-        enabled: true
-      show-details: when-authorized
-  tracing:
-    sampling:
-      probability: ${TRACING_SAMPLING_PROBABILITY:0.1}
-
-springdoc:
-  api-docs:
-    path: /v3/api-docs
-  swagger-ui:
-    path: /swagger-ui.html
-
-logging:
-  pattern:
-    level: "%5p [corr=%X{correlationId:-}]"

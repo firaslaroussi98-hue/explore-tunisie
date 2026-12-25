@@ -1,5 +1,7 @@
 package tn.exploretunisia.notification.adapter.out.email;
 
+import tn.exploretunisia.notification.application.EmailSendException;
+import tn.exploretunisia.notification.application.EmailSender;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;

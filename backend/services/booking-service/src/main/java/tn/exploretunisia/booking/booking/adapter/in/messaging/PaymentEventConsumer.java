@@ -1,7 +1,7 @@
 package tn.exploretunisia.booking.booking.adapter.in.messaging;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.json.JsonMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.kafka.annotation.KafkaListener;
@@ -21,9 +21,9 @@ public class PaymentEventConsumer {
     private static final Logger log = LoggerFactory.getLogger(PaymentEventConsumer.class);
 
     private final BookingService bookings;
-    private final ObjectMapper objectMapper;
+    private final JsonMapper objectMapper;
 
-    public PaymentEventConsumer(BookingService bookings, ObjectMapper objectMapper) {
+    public PaymentEventConsumer(BookingService bookings, JsonMapper objectMapper) {
         this.bookings = bookings;
         this.objectMapper = objectMapper;
     }

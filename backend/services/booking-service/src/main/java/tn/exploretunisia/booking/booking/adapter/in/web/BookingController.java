@@ -19,7 +19,7 @@ import tn.exploretunisia.booking.booking.adapter.in.web.dto.BookingResponse;
 import tn.exploretunisia.booking.booking.adapter.in.web.dto.CancellationRequest;
 import tn.exploretunisia.booking.booking.adapter.in.web.dto.CreateBookingRequest;
 import tn.exploretunisia.booking.booking.application.BookingService;
-import tn.exploretunisia.booking.shared.security.CurrentPrincipal;
+import tn.exploretunisia.commons.security.CurrentPrincipal;
 import tn.exploretunisia.commons.web.PageResponse;
 
 import java.util.UUID;

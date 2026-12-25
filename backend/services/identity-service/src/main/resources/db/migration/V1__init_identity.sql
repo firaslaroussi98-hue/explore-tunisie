@@ -58,18 +58,17 @@ CREATE INDEX idx_provider_verification_submitted_at ON provider_verification(sub
 
 -- outbox_event: transactional outbox for reliable event publishing
 CREATE TABLE outbox_event (
-    id UUID PRIMARY KEY,
-    aggregate_type VARCHAR(64) NOT NULL,
-    aggregate_id VARCHAR(64) NOT NULL,
-    event_type VARCHAR(128) NOT NULL,
-    payload TEXT NOT NULL,
+    id             UUID PRIMARY KEY,
+    sequence       BIGINT GENERATED ALWAYS AS IDENTITY,
+    aggregate_type VARCHAR(64)  NOT NULL,
+    aggregate_id   VARCHAR(64)  NOT NULL,
+    event_type     VARCHAR(128) NOT NULL,
+    payload        TEXT         NOT NULL,
     correlation_id VARCHAR(64),
-    occurred_at TIMESTAMP WITH TIME ZONE NOT NULL,
-    published_at TIMESTAMP WITH TIME ZONE,
-    attempts INTEGER NOT NULL DEFAULT 0,
-    last_error TEXT
+    occurred_at    TIMESTAMPTZ  NOT NULL,
+    published_at   TIMESTAMPTZ,
+    attempts       INTEGER      NOT NULL DEFAULT 0,
+    last_error     TEXT
 );
 
-CREATE INDEX idx_outbox_event_published ON outbox_event(published_at, occurred_at) WHERE published_at IS NULL;
-CREATE INDEX idx_outbox_event_aggregate ON outbox_event(aggregate_type, aggregate_id);
-CREATE INDEX idx_outbox_event_event_type ON outbox_event(event_type);
+CREATE INDEX idx_outbox_unpublished ON outbox_event (sequence) WHERE published_at IS NULL;

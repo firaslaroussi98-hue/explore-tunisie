@@ -7,7 +7,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.testcontainers.containers.PostgreSQLContainer;
 import tn.exploretunisia.booking.booking.adapter.in.web.dto.CreateBookingRequest;
 import tn.exploretunisia.booking.booking.adapter.in.web.dto.ParticipantRequest;
 import tn.exploretunisia.booking.booking.application.BookingService;
@@ -15,6 +14,8 @@ import tn.exploretunisia.booking.booking.domain.ParticipantAgeGroup;
 import tn.exploretunisia.booking.booking.domain.SoldOutException;
 import tn.exploretunisia.booking.schedule.adapter.out.persistence.ActivityScheduleRepository;
 import tn.exploretunisia.booking.schedule.domain.ActivitySchedule;
+
+import tn.exploretunisia.testsupport.TestInfrastructure;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -38,17 +39,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Tag("integration")
 class BookingConcurrencyIT {
 
-    static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:16-alpine");
-
-    static {
-        POSTGRES.start();
-    }
-
     @DynamicPropertySource
-    static void datasource(DynamicPropertyRegistry registry) {
-        registry.add("spring.datasource.url", POSTGRES::getJdbcUrl);
-        registry.add("spring.datasource.username", POSTGRES::getUsername);
-        registry.add("spring.datasource.password", POSTGRES::getPassword);
+    static void infrastructure(DynamicPropertyRegistry registry) {
+        TestInfrastructure.postgres(registry);
+        TestInfrastructure.kafka(registry);
     }
 
     @Autowired
@@ -64,7 +58,7 @@ class BookingConcurrencyIT {
                 now.plusSeconds(3600), now.plusSeconds(7200), 1, new BigDecimal("50.00"), "TND", now);
         schedules.saveAndFlush(schedule);
 
-        int contenders = 8;
+        int contenders = 50;
         ExecutorService pool = Executors.newFixedThreadPool(contenders);
         CountDownLatch ready = new CountDownLatch(contenders);
         CountDownLatch start = new CountDownLatch(1);

@@ -6,12 +6,10 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import tn.exploretunisia.notification.adapter.out.email.EmailSendException;
-import tn.exploretunisia.notification.adapter.out.email.EmailSender;
-import tn.exploretunisia.notification.adapter.out.persistence.NotificationRepository;
+import tn.exploretunisia.commons.error.ResourceNotFoundException;
+
 import tn.exploretunisia.notification.domain.Notification;
 import tn.exploretunisia.notification.domain.NotificationChannel;
 import tn.exploretunisia.notification.domain.NotificationStatus;
@@ -146,7 +144,7 @@ public class NotificationService {
         }
 
         if (!notification.isOwnedBy(userId)) {
-            throw new AccessDeniedException("Notification does not belong to the current user");
+            throw new ResourceNotFoundException("Notification", notificationId);
         }
 
         notification.markRead(Instant.now(clock));

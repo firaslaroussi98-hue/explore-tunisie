@@ -1,8 +1,8 @@
 package tn.exploretunisia.commons.error;
 
 /**
- * Base class for business-rule violations. Services translate these into the
- * appropriate HTTP status via their own {@code @ControllerAdvice}.
+ * Base class for business-rule violations. Returned to clients as 409 with a stable
+ * {@code code} the frontend can translate, unless a service maps a subclass differently.
  */
 public abstract class DomainException extends RuntimeException {
 

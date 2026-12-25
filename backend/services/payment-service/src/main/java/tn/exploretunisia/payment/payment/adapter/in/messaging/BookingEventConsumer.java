@@ -1,7 +1,7 @@
 package tn.exploretunisia.payment.payment.adapter.in.messaging;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.json.JsonMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.kafka.annotation.KafkaListener;
@@ -24,9 +24,9 @@ public class BookingEventConsumer {
     private static final long DEFAULT_CHECKOUT_WINDOW_SECONDS = 900;
 
     private final PaymentService payments;
-    private final ObjectMapper objectMapper;
+    private final JsonMapper objectMapper;
 
-    public BookingEventConsumer(PaymentService payments, ObjectMapper objectMapper) {
+    public BookingEventConsumer(PaymentService payments, JsonMapper objectMapper) {
         this.payments = payments;
         this.objectMapper = objectMapper;
     }

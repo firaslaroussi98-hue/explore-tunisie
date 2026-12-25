@@ -23,7 +23,7 @@ import tn.exploretunisia.catalog.activity.adapter.in.web.dto.AttachMediaRequest;
 import tn.exploretunisia.catalog.activity.adapter.in.web.dto.CreateActivityRequest;
 import tn.exploretunisia.catalog.activity.adapter.in.web.dto.UpdateActivityRequest;
 import tn.exploretunisia.catalog.activity.application.ActivityService;
-import tn.exploretunisia.catalog.shared.security.CurrentPrincipal;
+import tn.exploretunisia.commons.security.CurrentPrincipal;
 import tn.exploretunisia.commons.web.PageResponse;
 
 import java.util.UUID;

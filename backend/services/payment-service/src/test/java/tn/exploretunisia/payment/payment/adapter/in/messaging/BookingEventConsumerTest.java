@@ -1,7 +1,6 @@
 package tn.exploretunisia.payment.payment.adapter.in.messaging;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import tools.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import tn.exploretunisia.payment.payment.application.PaymentService;
@@ -19,7 +18,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 class BookingEventConsumerTest {
 
     private final PaymentService payments = mock(PaymentService.class);
-    private final ObjectMapper objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
+    private final JsonMapper objectMapper = JsonMapper.builder().build();
     private final BookingEventConsumer consumer = new BookingEventConsumer(payments, objectMapper);
 
     @Test

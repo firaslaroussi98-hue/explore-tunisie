@@ -3,68 +3,125 @@ package tn.exploretunisia.gateway;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
-import org.springframework.security.config.Customizer;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.reactive.EnableWebFluxSecurity;
 import org.springframework.security.config.web.server.ServerHttpSecurity;
+import org.springframework.security.oauth2.client.registration.ReactiveClientRegistrationRepository;
+import org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequestCustomizers;
+import org.springframework.security.oauth2.client.web.server.DefaultServerOAuth2AuthorizationRequestResolver;
+import org.springframework.security.oauth2.client.web.server.ServerOAuth2AuthorizationRequestResolver;
+import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.security.web.server.SecurityWebFilterChain;
-import org.springframework.web.cors.CorsConfiguration;
-import org.springframework.web.cors.CorsConfigurationSource;
-import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import org.springframework.security.web.server.authentication.HttpStatusServerEntryPoint;
+import org.springframework.security.web.server.authentication.logout.ServerLogoutSuccessHandler;
+import org.springframework.security.web.server.csrf.CookieServerCsrfTokenRepository;
+import org.springframework.security.web.server.csrf.CsrfToken;
+import org.springframework.security.web.server.csrf.CsrfWebFilter;
+import org.springframework.security.web.server.csrf.ServerCsrfTokenRequestAttributeHandler;
+import org.springframework.security.web.server.util.matcher.NegatedServerWebExchangeMatcher;
+import org.springframework.security.web.server.util.matcher.AndServerWebExchangeMatcher;
+import org.springframework.security.web.server.util.matcher.ServerWebExchangeMatchers;
+import org.springframework.web.server.WebFilter;
+import org.springframework.web.util.UriComponentsBuilder;
+import reactor.core.publisher.Mono;
 
-import java.util.Arrays;
-import java.util.List;
+import java.net.URI;
 
 /**
- * Edge authentication. Public catalog reads and provider webhooks are open; everything else
- * requires a bearer token. Services still enforce their own authorization, so a gateway
- * misconfiguration alone cannot grant business access.
+ * The gateway is the OAuth 2.0 client: tokens live in the server-side session and the browser
+ * only holds an HttpOnly cookie. Services still validate the forwarded token themselves.
  */
 @Configuration
 @EnableWebFluxSecurity
 public class SecurityConfig {
 
+    private static final String WEBHOOKS = "/api/v1/webhooks/payments/*";
+
     @Bean
-    public SecurityWebFilterChain securityWebFilterChain(
-            ServerHttpSecurity http,
-            @Value("${etx.security.enabled:true}") boolean securityEnabled) {
-        http.csrf(ServerHttpSecurity.CsrfSpec::disable)
-                .cors(Customizer.withDefaults());
+    SecurityWebFilterChain securityWebFilterChain(ServerHttpSecurity http,
+                                                  ServerOAuth2AuthorizationRequestResolver authorizationRequests,
+                                                  ServerLogoutSuccessHandler logoutSuccess) {
+        CookieServerCsrfTokenRepository csrfCookie = CookieServerCsrfTokenRepository.withHttpOnlyFalse();
+        csrfCookie.setCookieCustomizer(cookie -> cookie.sameSite("Lax").path("/"));
 
-        if (!securityEnabled) {
-            return http.authorizeExchange(exchange -> exchange.anyExchange().permitAll()).build();
-        }
-
-        return http.authorizeExchange(exchange -> exchange
-                        .pathMatchers(HttpMethod.OPTIONS).permitAll()
-                        .pathMatchers("/actuator/health/**", "/actuator/info", "/actuator/prometheus").permitAll()
+        return http
+                .csrf(csrf -> csrf
+                        .csrfTokenRepository(csrfCookie)
+                        // The page reads the cookie and sends it back as X-XSRF-TOKEN.
+                        .csrfTokenRequestHandler(new ServerCsrfTokenRequestAttributeHandler())
+                        // Webhooks carry no cookie; payment-service verifies their signature.
+                        .requireCsrfProtectionMatcher(new AndServerWebExchangeMatcher(
+                                CsrfWebFilter.DEFAULT_CSRF_MATCHER,
+                                new NegatedServerWebExchangeMatcher(
+                                        ServerWebExchangeMatchers.pathMatchers(HttpMethod.POST, WEBHOOKS)))))
+                .authorizeExchange(exchange -> exchange
+                        .pathMatchers("/actuator/health", "/actuator/health/**").permitAll()
+                        .pathMatchers("/actuator/**", "/internal/**").denyAll()
+                        .pathMatchers(HttpMethod.POST, WEBHOOKS).permitAll()
                         .pathMatchers(HttpMethod.GET,
-                                "/api/v1/activities",
-                                "/api/v1/activities/**",
+                                "/api/v1/session",
+                                "/api/v1/activities", "/api/v1/activities/**",
                                 "/api/v1/categories",
-                                "/api/v1/categories/**",
-                                "/api/v1/destinations",
-                                "/api/v1/destinations/**",
-                                "/api/v1/providers",
-                                "/api/v1/providers/**").permitAll()
-                        .pathMatchers(HttpMethod.POST, "/api/v1/webhooks/**").permitAll()
-                        .pathMatchers("/api/v1/**").authenticated()
-                        .anyExchange().permitAll())
-                .oauth2ResourceServer(oauth2 -> oauth2.jwt(Customizer.withDefaults()))
+                                "/api/v1/destinations", "/api/v1/destinations/*",
+                                "/api/v1/providers/*").permitAll()
+                        .pathMatchers("/api/**").authenticated()
+                        // Pages hold no data of their own: everything personal comes from the API.
+                        .pathMatchers(HttpMethod.GET, "/**").permitAll()
+                        .pathMatchers(HttpMethod.HEAD, "/**").permitAll()
+                        .anyExchange().denyAll())
+                .oauth2Login(login -> login
+                        .authorizationRequestResolver(authorizationRequests)
+                        .authenticationSuccessHandler(new LoginController.ReturnToSuccessHandler()))
+                // An API call without a session gets 401, never a redirect to a login page.
+                .exceptionHandling(errors -> errors
+                        .authenticationEntryPoint(new HttpStatusServerEntryPoint(HttpStatus.UNAUTHORIZED)))
+                .logout(logout -> logout.logoutSuccessHandler(logoutSuccess))
+                .headers(headers -> headers
+                        .frameOptions(frame -> frame.mode(
+                                org.springframework.security.web.server.header.XFrameOptionsServerHttpHeadersWriter
+                                        .Mode.DENY))
+                        // Services and the web server decide their own caching.
+                        .cache(ServerHttpSecurity.HeaderSpec.CacheSpec::disable))
                 .build();
     }
 
     @Bean
-    public CorsConfigurationSource corsConfigurationSource(
-            @Value("${CORS_ALLOWED_ORIGINS:http://localhost:5173}") String allowedOrigins) {
-        CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOrigins(Arrays.stream(allowedOrigins.split(",")).map(String::trim).toList());
-        config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-        config.setAllowedHeaders(List.of("*"));
-        config.setExposedHeaders(List.of(CorrelationIdGlobalFilter.HEADER));
-        config.setAllowCredentials(true);
-        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
-        source.registerCorsConfiguration("/**", config);
-        return source;
+    ServerOAuth2AuthorizationRequestResolver authorizationRequestResolver(
+            ReactiveClientRegistrationRepository clients) {
+        DefaultServerOAuth2AuthorizationRequestResolver resolver =
+                new DefaultServerOAuth2AuthorizationRequestResolver(clients);
+        resolver.setAuthorizationRequestCustomizer(OAuth2AuthorizationRequestCustomizers.withPkce());
+        return resolver;
+    }
+
+    /** Also ends the Keycloak session, otherwise the next login would be silent. */
+    @Bean
+    ServerLogoutSuccessHandler logoutSuccessHandler(@Value("${etx.keycloak.logout-uri}") String logoutUri) {
+        return (webFilterExchange, authentication) -> {
+            var request = webFilterExchange.getExchange().getRequest();
+            URI self = request.getURI();
+            UriComponentsBuilder target = UriComponentsBuilder.fromUriString(logoutUri)
+                    .queryParam("client_id", "explore-tunisia-gateway")
+                    .queryParam("post_logout_redirect_uri", self.getScheme() + "://" + self.getAuthority() + "/");
+            if (authentication != null && authentication.getPrincipal() instanceof OidcUser user) {
+                target.queryParam("id_token_hint", user.getIdToken().getTokenValue());
+            }
+            var response = webFilterExchange.getExchange().getResponse();
+            response.setStatusCode(HttpStatus.SEE_OTHER);
+            response.getHeaders().setLocation(target.encode().build().toUri());
+            return response.setComplete();
+        };
+    }
+
+    /** Creating the CSRF token is lazy in WebFlux; subscribing writes the cookie. */
+    @Bean
+    @Order(0)
+    WebFilter csrfCookieFilter() {
+        return (exchange, chain) -> {
+            Mono<CsrfToken> token = exchange.getAttributeOrDefault(CsrfToken.class.getName(), Mono.empty());
+            return token.then(chain.filter(exchange));
+        };
     }
 }

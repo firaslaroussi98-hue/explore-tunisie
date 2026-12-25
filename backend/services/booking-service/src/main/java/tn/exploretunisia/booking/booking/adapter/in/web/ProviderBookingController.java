@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import tn.exploretunisia.booking.booking.adapter.in.web.dto.BookingResponse;
 import tn.exploretunisia.booking.booking.application.BookingService;
-import tn.exploretunisia.booking.shared.security.CurrentPrincipal;
+import tn.exploretunisia.commons.security.CurrentPrincipal;
 import tn.exploretunisia.commons.web.PageResponse;
 
 import java.util.UUID;

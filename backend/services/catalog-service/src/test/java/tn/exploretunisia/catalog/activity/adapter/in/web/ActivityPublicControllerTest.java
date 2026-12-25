@@ -2,8 +2,8 @@ package tn.exploretunisia.catalog.activity.adapter.in.web;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
@@ -11,7 +11,7 @@ import tn.exploretunisia.catalog.activity.adapter.in.web.dto.ActivityDetailRespo
 import tn.exploretunisia.catalog.activity.application.ActivityService;
 import tn.exploretunisia.catalog.activity.domain.ActivityStatus;
 import tn.exploretunisia.catalog.shared.config.SecurityConfig;
-import tn.exploretunisia.catalog.shared.error.ResourceNotFoundException;
+import tn.exploretunisia.commons.error.ResourceNotFoundException;
 
 import java.util.UUID;
 
@@ -20,8 +20,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@WebMvcTest(controllers = ActivityPublicController.class,
-        properties = {"etx.security.enabled=false", "etx.outbox.publisher.enabled=false"})
+@WebMvcTest(controllers = ActivityPublicController.class)
 @Import(SecurityConfig.class)
 @ActiveProfiles("test")
 class ActivityPublicControllerTest {
@@ -29,7 +28,7 @@ class ActivityPublicControllerTest {
     @Autowired
     private MockMvc mockMvc;
 
-    @MockBean
+    @MockitoBean
     private ActivityService activityService;
 
     private ActivityDetailResponse detail(UUID id, String title) {
@@ -57,6 +56,6 @@ class ActivityPublicControllerTest {
 
         mockMvc.perform(get("/api/v1/activities/{id}", id))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.errorCode").value("Activity_NOT_FOUND"));
+                .andExpect(jsonPath("$.code").value("ACTIVITY_NOT_FOUND"));
     }
 }

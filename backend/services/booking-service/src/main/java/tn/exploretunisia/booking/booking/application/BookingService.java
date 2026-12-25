@@ -8,7 +8,6 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.exploretunisia.booking.booking.adapter.in.web.dto.BookingResponse;
@@ -31,8 +30,8 @@ import tn.exploretunisia.booking.booking.domain.SoldOutException;
 import tn.exploretunisia.booking.schedule.adapter.out.persistence.ActivityScheduleRepository;
 import tn.exploretunisia.booking.schedule.domain.ActivitySchedule;
 import tn.exploretunisia.booking.schedule.domain.ScheduleStatus;
-import tn.exploretunisia.booking.shared.error.ResourceNotFoundException;
-import tn.exploretunisia.booking.shared.outbox.OutboxRecorder;
+import tn.exploretunisia.commons.error.ResourceNotFoundException;
+import tn.exploretunisia.commons.outbox.OutboxRecorder;
 import tn.exploretunisia.commons.event.EventEnvelope;
 import tn.exploretunisia.commons.web.CorrelationIdFilter;
 import tn.exploretunisia.commons.web.PageResponse;
@@ -125,7 +124,7 @@ public class BookingService {
     public BookingResponse getForCustomer(UUID bookingId, UUID customerId) {
         Booking booking = require(bookingId);
         if (!booking.isOwnedBy(customerId)) {
-            throw new AccessDeniedException("Booking does not belong to the current user");
+            throw new ResourceNotFoundException("Booking", bookingId);
         }
         return detail(booking, true);
     }
@@ -134,7 +133,7 @@ public class BookingService {
     public BookingResponse getForProvider(UUID bookingId, UUID providerId) {
         Booking booking = require(bookingId);
         if (!booking.belongsToProvider(providerId)) {
-            throw new AccessDeniedException("Booking does not belong to the current provider");
+            throw new ResourceNotFoundException("Booking", bookingId);
         }
         return detail(booking, true);
     }
@@ -157,7 +156,7 @@ public class BookingService {
     public BookingResponse requestCancellation(UUID bookingId, UUID customerId, String reason) {
         Booking booking = require(bookingId);
         if (!booking.isOwnedBy(customerId)) {
-            throw new AccessDeniedException("Booking does not belong to the current user");
+            throw new ResourceNotFoundException("Booking", bookingId);
         }
         if (booking.getStatus() == BookingStatus.CANCELLED) {
             return detail(booking, true); // idempotent
@@ -224,7 +223,7 @@ public class BookingService {
     public BookingResponse markCompleted(UUID bookingId, UUID providerId) {
         Booking booking = require(bookingId);
         if (!booking.belongsToProvider(providerId)) {
-            throw new AccessDeniedException("Booking does not belong to the current provider");
+            throw new ResourceNotFoundException("Booking", bookingId);
         }
         BookingStatus before = booking.getStatus();
         booking.complete(Instant.now(clock));

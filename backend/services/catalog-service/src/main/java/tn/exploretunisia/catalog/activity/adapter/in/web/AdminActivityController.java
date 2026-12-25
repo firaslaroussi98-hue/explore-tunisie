@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 import tn.exploretunisia.catalog.activity.adapter.in.web.dto.ActivityDetailResponse;
 import tn.exploretunisia.catalog.activity.adapter.in.web.dto.ModerationDecisionRequest;
 import tn.exploretunisia.catalog.activity.application.ActivityService;
-import tn.exploretunisia.catalog.shared.security.CurrentPrincipal;
+import tn.exploretunisia.commons.security.CurrentPrincipal;
 
 import java.util.UUID;
 

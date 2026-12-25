@@ -1,35 +1,16 @@
 server:
-  port: ${SERVER_PORT:8086}
-  shutdown: graceful
+  port: ${SERVER_PORT:8087}
 
 spring:
   application:
     name: notification-service
+  config:
+    import: classpath:etx-service-defaults.yml
   datasource:
-    url: ${NOTIFICATION_DB_URL:jdbc:postgresql://localhost:5432/notification_db}
+    # Local defaults match infra/docker-compose.
+    url: ${NOTIFICATION_DB_URL:jdbc:postgresql://localhost:5433/notification_db}
     username: ${NOTIFICATION_DB_USER:notification}
-    password: ${NOTIFICATION_DB_PASSWORD:notification}
-    hikari:
-      maximum-pool-size: ${NOTIFICATION_DB_POOL_SIZE:10}
-  jpa:
-    hibernate:
-      ddl-auto: validate
-    open-in-view: false
-    properties:
-      hibernate.jdbc.time_zone: UTC
-  flyway:
-    enabled: true
-    locations: classpath:db/migration
-  kafka:
-    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
-    consumer:
-      group-id: ${spring.application.name}
-      auto-offset-reset: earliest
-      enable-auto-commit: false
-      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
-      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
-    listener:
-      ack-mode: record
+    password: ${NOTIFICATION_DB_PASSWORD:notification_pw}
   mail:
     host: ${SMTP_HOST:localhost}
     port: ${SMTP_PORT:1025}
@@ -38,53 +19,14 @@ spring:
     properties:
       mail.smtp.auth: ${SMTP_AUTH:false}
       mail.smtp.starttls.enable: ${SMTP_STARTTLS:false}
-  security:
-    oauth2:
-      resourceserver:
-        jwt:
-          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8081/realms/explore-tunisia/protocol/openid-connect/certs}
 
 etx:
-  security:
-    enabled: ${SECURITY_ENABLED:true}
-    dev-user-id: ${DEV_USER_ID:00000000-0000-0000-0000-000000000001}
-  cors:
-    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+  outbox:
+    enabled: false # this service publishes no events
   email:
     enabled: ${EMAIL_ENABLED:false}
-    from: ${EMAIL_FROM:noreply@exploretunisia.tn}
+    from: ${EMAIL_FROM:noreply@example.test}
   notification:
     max-retries: ${NOTIFICATION_MAX_RETRIES:3}
     base-retry-delay: ${NOTIFICATION_BASE_RETRY_DELAY:PT5M}
     retention-days: ${NOTIFICATION_RETENTION_DAYS:90}
-    retry-job:
-      enabled: ${NOTIFICATION_RETRY_JOB_ENABLED:true}
-      interval-ms: ${NOTIFICATION_RETRY_INTERVAL_MS:300000}
-      initial-delay-ms: ${NOTIFICATION_RETRY_INITIAL_DELAY_MS:60000}
-    cleanup-job:
-      enabled: ${NOTIFICATION_CLEANUP_JOB_ENABLED:true}
-      cron: ${NOTIFICATION_CLEANUP_CRON:0 0 2 * * ?}
-
-management:
-  endpoints:
-    web:
-      exposure:
-        include: health,info,metrics,prometheus
-  endpoint:
-    health:
-      probes:
-        enabled: true
-      show-details: when-authorized
-  tracing:
-    sampling:
-      probability: ${TRACING_SAMPLING_PROBABILITY:0.1}
-
-springdoc:
-  api-docs:
-    path: /v3/api-docs
-  swagger-ui:
-    path: /swagger-ui.html
-
-logging:
-  pattern:
-    level: "%5p [corr=%X{correlationId:-}]"

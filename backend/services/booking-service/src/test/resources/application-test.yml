@@ -1,14 +1,9 @@
-# Test profile: no external identity provider, no background jobs / outbox polling.
+# Tests publish the outbox themselves when they need it; no telemetry is exported.
 etx:
-  security:
-    enabled: false
-  booking:
-    expiry-job:
-      enabled: false
   outbox:
     publisher:
       enabled: false
-
-spring:
-  kafka:
-    bootstrap-servers: localhost:9092
+management:
+  tracing:
+    export:
+      enabled: false

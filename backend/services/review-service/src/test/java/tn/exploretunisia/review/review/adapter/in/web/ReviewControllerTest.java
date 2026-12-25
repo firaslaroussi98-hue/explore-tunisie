@@ -1,10 +1,10 @@
 package tn.exploretunisia.review.review.adapter.in.web;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
@@ -14,8 +14,8 @@ import tn.exploretunisia.review.review.adapter.in.web.dto.ReviewResponse;
 import tn.exploretunisia.review.review.application.ReviewService;
 import tn.exploretunisia.review.review.domain.Review;
 import tn.exploretunisia.review.review.domain.ReviewModerationStatus;
-import tn.exploretunisia.review.shared.config.ClockConfig;
-import tn.exploretunisia.review.shared.security.CurrentPrincipal;
+import tn.exploretunisia.review.shared.config.SecurityConfig;
+import tn.exploretunisia.commons.security.CurrentPrincipal;
 import tn.exploretunisia.commons.web.PageResponse;
 
 import java.time.Instant;
@@ -30,19 +30,19 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(ReviewController.class)
-@Import(ClockConfig.class)
+@Import(SecurityConfig.class)
 class ReviewControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
 
     @Autowired
-    private ObjectMapper objectMapper;
+    private JsonMapper objectMapper;
 
-    @MockBean
+    @MockitoBean
     private ReviewService reviewService;
 
-    @MockBean
+    @MockitoBean
     private CurrentPrincipal currentPrincipal;
 
     @Test

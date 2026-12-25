@@ -72,6 +72,7 @@ CREATE INDEX idx_webhook_reference ON payment_webhook_event (provider, provider_
 
 CREATE TABLE outbox_event (
     id             UUID PRIMARY KEY,
+    sequence       BIGINT GENERATED ALWAYS AS IDENTITY,
     aggregate_type VARCHAR(64)  NOT NULL,
     aggregate_id   VARCHAR(64)  NOT NULL,
     event_type     VARCHAR(128) NOT NULL,
@@ -83,4 +84,4 @@ CREATE TABLE outbox_event (
     last_error     TEXT
 );
 
-CREATE INDEX idx_outbox_unpublished ON outbox_event (occurred_at) WHERE published_at IS NULL;
+CREATE INDEX idx_outbox_unpublished ON outbox_event (sequence) WHERE published_at IS NULL;

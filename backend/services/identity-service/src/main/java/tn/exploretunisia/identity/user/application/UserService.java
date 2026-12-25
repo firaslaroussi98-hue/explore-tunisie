@@ -3,8 +3,8 @@ package tn.exploretunisia.identity.user.application;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import tn.exploretunisia.identity.shared.error.ResourceNotFoundException;
-import tn.exploretunisia.identity.shared.security.CurrentPrincipal;
+import tn.exploretunisia.commons.error.ResourceNotFoundException;
+import tn.exploretunisia.commons.security.CurrentPrincipal;
 import tn.exploretunisia.identity.user.adapter.out.persistence.UserProfileRepository;
 import tn.exploretunisia.identity.user.domain.UserDomainException;
 import tn.exploretunisia.identity.user.domain.UserProfile;
@@ -61,14 +61,14 @@ public class UserService {
     @Transactional(readOnly = true)
     public UserProfile getById(UUID id) {
         return userRepository.findById(id)
-                .orElseThrow(() -> ResourceNotFoundException.userNotFound(id));
+                .orElseThrow(() -> new ResourceNotFoundException("User", id));
     }
 
     @Transactional(readOnly = true)
     public UserProfile getCurrentUser() {
         UUID keycloakUserId = currentPrincipal.userId();
         return userRepository.findByKeycloakUserId(keycloakUserId)
-                .orElseThrow(() -> ResourceNotFoundException.userNotFound(keycloakUserId));
+                .orElseThrow(() -> new ResourceNotFoundException("User", keycloakUserId));
     }
 
     public UserProfile updateCurrentUser(String email, String firstName, String lastName, String language) {

@@ -20,7 +20,7 @@ import tn.exploretunisia.review.review.adapter.in.web.dto.ReportReviewRequest;
 import tn.exploretunisia.review.review.adapter.in.web.dto.ReviewResponse;
 import tn.exploretunisia.review.review.adapter.in.web.dto.ReviewSummaryResponse;
 import tn.exploretunisia.review.review.application.ReviewService;
-import tn.exploretunisia.review.shared.security.CurrentPrincipal;
+import tn.exploretunisia.commons.security.CurrentPrincipal;
 
 import java.util.Optional;
 import java.util.UUID;

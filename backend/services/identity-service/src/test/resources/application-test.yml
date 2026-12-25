@@ -1,0 +1,9 @@
+# Tests publish the outbox themselves when they need it; no telemetry is exported.
+etx:
+  outbox:
+    publisher:
+      enabled: false
+management:
+  tracing:
+    export:
+      enabled: false

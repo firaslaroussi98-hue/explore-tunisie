@@ -1,8 +1,8 @@
 package tn.exploretunisia.booking.schedule.application;
 
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tn.exploretunisia.commons.error.ResourceNotFoundException;
 import tn.exploretunisia.booking.integration.catalog.ActivitySnapshot;
 import tn.exploretunisia.booking.integration.catalog.CatalogClient;
 import tn.exploretunisia.booking.schedule.adapter.in.web.dto.CreateScheduleRequest;
@@ -35,7 +35,7 @@ public class ScheduleService {
         Instant now = Instant.now(clock);
         ActivitySnapshot activity = catalogClient.fetchPublishedActivity(activityId);
         if (!activity.providerId().equals(providerId)) {
-            throw new AccessDeniedException("Activity does not belong to the current provider");
+            throw new ResourceNotFoundException("Activity", activityId);
         }
         if (request.startAt().isBefore(now)) {
             throw new ScheduleDomainException("startAt must be in the future");

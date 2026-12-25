@@ -86,7 +86,8 @@ public class ProviderVerification {
 
     public void approve(String reviewerComment, Instant now) {
         if (!status.canTransitionTo(VerificationStatus.VERIFIED)) {
-            throw new IllegalStateException("Cannot approve verification in status " + status);
+            throw new ProviderDomainException("VERIFICATION_ALREADY_DECIDED",
+                    "Cannot approve verification in status " + status);
         }
         this.status = VerificationStatus.VERIFIED;
         this.reviewerComment = reviewerComment;
@@ -95,7 +96,8 @@ public class ProviderVerification {
 
     public void reject(String reviewerComment, Instant now) {
         if (!status.canTransitionTo(VerificationStatus.REJECTED)) {
-            throw new IllegalStateException("Cannot reject verification in status " + status);
+            throw new ProviderDomainException("VERIFICATION_ALREADY_DECIDED",
+                    "Cannot reject verification in status " + status);
         }
         this.status = VerificationStatus.REJECTED;
         this.reviewerComment = reviewerComment;

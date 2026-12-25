@@ -1,12 +1,14 @@
 package tn.exploretunisia.review.review.domain;
 
+import tn.exploretunisia.commons.error.DomainException;
+
 /**
  * Domain-level review validation and business rule failures.
  */
-public class ReviewDomainException extends RuntimeException {
+public class ReviewDomainException extends DomainException {
 
     public ReviewDomainException(String message) {
-        super(message);
+        super("REVIEW_RULE_VIOLATION", message);
     }
 
     public static ReviewDomainException illegalTransition(ReviewModerationStatus from, ReviewModerationStatus to) {

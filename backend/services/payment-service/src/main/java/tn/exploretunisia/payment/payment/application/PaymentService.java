@@ -4,7 +4,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Limit;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,7 +23,7 @@ import tn.exploretunisia.payment.payment.domain.PaymentDomainException;
 import tn.exploretunisia.payment.payment.domain.PaymentWebhookEvent;
 import tn.exploretunisia.payment.payment.domain.Refund;
 import tn.exploretunisia.payment.payment.domain.Refund.RefundStatus;
-import tn.exploretunisia.payment.shared.error.ResourceNotFoundException;
+import tn.exploretunisia.commons.error.ResourceNotFoundException;
 import tn.exploretunisia.payment.payment.application.port.out.DomainEventPublisher;
 
 import java.math.BigDecimal;
@@ -365,7 +364,7 @@ public class PaymentService {
 
     private void requireOwner(Payment payment, UUID customerId) {
         if (!payment.isOwnedBy(customerId)) {
-            throw new AccessDeniedException("Payment does not belong to the current user");
+            throw new ResourceNotFoundException("Payment", payment.getId());
         }
     }
 
@@ -381,6 +380,7 @@ public class PaymentService {
                         Map.of(
                                 "paymentId", payment.getId().toString(),
                                 "bookingId", payment.getBookingId().toString(),
+                                "customerId", payment.getCustomerId().toString(),
                                 "amount", payment.getAmount().toPlainString(),
                                 "currency", payment.getCurrency(),
                                 "status", payment.getStatus().name()
@@ -388,11 +388,13 @@ public class PaymentService {
     }
 
     private void publishRefund(String eventType, Refund refund) {
+        Payment payment = require(refund.getPaymentId());
         outbox.publish(REFUND_AGGREGATE_TYPE, refund.getId().toString(),
                 EventEnvelope.of(eventType, 1, refund.getId().toString(), get(CorrelationIdFilter.MDC_KEY),
                         Map.of(
                                 "refundId", refund.getId().toString(),
                                 "paymentId", refund.getPaymentId().toString(),
+                                "customerId", payment.getCustomerId().toString(),
                                 "amount", refund.getAmount().toPlainString(),
                                 "currency", refund.getCurrency(),
                                 "status", refund.getStatus().name()

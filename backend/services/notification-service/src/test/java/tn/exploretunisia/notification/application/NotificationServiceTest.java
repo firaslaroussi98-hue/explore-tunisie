@@ -3,205 +3,117 @@ package tn.exploretunisia.notification.application;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import tn.exploretunisia.notification.adapter.out.email.EmailSendException;
-import tn.exploretunisia.notification.adapter.out.email.EmailSender;
-import tn.exploretunisia.notification.adapter.out.persistence.NotificationRepository;
+import tn.exploretunisia.commons.error.ResourceNotFoundException;
+
 import tn.exploretunisia.notification.domain.Notification;
 import tn.exploretunisia.notification.domain.NotificationChannel;
 import tn.exploretunisia.notification.domain.NotificationStatus;
 import tn.exploretunisia.notification.domain.NotificationType;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class NotificationServiceTest {
 
-    @Mock
-    private NotificationRepository notificationRepository;
+    private static final Instant NOW = Instant.parse("2026-11-07T14:00:00Z");
+    private static final UUID USER = UUID.randomUUID();
 
+    @Mock
+    private NotificationRepository repository;
     @Mock
     private EmailSender emailSender;
-
     @Mock
-    private UserEmailResolver emailResolver;
+    private UserEmailResolver emails;
 
-    @Mock
-    private EmailTemplateEngine templateEngine;
-
-    private Clock clock;
-    private NotificationService notificationService;
+    private NotificationService service;
 
     @BeforeEach
     void setUp() {
-        clock = Clock.fixed(Instant.parse("2026-11-07T14:00:00Z"), ZoneOffset.UTC);
-        notificationService = new NotificationService(
-            notificationRepository,
-            emailSender,
-            emailResolver,
-            templateEngine,
-            clock
-        );
+        service = new NotificationService(repository, emailSender, new EmailTemplateEngine(), emails,
+                Clock.fixed(NOW, ZoneOffset.UTC), 3, Duration.ofMinutes(5));
     }
 
     @Test
-    void shouldSendEmailNotification() throws EmailSendException {
-        var userId = "user-123";
-        var email = "user@example.com";
-        var subject = "Booking Confirmed";
-        var body = "Your booking has been confirmed.";
+    void sendsAnEmail() {
+        Notification email = stored(NotificationChannel.EMAIL);
+        when(emails.resolveEmail(USER)).thenReturn("traveler@example.test");
 
-        when(emailResolver.resolveEmail(userId)).thenReturn(Optional.of(email));
-        doNothing().when(emailSender).send(email, subject, body);
+        service.sendNotification(email.getId());
 
-        notificationService.sendNotification(
-            userId,
-            NotificationType.BOOKING_CONFIRMED,
-            NotificationChannel.EMAIL,
-            subject,
-            body
-        );
-
-        verify(emailSender).send(email, subject, body);
-
-        var captor = ArgumentCaptor.forClass(Notification.class);
-        verify(notificationRepository).save(captor.capture());
-
-        var notification = captor.getValue();
-        assertThat(notification.userId()).isEqualTo(userId);
-        assertThat(notification.status()).isEqualTo(NotificationStatus.SENT);
-        assertThat(notification.recipient()).isEqualTo(email);
+        verify(emailSender).send("traveler@example.test", "Subject", "Body");
+        assertThat(email.getStatus()).isEqualTo(NotificationStatus.SENT);
     }
 
     @Test
-    void shouldMarkNotificationAsFailedOnError() throws EmailSendException {
-        var userId = "user-123";
-        var email = "user@example.com";
+    void retriesWithBackoffThenGivesUp() {
+        Notification email = stored(NotificationChannel.EMAIL);
+        when(emails.resolveEmail(USER)).thenReturn("traveler@example.test");
+        doThrow(new EmailSendException("SMTP down")).when(emailSender).send(any(), any(), any());
 
-        when(emailResolver.resolveEmail(userId)).thenReturn(Optional.of(email));
-        doThrow(new EmailSendException("SMTP connection failed"))
-            .when(emailSender).send(any(), any(), any());
+        service.sendNotification(email.getId());
+        assertThat(email.getNextRetryAt()).isEqualTo(NOW.plus(Duration.ofMinutes(5)));
+        service.sendNotification(email.getId());
+        assertThat(email.getNextRetryAt()).isEqualTo(NOW.plus(Duration.ofMinutes(10)));
+        service.sendNotification(email.getId());
+        service.sendNotification(email.getId());
 
-        notificationService.sendNotification(
-            userId,
-            NotificationType.BOOKING_CONFIRMED,
-            NotificationChannel.EMAIL,
-            "Subject",
-            "Body"
-        );
-
-        var captor = ArgumentCaptor.forClass(Notification.class);
-        verify(notificationRepository).save(captor.capture());
-
-        var notification = captor.getValue();
-        assertThat(notification.status()).isEqualTo(NotificationStatus.FAILED);
-        assertThat(notification.retryCount()).isEqualTo(1);
+        assertThat(email.getStatus()).isEqualTo(NotificationStatus.FAILED);
     }
 
     @Test
-    void shouldSkipNotificationWhenEmailNotFound() {
-        var userId = "user-123";
+    void anEmailWithoutAKnownAddressIsNeverReportedAsSent() {
+        NotificationService withRealResolver = new NotificationService(repository, emailSender,
+                new EmailTemplateEngine(), new UserEmailResolver(), Clock.fixed(NOW, ZoneOffset.UTC), 3,
+                Duration.ofMinutes(5));
+        Notification email = stored(NotificationChannel.EMAIL);
 
-        when(emailResolver.resolveEmail(userId)).thenReturn(Optional.empty());
+        withRealResolver.sendNotification(email.getId());
 
-        notificationService.sendNotification(
-            userId,
-            NotificationType.BOOKING_CONFIRMED,
-            NotificationChannel.EMAIL,
-            "Subject",
-            "Body"
-        );
+        verifyNoInteractions(emailSender);
+        assertThat(email.getStatus()).isEqualTo(NotificationStatus.RETRYING);
+    }
 
-        verify(emailSender, never()).send(any(), any(), any());
-        verify(notificationRepository, never()).save(any());
+    /** Every type raised by an event consumer needs a template, or the event is dead-lettered. */
+    @ParameterizedTest
+    @EnumSource(value = NotificationType.class, names = "REVIEW_REMINDER", mode = EnumSource.Mode.EXCLUDE)
+    void everyEventTypeHasATemplate(NotificationType type) {
+        lenient().when(repository.findById(any())).thenReturn(Optional.empty());
+
+        assertThat(service.createNotification(USER, type, Map.of())).isNotNull();
     }
 
     @Test
-    void shouldRetryFailedNotification() throws EmailSendException {
-        var notification = new Notification(
-            "notif-1",
-            "user-123",
-            NotificationType.BOOKING_CONFIRMED,
-            NotificationChannel.EMAIL,
-            "user@example.com",
-            "Subject",
-            "Body",
-            NotificationStatus.FAILED,
-            null,
-            1,
-            Instant.now(clock)
-        );
+    void someoneElsesNotificationLooksMissing() {
+        Notification notification = stored(NotificationChannel.IN_APP);
 
-        when(notificationRepository.findById("notif-1")).thenReturn(Optional.of(notification));
-        doNothing().when(emailSender).send(any(), any(), any());
-
-        notificationService.retryNotification("notif-1");
-
-        verify(emailSender).send("user@example.com", "Subject", "Body");
-
-        var captor = ArgumentCaptor.forClass(Notification.class);
-        verify(notificationRepository).save(captor.capture());
-
-        var updated = captor.getValue();
-        assertThat(updated.status()).isEqualTo(NotificationStatus.SENT);
-        assertThat(updated.sentAt()).isNotNull();
+        assertThatThrownBy(() -> service.markAsRead(notification.getId(), UUID.randomUUID()))
+                .isInstanceOf(ResourceNotFoundException.class);
+        assertThat(notification.getReadAt()).isNull();
     }
 
-    @Test
-    void shouldIncrementRetryCountOnRetryFailure() throws EmailSendException {
-        var notification = new Notification(
-            "notif-1",
-            "user-123",
-            NotificationType.BOOKING_CONFIRMED,
-            NotificationChannel.EMAIL,
-            "user@example.com",
-            "Subject",
-            "Body",
-            NotificationStatus.FAILED,
-            null,
-            1,
-            Instant.now(clock)
-        );
-
-        when(notificationRepository.findById("notif-1")).thenReturn(Optional.of(notification));
-        doThrow(new EmailSendException("Still failing"))
-            .when(emailSender).send(any(), any(), any());
-
-        notificationService.retryNotification("notif-1");
-
-        var captor = ArgumentCaptor.forClass(Notification.class);
-        verify(notificationRepository).save(captor.capture());
-
-        var updated = captor.getValue();
-        assertThat(updated.status()).isEqualTo(NotificationStatus.FAILED);
-        assertThat(updated.retryCount()).isEqualTo(2);
-    }
-
-    @Test
-    void shouldUseTemplateEngineForBookingConfirmation() throws EmailSendException {
-        var userId = "user-123";
-        var email = "user@example.com";
-        var bookingData = """
-            {"bookingId": "booking-123", "activityName": "Desert Safari"}
-            """;
-
-        when(emailResolver.resolveEmail(userId)).thenReturn(Optional.of(email));
-        when(templateEngine.renderBookingConfirmation(any())).thenReturn("Rendered email body");
-        doNothing().when(emailSender).send(any(), any(), any());
-
-        notificationService.sendBookingConfirmation(userId, bookingData);
-
-        verify(templateEngine).renderBookingConfirmation(bookingData);
-        verify(emailSender).send(eq(email), any(), eq("Rendered email body"));
+    private Notification stored(NotificationChannel channel) {
+        Notification notification = Notification.create(USER, NotificationType.BOOKING_CONFIRMED, channel,
+                "Subject", "Body", NOW);
+        when(repository.findById(notification.getId())).thenReturn(Optional.of(notification));
+        return notification;
     }
 }

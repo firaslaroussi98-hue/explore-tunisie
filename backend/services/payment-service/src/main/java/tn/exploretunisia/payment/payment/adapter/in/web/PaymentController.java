@@ -12,7 +12,7 @@ import tn.exploretunisia.payment.payment.adapter.in.web.dto.PaymentResponse;
 import tn.exploretunisia.payment.payment.adapter.in.web.dto.RefundResponse;
 import tn.exploretunisia.payment.payment.application.PaymentService;
 import tn.exploretunisia.payment.payment.domain.Refund;
-import tn.exploretunisia.payment.shared.security.CurrentPrincipal;
+import tn.exploretunisia.commons.security.CurrentPrincipal;
 
 import java.util.List;
 import java.util.UUID;

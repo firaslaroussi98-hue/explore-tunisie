@@ -5,7 +5,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.exploretunisia.catalog.destination.adapter.in.web.dto.DestinationResponse;
 import tn.exploretunisia.catalog.destination.adapter.out.persistence.DestinationRepository;
-import tn.exploretunisia.catalog.shared.error.ResourceNotFoundException;
+import tn.exploretunisia.commons.error.ResourceNotFoundException;
 
 import java.util.List;
 
