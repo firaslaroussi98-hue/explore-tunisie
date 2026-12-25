@@ -114,7 +114,8 @@ public class Payment {
         this.provider = provider;
         this.providerReference = providerReference;
         this.checkoutUrl = checkoutUrl;
-        if (expiresAt != null) {
+        // The places are only held until the first expiry: a checkout may shorten it, never extend it.
+        if (expiresAt != null && (this.expiresAt == null || expiresAt.isBefore(this.expiresAt))) {
             this.expiresAt = expiresAt;
         }
         this.updatedAt = now;

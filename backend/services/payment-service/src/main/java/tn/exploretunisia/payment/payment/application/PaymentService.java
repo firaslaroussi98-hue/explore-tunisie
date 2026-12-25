@@ -202,14 +202,20 @@ public class PaymentService {
         try {
             switch (event.type()) {
                 case PAYMENT_SUCCEEDED -> {
+                    boolean repeated = payment.isSucceeded();
                     payment.markSucceeded(event.providerReference(), now);
-                    payments.save(payment);
-                    publishPayment("payment.succeeded.v1", payment);
+                    if (!repeated) {
+                        payments.save(payment);
+                        publishPayment("payment.succeeded.v1", payment);
+                    }
                 }
                 case PAYMENT_FAILED -> {
+                    boolean repeated = payment.getStatus() == PaymentStatus.FAILED;
                     payment.markFailed(now);
-                    payments.save(payment);
-                    publishPayment("payment.failed.v1", payment);
+                    if (!repeated) {
+                        payments.save(payment);
+                        publishPayment("payment.failed.v1", payment);
+                    }
                 }
                 default -> {
                     record.finish(PaymentWebhookEvent.ProcessingStatus.UNMATCHED,
@@ -287,14 +293,17 @@ public class PaymentService {
     }
 
     /**
-     * Processes a refund through the provider. The provider call happens outside a
-     * transaction; the refund is first marked PROCESSING to make retries observable.
+     * Processes a refund through the provider, outside a transaction. Only the caller that moves
+     * it from REQUESTED to PROCESSING contacts the provider, so money is never sent twice.
      */
     public Refund processRefund(UUID refundId, PaymentGateway gateway) {
         Refund snapshot = tx.execute(status -> {
             Refund refund = getRefund(refundId);
             if (refund.getStatus() == RefundStatus.COMPLETED || refund.getStatus() == RefundStatus.FAILED) {
                 return refund;
+            }
+            if (refund.getStatus() == RefundStatus.PROCESSING) {
+                throw new PaymentDomainException("REFUND_IN_PROGRESS", "This refund was already sent to the provider");
             }
             Payment payment = payments.findById(refund.getPaymentId())
                     .orElseThrow(() -> new ResourceNotFoundException("Payment", refund.getPaymentId()));
@@ -319,12 +328,9 @@ public class PaymentService {
                     snapshot.getId(), payment.getProviderReference(), snapshot.getAmount(),
                     snapshot.getCurrency(), snapshot.getReason()));
         } catch (RuntimeException ex) {
-            tx.executeWithoutResult(status -> {
-                Refund refund = getRefund(refundId);
-                refund.fail(Instant.now(clock));
-                refunds.save(refund);
-                publishRefund("refund.failed.v1", refund);
-            });
+            // After a timeout the provider may still have sent the money: only a check can tell.
+            log.error("Outcome of refund {} is unknown and must be checked with the provider", refundId, ex);
+            tx.executeWithoutResult(status -> publishReconciliation(payment, "REFUND_OUTCOME_UNKNOWN"));
             throw ex;
         }
 

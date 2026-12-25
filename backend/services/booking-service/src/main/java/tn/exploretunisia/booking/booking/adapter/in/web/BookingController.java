@@ -65,7 +65,7 @@ public class BookingController {
     @PostMapping("/bookings/{id}/cancellation-requests")
     @Operation(summary = "Request cancellation of a booking (subject to policy)")
     public BookingResponse cancel(@PathVariable UUID id,
-                                  @RequestBody(required = false) CancellationRequest request) {
+                                  @Valid @RequestBody(required = false) CancellationRequest request) {
         return bookingService.requestCancellation(id, currentPrincipal.userId(),
                 request == null ? null : request.reason());
     }

@@ -34,6 +34,8 @@ public class Refund {
         }
     }
 
+    private static final int MAX_REASON = 500;
+
     @Id
     @Column(name = "id", nullable = false, updatable = false)
     private UUID id;
@@ -92,7 +94,7 @@ public class Refund {
         refund.amount = amount;
         refund.currency = currency;
         refund.status = RefundStatus.REQUESTED;
-        refund.reason = reason;
+        refund.reason = reason != null && reason.length() > MAX_REASON ? reason.substring(0, MAX_REASON) : reason;
         refund.requestedBy = requestedBy;
         refund.idempotencyKey = idempotencyKey;
         refund.requestedAt = now;

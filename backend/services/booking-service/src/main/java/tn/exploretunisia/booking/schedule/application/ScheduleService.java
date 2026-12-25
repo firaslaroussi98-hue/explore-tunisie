@@ -30,7 +30,7 @@ public class ScheduleService {
         this.clock = clock;
     }
 
-    @Transactional
+    /** Not transactional: no database connection is held while catalog-service answers. */
     public ScheduleResponse createSchedule(UUID providerId, UUID activityId, CreateScheduleRequest request) {
         Instant now = Instant.now(clock);
         ActivitySnapshot activity = catalogClient.fetchPublishedActivity(activityId);

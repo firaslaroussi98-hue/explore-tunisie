@@ -181,8 +181,8 @@ public class BookingService {
     @Transactional
     public BookingResponse confirm(UUID bookingId, String reason) {
         Booking booking = require(bookingId);
-        if (booking.getStatus() == BookingStatus.CONFIRMED) {
-            return detail(booking, true); // idempotent
+        if (booking.getStatus() == BookingStatus.CONFIRMED || booking.getStatus() == BookingStatus.COMPLETED) {
+            return detail(booking, true); // repeated event: this booking was already paid
         }
         BookingStatus before = booking.getStatus();
         if (before != BookingStatus.PENDING_PAYMENT) {
@@ -225,6 +225,12 @@ public class BookingService {
         Booking booking = require(bookingId);
         if (!booking.belongsToProvider(providerId)) {
             throw new ResourceNotFoundException("Booking", bookingId);
+        }
+        ActivitySchedule schedule = schedules.findById(booking.getScheduleId())
+                .orElseThrow(() -> new ResourceNotFoundException("Schedule", booking.getScheduleId()));
+        // Completing ends the traveler's right to cancel, so it must wait for the activity.
+        if (schedule.getEndAt().isAfter(Instant.now(clock))) {
+            throw new BookingDomainException("The activity has not ended yet");
         }
         BookingStatus before = booking.getStatus();
         booking.complete(Instant.now(clock));

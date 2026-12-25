@@ -82,4 +82,23 @@ class PaymentTest {
         assertThat(refund.getProviderRefundId()).isEqualTo("sbxrf_1");
         assertThat(refund.getCompletedAt()).isEqualTo(NOW.plusSeconds(10));
     }
+
+    @Test
+    void checkoutNeverExtendsThePlaceHold() {
+        Payment payment = pendingPayment();
+        Instant hold = payment.getExpiresAt();
+
+        payment.attachCheckout("sandbox", "sbx_1", "https://pay.test", hold.plusSeconds(900), NOW);
+        assertThat(payment.getExpiresAt()).isEqualTo(hold);
+
+        payment.attachCheckout("sandbox", "sbx_2", "https://pay.test", hold.minusSeconds(60), NOW);
+        assertThat(payment.getExpiresAt()).isEqualTo(hold.minusSeconds(60));
+    }
+
+    @Test
+    void aLongReasonNeverPreventsARefund() {
+        Refund refund = Refund.request(UUID.randomUUID(), 50000L, "TND", "x".repeat(512), "system", "refund:3", NOW);
+
+        assertThat(refund.getReason()).hasSize(500);
+    }
 }
