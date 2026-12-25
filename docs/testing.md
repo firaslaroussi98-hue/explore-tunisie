@@ -6,7 +6,7 @@
 | Package structure (ArchUnit) | `HexagonalArchitectureTest` | `mvn test` | No |
 | Every endpoint has an access rule | `EndpointRulesTest`, one per service | `mvn test` | No |
 | Login, CSRF, token forwarding | `GatewaySecurityTest` | `mvn test` | No |
-| Real PostgreSQL, Kafka and storage | `*IT` | `mvn verify -Dexcluded.groups=` | Yes |
+| Real PostgreSQL, Kafka, storage and Keycloak | `*IT` | `mvn verify -Dexcluded.groups=` | Yes |
 | React code | `*.test.ts(x)` | `npm test` | No |
 | Whole system in a browser | `frontend/e2e` | `npm run e2e` | System running |
 
@@ -15,8 +15,8 @@
 - `ProviderApplicationIT`: a document of another size, another type or another person is refused.
 - The browser tests run at 360 px and 1280 px, in the three languages, and include the axe
   accessibility checks.
-- Without Docker, `*IT` can use existing servers: set `ETX_TEST_PG`, `ETX_TEST_KAFKA` and
-  `ETX_TEST_S3` to `host:port`. Each run creates its own databases. Stop running services first, because they would take
+- Without Docker, `*IT` can use existing servers: set `ETX_TEST_PG`, `ETX_TEST_KAFKA`,
+  `ETX_TEST_S3` and `ETX_TEST_KEYCLOAK` to `host:port`. Each run creates its own databases. Stop running services first, because they would take
   the test's messages from the shared consumer groups.
 - Web tests load the real security configuration. Do not switch it off in a test.
 - A new rule or constraint comes with a test that fails without it.

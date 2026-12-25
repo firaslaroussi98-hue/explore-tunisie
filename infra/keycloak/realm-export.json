@@ -161,6 +161,24 @@
       "standardFlowEnabled": false,
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": true
+    },
+    {
+      "clientId": "etx-identity",
+      "name": "identity-service: gives and removes the provider role (may only manage users)",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "dev-only-identity-secret",
+      "protocol": "openid-connect",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "fullScopeAllowed": false,
+      "defaultClientScopes": [
+        "basic",
+        "roles",
+        "kc-admin-api"
+      ],
+      "optionalClientScopes": []
     }
   ],
   "users": [
@@ -266,6 +284,16 @@
       "realmRoles": [
         "SERVICE"
       ]
+    },
+    {
+      "username": "service-account-etx-identity",
+      "enabled": true,
+      "serviceAccountClientId": "etx-identity",
+      "clientRoles": {
+        "realm-management": [
+          "manage-users"
+        ]
+      }
     }
   ],
   "bruteForceProtected": true,
@@ -463,5 +491,15 @@
     }
   ],
   "browserFlow": "etx browser",
-  "resetCredentialsFlow": "etx reset password"
+  "resetCredentialsFlow": "etx reset password",
+  "clientScopeMappings": {
+    "realm-management": [
+      {
+        "client": "etx-identity",
+        "roles": [
+          "manage-users"
+        ]
+      }
+    ]
+  }
 }

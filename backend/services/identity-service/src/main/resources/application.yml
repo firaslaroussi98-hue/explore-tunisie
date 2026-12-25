@@ -13,6 +13,11 @@ spring:
     password: ${IDENTITY_DB_PASSWORD:identity_pw}
 
 etx:
+  keycloak:
+    url: ${KEYCLOAK_ADMIN_URL:http://localhost:8081}
+    realm: explore-tunisia
+    client-id: etx-identity
+    client-secret: ${KEYCLOAK_IDENTITY_SECRET:dev-only-identity-secret}
   storage:
     endpoint: ${STORAGE_ENDPOINT:http://localhost:8333}
     # What browsers can reach. Links are signed for this address.

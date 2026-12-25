@@ -110,10 +110,6 @@ public class ProviderProfile {
         updatedAt = now;
     }
 
-    public void accessUpdated() {
-        accessPending = false;
-    }
-
     public boolean isOwnedBy(UUID keycloakUserId) {
         return userProfile.getKeycloakUserId().equals(keycloakUserId);
     }
@@ -124,6 +120,10 @@ public class ProviderProfile {
 
     public Status getStatus() {
         return status;
+    }
+
+    public long getVersion() {
+        return version;
     }
 
     public boolean isAccessPending() {

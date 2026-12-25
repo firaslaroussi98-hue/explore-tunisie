@@ -24,6 +24,8 @@ checks are only a first filter.
 - **Ownership:** checked in the application layer. Someone else's object answers 404, like a missing one.
 - **Roles:** `TRAVELER`, `PROVIDER`, and the staff roles. `MODERATOR` decides on providers, activities and
   reviews, `FINANCE` on refunds; `ADMIN` may do both. No service uses `SUPPORT` yet.
+- **Providers:** the role `PROVIDER` and the claim `provider_id` follow the staff decision automatically
+  ([ADR-0015](adr/0015-provider-access-in-keycloak.md)).
 
 ## Staff
 

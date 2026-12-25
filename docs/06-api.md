@@ -63,7 +63,7 @@
 | POST | `/{id}/archive` | Archive the activity. |
 | POST | `/{id}/media` | Attach a previously uploaded media object by `objectKey`. `201`. |
 
-The provider identity is derived from the `provider_id` JWT claim (or the user ID when the claim is absent).
+The provider identity is derived from the `provider_id` JWT claim; without it the answer is `403`.
 A provider can only see/modify activities whose `providerId` matches.
 
 ### Admin — `/api/v1/admin/activities` (role `ADMIN`)

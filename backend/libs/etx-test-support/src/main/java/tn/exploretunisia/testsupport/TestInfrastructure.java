@@ -6,18 +6,21 @@ import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.images.builder.Transferable;
 import org.testcontainers.kafka.KafkaContainer;
 import org.testcontainers.postgresql.PostgreSQLContainer;
+import org.testcontainers.utility.MountableFile;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
+import java.time.Duration;
 import java.util.UUID;
 
 /**
- * Real PostgreSQL, Kafka and object storage for integration tests, from Testcontainers.
+ * Real PostgreSQL, Kafka, Keycloak and object storage for integration tests, from Testcontainers.
  *
  * <p>On a machine without Docker, point {@code ETX_TEST_PG} (for example
  * {@code localhost:5544}, user and password {@code postgres}), {@code ETX_TEST_KAFKA} and
- * {@code ETX_TEST_S3} (with the development keys and bucket) at throwaway local servers instead. Every test JVM gets its own database.</p>
+ * {@code ETX_TEST_S3} (with the development keys and bucket)
+ * and {@code ETX_TEST_KEYCLOAK} (with our realm) at throwaway local servers instead. Every test JVM gets its own database.</p>
  */
 public final class TestInfrastructure {
 
@@ -25,6 +28,7 @@ public final class TestInfrastructure {
     private static final String EXTERNAL_KAFKA = System.getenv("ETX_TEST_KAFKA");
 
     private static final String EXTERNAL_S3 = System.getenv("ETX_TEST_S3");
+    private static final String EXTERNAL_KEYCLOAK = System.getenv("ETX_TEST_KEYCLOAK");
 
     private TestInfrastructure() {
     }
@@ -42,6 +46,11 @@ public final class TestInfrastructure {
     public static void storage(DynamicPropertyRegistry registry) {
         registry.add("etx.storage.endpoint", () -> Storage.URL);
         registry.add("etx.storage.public-endpoint", () -> Storage.URL);
+    }
+
+    /** Our realm with its demo users. */
+    public static String keycloakUrl() {
+        return Keycloak.URL;
     }
 
     private static final class Postgres {
@@ -82,6 +91,28 @@ public final class TestInfrastructure {
                 KafkaContainer container = new KafkaContainer("apache/kafka:4.4.0");
                 container.start();
                 SERVERS = container.getBootstrapServers();
+            }
+        }
+    }
+
+    private static final class Keycloak {
+        static final String URL;
+
+        static {
+            if (EXTERNAL_KEYCLOAK != null) {
+                URL = "http://" + EXTERNAL_KEYCLOAK;
+            } else {
+                // Tests run in backend/services/<service>.
+                GenericContainer<?> container = new GenericContainer<>("quay.io/keycloak/keycloak:26.8.4")
+                        .withCopyFileToContainer(
+                                MountableFile.forHostPath("../../../infra/keycloak/realm-export.json"),
+                                "/opt/keycloak/data/import/realm-export.json")
+                        .withCommand("start-dev", "--import-realm")
+                        .withExposedPorts(8080)
+                        .waitingFor(Wait.forHttp("/realms/explore-tunisia").forStatusCode(200)
+                                .withStartupTimeout(Duration.ofMinutes(3)));
+                container.start();
+                URL = "http://" + container.getHost() + ":" + container.getMappedPort(8080);
             }
         }
     }

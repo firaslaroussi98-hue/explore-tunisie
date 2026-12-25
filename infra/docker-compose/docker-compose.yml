@@ -190,6 +190,7 @@ services:
       SERVER_PORT: 8084
       IDENTITY_DB_URL: jdbc:postgresql://postgres:5432/identity_db
       IDENTITY_DB_USER: identity
+      KEYCLOAK_ADMIN_URL: http://keycloak:8080
       STORAGE_ENDPOINT: http://storage:8333
       STORAGE_PUBLIC_ENDPOINT: http://localhost:${STORAGE_PORT:-8333}
       IDENTITY_DB_PASSWORD: ${IDENTITY_DB_PASSWORD:-identity_pw}
