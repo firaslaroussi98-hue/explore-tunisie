@@ -6,7 +6,7 @@ Payment ID: {{paymentId}}
 Booking ID: {{bookingId}}
 Amount: {{amount}} {{currency}}
 
-Your booking is now confirmed and you're all set!
+We will send you a separate message about your booking.
 
 Thank you for choosing Explore Tunisia!
 

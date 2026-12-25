@@ -17,7 +17,6 @@ public class MockEmailSender implements EmailSender {
 
     @Override
     public void send(String to, String subject, String body) {
-        log.info("MOCK EMAIL - To: {}, Subject: {}, Body length: {} chars", to, subject, body.length());
-        log.debug("MOCK EMAIL BODY:\n{}", body);
+        log.info("MOCK EMAIL, not sent - Subject: {}, Body length: {} chars", subject, body.length());
     }
 }

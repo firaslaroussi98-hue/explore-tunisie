@@ -40,7 +40,7 @@ export default function Destination({ loaderData: { destination, activities } }:
           <p className="max-w-md text-lg text-white/90">{summaryOf(destination, language)}</p>
           <dl className="flex flex-wrap gap-x-10 gap-y-3 text-sm">
             {region && <div><dt className="text-white/75">{t('destination.region')}</dt><dd>{region}</dd></div>}
-            {latitude !== undefined && longitude !== undefined && (
+            {latitude != null && longitude != null && (
               <div>
                 <dt className="text-white/75">{t('destination.position')}</dt>
                 <dd><bdi dir="ltr">{latitude.toFixed(3)}° N, {longitude.toFixed(3)}° E</bdi></dd>

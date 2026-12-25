@@ -10,12 +10,17 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import tn.exploretunisia.catalog.activity.adapter.in.web.dto.CreateActivityRequest;
+import tn.exploretunisia.catalog.activity.adapter.out.persistence.ActivityMediaRepository;
 import tn.exploretunisia.catalog.activity.application.ActivityService;
 import tn.exploretunisia.catalog.activity.domain.ActivityDomainException;
+import tn.exploretunisia.catalog.activity.domain.ActivityMedia;
 import tn.exploretunisia.catalog.activity.domain.ActivityStatus;
+import tn.exploretunisia.catalog.activity.domain.MediaType;
+import tn.exploretunisia.catalog.activity.domain.MediaVisibility;
 import tn.exploretunisia.catalog.destination.application.DestinationQueryService;
 import tn.exploretunisia.testsupport.TestInfrastructure;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -52,6 +57,9 @@ class CatalogStartupIT {
     @Autowired
     private ActivityService activities;
 
+    @Autowired
+    private ActivityMediaRepository mediaRepository;
+
     @Test
     void aProviderCanSaveAnIncompleteDraftButNotSubmitIt() {
         UUID provider = UUID.randomUUID();
@@ -74,5 +82,25 @@ class CatalogStartupIT {
     void migrationsRunAndMatchTheEntities() {
         assertThat(jdbc.sql("SELECT count(*) FROM flyway_schema_history WHERE success").query(Long.class).single())
                 .isPositive();
+    }
+
+    @Test
+    void privateMediaAreOnlyShownToTheProvider() {
+        UUID provider = UUID.randomUUID();
+        UUID category = jdbc.sql("SELECT id FROM category LIMIT 1").query(UUID.class).single();
+        UUID destination = jdbc.sql("SELECT id FROM destination LIMIT 1").query(UUID.class).single();
+        UUID activity = activities.createDraft(provider,
+                new CreateActivityRequest("media-" + provider, category, destination)).id();
+        for (MediaVisibility visibility : MediaVisibility.values()) {
+            mediaRepository.save(ActivityMedia.register(activity, visibility + "-" + activity, MediaType.IMAGE,
+                    "image/webp", 1L, 0, visibility, Instant.now()));
+        }
+        jdbc.sql("UPDATE activity SET status = 'PUBLISHED', title = 't', price_amount = 1000, "
+                + "price_currency = 'TND', duration_minutes = 60, min_participants = 1, max_participants = 2 "
+                + "WHERE id = ?").param(activity).update();
+
+        assertThat(activities.getForProvider(activity, provider).media()).hasSize(MediaVisibility.values().length);
+        assertThat(activities.getPublic(activity).media()).singleElement()
+                .satisfies(item -> assertThat(item.objectKey()).startsWith("PUBLIC"));
     }
 }

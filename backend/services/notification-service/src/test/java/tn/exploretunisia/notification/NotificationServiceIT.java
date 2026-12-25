@@ -47,6 +47,6 @@ class NotificationServiceIT {
 
         await().atMost(Duration.ofSeconds(30)).untilAsserted(() ->
                 assertThat(notifications.getUserNotifications(customer, PageRequest.of(0, 10)).getContent())
-                        .hasSize(2).extracting(Notification::getType).containsOnly(NotificationType.PAYMENT_FAILED));
+                        .singleElement().extracting(Notification::getType).isEqualTo(NotificationType.PAYMENT_FAILED));
     }
 }

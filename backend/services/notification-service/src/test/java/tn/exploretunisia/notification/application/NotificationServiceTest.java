@@ -7,7 +7,10 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import tn.exploretunisia.commons.error.ResourceNotFoundException;
+import tn.exploretunisia.notification.adapter.out.email.MockEmailSender;
 
 import tn.exploretunisia.notification.domain.Notification;
 import tn.exploretunisia.notification.domain.NotificationChannel;
@@ -31,7 +34,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-@ExtendWith(MockitoExtension.class)
+@ExtendWith({MockitoExtension.class, OutputCaptureExtension.class})
 class NotificationServiceTest {
 
     private static final Instant NOW = Instant.parse("2026-11-07T14:00:00Z");
@@ -115,5 +118,30 @@ class NotificationServiceTest {
                 "Subject", "Body", NOW);
         when(repository.findById(notification.getId())).thenReturn(Optional.of(notification));
         return notification;
+    }
+
+    @Test
+    void aMissingNotificationIsNotFoundLikeSomeoneElses() {
+        assertThatThrownBy(() -> service.markAsRead(UUID.randomUUID(), USER))
+                .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    /** The booking service decides whether a paid booking is confirmed: a late payment is refunded. */
+    @Test
+    void thePaymentMessageDoesNotPromiseAConfirmedBooking() {
+        assertThat(new EmailTemplateEngine().render(NotificationType.PAYMENT_SUCCEEDED, Map.of()).toLowerCase())
+                .doesNotContain("confirmed");
+    }
+
+    @Test
+    void anAddressIsNeverLogged(CapturedOutput output) {
+        Notification email = stored(NotificationChannel.EMAIL);
+        when(emails.resolveEmail(USER)).thenReturn("traveler@example.test");
+        service = new NotificationService(repository, new MockEmailSender(), new EmailTemplateEngine(), emails,
+                Clock.fixed(NOW, ZoneOffset.UTC), 3, Duration.ofMinutes(5));
+
+        service.sendNotification(email.getId());
+
+        assertThat(output.getAll()).contains(email.getId().toString()).doesNotContain("traveler@example.test");
     }
 }

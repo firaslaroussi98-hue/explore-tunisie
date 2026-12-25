@@ -105,7 +105,7 @@ public class NotificationService {
             emailSender.send(recipientEmail, notification.getSubject(), notification.getBody());
             notification.markSent(Instant.now(clock));
             notifications.save(notification);
-            log.info("Sent notification {} to {}", notificationId, recipientEmail);
+            log.info("Sent notification {}", notificationId);
         } catch (EmailSendException e) {
             handleSendFailure(notification, e.getMessage());
         } catch (Exception e) {
@@ -133,20 +133,19 @@ public class NotificationService {
 
     @Transactional(readOnly = true)
     public Page<Notification> getUserNotifications(UUID userId, Pageable pageable) {
-        return notifications.findByRecipientIdOrderByCreatedAtDesc(userId, pageable);
+        return notifications.findByRecipientIdAndChannelOrderByCreatedAtDesc(userId, NotificationChannel.IN_APP, pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public Notification getForUser(UUID notificationId, UUID userId) {
+        return notifications.findById(notificationId)
+                .filter(notification -> notification.isOwnedBy(userId))
+                .orElseThrow(() -> new ResourceNotFoundException("Notification", notificationId));
     }
 
     @Transactional
     public void markAsRead(UUID notificationId, UUID userId) {
-        Notification notification = notifications.findById(notificationId).orElse(null);
-        if (notification == null) {
-            return; // idempotent
-        }
-
-        if (!notification.isOwnedBy(userId)) {
-            throw new ResourceNotFoundException("Notification", notificationId);
-        }
-
+        Notification notification = getForUser(notificationId, userId);
         notification.markRead(Instant.now(clock));
         notifications.save(notification);
         log.debug("Marked notification {} as read by user {}", notificationId, userId);
