@@ -25,14 +25,23 @@ filter, sitemap or structured data.
 
 **5. Booking.** `Idempotency-Key` is optional. A failed payment ends the booking instead of allowing a
 retry. No check of the total the traveler saw. Booking does not close 12 hours before the start. No
-`NO_SHOW`, no automatic completion.
+`NO_SHOW`, no automatic completion. **A suspended or archived activity can still be booked** through the
+API: booking-service only looks at its own schedules and does not listen to `activity.suspended.v1`.
 
 **6. Payment.** The states `REDIRECTED` and `UNKNOWN`, the reconciliation job and the provider ledger do
-not exist. A late payment is always refunded, even when places are free.
+not exist. Must be solved before a real payment provider is connected:
+
+- Money received after the payment itself expired or failed is not refunded. It only publishes
+  `payment.reconciliation.required.v1`, which nothing reads. A late payment is refunded automatically
+  only while the payment is still `PENDING`, and then even when places are free.
+- Starting a second checkout replaces the reference of the first. Paying the first one then matches no
+  payment.
+- A refund whose outcome is unknown stays `PROCESSING` until somebody checks it with the provider.
 
 **7. Cancellation.** Always a full refund; the policies are not applied.
 
-**8. Notifications.** Messages are in English only. No reminders.
+**8. Notifications.** No booking email is sent yet: nothing gives the service the address of a user, so
+emails are retried and then marked as failed. In-app messages work, in English only. No reminders.
 
 **Events (needed before milestone 5).** One topic per event type instead of one per aggregate, so order
 between two events of a booking is not guaranteed. No `aggregateVersion`. Consumers rely on status

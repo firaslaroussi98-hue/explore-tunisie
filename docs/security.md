@@ -8,7 +8,10 @@ token that it sends back in `X-XSRF-TOKEN` on every write. See [ADR-0010](adr/00
 
 - `GET /login?returnTo=/path` starts the login. Only paths of this site are accepted.
 - `GET /api/v1/session` returns whether somebody is signed in, the name and the roles. Never a token.
-- `POST /logout` ends the session here and in Keycloak.
+- `POST /logout` removes the session with its tokens, then ends the one in Keycloak.
+- When Keycloak ends a login (too old, or stopped by an administrator), the next API call answers 401 and
+  the session here ends too.
+- A failed login stops at an error page.
 - An `Authorization` header sent by a caller is dropped. The site servers never receive the cookie.
 
 ## Who may do what
@@ -33,6 +36,8 @@ redirect proves nothing. The development sandbox refuses to start in the `prod` 
 ## Data
 
 - Public reviews contain no author ID and no moderation notes.
+- The email of a profile is the one Keycloak verified. It cannot be sent in a request.
+- Media marked `PRIVATE` are only listed for the provider and for staff.
 - Tokens, personal data and payment payloads are never logged. Logs carry a correlation ID.
 - Passwords in the Compose file and the realm are for development only.
 

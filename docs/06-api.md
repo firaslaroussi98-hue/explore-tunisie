@@ -113,7 +113,7 @@ A provider can only see/modify activities whose `providerId` matches.
 
 | Method | Path | Role | Description |
 | --- | --- | --- | --- |
-| POST | `/api/v1/users/register` | authenticated | Idempotently create a local profile; subject comes from the JWT, never the body. |
+| POST | `/api/v1/users/register` | authenticated | Idempotently create a local profile; subject and verified email come from the JWT, never the body. |
 | GET | `/api/v1/me` | any | Current user's profile. |
 | PATCH | `/api/v1/me` | any | Update display name/language. |
 | GET | `/api/v1/provider/profile` | PROVIDER | Provider profile. |
