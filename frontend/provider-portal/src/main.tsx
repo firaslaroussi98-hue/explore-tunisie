@@ -7,6 +7,6 @@ import './index.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <Portal role="PROVIDER"><RouterProvider router={router} /></Portal>
+    <Portal roles={['PROVIDER']}><RouterProvider router={router} /></Portal>
   </StrictMode>,
 );

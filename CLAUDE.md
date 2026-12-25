@@ -41,8 +41,8 @@ npm run api:types -- --fetch                    # after an API change, with the 
 Without Docker, `*IT` can use existing servers: `ETX_TEST_PG=localhost:5432`
 `ETX_TEST_KAFKA=localhost:9092`. Stop running services first: they share the consumer groups.
 
-Demo users (development realm): `traveler1`, `provider1`, `admin1`, password `dev-password`.
-`admin1` must set up two-factor authentication at first login.
+Demo users (development realm): `traveler1`, `provider1`, `moderator1`, `finance1`, `admin1`, password
+`dev-password`. Staff must set up two-factor authentication at their first login.
 
 ## Working rules
 
@@ -66,6 +66,7 @@ Demo users (development realm): `traveler1`, `provider1`, `admin1`, password `de
 - Every endpoint is denied until it is listed in the service's `EndpointRules`; a test checks it.
 - Someone else's object returns 404. Errors are RFC 9457 with a stable `code`.
 - Tokens stay in the gateway session. Nothing goes in browser storage; ESLint refuses it.
+- A staff decision calls `AuditRecorder.record` in its transaction. The service needs an `audit_log` table.
 - Events are published only through the outbox. Never call an external system inside a transaction.
 - Never edit `frontend/shared/api/schema`: it is generated from `frontend/api/*.json`.
 - All traveler texts exist in `fr`, `ar` and `en`. Use CSS logical properties (`ms-`, `text-start`).

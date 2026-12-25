@@ -12,14 +12,14 @@ afterEach(() => vi.unstubAllGlobals());
 describe('portal access', () => {
   it('asks an anonymous visitor to sign in', async () => {
     answer({ authenticated: false, name: null, roles: [] });
-    render(<Portal role="ADMIN"><p>staff only</p></Portal>);
+    render(<Portal roles={['ADMIN', 'MODERATOR']}><p>staff only</p></Portal>);
     expect(await screen.findByRole('link', { name: 'Sign in' })).toHaveAttribute('href', expect.stringContaining('/login?returnTo='));
     expect(screen.queryByText('staff only')).toBeNull();
   });
 
   it('shows nothing to an account without the role', async () => {
     answer({ authenticated: true, name: 'T', roles: ['TRAVELER'] });
-    render(<Portal role="ADMIN"><p>staff only</p></Portal>);
+    render(<Portal roles={['ADMIN', 'MODERATOR']}><p>staff only</p></Portal>);
     expect(await screen.findByText(/no access/)).toBeVisible();
     expect(screen.queryByText('staff only')).toBeNull();
   });
@@ -31,7 +31,7 @@ describe('portal access', () => {
       const { data } = useQuery({ queryKey: ['x'], queryFn: notBuilt });
       return <p>total: {data ?? 0}</p>;
     }
-    render(<Portal role="ADMIN"><Section /></Portal>);
+    render(<Portal roles={['ADMIN', 'MODERATOR']}><Section /></Portal>);
     expect(await screen.findByRole('alert')).toHaveTextContent('Not built yet');
   });
 });

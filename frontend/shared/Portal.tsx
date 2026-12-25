@@ -11,7 +11,7 @@ export function notBuilt(): Promise<never> {
 }
 
 /** Session, role check and error display for the provider and admin portals. */
-export function Portal({ role, children }: { role: string; children: ReactNode }) {
+export function Portal({ roles, children }: { roles: string[]; children: ReactNode }) {
   const [failedAction, setFailedAction] = useState<string>();
   const [queryClient] = useState(() => new QueryClient({
     defaultOptions: {
@@ -34,19 +34,19 @@ export function Portal({ role, children }: { role: string; children: ReactNode }
           {failedAction}
         </p>
       )}
-      <SectionBoundary><RoleGate role={role}>{children}</RoleGate></SectionBoundary>
+      <SectionBoundary><RoleGate roles={roles}>{children}</RoleGate></SectionBoundary>
     </QueryClientProvider>
   );
 }
 
 /** Only decides what to show. The services check the role and the ownership on every call. */
-function RoleGate({ role, children }: { role: string; children: ReactNode }) {
+function RoleGate({ roles, children }: { roles: string[]; children: ReactNode }) {
   const { data: session } = useSession();
   if (!session) return <Message>Loading…</Message>;
   if (!session.authenticated) {
     return <Message>Please sign in to continue. <SignIn /></Message>;
   }
-  if (!session.roles.includes(role)) {
+  if (!session.roles.some((role) => roles.includes(role))) {
     return <Message>Your account has no access to this portal. <SignOut /></Message>;
   }
   return children;

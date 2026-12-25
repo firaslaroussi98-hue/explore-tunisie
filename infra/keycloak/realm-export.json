@@ -22,20 +22,48 @@
         "description": "Manages activities, schedules and bookings"
       },
       {
+        "name": "STAFF",
+        "description": "Included in every staff role. The login asks its members for a second factor"
+      },
+      {
         "name": "MODERATOR",
-        "description": "Staff: providers, activities, reviews and reports"
+        "description": "Staff: providers, activities, reviews and reports",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "STAFF"
+          ]
+        }
       },
       {
         "name": "SUPPORT",
-        "description": "Staff: bookings and cancellations"
+        "description": "Staff: bookings and cancellations",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "STAFF"
+          ]
+        }
       },
       {
         "name": "FINANCE",
-        "description": "Staff: refunds and payouts"
+        "description": "Staff: refunds and payouts",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "STAFF"
+          ]
+        }
       },
       {
         "name": "ADMIN",
-        "description": "Staff: users, categories, destinations, configuration and audit log"
+        "description": "Staff: users, categories, destinations, configuration and audit log",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "STAFF"
+          ]
+        }
       },
       {
         "name": "SERVICE",
@@ -152,9 +180,42 @@
       ],
       "realmRoles": [
         "ADMIN"
+      ]
+    },
+    {
+      "username": "finance1",
+      "enabled": true,
+      "email": "finance1@example.tn",
+      "emailVerified": true,
+      "firstName": "Finance",
+      "lastName": "One",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "dev-password",
+          "temporary": false
+        }
       ],
-      "requiredActions": [
-        "CONFIGURE_TOTP"
+      "realmRoles": [
+        "FINANCE"
+      ]
+    },
+    {
+      "username": "moderator1",
+      "enabled": true,
+      "email": "moderator1@example.tn",
+      "emailVerified": true,
+      "firstName": "Moderator",
+      "lastName": "One",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "dev-password",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "MODERATOR"
       ]
     },
     {
@@ -237,5 +298,170 @@
         }
       }
     ]
-  }
+  },
+  "authenticationFlows": [
+    {
+      "alias": "etx browser",
+      "description": "Login. Staff always need a second factor",
+      "providerId": "basic-flow",
+      "topLevel": true,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "requirement": "ALTERNATIVE",
+          "priority": 10,
+          "authenticatorFlow": false,
+          "userSetupAllowed": false,
+          "authenticator": "auth-cookie"
+        },
+        {
+          "requirement": "ALTERNATIVE",
+          "priority": 20,
+          "authenticatorFlow": true,
+          "userSetupAllowed": false,
+          "flowAlias": "etx browser forms"
+        }
+      ]
+    },
+    {
+      "alias": "etx browser forms",
+      "description": "Password, then the second factor",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "authenticatorFlow": false,
+          "userSetupAllowed": false,
+          "authenticator": "auth-username-password-form"
+        },
+        {
+          "requirement": "CONDITIONAL",
+          "priority": 20,
+          "authenticatorFlow": true,
+          "userSetupAllowed": false,
+          "flowAlias": "etx staff second factor"
+        },
+        {
+          "requirement": "CONDITIONAL",
+          "priority": 30,
+          "authenticatorFlow": true,
+          "userSetupAllowed": false,
+          "flowAlias": "etx optional second factor"
+        }
+      ]
+    },
+    {
+      "alias": "etx staff second factor",
+      "description": "Set up at the first login, then asked every time",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "authenticatorFlow": false,
+          "userSetupAllowed": false,
+          "authenticator": "conditional-user-role",
+          "authenticatorConfig": "etx is staff"
+        },
+        {
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "authenticatorFlow": false,
+          "userSetupAllowed": false,
+          "authenticator": "auth-otp-form"
+        }
+      ]
+    },
+    {
+      "alias": "etx optional second factor",
+      "description": "For anyone else who set one up",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "authenticatorFlow": false,
+          "userSetupAllowed": false,
+          "authenticator": "conditional-user-role",
+          "authenticatorConfig": "etx is not staff"
+        },
+        {
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "authenticatorFlow": false,
+          "userSetupAllowed": false,
+          "authenticator": "conditional-user-configured"
+        },
+        {
+          "requirement": "REQUIRED",
+          "priority": 30,
+          "authenticatorFlow": false,
+          "userSetupAllowed": false,
+          "authenticator": "auth-otp-form"
+        }
+      ]
+    },
+    {
+      "alias": "etx reset password",
+      "description": "Never replaces the second factor, and asks to log in again afterwards",
+      "providerId": "basic-flow",
+      "topLevel": true,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "authenticatorFlow": false,
+          "userSetupAllowed": false,
+          "authenticator": "reset-credentials-choose-user"
+        },
+        {
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "authenticatorFlow": false,
+          "userSetupAllowed": false,
+          "authenticator": "reset-credential-email",
+          "authenticatorConfig": "etx login again"
+        },
+        {
+          "requirement": "REQUIRED",
+          "priority": 30,
+          "authenticatorFlow": false,
+          "userSetupAllowed": false,
+          "authenticator": "reset-password"
+        }
+      ]
+    }
+  ],
+  "authenticatorConfig": [
+    {
+      "alias": "etx is staff",
+      "config": {
+        "condUserRole": "STAFF",
+        "negate": "false"
+      }
+    },
+    {
+      "alias": "etx is not staff",
+      "config": {
+        "condUserRole": "STAFF",
+        "negate": "true"
+      }
+    },
+    {
+      "alias": "etx login again",
+      "config": {
+        "force-login": "true"
+      }
+    }
+  ],
+  "browserFlow": "etx browser",
+  "resetCredentialsFlow": "etx reset password"
 }

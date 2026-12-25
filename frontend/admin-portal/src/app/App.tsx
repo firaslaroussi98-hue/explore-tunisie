@@ -5,7 +5,7 @@ import { AppRouter } from './router/AppRouter';
 
 export function App() {
   return (
-    <Portal role="ADMIN">
+    <Portal roles={['ADMIN', 'MODERATOR']}>
       <I18nProvider>
         <BrowserRouter basename="/admin"><AppRouter /></BrowserRouter>
       </I18nProvider>

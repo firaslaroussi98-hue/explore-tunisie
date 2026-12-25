@@ -52,6 +52,6 @@ Open http://localhost:8080, not port 3000: login and the API only exist on the g
 | --- | --- |
 | `traveler1` | `TRAVELER` |
 | `provider1` | `PROVIDER`, with a `provider_id` |
-| `admin1` | `ADMIN`; sets up two-factor authentication at the first login |
+| `moderator1`, `finance1`, `admin1` | `MODERATOR`, `FINANCE`, `ADMIN`; each sets up two-factor authentication at the first login |
 
 The password is `dev-password`. They exist only in the development realm.

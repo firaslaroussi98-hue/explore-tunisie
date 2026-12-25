@@ -22,8 +22,17 @@ checks are only a first filter.
 - **Role:** every endpoint is denied unless the service lists it in `EndpointRules`. A test fails when a
   controller method has no rule ([ADR-0011](adr/0011-no-security-switch.md)).
 - **Ownership:** checked in the application layer. Someone else's object answers 404, like a missing one.
-- **Roles:** `TRAVELER`, `PROVIDER`, `ADMIN`, and `MODERATOR`, `SUPPORT`, `FINANCE`, which no service uses
-  yet.
+- **Roles:** `TRAVELER`, `PROVIDER`, and the staff roles. `MODERATOR` decides on providers, activities and
+  reviews, `FINANCE` on refunds; `ADMIN` may do both. No service uses `SUPPORT` yet.
+
+## Staff
+
+- Every staff role includes the Keycloak role `STAFF`, and the login asks its members for a second factor
+  each time. They set it up at their first login. A password reset neither replaces it nor signs in.
+- After giving somebody a staff role, end their sessions in Keycloak (user, Sessions, Sign out): a session
+  opened before that did not ask for the second factor.
+- Every decision is written to the `audit_log` table of the service, in the same transaction, with the
+  person from the token. The database refuses to change or delete a row.
 
 `/internal/**` and `/actuator/**` are never reachable through the gateway, except the health check.
 
@@ -43,5 +52,5 @@ redirect proves nothing. The development sandbox refuses to start in the `prod` 
 
 ## Not done yet
 
-Audit log, enforced two-factor authentication for all staff, private document storage and account
+A page to read the audit log (milestone 10), private document storage and account
 deletion. See the gaps in [the roadmap](roadmap.md).

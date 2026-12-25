@@ -5,16 +5,15 @@ The milestones are defined in section 8 of [the brief](BRIEF.md). One at a time.
 | # | Milestone | State |
 | --- | --- | --- |
 | 1 | Foundation | Done, approved on 2026-12-25 |
-| 2 to 12 | Providers, activities, discovery, booking, payment, cancellation, notifications, reviews, back office, hardening, production | Not started |
+| 2 | Providers | In progress on branch `milestone-2-providers` |
+| 3 to 12 | Activities, discovery, booking, payment, cancellation, notifications, reviews, back office, hardening, production | Not started |
 
 Parts of later milestones already exist in the backend, from before the brief. They are tested but
 incomplete, and no screen uses most of them.
 
 ## Known gaps, by the milestone that closes them
 
-**2. Providers.** File storage (SeaweedFS) and presigned uploads. Staff roles `MODERATOR`, `SUPPORT`
-and `FINANCE` exist in Keycloak, but the services only check `ADMIN`. Two-factor authentication is
-required on the demo admin, not enforced for every staff account. No audit log. No path from
+**2. Providers.** File storage (SeaweedFS) and presigned uploads. No path from
 "provider approved" to the `provider_id` claim. Merge both portals into `backoffice`.
 
 **3. Activities.** One text per activity, not one per language. No list of activities waiting for
