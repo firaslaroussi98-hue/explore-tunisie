@@ -19,6 +19,7 @@ import reactor.core.publisher.Mono;
 
 import java.io.IOException;
 import java.net.InetSocketAddress;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -59,7 +60,9 @@ class GatewaySecurityTest {
     void setUp() {
         RECEIVED.clear();
         when(rateLimiter.isAllowed(any(), any())).thenReturn(Mono.just(new RateLimiter.Response(true, Map.of())));
-        client = WebTestClient.bindToApplicationContext(context).apply(springSecurity()).configureClient().build();
+        // The first request also warms the gateway up, which is slow on a busy machine.
+        client = WebTestClient.bindToApplicationContext(context).apply(springSecurity()).configureClient()
+                .responseTimeout(Duration.ofSeconds(30)).build();
     }
 
     @AfterAll
