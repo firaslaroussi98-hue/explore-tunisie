@@ -1,70 +1,32 @@
 # Troubleshooting
 
-## Build / environment
+**`invalid target release: 25`**: Maven uses an older JDK. Point `JAVA_HOME` at a JDK 25.
 
-**`UnsupportedClassVersionError` or Spring Boot 3 fails to start**
-You are on JDK 11 (often the default `JAVA_HOME`). Point `JAVA_HOME` at JDK 17:
-```powershell
-$env:JAVA_HOME = "C:\Program Files\Java\jdk-17"
-```
+**`Could not find a valid Docker environment` during `mvn verify`**: start Docker, or use existing
+servers ([testing](testing.md)).
 
-**`JAVA_TOOL_OPTIONS` warnings about `--add-exports=jdk.crypto.cryptoki/...`**
-A global env var adds exports that JDK 17 tolerates (it only prints a warning). Harmless; if
-it becomes noisy, clear the variable for the shell.
+**Docker Desktop does not start on Windows**: enable the Virtual Machine Platform. In an administrator
+terminal run `wsl.exe --install --no-distribution`, then restart the computer.
 
-**`mvn verify` fails with "Could not find a valid Docker environment"**
-Integration tests use Testcontainers and need Docker. Run `mvn test` for the fast suite or
-start Docker. In this environment Docker is unavailable, so `verify` is expected to fail.
+**`Flyway checksum mismatch` on a local database**: the first migrations were rewritten in December 2026
+([ADR-0013](adr/0013-money-in-millimes.md)). Recreate the local volumes with `docker compose down -v`.
+This deletes the local data. Never edit a merged migration.
 
-## Services
+**`Schema-validation: missing column`**: Hibernate never changes the schema. Add a migration.
 
-**401/403 on provider or admin endpoints**
-- Ensure the token contains the needed role (`PROVIDER`/`ADMIN`) and that the issuer matches
-  the configured `issuer-uri`.
-- Provider ownership uses the `provider_id` claim; if absent the subject is used, which may
-  not match existing data. Set the claim (Keycloak protocol mapper) or fix the data.
+**Every request to the gateway is slow or fails**: Valkey is not reachable. Sessions live there.
 
-**409 `CAPACITY_UNAVAILABLE` under load**
-Working as intended: the atomic capacity update rejected the booking because the schedule is
-full (or not `OPEN`). Retry a different schedule; do not retry blindly against the same one.
+**403 on a new endpoint**: it has no entry in the service's `EndpointRules`. This is intended.
 
-**Duplicate bookings despite retries**
-Send an `Idempotency-Key` header on `POST /bookings`. Without it, each call is a new booking.
+**403 on a write from the browser**: the `X-XSRF-TOKEN` header is missing. Use the client in
+`frontend/shared/api`.
 
-**Booking stuck in `PENDING_PAYMENT`**
-Payment was never verified, so the hold will expire via the scheduled expiry job and release
-capacity. To confirm, call `POST /api/v1/internal/bookings/{id}/confirm` with a `SERVICE`
-token (this is what the payment-service will do after a verified webhook).
+**503 `SERVICE_UNAVAILABLE` from the gateway**: the service or site behind that address is not running.
 
-**Events not appearing on Kafka**
-Check the `outbox_event` table for unpublished rows and that the outbox publisher is enabled
-(`etx.outbox.publisher.enabled`, disabled in tests). Publishing is poll-based, so allow a
-short delay.
+**Login shows "invalid redirect"**: open the site at http://localhost:8080. Keycloak accepts only that
+address.
 
-## Database
+**The realm did not change**: Keycloak imports it only at the first start. Recreate its database.
 
-**`Schema-validation: missing table/column` on startup**
-Hibernate runs `ddl-auto=validate`. Add a Flyway migration rather than changing `ddl-auto`.
-
-**Flyway checksum mismatch**
-A previously applied migration file was edited. Never edit applied migrations; add a new one.
-For local dev, recreate the database volume.
-
-## Frontend
-
-**API calls 404/CORS**
-Check `VITE_API_BASE_URL` in `frontend/traveler-web/.env`. Ensure the target service is
-running and that the browser origin is allowed.
-
-**Blank page after install**
-Run `npm run typecheck` and `npm run build` to surface TypeScript errors.
-
-## Infrastructure
-
-**Kafka unreachable from the host but reachable in Docker (or vice versa)**
-The broker advertises two listeners: `INTERNAL` (`kafka:9092`) for containers and `EXTERNAL`
-(`localhost:29092`) for the host. Use the right one for your context.
-
-**Keycloak realm not imported**
-It imports on first startup only. Recreate the container (empty volume) or import manually
-from `infra/keycloak/realm-export.json`.
+**A Kafka event does not arrive**: look for rows with an empty `published_at` in `outbox_event`, then for
+messages in the `<topic>.DLT` topics.

@@ -9,11 +9,14 @@ DRAFT ─────────▶ PENDING_REVIEW ─────────�
   └───────────────────┴───────────────────────┘                    └──▶ ARCHIVED / DRAFT
 REJECTED ─▶ DRAFT / PENDING_REVIEW / ARCHIVED
 ```
-Transitions are enforced by `ActivityStatus.canTransitionTo` + `Activity`. Publishing
-requires title, a positive price with currency, and at least one language. Every change is
+Transitions are enforced by `ActivityStatus.canTransitionTo` + `Activity`. Submitting and publishing
+require a title, a positive price with currency, and at least one language. Every change is
 written to `activity_status_history`. Publishing emits `activity.published.v1`.
 
 ## Booking lifecycle (booking-service) — implemented
+
+This is the current behaviour. The brief (section 4) asks for retries during the hold, `NO_SHOW` and
+confirmation after expiry; they come with milestone 5.
 
 ```
                  reserve capacity
@@ -31,7 +34,7 @@ written to `activity_status_history`. Publishing emits `activity.published.v1`.
 | From | To | Trigger | Capacity |
 | --- | --- | --- | --- |
 | — | PENDING_PAYMENT | `POST /bookings` reserves capacity atomically | reserved |
-| PENDING_PAYMENT | CONFIRMED | `payment.succeeded.v1` (verified webhook) → internal confirm | stays |
+| PENDING_PAYMENT | CONFIRMED | `payment.succeeded.v1` (verified webhook) | stays |
 | PENDING_PAYMENT | PAYMENT_FAILED | payment failed | released |
 | PENDING_PAYMENT | EXPIRED | hold expiry job | released |
 | PENDING_PAYMENT | CANCELLED | customer cancels before payment | released |

@@ -25,6 +25,9 @@ Every event is wrapped in `EventEnvelope<T>`
   remove them. Breaking changes get a new `*.v2` topic.
 - No unnecessary personal data in payloads; consumers re-fetch details when needed.
 
+The brief asks for one topic per aggregate, `aggregateVersion` in the envelope and stored event IDs in
+consumers. None of these exist yet; see [the roadmap](../roadmap.md).
+
 ## Topics
 
 | Topic (event type) | Producer | Payload highlights | Primary consumers |

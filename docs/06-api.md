@@ -4,7 +4,9 @@
 
 - Base path: `/api/v1`.
 - JSON only; UTF-8; fields in `camelCase`.
-- Errors use the shared envelope (below); every response carries `X-Correlation-Id`.
+- Errors are RFC 9457 problems (below); every response carries `X-Correlation-Id`.
+- Money is an integer in minor units: `90000` with `TND` is 90 dinars.
+- Browsers call the gateway with the session cookie, and `X-XSRF-TOKEN` on writes.
 - List endpoints return `PageResponse<T>`:
   `{ "items": [...], "page": 0, "size": 20, "totalElements": 42, "totalPages": 3 }`
   (`/categories`, `/destinations` and public schedules return plain arrays).
@@ -12,18 +14,17 @@
 - Pagination params: `page` (0-based, default `0`) and `size` (default `20`, max `100`).
 - OpenAPI/Swagger UI is served by each service at `/swagger-ui.html`.
 
-### Error envelope
+### Errors
+
+`application/problem+json`. `code` is stable and is what the frontend translates.
 
 ```json
 {
-  "timestamp": "2026-01-01T10:00:00Z",
+  "type": "about:blank",
+  "title": "Conflict",
   "status": 409,
-  "error": "Conflict",
-  "code": "CAPACITY_UNAVAILABLE",
-  "message": "Not enough remaining capacity for the requested participants",
-  "path": "/api/v1/bookings",
-  "correlationId": "b1c2...",
-  "details": [{ "field": "participantsCount", "message": "must be >= 1" }]
+  "detail": "Not enough remaining capacity for the requested participants",
+  "code": "CAPACITY_UNAVAILABLE"
 }
 ```
 
@@ -62,7 +63,7 @@
 | POST | `/{id}/archive` | Archive the activity. |
 | POST | `/{id}/media` | Attach a previously uploaded media object by `objectKey`. `201`. |
 
-The provider identity is derived from the `provider_id` JWT claim (falling back to `sub`).
+The provider identity is derived from the `provider_id` JWT claim (or the user ID when the claim is absent).
 A provider can only see/modify activities whose `providerId` matches.
 
 ### Admin — `/api/v1/admin/activities` (role `ADMIN`)
@@ -73,6 +74,14 @@ A provider can only see/modify activities whose `providerId` matches.
 | POST | `/{id}/publish` | `PENDING_REVIEW` → `PUBLISHED` (validates publication readiness). |
 | POST | `/{id}/reject` | `PENDING_REVIEW` → `REJECTED`, body `{ "reason": "..." }`. |
 | POST | `/{id}/suspend` | `PUBLISHED` → `SUSPENDED`, body `{ "reason": "..." }`. |
+
+## gateway (port 8080)
+
+| Method | Path | Description |
+| --- | --- | --- |
+| GET | `/login?returnTo=/path` | Start the login. |
+| GET | `/api/v1/session` | `{ authenticated, name, roles }`. |
+| POST | `/logout` | End the session (form field `_csrf`). |
 
 ## booking-service (port 8083)
 
@@ -99,12 +108,6 @@ A provider can only see/modify activities whose `providerId` matches.
 | GET | `/bookings` | List bookings for the authenticated provider. |
 | GET | `/bookings/{id}` | Get a booking belonging to the provider. |
 | POST | `/bookings/{id}/completion` | `CONFIRMED` → `COMPLETED` after the activity took place. |
-
-### Internal — `/api/v1/internal` (role `SERVICE`; not for end users)
-
-| Method | Path | Description |
-| --- | --- | --- |
-| POST | `/bookings/{id}/confirm` | Confirm a booking manually/administratively. Normal flow uses `payment.succeeded.v1`; payment-service does not call this endpoint. |
 
 ## identity-service (port 8084)
 
@@ -148,25 +151,26 @@ Webhook body and signature are provider-specific. The sandbox adapter expects
 | POST | `/api/v1/reviews` | TRAVELER | Create review for a completed booking (one review per booking). |
 | GET | `/api/v1/activities/{activityId}/reviews` | public | Paginated list of approved reviews for an activity. |
 | GET | `/api/v1/activities/{activityId}/reviews/summary` | public | Rating breakdown and average score for an activity. |
-| POST | `/api/v1/reviews/{id}/report` | authenticated | Report a review for moderation. |
-| GET | `/api/v1/admin/reviews?status=PENDING` | ADMIN | Paginated reviews awaiting moderation. |
-| POST | `/api/v1/admin/reviews/{id}/approve` | ADMIN | Approve a review and publish `review.approved.v1`. |
-| POST | `/api/v1/admin/reviews/{id}/reject` | ADMIN | Reject a review with reason and publish `review.rejected.v1`. |
+| GET | `/api/v1/me/reviews` | authenticated | The caller's reviews. |
+| GET | `/api/v1/bookings/{bookingId}/review` | owner | The caller's review of a booking. |
+| POST | `/api/v1/reviews/{id}/reports` | authenticated | Report a review. |
+| GET | `/api/v1/admin/reviews/pending` | ADMIN | Reviews awaiting moderation. |
+| POST | `/api/v1/admin/reviews/{id}/moderation` | ADMIN | Body `{ "status": "APPROVED" }` or `REJECTED`, with optional `moderatorNotes`. |
 
 ## notification-service (port 8087)
 
 | Method | Path | Role | Description |
 | --- | --- | --- | --- |
 | GET | `/api/v1/notifications` | authenticated | List in-app notifications for the caller (paged). |
-| GET | `/api/v1/notifications/unread-count` | authenticated | Get count of unread notifications for caller badge. |
-| PATCH | `/api/v1/notifications/{id}/read` | authenticated | Mark an in-app notification as read. |
-| PATCH | `/api/v1/notifications/read-all` | authenticated | Mark all user's notifications as read. |
+| GET | `/api/v1/notifications/{id}` | owner | One notification. |
+| POST | `/api/v1/notifications/{id}/read` | owner | Mark as read. |
 
 ## Booking request example
 
 ```http
 POST /api/v1/bookings
-Authorization: Bearer <JWT>
+Cookie: ETX_SESSION=...
+X-XSRF-TOKEN: ...
 Idempotency-Key: 9f1c...
 Content-Type: application/json
 
@@ -174,8 +178,8 @@ Content-Type: application/json
   "scheduleId": "5b2c...",
   "participantsCount": 2,
   "participants": [
-    { "fullName": "Amina B.", "ageGroup": "ADULT" },
-    { "fullName": "Youssef B.", "ageGroup": "CHILD" }
+    { "fullName": "Participant One", "ageGroup": "ADULT" },
+    { "fullName": "Participant Two", "ageGroup": "CHILD" }
   ]
 }
 ```

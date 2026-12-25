@@ -1,6 +1,6 @@
 # ADR-0002: Pinned platform versions (Java 17 baseline)
 
-- **Status:** Accepted
+- **Status:** Replaced by [ADR-0012](0012-versions-december-2026.md)
 - **Date:** 2026-10-19
 
 ## Context

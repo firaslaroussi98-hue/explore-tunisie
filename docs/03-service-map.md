@@ -1,6 +1,6 @@
 # Service responsibility and dependency map
 
-Legend: **impl** = implemented in this increment.
+**impl** = the service exists. Gaps are in [roadmap.md](roadmap.md).
 
 | Service | Responsibility | Database | Publishes | Consumes |
 | --- | --- | --- | --- | --- |
@@ -8,9 +8,9 @@ Legend: **impl** = implemented in this increment.
 | booking-service **impl** | Schedules, capacity, bookings, holds, cancellations, completion | `booking_db` | `booking.created.v1`, `booking.confirmed.v1`, `booking.cancelled.v1`, `booking.expired.v1`, `booking.completed.v1`, `booking.payment-failed.v1`, `booking.refund-required.v1` | `payment.succeeded.v1`, `payment.failed.v1` |
 | identity-service **impl** | Application user profiles, provider profiles, preferences, verification | `identity_db` | `provider.verified.v1`, `provider.verification.rejected.v1` | — |
 | payment-service **impl** | Payment attempts, verified webhooks, refunds, reconciliation, idempotency, expiry | `payment_db` | `payment.succeeded.v1`, `payment.failed.v1`, `payment.expired.v1`, `payment.reconciliation.required.v1`, `refund.requested.v1`, `refund.completed.v1`, `refund.failed.v1` | `booking.created.v1`, `booking.cancelled.v1`, `booking.refund-required.v1` |
-| review-service | Reviews, eligibility, moderation, content reports | `review_db` | `review.submitted.v1` | `booking.completed.v1` |
-| notification-service | Emails and in-app notifications with delivery tracking | `notification_db` | — | booking/payment/refund events |
-| api-gateway **impl** | Routing, edge JWT validation, rate limiting, correlation IDs, CORS | — | — | — |
+| review-service **impl** | Reviews, eligibility, moderation, content reports | `review_db` | `review.submitted.v1` | `booking.completed.v1` |
+| notification-service **impl** | Emails and in-app notifications with delivery tracking | `notification_db` | — | booking/payment/refund events |
+| api-gateway **impl** | Login session, CSRF, routing, rate limiting, correlation IDs | — | — | — |
 
 ## Implemented dependencies
 
@@ -30,9 +30,8 @@ Legend: **impl** = implemented in this increment.
 
 ## Shared code policy
 
-`backend/libs/etx-commons` holds only small, stable, domain-free primitives: the error
-envelope, `DomainException`, the correlation-id filter, `PageResponse` and the
-`EventEnvelope`. No business rules live in shared code, to avoid hidden coupling between
+`backend/libs/etx-commons` holds only small, stable, domain-free primitives: error
+handling, security, the correlation-id filter, `PageResponse`, the `EventEnvelope` and the outbox. No business rules live in shared code, to avoid hidden coupling between
 services.
 
 ## Payment ownership

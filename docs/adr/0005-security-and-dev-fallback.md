@@ -1,6 +1,6 @@
 # ADR-0005: OIDC resource servers with an explicit dev fallback
 
-- **Status:** Accepted
+- **Status:** Partly replaced: the dev fallback is gone ([ADR-0011](0011-no-security-switch.md)) and the gateway logs users in ([ADR-0010](0010-gateway-sessions.md))
 - **Date:** 2026-10-19
 
 ## Context

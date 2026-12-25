@@ -1,73 +1,42 @@
 # Security
 
-## Authentication
+## Login
 
-Keycloak (OIDC) issues access tokens. Each service is a Spring Security **OAuth 2.0
-resource server** that validates token signature, issuer and audience. Configuration is via
-`spring.security.oauth2.resourceserver.jwt.issuer-uri`.
+The gateway is the only OAuth 2.0 client (authorization code with PKCE). Tokens stay in its session in
+Valkey. The browser holds `ETX_SESSION` (`Secure`, `HttpOnly`, `SameSite=Lax`) and a readable CSRF
+token that it sends back in `X-XSRF-TOKEN` on every write. See [ADR-0010](adr/0010-gateway-sessions.md).
 
-## Roles
+- `GET /login?returnTo=/path` starts the login. Only paths of this site are accepted.
+- `GET /api/v1/session` returns whether somebody is signed in, the name and the roles. Never a token.
+- `POST /logout` ends the session here and in Keycloak.
+- An `Authorization` header sent by a caller is dropped. The site servers never receive the cookie.
 
-| Role | Granted to | Typical access |
-| --- | --- | --- |
-| `TRAVELER` | End users | Own bookings, profile |
-| `PROVIDER` | Activity providers | Own activities/schedules/bookings |
-| `ADMIN` | Staff | Moderation, provider verification, support |
-| `SERVICE` | Internal clients (client-credentials) | `/api/v1/internal/**` only |
+## Who may do what
 
-Route rules (all services, with the gateway applying the same public/authenticated split):
+Each service validates the token (signature, issuer, audience) and checks access again. The gateway's
+checks are only a first filter.
 
-- Public: activity search/detail, categories, destinations, public provider summaries, open
-  schedules, API docs, health, and payment webhooks (verified by signature only).
-- Payment and refund endpoints require a token and enforce customer ownership.
-- The gateway validates JWTs at the edge for routing/rate limiting, but downstream services
-  remain the authorization authority.
-- `/api/v1/provider/**` → `PROVIDER`; `/api/v1/admin/**` → `ADMIN`;
-  `/api/v1/internal/**` → `SERVICE`.
+- **Role:** every endpoint is denied unless the service lists it in `EndpointRules`. A test fails when a
+  controller method has no rule ([ADR-0011](adr/0011-no-security-switch.md)).
+- **Ownership:** checked in the application layer. Someone else's object answers 404, like a missing one.
+- **Roles:** `TRAVELER`, `PROVIDER`, `ADMIN`, and `MODERATOR`, `SUPPORT`, `FINANCE`, which no service uses
+  yet.
 
-## Object-level authorization (ownership)
+`/internal/**` and `/actuator/**` are never reachable through the gateway, except the health check.
 
-Roles are not enough: a provider must only reach their own data. Ownership is enforced in
-the domain/application layer, not just the filter chain:
+## Payment notifications
 
-- Provider controllers derive the caller's identity via `CurrentPrincipal.providerId()`
-  (from the `provider_id` claim, falling back to `sub`) and every read/write is scoped to it.
-- Customer booking endpoints scope to `CurrentPrincipal.userId()`.
-- "Not found" and "not yours" intentionally return the same result to avoid resource
-  enumeration.
+Webhooks have no login, so the payment adapter checks a signature on the raw body before anything
+changes, then the amount and the currency. A repeated notification has no second effect. A browser
+redirect proves nothing. The development sandbox refuses to start in the `prod` profile.
 
-## Internal endpoints
+## Data
 
-`/api/v1/internal/**` is callable only by clients holding a **client-credentials** token with
-the `SERVICE` role. The gateway does not route internal paths. Booking confirmation in the
-normal flow uses Kafka (`payment.succeeded.v1`), not an internal HTTP call. These endpoints
-are never exposed to browsers and are excluded from public API docs.
+- Public reviews contain no author ID and no moderation notes.
+- Tokens, personal data and payment payloads are never logged. Logs carry a correlation ID.
+- Passwords in the Compose file and the realm are for development only.
 
-## Payment webhooks
+## Not done yet
 
-Payment callbacks are public at the HTTP layer because the provider cannot present an OIDC
-token. The payment adapter verifies a cryptographic signature over the **raw** body before any
-state change, rejects missing/invalid signatures, checks amount and currency, and records
-duplicate `(provider, eventId)` deliveries. A provider redirect is never trusted as proof of
-payment. The development sandbox uses HMAC-SHA256 and must never be enabled in production.
-
-## Local development switch
-
-`etx.security.enabled` (default `true`). When set to `false`, the filter chain permits all
-requests and `CurrentPrincipal` returns a deterministic local identity. Tests use this. It is
-**for local/dev and tests only — never enable `false` in production**, and gate any use behind
-environment configuration that production cannot set accidentally.
-
-## Secrets and data protection
-
-- Configuration comes from environment variables / a secret manager; no secrets in the repo.
-- Provider verification documents and other sensitive media live in a **private** MinIO
-  bucket and are only served via short-lived presigned URLs (planned); only public activity
-  media lives in the public bucket.
-- Tokens and PII are never logged. The correlation id (not user identity) is the log key.
-- Mass-assignment is avoided by using explicit request DTOs, never binding entities directly.
-
-## Planned hardening
-
-Refresh-token rotation, per-user consent records, and an audit trail for all admin actions
-(see [roadmap.md](roadmap.md)).
+Audit log, enforced two-factor authentication for all staff, private document storage and account
+deletion. See the gaps in [the roadmap](roadmap.md).

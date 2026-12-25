@@ -1,6 +1,7 @@
 # Integration Validation and End-to-End Test Plan
 
-This document details the cross-service integration validation plan, event flows, payment webhook test scenarios, and service communication verification for Explore Tunisia.
+Scenarios to walk through by hand across services. **They have not been run as a whole**, and there is no
+booking screen yet, so they are run against the API. Milestones 5 to 7 automate them.
 
 ## 1. End-to-End Booking Flow Test Plan
 
@@ -17,7 +18,7 @@ This document details the cross-service integration validation plan, event flows
 ```
 
 ### Test Case E2E-001: Happy Path Booking and Payment
-1. **Catalog Search**: Traveler retrieves published activities for El Haouaria (`GET /api/v1/activities?destination=el-haouaria`).
+1. **Catalog Search**: Traveler retrieves published activities for El Haouaria (`GET /api/v1/activities?destinationId={id}`).
 2. **Schedule Selection**: Traveler inspects available schedules (`GET /api/v1/activities/{id}/schedules`).
 3. **Hold Creation**: Traveler creates booking for 2 participants with idempotency key (`POST /api/v1/bookings`).
    - Expected: HTTP 201 Created. Status: `PENDING_PAYMENT`. `holdExpiresAt` is set 15 minutes in the future.
@@ -65,7 +66,7 @@ This document details the cross-service integration validation plan, event flows
     "eventId": "evt_test_success_1",
     "eventType": "charge.succeeded",
     "providerReference": "ch_123456789",
-    "amount": 9000,
+    "amount": 90000,
     "currency": "TND"
   }
   ```
@@ -110,7 +111,7 @@ This document details the cross-service integration validation plan, event flows
 ### Synchronous (REST) Boundaries
 - **Gateway -> Downstream Services**:
   - Verification: Gateway propagates `X-Correlation-Id` and `Authorization` Bearer token.
-  - Gateway returns RFC 7807 problem details upon downstream 4xx/5xx responses.
+  - Gateway returns RFC 9457 problem details upon downstream 4xx/5xx responses.
 - **Booking Service -> Catalog Service**:
   - Verification: Read-time price and provider lookup (`GET /api/v1/activities/{id}`). Returns fallback/cached state or fast fails on timeout.
 - **Review Service -> Booking Service**:
@@ -119,7 +120,7 @@ This document details the cross-service integration validation plan, event flows
 ### Asynchronous (Kafka) Boundaries
 - **Transactional Outbox Pattern**:
   - Verification: Database mutation and outbox record creation occur within the same local ACID transaction.
-  - Debezium / Scheduled Outbox Publisher reads records and publishes to Kafka with at-least-once guarantee.
+  - The scheduled outbox publisher reads records and publishes to Kafka with at-least-once guarantee.
 - **Consumer Idempotency**:
   - Verification: Replaying message with same `eventId` yields idempotent result without duplicate state mutations.
 - **Dead Letter Topic (DLT)**:
