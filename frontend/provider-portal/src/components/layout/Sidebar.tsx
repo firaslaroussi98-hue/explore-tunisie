@@ -27,7 +27,7 @@ export const Sidebar = () => {
   return (
     <div className="flex flex-col bg-gray-900 md:min-h-screen md:w-64">
       <div className="flex items-center justify-center h-16 px-4 bg-gray-800">
-        <h1 className="text-xl font-bold text-white">Provider Portal</h1>
+        <p className="text-xl font-bold text-white">Provider Portal</p>
       </div>
 
       <nav className="flex-1 px-2 py-4 space-y-1 overflow-y-auto">
