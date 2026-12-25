@@ -12,7 +12,7 @@ import {
   providerProfileSchema,
   type ProviderProfileFormData,
 } from '@/lib/validation/schemas';
-import { CheckCircle, AlertCircle, Upload } from 'lucide-react';
+import { CheckCircle, AlertCircle } from 'lucide-react';
 
 export const ProfilePage: React.FC = () => {
   const queryClient = useQueryClient();

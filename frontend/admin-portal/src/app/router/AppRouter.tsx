@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate } from 'react-router';
 import { AdminLayout } from '../layouts/AdminLayout';
 import { DashboardPage } from '@/features/dashboard/pages/DashboardPage';
 import { ProvidersPage } from '@/features/providers/pages/ProvidersPage';
@@ -23,7 +23,7 @@ export function AppRouter() {
   return (
     <Routes>
       <Route path="/" element={<AdminLayout />}>
-        <Route index element={<Navigate to="/dashboard" replace />} />
+        <Route index element={<Navigate to="/reviews" replace />} />
         <Route path="dashboard" element={<DashboardPage />} />
 
         {/* Provider Management */}

@@ -1,48 +1,23 @@
 {
   "name": "@explore-tunisia/admin-portal",
-  "version": "1.0.0",
   "private": true,
+  "version": "0.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build",
-    "preview": "vite preview",
-    "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
-    "type-check": "tsc --noEmit",
-    "test": "vitest run",
-    "test:watch": "vitest"
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
   },
   "dependencies": {
-    "react": "18.3.1",
-    "react-dom": "18.3.1",
-    "react-router-dom": "6.26.2",
-    "@tanstack/react-query": "5.56.2",
-    "@tanstack/react-table": "8.20.5",
-    "i18next": "23.15.1",
-    "react-i18next": "15.0.2",
-    "keycloak-js": "25.0.6",
-    "recharts": "2.12.7",
-    "date-fns": "3.6.0",
-    "zod": "3.23.8",
-    "react-hook-form": "7.53.0",
-    "@hookform/resolvers": "3.9.0",
-    "clsx": "2.1.1",
-    "lucide-react": "0.446.0"
-  },
-  "devDependencies": {
-    "@types/react": "18.3.9",
-    "@types/react-dom": "18.3.0",
-    "@typescript-eslint/eslint-plugin": "8.7.0",
-    "@typescript-eslint/parser": "8.7.0",
-    "@vitejs/plugin-react": "4.3.2",
-    "@testing-library/jest-dom": "^6.5.0",
-    "@testing-library/react": "^16.0.1",
-    "eslint": "9.11.1",
-    "eslint-plugin-react-hooks": "4.6.2",
-    "eslint-plugin-react-refresh": "0.4.12",
-    "jsdom": "^25.0.1",
-    "typescript": "5.6.2",
-    "vite": "5.4.8",
-    "vitest": "^2.1.1"
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router": "^8.5.5",
+    "@tanstack/react-query": "^5.108.9",
+    "i18next": "^27.2.17",
+    "react-i18next": "^18.0.5",
+    "lucide-react": "^1.96.0",
+    "recharts": "^3.11.3",
+    "date-fns": "^4.0.0"
   }
 }

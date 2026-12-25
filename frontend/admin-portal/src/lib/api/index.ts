@@ -1,4 +1,3 @@
-export { apiClient } from './client';
 export { dashboardApi } from './endpoints/dashboard';
 export { providersApi } from './endpoints/providers';
 export { activitiesApi } from './endpoints/activities';

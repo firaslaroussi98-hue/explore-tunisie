@@ -3,11 +3,10 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Card } from '@/components/ui/Card';
 import { Table } from '@/components/ui/Table';
-import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { reviewsApi } from '@/lib/api';
-import { Review } from '@/types';
+import type { ModeratedReview as Review } from '@shared/api/types';
 import { format } from 'date-fns';
 import { CheckCircle, XCircle, Star } from 'lucide-react';
 
@@ -70,12 +69,7 @@ export function ReviewsPage() {
       key: 'activityTitle',
       header: 'Activity',
       render: (review: Review) => (
-        <div>
-          <div style={{ fontWeight: '500' }}>{review.activityTitle}</div>
-          <div style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>
-            {review.userEmail}
-          </div>
-        </div>
+        <code>{review.activityId.slice(0, 8)}</code>
       ),
     },
     {
@@ -117,7 +111,7 @@ export function ReviewsPage() {
             }}
             style={{ padding: '6px 12px', fontSize: '13px' }}
           >
-            <CheckCircle size={16} />
+            <CheckCircle size={16} aria-label="Approve" />
           </Button>
           <Button
             variant="danger"
@@ -127,7 +121,7 @@ export function ReviewsPage() {
             }}
             style={{ padding: '6px 12px', fontSize: '13px' }}
           >
-            <XCircle size={16} />
+            <XCircle size={16} aria-label="Reject" />
           </Button>
         </div>
       ),
@@ -145,14 +139,14 @@ export function ReviewsPage() {
           <div style={{ padding: '40px', textAlign: 'center' }}>
             {t('common.loading')}
           </div>
-        ) : data && data.data.length > 0 ? (
+        ) : data && data.items.length > 0 ? (
           <Table
             columns={columns}
-            data={data.data}
+            data={data.items}
             pagination={{
               page,
               pageSize: 20,
-              total: data.total,
+              total: data.totalElements,
               onPageChange: setPage,
             }}
           />
@@ -186,7 +180,7 @@ export function ReviewsPage() {
           <div>
             <div style={{ marginBottom: '16px' }}>
               <div style={{ fontSize: '14px', fontWeight: '500', marginBottom: '8px' }}>
-                {selectedReview.activityTitle}
+                Activity {selectedReview.activityId.slice(0, 8)}
               </div>
               <div style={{ marginBottom: '8px' }}>{renderStars(selectedReview.rating)}</div>
               <div

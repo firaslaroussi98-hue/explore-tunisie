@@ -2,9 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   providerProfileSchema,
   activityBasicInfoSchema,
-  activityDetailsSchema,
   activityPricingSchema,
-  activityPoliciesSchema,
   scheduleSchema,
 } from './schemas';
 

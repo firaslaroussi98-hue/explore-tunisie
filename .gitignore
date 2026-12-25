@@ -54,3 +54,7 @@ logs/
 
 ## IntelliJ / VS Code local
 *.code-workspace
+
+# Frontend build output
+frontend/*/build/
+frontend/playwright-report/

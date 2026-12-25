@@ -1,4 +1,4 @@
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import {
   LayoutDashboard,
@@ -16,6 +16,7 @@ import {
 import { useState } from 'react';
 
 const navItems = [
+  { path: '/reviews', icon: Star, label: 'nav.reviews' },
   { path: '/dashboard', icon: LayoutDashboard, label: 'nav.dashboard' },
   {
     label: 'nav.providers',
@@ -35,7 +36,6 @@ const navItems = [
   },
   { path: '/bookings', icon: Calendar, label: 'nav.bookings' },
   { path: '/users', icon: Users, label: 'nav.users' },
-  { path: '/reviews', icon: Star, label: 'nav.reviews' },
   { path: '/reports', icon: AlertTriangle, label: 'nav.reports' },
   {
     label: 'nav.config',

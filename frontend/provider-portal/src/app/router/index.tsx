@@ -1,5 +1,4 @@
-import React from 'react';
-import { createBrowserRouter, Navigate } from 'react-router-dom';
+import { createBrowserRouter, Navigate } from 'react-router';
 import { MainLayout } from '@/app/layouts/MainLayout';
 import { DashboardPage } from '@/features/dashboard/DashboardPage';
 import { ProfilePage } from '@/features/profile/ProfilePage';
@@ -7,6 +6,7 @@ import { ActivitiesListPage } from '@/features/activities/ActivitiesListPage';
 import { CreateActivityPage } from '@/features/activities/CreateActivityPage';
 import { BookingsPage } from '@/features/bookings/BookingsPage';
 import { ReviewsPage } from '@/features/reviews/ReviewsPage';
+import { NotBuilt } from '@/components/ui/NotBuilt';
 import { AnalyticsPage } from '@/features/analytics/AnalyticsPage';
 
 export const router = createBrowserRouter([
@@ -16,6 +16,10 @@ export const router = createBrowserRouter([
     children: [
       {
         index: true,
+        element: <Navigate to="/activities" replace />,
+      },
+      {
+        path: 'dashboard',
         element: <DashboardPage />,
       },
       {
@@ -28,7 +32,7 @@ export const router = createBrowserRouter([
       },
       {
         path: 'activities/new',
-        element: <CreateActivityPage />,
+        element: <NotBuilt><CreateActivityPage /></NotBuilt>,
       },
       {
         path: 'bookings',
@@ -44,7 +48,7 @@ export const router = createBrowserRouter([
       },
       {
         path: 'schedules',
-        element: <div>Schedules Page - Coming Soon</div>,
+        element: <NotBuilt />,
       },
     ],
   },
@@ -52,4 +56,4 @@ export const router = createBrowserRouter([
     path: '*',
     element: <Navigate to="/" replace />,
   },
-]);
+], { basename: '/provider' });

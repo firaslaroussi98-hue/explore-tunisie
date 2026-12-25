@@ -1,14 +1,12 @@
-import { apiClient } from '../client';
+import { notBuilt } from '@shared/Portal';
 import type { DashboardMetrics, AnalyticsData } from '@/types';
 
 export const dashboardApi = {
-  getMetrics: () => apiClient.get<DashboardMetrics>('/admin/dashboard/metrics'),
+  getMetrics: (): Promise<DashboardMetrics> => notBuilt(),
 
-  getAnalytics: (params: { from?: string; to?: string }) =>
-    apiClient.get<AnalyticsData>('/admin/dashboard/analytics', params),
+  getAnalytics: (_params: { from?: string; to?: string }): Promise<AnalyticsData> => notBuilt(),
 
-  getRecentActivities: (limit: number = 10) =>
-    apiClient.get<unknown[]>('/admin/dashboard/recent-activities', { limit }),
+  getRecentActivities: (_limit: number = 10): Promise<{ description: string; timestamp: string }[]> => notBuilt(),
 
-  getAlerts: () => apiClient.get<unknown[]>('/admin/dashboard/alerts'),
+  getAlerts: (): Promise<{ severity: string; title: string; message: string; timestamp: string }[]> => notBuilt(),
 };

@@ -1,4 +1,4 @@
-import { apiClient } from '../client';
+import { notBuilt } from '@shared/Portal';
 import type {
   Provider,
   ProviderFilters,
@@ -8,27 +8,17 @@ import type {
 } from '@/types';
 
 export const providersApi = {
-  getProviders: (filters: ProviderFilters) =>
-    apiClient.get<PaginatedResponse<Provider>>('/admin/providers', filters),
+  getProviders: (_filters: ProviderFilters): Promise<PaginatedResponse<Provider>> => notBuilt(),
 
-  getProvider: (id: string) =>
-    apiClient.get<Provider>(`/admin/providers/${id}`),
+  getProvider: (_id: string): Promise<Provider> => notBuilt(),
 
-  getPendingVerifications: (page = 1, pageSize = 20) =>
-    apiClient.get<PaginatedResponse<Provider>>('/admin/providers/pending', {
-      page,
-      pageSize,
-    }),
+  getPendingVerifications: (_page = 1, _pageSize = 20): Promise<PaginatedResponse<Provider>> => notBuilt(),
 
-  verifyProvider: (decision: VerificationDecision) =>
-    apiClient.post<void>('/admin/providers/verify', decision),
+  verifyProvider: (_decision: VerificationDecision): Promise<void> => notBuilt(),
 
-  suspendProvider: (action: SuspensionAction) =>
-    apiClient.post<void>('/admin/providers/suspend', action),
+  suspendProvider: (_action: SuspensionAction): Promise<void> => notBuilt(),
 
-  getProviderActivities: (providerId: string) =>
-    apiClient.get<unknown[]>(`/admin/providers/${providerId}/activities`),
+  getProviderActivities: (_providerId: string): Promise<unknown[]> => notBuilt(),
 
-  getProviderBookings: (providerId: string) =>
-    apiClient.get<unknown[]>(`/admin/providers/${providerId}/bookings`),
+  getProviderBookings: (_providerId: string): Promise<unknown[]> => notBuilt(),
 };

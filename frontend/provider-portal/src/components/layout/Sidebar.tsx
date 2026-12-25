@@ -1,5 +1,4 @@
-import React from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router';
 import { clsx } from '@/lib/utils';
 import {
   LayoutDashboard,
@@ -9,25 +8,24 @@ import {
   BookOpen,
   Star,
   BarChart3,
-  LogOut,
 } from 'lucide-react';
-import { logout } from '@/lib/auth/keycloak';
+import { SignOut } from '@shared/Portal';
 
 const navigation = [
-  { name: 'Dashboard', href: '/', icon: LayoutDashboard },
+  { name: 'Activities', href: '/activities', icon: Package, ready: true },
+  { name: 'Bookings', href: '/bookings', icon: BookOpen, ready: true },
+  { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
   { name: 'Profile', href: '/profile', icon: User },
-  { name: 'Activities', href: '/activities', icon: Package },
   { name: 'Schedules', href: '/schedules', icon: Calendar },
-  { name: 'Bookings', href: '/bookings', icon: BookOpen },
   { name: 'Reviews', href: '/reviews', icon: Star },
   { name: 'Analytics', href: '/analytics', icon: BarChart3 },
 ];
 
-export const Sidebar: React.FC = () => {
+export const Sidebar = () => {
   const location = useLocation();
 
   return (
-    <div className="flex flex-col w-64 bg-gray-900 h-screen">
+    <div className="flex flex-col bg-gray-900 md:min-h-screen md:w-64">
       <div className="flex items-center justify-center h-16 px-4 bg-gray-800">
         <h1 className="text-xl font-bold text-white">Provider Portal</h1>
       </div>
@@ -46,21 +44,15 @@ export const Sidebar: React.FC = () => {
                   : 'text-gray-300 hover:bg-gray-800 hover:text-white'
               )}
             >
-              <item.icon className="w-5 h-5 mr-3" />
-              {item.name}
+              <item.icon className="w-5 h-5 me-3" />
+              {item.name}{!item.ready && <span className="ms-2 text-xs text-gray-400">not built</span>}
             </Link>
           );
         })}
       </nav>
 
       <div className="p-4 border-t border-gray-800">
-        <button
-          onClick={logout}
-          className="flex items-center w-full px-4 py-3 text-sm font-medium text-gray-300 rounded-lg hover:bg-gray-800 hover:text-white transition-colors"
-        >
-          <LogOut className="w-5 h-5 mr-3" />
-          Logout
-        </button>
+        <SignOut className="w-full rounded-lg px-4 py-3 text-start text-sm font-medium text-gray-300 hover:bg-gray-800 hover:text-white" />
       </div>
     </div>
   );

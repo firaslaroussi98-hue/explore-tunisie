@@ -20,7 +20,7 @@ interface TableProps<T> {
   };
 }
 
-export function Table<T extends Record<string, unknown>>({
+export function Table<T extends object>({
   columns,
   data,
   onRowClick,
@@ -86,7 +86,7 @@ export function Table<T extends Record<string, unknown>>({
                   >
                     {column.render
                       ? column.render(item)
-                      : String(item[column.key] ?? '')}
+                      : String((item as Record<string, unknown>)[column.key] ?? '')}
                   </td>
                 ))}
               </tr>

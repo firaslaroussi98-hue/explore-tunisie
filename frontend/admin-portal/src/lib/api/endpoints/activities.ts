@@ -1,4 +1,4 @@
-import { apiClient } from '../client';
+import { notBuilt } from '@shared/Portal';
 import type {
   Activity,
   ActivityFilters,
@@ -8,24 +8,15 @@ import type {
 } from '@/types';
 
 export const activitiesApi = {
-  getActivities: (filters: ActivityFilters) =>
-    apiClient.get<PaginatedResponse<Activity>>('/admin/activities', filters),
+  getActivities: (_filters: ActivityFilters): Promise<PaginatedResponse<Activity>> => notBuilt(),
 
-  getActivity: (id: string) =>
-    apiClient.get<Activity>(`/admin/activities/${id}`),
+  getActivity: (_id: string): Promise<Activity> => notBuilt(),
 
-  getPendingModerations: (page = 1, pageSize = 20) =>
-    apiClient.get<PaginatedResponse<Activity>>('/admin/activities/pending', {
-      page,
-      pageSize,
-    }),
+  getPendingModerations: (_page = 1, _pageSize = 20): Promise<PaginatedResponse<Activity>> => notBuilt(),
 
-  moderateActivity: (decision: ModerationDecision) =>
-    apiClient.post<void>('/admin/activities/moderate', decision),
+  moderateActivity: (_decision: ModerationDecision): Promise<void> => notBuilt(),
 
-  suspendActivity: (action: SuspensionAction) =>
-    apiClient.post<void>('/admin/activities/suspend', action),
+  suspendActivity: (_action: SuspensionAction): Promise<void> => notBuilt(),
 
-  getActivityHistory: (activityId: string) =>
-    apiClient.get<unknown[]>(`/admin/activities/${activityId}/history`),
+  getActivityHistory: (_activityId: string): Promise<unknown[]> => notBuilt(),
 };

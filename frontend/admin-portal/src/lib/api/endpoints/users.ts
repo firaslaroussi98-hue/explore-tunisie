@@ -1,4 +1,4 @@
-import { apiClient } from '../client';
+import { notBuilt } from '@shared/Portal';
 import type {
   User,
   UserFilters,
@@ -7,17 +7,13 @@ import type {
 } from '@/types';
 
 export const usersApi = {
-  getUsers: (filters: UserFilters) =>
-    apiClient.get<PaginatedResponse<User>>('/admin/users', filters),
+  getUsers: (_filters: UserFilters): Promise<PaginatedResponse<User>> => notBuilt(),
 
-  getUser: (id: string) => apiClient.get<User>(`/admin/users/${id}`),
+  getUser: (_id: string): Promise<User> => notBuilt(),
 
-  suspendUser: (action: SuspensionAction) =>
-    apiClient.post<void>('/admin/users/suspend', action),
+  suspendUser: (_action: SuspensionAction): Promise<void> => notBuilt(),
 
-  updateUserRole: (userId: string, role: string) =>
-    apiClient.patch<void>(`/admin/users/${userId}/role`, { role }),
+  updateUserRole: (_userId: string, _role: string): Promise<void> => notBuilt(),
 
-  getUserActivity: (userId: string) =>
-    apiClient.get<unknown[]>(`/admin/users/${userId}/activity`),
+  getUserActivity: (_userId: string): Promise<unknown[]> => notBuilt(),
 };

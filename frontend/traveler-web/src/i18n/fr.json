@@ -1,0 +1,90 @@
+{
+  "nav": {
+    "main": "Navigation principale",
+    "skip": "Aller au contenu",
+    "explore": "Activités",
+    "bookings": "Mes réservations",
+    "notifications": "Notifications",
+    "language": "Langue",
+    "signIn": "Se connecter",
+    "signOut": "Se déconnecter"
+  },
+  "footer": {
+    "note": "Projet en cours de développement."
+  },
+  "home": {
+    "title": "La Tunisie avec ceux qui y vivent",
+    "intro": "Des activités proposées par des prestataires locaux vérifiés. Nous commençons par la pointe du Cap Bon.",
+    "destinations": "Destinations",
+    "categories": "Que faire",
+    "noDestinations": "Aucune destination n’est encore publiée."
+  },
+  "destination": {
+    "region": "Région",
+    "position": "Position",
+    "activities": "Activités sur place",
+    "noActivities": "Aucune activité n’est encore publiée ici."
+  },
+  "activities": {
+    "title": "Activités",
+    "search": "Rechercher une activité",
+    "submit": "Rechercher",
+    "empty": "Aucune activité ne correspond.",
+    "showAll": "Voir toutes les activités"
+  },
+  "activity": {
+    "from": "À partir de",
+    "perPerson": "par personne",
+    "duration": "Durée",
+    "group": "Groupe",
+    "people": "{{min}} à {{max}} personnes",
+    "languages": "Langues parlées",
+    "meetingPoint": "Point de rencontre",
+    "included": "Compris",
+    "excluded": "Non compris",
+    "requirements": "À savoir",
+    "dates": "Prochaines dates",
+    "places": "Places libres : {{places}}",
+    "noDates": "Aucune date n’est ouverte pour le moment.",
+    "bookingSoon": "La réservation en ligne n’est pas encore ouverte.",
+    "reviews": "Avis",
+    "noReviews": "Pas encore d’avis.",
+    "rating": "Note : {{rating}} sur 5"
+  },
+  "bookings": {
+    "title": "Mes réservations",
+    "empty": "Vous n’avez pas encore de réservation.",
+    "participants": "Participants : {{participants}}",
+    "payBefore": "À payer avant {{date}}",
+    "status": {
+      "PENDING_PAYMENT": "En attente de paiement",
+      "CONFIRMED": "Confirmée",
+      "COMPLETED": "Terminée",
+      "CANCELLED": "Annulée",
+      "EXPIRED": "Expirée",
+      "PAYMENT_FAILED": "Paiement refusé"
+    }
+  },
+  "notifications": {
+    "title": "Notifications",
+    "empty": "Aucune notification.",
+    "markRead": "Marquer comme lue",
+    "original": "Message affiché en anglais"
+  },
+  "common": {
+    "loading": "Chargement…",
+    "retry": "Réessayer",
+    "home": "Retour à l’accueil",
+    "signInFirst": "Connectez-vous pour voir cette page.",
+    "previous": "Précédent",
+    "next": "Suivant",
+    "page": "Page {{page}} sur {{pages}}",
+    "original": "Texte original"
+  },
+  "error": {
+    "notFound": "Cette page n’existe pas",
+    "notFoundHint": "L’adresse a peut-être changé.",
+    "unavailable": "Les informations ne sont pas disponibles pour le moment",
+    "unavailableHint": "Réessayez dans un instant."
+  }
+}

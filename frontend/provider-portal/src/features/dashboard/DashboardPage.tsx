@@ -1,12 +1,13 @@
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { dashboardApi, bookingsApi } from '@/lib/api';
+import { notBuilt } from '@shared/Portal';
+import { dashboardApi } from '@/lib/api';
 import { StatCard } from '@/components/ui/StatCard';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Table } from '@/components/ui/Table';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import {
   DollarSign,
   Calendar,
@@ -25,7 +26,7 @@ export const DashboardPage: React.FC = () => {
 
   const { data: recentBookings, isLoading: bookingsLoading } = useQuery({
     queryKey: ['recent-bookings'],
-    queryFn: () => bookingsApi.list({ status: 'CONFIRMED' }),
+    queryFn: (): Promise<Booking[]> => notBuilt(),
   });
 
   const bookingColumns = [
