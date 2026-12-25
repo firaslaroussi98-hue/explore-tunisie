@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
+import tn.exploretunisia.commons.audit.AuditRecorder;
 import tn.exploretunisia.commons.event.EventEnvelope;
 import tn.exploretunisia.commons.web.CorrelationIdFilter;
 import tn.exploretunisia.payment.payment.application.port.out.PaymentAttemptRepository;
@@ -47,6 +48,7 @@ public class PaymentService {
     private final RefundRepository refunds;
     private final PaymentWebhookEventRepository webhooks;
     private final DomainEventPublisher outbox;
+    private final AuditRecorder audit;
     private final Clock clock;
     private final TransactionTemplate tx;
 
@@ -55,6 +57,7 @@ public class PaymentService {
                           RefundRepository refunds,
                           PaymentWebhookEventRepository webhooks,
                           DomainEventPublisher outbox,
+                          AuditRecorder audit,
                           Clock clock,
                           PlatformTransactionManager transactionManager) {
         this.payments = payments;
@@ -62,6 +65,7 @@ public class PaymentService {
         this.refunds = refunds;
         this.webhooks = webhooks;
         this.outbox = outbox;
+        this.audit = audit;
         this.clock = clock;
         this.tx = new TransactionTemplate(transactionManager);
     }
@@ -312,6 +316,7 @@ public class PaymentService {
             }
             refund.startProcessing(Instant.now(clock));
             refunds.save(refund);
+            audit.record("REFUND_SENT", REFUND_AGGREGATE_TYPE, refundId, null);
             return refund;
         });
         if (snapshot == null || snapshot.getStatus() == RefundStatus.COMPLETED

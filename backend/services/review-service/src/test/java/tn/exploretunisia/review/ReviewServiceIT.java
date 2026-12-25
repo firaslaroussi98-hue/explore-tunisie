@@ -10,10 +10,13 @@ import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.transaction.PlatformTransactionManager;
+import tn.exploretunisia.commons.audit.AuditRecorder;
 import tn.exploretunisia.commons.outbox.OutboxPublisher;
 import tn.exploretunisia.review.review.application.ReviewService;
 import tn.exploretunisia.review.review.domain.ReviewDomainException;
 import tn.exploretunisia.review.review.domain.ReviewModerationStatus;
+import tn.exploretunisia.testsupport.AuditLogContract;
 import tn.exploretunisia.testsupport.TestInfrastructure;
 
 import javax.sql.DataSource;
@@ -28,7 +31,7 @@ import static org.awaitility.Awaitility.await;
 @SpringBootTest
 @ActiveProfiles("test")
 @Tag("integration")
-class ReviewServiceIT {
+class ReviewServiceIT implements AuditLogContract {
 
     @DynamicPropertySource
     static void infrastructure(DynamicPropertyRegistry registry) {
@@ -71,6 +74,7 @@ class ReviewServiceIT {
                 .isInstanceOf(ReviewDomainException.class);
 
         assertThat(reviews.getReviewsForActivity(activity, PageRequest.of(0, 20)).items()).isEmpty();
+        AuditLogContract.signIn(UUID.randomUUID()); // the audit log needs to know who decides
         reviews.moderateReview(created.id(), ReviewModerationStatus.APPROVED, UUID.randomUUID(), "ok");
         assertThat(reviews.getReviewsForActivity(activity, PageRequest.of(0, 20)).items()).hasSize(1);
 
@@ -78,5 +82,15 @@ class ReviewServiceIT {
         new OutboxPublisher(dataSource, kafka).publishPending();
         assertThat(jdbc.sql("SELECT event_type FROM outbox_event WHERE published_at IS NOT NULL ORDER BY sequence")
                 .query(String.class).list()).containsExactly("review.submitted.v1", "review.approved.v1");
+    }
+
+    @Autowired
+    private AuditRecorder audit;
+    @Autowired
+    private PlatformTransactionManager transactions;
+
+    @Override
+    public Tools auditTools() {
+        return new Tools(audit, jdbc, transactions);
     }
 }

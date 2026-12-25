@@ -14,6 +14,7 @@ import tn.exploretunisia.review.review.domain.ReviewEligibility;
 import tn.exploretunisia.review.review.domain.ReviewModerationStatus;
 import tn.exploretunisia.review.review.adapter.out.persistence.CompletedBookingRepository;
 import tn.exploretunisia.commons.error.ResourceNotFoundException;
+import tn.exploretunisia.commons.audit.AuditRecorder;
 import tn.exploretunisia.commons.outbox.OutboxRecorder;
 
 import java.time.Clock;
@@ -43,13 +44,16 @@ class ReviewServiceTest {
     @Mock
     private OutboxRecorder outboxRecorder;
 
+    @Mock
+    private AuditRecorder auditRecorder;
+
     private Clock clock;
     private ReviewService reviewService;
 
     @BeforeEach
     void setUp() {
         clock = Clock.fixed(Instant.parse("2026-11-07T14:00:00Z"), ZoneOffset.UTC);
-        reviewService = new ReviewService(reviewRepository, reviewReportRepository, completedBookings, outboxRecorder, clock, 2000);
+        reviewService = new ReviewService(reviewRepository, reviewReportRepository, completedBookings, outboxRecorder, auditRecorder, clock, 2000);
     }
 
     @Test

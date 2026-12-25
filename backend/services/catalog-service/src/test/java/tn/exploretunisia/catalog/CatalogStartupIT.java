@@ -9,6 +9,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.transaction.PlatformTransactionManager;
+import tn.exploretunisia.commons.audit.AuditRecorder;
 import tn.exploretunisia.catalog.activity.adapter.in.web.dto.CreateActivityRequest;
 import tn.exploretunisia.catalog.activity.adapter.out.persistence.ActivityMediaRepository;
 import tn.exploretunisia.catalog.activity.application.ActivityService;
@@ -18,6 +20,7 @@ import tn.exploretunisia.catalog.activity.domain.ActivityStatus;
 import tn.exploretunisia.catalog.activity.domain.MediaType;
 import tn.exploretunisia.catalog.activity.domain.MediaVisibility;
 import tn.exploretunisia.catalog.destination.application.DestinationQueryService;
+import tn.exploretunisia.testsupport.AuditLogContract;
 import tn.exploretunisia.testsupport.TestInfrastructure;
 
 import java.time.Instant;
@@ -31,7 +34,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @SpringBootTest
 @ActiveProfiles("test")
 @Tag("integration")
-class CatalogStartupIT {
+class CatalogStartupIT implements AuditLogContract {
 
     @DynamicPropertySource
     static void infrastructure(DynamicPropertyRegistry registry) {
@@ -102,5 +105,15 @@ class CatalogStartupIT {
         assertThat(activities.getForProvider(activity, provider).media()).hasSize(MediaVisibility.values().length);
         assertThat(activities.getPublic(activity).media()).singleElement()
                 .satisfies(item -> assertThat(item.objectKey()).startsWith("PUBLIC"));
+    }
+
+    @Autowired
+    private AuditRecorder audit;
+    @Autowired
+    private PlatformTransactionManager transactions;
+
+    @Override
+    public Tools auditTools() {
+        return new Tools(audit, jdbc, transactions);
     }
 }

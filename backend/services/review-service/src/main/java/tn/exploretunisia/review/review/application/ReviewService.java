@@ -26,6 +26,7 @@ import tn.exploretunisia.review.review.domain.ReviewModerationStatus;
 import tn.exploretunisia.review.review.domain.ReviewReport;
 import tn.exploretunisia.review.review.adapter.out.persistence.CompletedBookingRepository;
 import tn.exploretunisia.commons.error.ResourceNotFoundException;
+import tn.exploretunisia.commons.audit.AuditRecorder;
 import tn.exploretunisia.commons.outbox.OutboxRecorder;
 
 import java.time.Clock;
@@ -47,6 +48,7 @@ public class ReviewService {
     private final ReviewReportRepository reports;
     private final CompletedBookingRepository completedBookings;
     private final OutboxRecorder outbox;
+    private final AuditRecorder audit;
     private final Clock clock;
     private final int maxCommentLength;
 
@@ -54,12 +56,14 @@ public class ReviewService {
                          ReviewReportRepository reports,
                          CompletedBookingRepository completedBookings,
                          OutboxRecorder outbox,
+                         AuditRecorder audit,
                          Clock clock,
                          @Value("${app.review.max-comment-length:2000}") int maxCommentLength) {
         this.reviews = reviews;
         this.reports = reports;
         this.completedBookings = completedBookings;
         this.outbox = outbox;
+        this.audit = audit;
         this.clock = clock;
         this.maxCommentLength = maxCommentLength;
     }
@@ -119,6 +123,7 @@ public class ReviewService {
 
         review.moderate(newStatus, moderatorId, moderatorNotes, now);
         save(review);
+        audit.record("REVIEW_" + newStatus, AGGREGATE_TYPE, reviewId, null);
 
         String eventType = newStatus == ReviewModerationStatus.APPROVED
                 ? ReviewEventTypes.REVIEW_APPROVED

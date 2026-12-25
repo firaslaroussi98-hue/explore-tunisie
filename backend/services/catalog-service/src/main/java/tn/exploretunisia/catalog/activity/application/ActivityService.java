@@ -28,6 +28,7 @@ import tn.exploretunisia.catalog.category.adapter.out.persistence.CategoryReposi
 import tn.exploretunisia.catalog.category.domain.Category;
 import tn.exploretunisia.catalog.destination.adapter.out.persistence.DestinationRepository;
 import tn.exploretunisia.commons.error.ResourceNotFoundException;
+import tn.exploretunisia.commons.audit.AuditRecorder;
 import tn.exploretunisia.commons.outbox.OutboxRecorder;
 import tn.exploretunisia.commons.event.EventEnvelope;
 import tn.exploretunisia.commons.web.CorrelationIdFilter;
@@ -53,6 +54,7 @@ public class ActivityService {
     private final CategoryRepository categories;
     private final DestinationRepository destinations;
     private final OutboxRecorder outbox;
+    private final AuditRecorder audit;
     private final Clock clock;
 
     public ActivityService(ActivityRepository activities,
@@ -61,6 +63,7 @@ public class ActivityService {
                            CategoryRepository categories,
                            DestinationRepository destinations,
                            OutboxRecorder outbox,
+                           AuditRecorder audit,
                            Clock clock) {
         this.activities = activities;
         this.media = media;
@@ -68,6 +71,7 @@ public class ActivityService {
         this.categories = categories;
         this.destinations = destinations;
         this.outbox = outbox;
+        this.audit = audit;
         this.clock = clock;
     }
 
@@ -166,6 +170,7 @@ public class ActivityService {
         activity.publish(now());
         activities.save(activity);
         recordHistory(activity, from, activity.getStatus(), actor, "published");
+        audit.record("ACTIVITY_PUBLISHED", AGGREGATE_TYPE, activityId, null);
         ActivityPublishedPayload payload = new ActivityPublishedPayload(activity.getId(), activity.getProviderId(),
                 activity.getSlug(), activity.getTitle(), activity.getCategoryId(), activity.getDestinationId(),
                 activity.getPriceAmount(), activity.getPriceCurrency(), activity.getPublishedAt());
@@ -182,6 +187,7 @@ public class ActivityService {
         ActivityStatus from = activity.getStatus();
         activity.reject(now());
         activities.save(activity);
+        audit.record("ACTIVITY_REJECTED", AGGREGATE_TYPE, activityId, null);
         recordHistory(activity, from, activity.getStatus(), actor, reason);
         return detail(activity, true);
     }
@@ -193,6 +199,7 @@ public class ActivityService {
         ActivityStatus from = activity.getStatus();
         activity.suspend(now());
         activities.save(activity);
+        audit.record("ACTIVITY_SUSPENDED", AGGREGATE_TYPE, activityId, null);
         recordHistory(activity, from, activity.getStatus(), actor, reason);
         outbox.record(AGGREGATE_TYPE, activity.getId().toString(),
                 EventEnvelope.of(ActivityEventTypes.ACTIVITY_SUSPENDED, 1, activity.getId().toString(),

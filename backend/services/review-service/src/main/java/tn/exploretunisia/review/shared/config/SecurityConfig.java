@@ -16,6 +16,6 @@ public class SecurityConfig {
                         "/api/v1/activities/*/reviews/summary").permitAll()
                 .requestMatchers("/api/v1/reviews", "/api/v1/reviews/*/reports", "/api/v1/me/reviews",
                         "/api/v1/bookings/*/review").authenticated()
-                .requestMatchers("/api/v1/admin/reviews/**").hasRole("ADMIN");
+                .requestMatchers("/api/v1/admin/reviews/**").hasAnyRole("MODERATOR", "ADMIN");
     }
 }

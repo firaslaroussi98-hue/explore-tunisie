@@ -16,6 +16,6 @@ public class SecurityConfig {
                 .requestMatchers("/api/v1/me", "/api/v1/users/register").authenticated()
                 .requestMatchers("/api/v1/provider/profile", "/api/v1/provider/verifications").hasRole("PROVIDER")
                 .requestMatchers("/api/v1/admin/provider-verifications",
-                        "/api/v1/admin/provider-verifications/**").hasRole("ADMIN");
+                        "/api/v1/admin/provider-verifications/**").hasAnyRole("MODERATOR", "ADMIN");
     }
 }

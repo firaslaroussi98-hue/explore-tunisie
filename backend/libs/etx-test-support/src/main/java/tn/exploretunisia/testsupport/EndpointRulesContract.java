@@ -80,7 +80,16 @@ public abstract class EndpointRulesContract {
         assertThat(allowed(new Endpoint("GET", "/api/v1/not-declared"))).isFalse();
     }
 
+    /** For the tests of a service: may somebody with only this role call the endpoint? */
+    protected boolean allowed(String role, String method, String path) {
+        return allowed(new Endpoint(method, path), new TestingAuthenticationToken("user", "n/a", "ROLE_" + role));
+    }
+
     private boolean allowed(Endpoint endpoint) {
+        return allowed(endpoint, EVERY_ROLE);
+    }
+
+    private boolean allowed(Endpoint endpoint, Authentication caller) {
         SecurityFilterChain chain = context.getBean(SecurityFilterChain.class);
         AuthorizationFilter filter = chain.getFilters().stream()
                 .filter(AuthorizationFilter.class::isInstance).map(AuthorizationFilter.class::cast)
@@ -88,7 +97,7 @@ public abstract class EndpointRulesContract {
         MockHttpServletRequest request = new MockHttpServletRequest(context.getServletContext(), endpoint.method(),
                 endpoint.path());
         request.setServletPath(endpoint.path());
-        var result = filter.getAuthorizationManager().authorize(() -> EVERY_ROLE, request);
+        var result = filter.getAuthorizationManager().authorize(() -> caller, request);
         return result != null && result.isGranted();
     }
 

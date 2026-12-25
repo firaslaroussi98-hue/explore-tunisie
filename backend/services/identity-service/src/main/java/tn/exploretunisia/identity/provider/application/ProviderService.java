@@ -9,6 +9,7 @@ import tn.exploretunisia.identity.provider.domain.ProviderDomainException;
 import tn.exploretunisia.identity.provider.domain.ProviderProfile;
 import tn.exploretunisia.identity.provider.domain.ProviderVerification;
 import tn.exploretunisia.commons.error.ResourceNotFoundException;
+import tn.exploretunisia.commons.audit.AuditRecorder;
 import tn.exploretunisia.commons.outbox.OutboxRecorder;
 import tn.exploretunisia.commons.security.CurrentPrincipal;
 import tn.exploretunisia.identity.user.adapter.out.persistence.UserProfileRepository;
@@ -39,6 +40,7 @@ public class ProviderService {
     private final ProviderVerificationRepository verificationRepository;
     private final CurrentPrincipal currentPrincipal;
     private final OutboxRecorder outboxRecorder;
+    private final AuditRecorder audit;
     private final Clock clock;
 
     public ProviderService(UserProfileRepository userRepository,
@@ -46,12 +48,14 @@ public class ProviderService {
                            ProviderVerificationRepository verificationRepository,
                            CurrentPrincipal currentPrincipal,
                            OutboxRecorder outboxRecorder,
+                           AuditRecorder audit,
                            Clock clock) {
         this.userRepository = userRepository;
         this.providerRepository = providerRepository;
         this.verificationRepository = verificationRepository;
         this.currentPrincipal = currentPrincipal;
         this.outboxRecorder = outboxRecorder;
+        this.audit = audit;
         this.clock = clock;
     }
 
@@ -137,6 +141,7 @@ public class ProviderService {
         verification.approve(reviewerComment, now);
         ProviderVerification saved = verificationRepository.save(verification);
         publishVerificationEvent(EVENT_VERIFIED, saved);
+        audit.record("PROVIDER_APPROVED", AGGREGATE_TYPE, verificationId, null);
         return saved;
     }
 
@@ -146,6 +151,7 @@ public class ProviderService {
         verification.reject(reviewerComment, now);
         ProviderVerification saved = verificationRepository.save(verification);
         publishVerificationEvent(EVENT_REJECTED, saved);
+        audit.record("PROVIDER_REJECTED", AGGREGATE_TYPE, verificationId, null);
         return saved;
     }
 

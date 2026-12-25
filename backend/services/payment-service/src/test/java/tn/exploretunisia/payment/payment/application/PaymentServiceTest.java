@@ -7,6 +7,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.transaction.PlatformTransactionManager;
+import tn.exploretunisia.commons.audit.AuditRecorder;
 import tn.exploretunisia.commons.event.EventEnvelope;
 import tn.exploretunisia.payment.payment.application.port.out.DomainEventPublisher;
 import tn.exploretunisia.payment.payment.application.port.out.PaymentAttemptRepository;
@@ -53,6 +54,8 @@ class PaymentServiceTest {
     @Mock
     private DomainEventPublisher outbox;
     @Mock
+    private AuditRecorder audit;
+    @Mock
     private PlatformTransactionManager transactions;
     @Mock
     private PaymentGateway gateway;
@@ -62,7 +65,7 @@ class PaymentServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new PaymentService(payments, attempts, refunds, webhooks, outbox,
+        service = new PaymentService(payments, attempts, refunds, webhooks, outbox, audit,
                 Clock.fixed(NOW, ZoneOffset.UTC), transactions);
         payment = Payment.createForBooking(UUID.randomUUID(), UUID.randomUUID(), 120_000L, "TND", "sandbox",
                 "booking:1", NOW.plusSeconds(900), NOW);
@@ -112,6 +115,7 @@ class PaymentServiceTest {
         when(gateway.refund(any())).thenReturn(new PaymentGateway.RefundOutcome(null, false, "refused"));
 
         assertThat(service.processRefund(refund.getId(), gateway).getStatus()).isEqualTo(RefundStatus.FAILED);
+        verify(audit).record("REFUND_SENT", "Refund", refund.getId(), null);
     }
 
     private Refund storedRefund() {
