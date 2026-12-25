@@ -2,6 +2,7 @@ package tn.exploretunisia.identity.user.application;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import tn.exploretunisia.commons.error.ResourceNotFoundException;
 import tn.exploretunisia.commons.security.CurrentPrincipal;
@@ -31,22 +32,24 @@ public class UserService {
 
     /**
      * Creates the application profile for the authenticated identity. The Keycloak subject is
-     * taken from the verified token, never from the request body. Registration is idempotent:
-     * a second call for the same identity returns the existing profile instead of failing.
+     * and the email are taken from the verified token, never from the request body. Registration is
+     * idempotent: a second call for the same identity returns the existing profile.
+     *
+     * <p>No surrounding transaction: PostgreSQL refuses every query after a failed insert, so the
+     * profile created by a simultaneous call has to be read in a new one.</p>
      */
-    public UserProfile registerCurrentUser(String email, String firstName, String lastName, String language) {
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    public UserProfile registerCurrentUser(String firstName, String lastName, String language) {
         UUID keycloakUserId = currentPrincipal.userId();
         Instant now = Instant.now(clock);
 
         return userRepository.findByKeycloakUserId(keycloakUserId)
-                .orElseGet(() -> createProfile(keycloakUserId, email, firstName, lastName, language, now));
+                .orElseGet(() -> createProfile(keycloakUserId, currentPrincipal.verifiedEmail()
+                        .orElseThrow(UserDomainException::emailNotVerified), firstName, lastName, language, now));
     }
 
     private UserProfile createProfile(UUID keycloakUserId, String email, String firstName,
                                       String lastName, String language, Instant now) {
-        if (userRepository.existsByEmail(email.toLowerCase())) {
-            throw UserDomainException.emailConflict(email);
-        }
         try {
             return userRepository.saveAndFlush(
                     UserProfile.create(keycloakUserId, email, firstName, lastName, language, now));
@@ -71,11 +74,13 @@ public class UserService {
                 .orElseThrow(() -> new ResourceNotFoundException("User", keycloakUserId));
     }
 
-    public UserProfile updateCurrentUser(String email, String firstName, String lastName, String language) {
+    /** The email follows the one verified by Keycloak, which is where a user changes it. */
+    public UserProfile updateCurrentUser(String firstName, String lastName, String language) {
         Instant now = Instant.now(clock);
         UserProfile user = getCurrentUser();
+        String email = currentPrincipal.verifiedEmail().orElse(null);
 
-        if (email != null && !email.isBlank() && !email.equalsIgnoreCase(user.getEmail())
+        if (email != null && !email.equalsIgnoreCase(user.getEmail())
                 && userRepository.existsByEmail(email.toLowerCase())) {
             throw UserDomainException.emailConflict(email);
         }

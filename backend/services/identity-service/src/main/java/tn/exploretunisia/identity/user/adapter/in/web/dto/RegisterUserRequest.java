@@ -1,19 +1,13 @@
 package tn.exploretunisia.identity.user.adapter.in.web.dto;
 
-import jakarta.validation.constraints.Email;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 /**
- * The Keycloak subject is deliberately not part of this request: it is read from the
- * authenticated token so a caller cannot register a profile for another identity.
+ * The Keycloak subject and the email are deliberately not part of this request: they are read from
+ * the token, so a caller cannot use the identity or the address of someone else.
  */
 public record RegisterUserRequest(
-        @NotBlank(message = "Email is required")
-        @Email(message = "Email must be valid")
-        String email,
-
         @Size(max = 100, message = "First name must be at most 100 characters")
         String firstName,
 

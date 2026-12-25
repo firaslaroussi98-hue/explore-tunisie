@@ -15,6 +15,10 @@ public class UserDomainException extends DomainException {
                 "User with Keycloak ID " + keycloakUserId + " already exists");
     }
 
+    public static UserDomainException emailNotVerified() {
+        return new UserDomainException("EMAIL_NOT_VERIFIED", "Verify your email address first");
+    }
+
     public static UserDomainException emailConflict(String email) {
         return new UserDomainException("EMAIL_CONFLICT", "Email is already in use");
     }
