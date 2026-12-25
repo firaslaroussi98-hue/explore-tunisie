@@ -1,10 +1,10 @@
 # Documentation index
 
-This documentation describes the **implemented** system first, with clearly marked plans
-for what comes next. Where a document describes something not yet built, it says so.
+The brief says what to build. Everything else describes the code as it is.
 
 | Document | Purpose |
 | --- | --- |
+| [BRIEF.md](BRIEF.md) | What to build, the rules and the milestones |
 | [01-product-requirements.md](01-product-requirements.md) | Product vision, roles, capabilities |
 | [02-architecture.md](02-architecture.md) | System architecture, communication, infrastructure |
 | [03-service-map.md](03-service-map.md) | Service responsibilities, data ownership, dependencies |
@@ -17,7 +17,8 @@ for what comes next. Where a document describes something not yet built, it says
 | [local-development.md](local-development.md) | Run the whole stack locally |
 | [deployment.md](deployment.md) | Production deployment and operations |
 | [troubleshooting.md](troubleshooting.md) | Common problems and fixes |
-| [roadmap.md](roadmap.md) | Milestones: implemented vs. planned |
+| [roadmap.md](roadmap.md) | Milestones and known gaps |
+| [integration-validation.md](integration-validation.md) | Manual scenarios across services |
 | [adr/](adr/) | Architecture Decision Records |
 
 ## Reading order

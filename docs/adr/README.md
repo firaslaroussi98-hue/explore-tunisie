@@ -6,13 +6,18 @@ the decision, and its consequences.
 | ADR | Title | Status |
 | --- | --- | --- |
 | [0001](0001-microservices-architecture.md) | Microservices architecture and repository layout | Accepted |
-| [0002](0002-dependency-versions.md) | Pinned platform versions (Java 17 baseline) | Accepted |
-| [0003](0003-persistence-and-migrations.md) | Pragmatic persistence model and migrations | Accepted |
+| [0002](0002-dependency-versions.md) | Pinned platform versions (Java 17 baseline) | Replaced by 0012 |
+| [0003](0003-persistence-and-migrations.md) | Pragmatic persistence model and migrations | Accepted, money rule replaced by 0013 |
 | [0004](0004-transactional-outbox.md) | Transactional outbox for domain events | Accepted |
-| [0005](0005-security-and-dev-fallback.md) | OIDC resource servers with an explicit dev fallback | Accepted |
+| [0005](0005-security-and-dev-fallback.md) | OIDC resource servers with an explicit dev fallback | Dev fallback replaced by 0011 |
 | [0006](0006-capacity-control.md) | Oversell-proof capacity control | Accepted |
 | [0007](0007-hexagonal-backend-frontend-split.md) | Hexagonal services and backend/frontend split | Accepted |
 | [0008](0008-payment-provider-sandbox.md) | Payment provider port and dev-only sandbox | Accepted |
+| [0009](0009-react-frontend.md) | React frontend with a server-rendered public site | Accepted |
+| [0010](0010-gateway-sessions.md) | The gateway holds the login session | Accepted |
+| [0011](0011-no-security-switch.md) | No switch that turns security off | Accepted |
+| [0012](0012-versions-december-2026.md) | Platform versions, December 2026 | Accepted |
+| [0013](0013-money-in-millimes.md) | Money as integer minor units | Accepted |
 
 ## Adding an ADR
 

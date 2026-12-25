@@ -7,7 +7,6 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
-import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
@@ -49,8 +48,8 @@ public class ActivitySchedule {
     @Column(name = "reserved", nullable = false)
     private int reserved;
 
-    @Column(name = "price_amount", nullable = false, precision = 12, scale = 2)
-    private BigDecimal priceAmount;
+    @Column(name = "price_amount", nullable = false)
+    private long priceAmount;
 
     @Column(name = "price_currency", nullable = false, length = 3)
     private String priceCurrency;
@@ -71,7 +70,7 @@ public class ActivitySchedule {
 
     public static ActivitySchedule open(UUID activityId, UUID providerId, String activityTitle,
                                         Instant startAt, Instant endAt, int capacity,
-                                        BigDecimal priceAmount, String priceCurrency, Instant now) {
+                                        long priceAmount, String priceCurrency, Instant now) {
         Objects.requireNonNull(activityId);
         Objects.requireNonNull(providerId);
         Objects.requireNonNull(activityTitle);
@@ -83,7 +82,7 @@ public class ActivitySchedule {
         if (capacity <= 0) {
             throw new ScheduleDomainException("capacity must be positive");
         }
-        if (priceAmount == null || priceAmount.signum() <= 0) {
+        if (priceAmount <= 0) {
             throw new ScheduleDomainException("price must be greater than zero");
         }
         if (priceCurrency == null || !priceCurrency.matches("[A-Z]{3}")) {
@@ -98,7 +97,7 @@ public class ActivitySchedule {
         schedule.endAt = endAt;
         schedule.capacity = capacity;
         schedule.reserved = 0;
-        schedule.priceAmount = priceAmount.setScale(2, java.math.RoundingMode.HALF_UP);
+        schedule.priceAmount = priceAmount;
         schedule.priceCurrency = priceCurrency;
         schedule.status = ScheduleStatus.OPEN;
         schedule.createdAt = now;
@@ -160,7 +159,7 @@ public class ActivitySchedule {
         return reserved;
     }
 
-    public BigDecimal getPriceAmount() {
+    public long getPriceAmount() {
         return priceAmount;
     }
 

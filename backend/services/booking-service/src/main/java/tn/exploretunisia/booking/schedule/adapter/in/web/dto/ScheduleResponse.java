@@ -3,7 +3,6 @@ package tn.exploretunisia.booking.schedule.adapter.in.web.dto;
 import tn.exploretunisia.booking.schedule.domain.ActivitySchedule;
 import tn.exploretunisia.booking.schedule.domain.ScheduleStatus;
 
-import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -16,7 +15,7 @@ public record ScheduleResponse(
         int capacity,
         int reserved,
         int remainingCapacity,
-        BigDecimal priceAmount,
+        Long priceAmount,
         String priceCurrency,
         ScheduleStatus status
 ) {

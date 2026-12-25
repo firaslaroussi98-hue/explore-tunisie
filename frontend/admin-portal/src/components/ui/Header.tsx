@@ -1,15 +1,17 @@
-import { Bell, LogOut, Globe } from 'lucide-react';
+import { Globe } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { logout, getUser } from '@/lib/auth/keycloak';
+import { SignOut } from '@shared/Portal';
+import { useSession } from '@shared/useSession';
 import { useState } from 'react';
 
 export function Header() {
   const { i18n } = useTranslation();
   const [showLangMenu, setShowLangMenu] = useState(false);
-  const user = getUser();
+  const { data: session } = useSession();
 
   const changeLanguage = (lang: string) => {
     i18n.changeLanguage(lang);
+    // eslint-disable-next-line no-restricted-globals -- only the interface language
     localStorage.setItem('language', lang);
     setShowLangMenu(false);
   };
@@ -29,22 +31,6 @@ export function Header() {
       <div style={{ flex: 1 }} />
 
       <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-        <button
-          style={{
-            background: 'transparent',
-            border: 'none',
-            cursor: 'pointer',
-            color: 'var(--color-text-secondary)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '8px',
-            borderRadius: '6px',
-          }}
-        >
-          <Bell size={20} />
-        </button>
-
         <div style={{ position: 'relative' }}>
           <button
             onClick={() => setShowLangMenu(!showLangMenu)}
@@ -117,31 +103,8 @@ export function Header() {
             borderLeft: '1px solid var(--color-border)',
           }}
         >
-          <div style={{ textAlign: 'right' }}>
-            <div style={{ fontSize: '14px', fontWeight: '500' }}>
-              {user.name || user.email}
-            </div>
-            <div style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>
-              {user.roles.includes('ADMIN') ? 'Administrator' : 'Staff'}
-            </div>
-          </div>
-
-          <button
-            onClick={logout}
-            style={{
-              background: 'transparent',
-              border: 'none',
-              cursor: 'pointer',
-              color: 'var(--color-text-secondary)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              padding: '8px',
-              borderRadius: '6px',
-            }}
-          >
-            <LogOut size={20} />
-          </button>
+          <bdi style={{ fontSize: '14px', fontWeight: '500' }}>{session?.name}</bdi>
+          <SignOut />
         </div>
       </div>
     </header>

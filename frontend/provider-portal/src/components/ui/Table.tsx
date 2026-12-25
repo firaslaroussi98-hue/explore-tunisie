@@ -14,7 +14,7 @@ interface Column<T> {
   width?: string;
 }
 
-export function Table<T extends Record<string, unknown>>({
+export function Table<T extends object>({
   data,
   columns,
   loading = false,
@@ -57,7 +57,7 @@ export function Table<T extends Record<string, unknown>>({
             <tr key={rowIndex} className="hover:bg-gray-50">
               {columns.map((column) => (
                 <td key={column.key} className="px-6 py-4 whitespace-nowrap text-sm">
-                  {column.render ? column.render(row) : String(row[column.key])}
+                  {column.render ? column.render(row) : String((row as Record<string, unknown>)[column.key] ?? '')}
                 </td>
               ))}
             </tr>

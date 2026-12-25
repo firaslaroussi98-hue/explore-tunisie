@@ -1,0 +1,90 @@
+{
+  "nav": {
+    "main": "Main navigation",
+    "skip": "Skip to content",
+    "explore": "Activities",
+    "bookings": "My bookings",
+    "notifications": "Notifications",
+    "language": "Language",
+    "signIn": "Sign in",
+    "signOut": "Sign out"
+  },
+  "footer": {
+    "note": "This site is still being built."
+  },
+  "home": {
+    "title": "Tunisia with the people who live there",
+    "intro": "Activities run by verified local providers. We are starting at the tip of Cap Bon.",
+    "destinations": "Destinations",
+    "categories": "Things to do",
+    "noDestinations": "No destination is published yet."
+  },
+  "destination": {
+    "region": "Region",
+    "position": "Position",
+    "activities": "Activities here",
+    "noActivities": "No activity is published here yet."
+  },
+  "activities": {
+    "title": "Activities",
+    "search": "Search for an activity",
+    "submit": "Search",
+    "empty": "No activity matches.",
+    "showAll": "Show all activities"
+  },
+  "activity": {
+    "from": "From",
+    "perPerson": "per person",
+    "duration": "Duration",
+    "group": "Group size",
+    "people": "{{min}} to {{max}} people",
+    "languages": "Spoken languages",
+    "meetingPoint": "Meeting point",
+    "included": "Included",
+    "excluded": "Not included",
+    "requirements": "Good to know",
+    "dates": "Upcoming dates",
+    "places": "Places left: {{places}}",
+    "noDates": "No date is open at the moment.",
+    "bookingSoon": "Online booking is not open yet.",
+    "reviews": "Reviews",
+    "noReviews": "No reviews yet.",
+    "rating": "Rating: {{rating}} out of 5"
+  },
+  "bookings": {
+    "title": "My bookings",
+    "empty": "You have no bookings yet.",
+    "participants": "Participants: {{participants}}",
+    "payBefore": "Pay before {{date}}",
+    "status": {
+      "PENDING_PAYMENT": "Waiting for payment",
+      "CONFIRMED": "Confirmed",
+      "COMPLETED": "Completed",
+      "CANCELLED": "Cancelled",
+      "EXPIRED": "Expired",
+      "PAYMENT_FAILED": "Payment failed"
+    }
+  },
+  "notifications": {
+    "title": "Notifications",
+    "empty": "No notifications.",
+    "markRead": "Mark as read",
+    "original": "Message shown in English"
+  },
+  "common": {
+    "loading": "Loading…",
+    "retry": "Try again",
+    "home": "Back to the home page",
+    "signInFirst": "Sign in to see this page.",
+    "previous": "Previous",
+    "next": "Next",
+    "page": "Page {{page}} of {{pages}}",
+    "original": "Original text"
+  },
+  "error": {
+    "notFound": "This page does not exist",
+    "notFoundHint": "The address may have changed.",
+    "unavailable": "This information is not available right now",
+    "unavailableHint": "Please try again in a moment."
+  }
+}

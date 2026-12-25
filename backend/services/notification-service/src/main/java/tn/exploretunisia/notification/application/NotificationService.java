@@ -6,12 +6,10 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import tn.exploretunisia.notification.adapter.out.email.EmailSendException;
-import tn.exploretunisia.notification.adapter.out.email.EmailSender;
-import tn.exploretunisia.notification.adapter.out.persistence.NotificationRepository;
+import tn.exploretunisia.commons.error.ResourceNotFoundException;
+
 import tn.exploretunisia.notification.domain.Notification;
 import tn.exploretunisia.notification.domain.NotificationChannel;
 import tn.exploretunisia.notification.domain.NotificationStatus;
@@ -107,7 +105,7 @@ public class NotificationService {
             emailSender.send(recipientEmail, notification.getSubject(), notification.getBody());
             notification.markSent(Instant.now(clock));
             notifications.save(notification);
-            log.info("Sent notification {} to {}", notificationId, recipientEmail);
+            log.info("Sent notification {}", notificationId);
         } catch (EmailSendException e) {
             handleSendFailure(notification, e.getMessage());
         } catch (Exception e) {
@@ -135,20 +133,19 @@ public class NotificationService {
 
     @Transactional(readOnly = true)
     public Page<Notification> getUserNotifications(UUID userId, Pageable pageable) {
-        return notifications.findByRecipientIdOrderByCreatedAtDesc(userId, pageable);
+        return notifications.findByRecipientIdAndChannelOrderByCreatedAtDesc(userId, NotificationChannel.IN_APP, pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public Notification getForUser(UUID notificationId, UUID userId) {
+        return notifications.findById(notificationId)
+                .filter(notification -> notification.isOwnedBy(userId))
+                .orElseThrow(() -> new ResourceNotFoundException("Notification", notificationId));
     }
 
     @Transactional
     public void markAsRead(UUID notificationId, UUID userId) {
-        Notification notification = notifications.findById(notificationId).orElse(null);
-        if (notification == null) {
-            return; // idempotent
-        }
-
-        if (!notification.isOwnedBy(userId)) {
-            throw new AccessDeniedException("Notification does not belong to the current user");
-        }
-
+        Notification notification = getForUser(notificationId, userId);
         notification.markRead(Instant.now(clock));
         notifications.save(notification);
         log.debug("Marked notification {} as read by user {}", notificationId, userId);

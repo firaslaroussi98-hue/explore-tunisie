@@ -1,42 +1,73 @@
 name: explore-tunisia
 
-# Local development infrastructure.
-#   docker compose up -d                      -> infrastructure only (postgres, kafka, minio, keycloak, redis)
-#   docker compose --profile apps up -d       -> infrastructure + backend services (requires images built)
-#   docker compose --profile observability up -d -> + prometheus/grafana
+# Local development.
+#   docker compose up -d --wait                          infrastructure only
+#   docker compose --profile apps up -d --build --wait   everything, on http://localhost:8080
+#   OTLP_EXPORT_ENABLED=true docker compose --profile apps --profile observability up -d
+#                                                        adds Grafana on http://localhost:3300
 #
-# Copy infra/docker-compose/.env.example to infra/docker-compose/.env and adjust before use.
+# Works without a .env file; copy .env.example to .env to change ports or passwords.
+# Object storage (SeaweedFS) arrives with the first upload feature, in milestone 2.
+
+x-service: &service
+  profiles: ["apps"]
+  restart: unless-stopped
+  depends_on:
+    postgres: { condition: service_healthy }
+    kafka: { condition: service_healthy }
+    keycloak: { condition: service_healthy }
+  healthcheck: &app-health
+    # The Java image has no curl. bash, because sh has no /dev/tcp there.
+    test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/localhost/$$SERVER_PORT && printf 'GET /actuator/health HTTP/1.0\\r\\n\\r\\n' >&3 && head -1 <&3 | grep -q 200"]
+    interval: 10s
+    timeout: 5s
+    retries: 18
+
+x-service-env: &service-env
+  KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+  KEYCLOAK_ISSUER_URI: http://localhost:${KEYCLOAK_PORT:-8081}/realms/explore-tunisia
+  KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/explore-tunisia/protocol/openid-connect/certs
+  OTLP_ENDPOINT: http://otel-lgtm:4318
+  OTLP_EXPORT_ENABLED: ${OTLP_EXPORT_ENABLED:-false}
 
 services:
   postgres:
-    image: postgres:16.4-alpine
-    container_name: etx-postgres
+    image: postgres:18.7-alpine
     environment:
       POSTGRES_USER: ${POSTGRES_SUPERUSER:-etx_admin}
       POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:-etx_admin_pw}
       POSTGRES_DB: postgres
+      CATALOG_DB_PASSWORD: ${CATALOG_DB_PASSWORD:-catalog_pw}
+      BOOKING_DB_PASSWORD: ${BOOKING_DB_PASSWORD:-booking_pw}
+      IDENTITY_DB_PASSWORD: ${IDENTITY_DB_PASSWORD:-identity_pw}
+      PAYMENT_DB_PASSWORD: ${PAYMENT_DB_PASSWORD:-payment_pw}
+      REVIEW_DB_PASSWORD: ${REVIEW_DB_PASSWORD:-review_pw}
+      NOTIFICATION_DB_PASSWORD: ${NOTIFICATION_DB_PASSWORD:-notification_pw}
+      KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:-keycloak_pw}
     ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      # 5433, because 5432 is often taken by a PostgreSQL installed on the machine.
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
     volumes:
-      - postgres-data:/var/lib/postgresql/data
+      # Since PostgreSQL 18 the volume is the parent folder, not /data.
+      - postgres18-data:/var/lib/postgresql
       - ./init/postgres:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_SUPERUSER:-etx_admin} -d postgres"]
-      interval: 10s
+      # -h: the temporary server used during initialisation does not listen on TCP.
+      test: ["CMD-SHELL", "pg_isready -h localhost -U $$POSTGRES_USER -d keycloak_db"]
+      interval: 5s
       timeout: 5s
-      retries: 10
+      retries: 20
 
   kafka:
-    image: apache/kafka:3.8.1
-    container_name: etx-kafka
+    image: apache/kafka:4.4.0
     ports:
-      - "${KAFKA_EXTERNAL_PORT:-29092}:29092"
+      - "127.0.0.1:${KAFKA_EXTERNAL_PORT:-29092}:29092"
     environment:
       KAFKA_NODE_ID: 1
       KAFKA_PROCESS_ROLES: broker,controller
       KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
       KAFKA_LISTENERS: CONTROLLER://:9093,INTERNAL://:9092,EXTERNAL://:29092
-      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9092,EXTERNAL://localhost:29092
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9092,EXTERNAL://localhost:${KAFKA_EXTERNAL_PORT:-29092}
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT
       KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
       KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
@@ -44,295 +75,175 @@ services:
       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
-      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
     volumes:
-      - kafka-data:/var/lib/kafka/data
+      - kafka4-data:/var/lib/kafka/data
     healthcheck:
-      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 >/dev/null 2>&1 || exit 1"]
-      interval: 15s
-      timeout: 10s
-      retries: 10
-
-  minio:
-    image: minio/minio:RELEASE.2024-10-13T13-34-11Z
-    container_name: etx-minio
-    command: server /data --console-address ":9001"
-    environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-etx_minio}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-etx_minio_pw}
-    ports:
-      - "${MINIO_API_PORT:-9000}:9000"
-      - "${MINIO_CONSOLE_PORT:-9001}:9001"
-    volumes:
-      - minio-data:/data
-    healthcheck:
-      test: ["CMD-SHELL", "curl -fsS http://localhost:9000/minio/health/live || exit 1"]
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 >/dev/null 2>&1"]
       interval: 10s
+      timeout: 10s
+      retries: 12
+
+  # Browser sessions and rate limits only.
+  valkey:
+    image: valkey/valkey:9.2.2-alpine
+    command: ["valkey-server", "--save", "", "--appendonly", "no"]
+    ports:
+      - "127.0.0.1:${VALKEY_PORT:-6379}:6379"
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 5s
       timeout: 5s
       retries: 10
 
-  minio-init:
-    image: minio/mc:RELEASE.2024-10-08T09-37-26Z
-    container_name: etx-minio-init
-    depends_on:
-      minio:
-        condition: service_healthy
-    entrypoint: ["/bin/sh", "/init/create-buckets.sh"]
-    environment:
-      MINIO_ENDPOINT: http://minio:9000
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-etx_minio}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-etx_minio_pw}
-    volumes:
-      - ./init/minio:/init:ro
-
   keycloak:
-    image: quay.io/keycloak/keycloak:25.0.6
-    container_name: etx-keycloak
+    image: quay.io/keycloak/keycloak:26.8.4
     command: ["start-dev", "--import-realm"]
     environment:
-      KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN:-admin}
-      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
       KC_DB: postgres
       KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak_db
       KC_DB_USERNAME: keycloak
       KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:-keycloak_pw}
+      KC_HOSTNAME: http://localhost:${KEYCLOAK_PORT:-8081}
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
       KC_HEALTH_ENABLED: "true"
-      KC_HTTP_PORT: 8080
     ports:
-      - "${KEYCLOAK_PORT:-8081}:8080"
+      - "127.0.0.1:${KEYCLOAK_PORT:-8081}:8080"
     volumes:
       - ../keycloak:/opt/keycloak/data/import:ro
     depends_on:
-      postgres:
-        condition: service_healthy
+      postgres: { condition: service_healthy }
     healthcheck:
-      test: ["CMD-SHELL", "exec 3<>/dev/tcp/localhost/8080 && echo -e 'GET /realms/master HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && head -1 <&3 | grep -q 200"]
-      interval: 15s
-      timeout: 10s
-      retries: 20
-
-  redis:
-    image: redis:7.4-alpine
-    container_name: etx-redis
-    command: ["redis-server", "--save", "", "--appendonly", "no"]
-    ports:
-      - "${REDIS_PORT:-6379}:6379"
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/localhost/9000 && printf 'GET /health/ready HTTP/1.0\\r\\n\\r\\n' >&3 && head -1 <&3 | grep -q 200"]
       interval: 10s
       timeout: 5s
-      retries: 10
+      retries: 30
+
+  # Catches every email. Open http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    ports:
+      - "127.0.0.1:${SMTP_PORT:-1025}:1025"
+      - "127.0.0.1:${MAILPIT_PORT:-8025}:8025"
+
+  otel-lgtm:
+    profiles: ["observability"]
+    image: grafana/otel-lgtm:0.44.0
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3300}:3000"
+      - "127.0.0.1:4318:4318"
 
   catalog-service:
-    profiles: ["apps"]
-    build:
-      context: ../../backend
-      dockerfile: services/catalog-service/Dockerfile
-    container_name: etx-catalog
-    depends_on:
-      postgres:
-        condition: service_healthy
-      kafka:
-        condition: service_healthy
+    <<: *service
+    build: { context: ../../backend, args: { MODULE: catalog-service } }
     environment:
+      <<: *service-env
+      SERVER_PORT: 8082
       CATALOG_DB_URL: jdbc:postgresql://postgres:5432/catalog_db
       CATALOG_DB_USER: catalog
       CATALOG_DB_PASSWORD: ${CATALOG_DB_PASSWORD:-catalog_pw}
-      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
-      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/explore-tunisia/protocol/openid-connect/certs
-      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173}
-    ports:
-      - "8082:8082"
-    healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:8082/actuator/health | grep -q '\"status\":\"UP\"' || exit 1"]
-      interval: 15s
-      timeout: 5s
-      retries: 5
 
   booking-service:
-    profiles: ["apps"]
-    build:
-      context: ../../backend
-      dockerfile: services/booking-service/Dockerfile
-    container_name: etx-booking
-    depends_on:
-      postgres:
-        condition: service_healthy
-      kafka:
-        condition: service_healthy
+    <<: *service
+    build: { context: ../../backend, args: { MODULE: booking-service } }
     environment:
+      <<: *service-env
+      SERVER_PORT: 8083
       BOOKING_DB_URL: jdbc:postgresql://postgres:5432/booking_db
       BOOKING_DB_USER: booking
       BOOKING_DB_PASSWORD: ${BOOKING_DB_PASSWORD:-booking_pw}
-      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       CATALOG_SERVICE_URL: http://catalog-service:8082
-      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/explore-tunisia/protocol/openid-connect/certs
-      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173}
-    ports:
-      - "8083:8083"
-    healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:8083/actuator/health | grep -q '\"status\":\"UP\"' || exit 1"]
-      interval: 15s
-      timeout: 5s
-      retries: 5
 
   identity-service:
-    profiles: ["apps"]
-    build:
-      context: ../../backend
-      dockerfile: services/identity-service/Dockerfile
-    container_name: etx-identity
-    depends_on:
-      postgres:
-        condition: service_healthy
-      kafka:
-        condition: service_healthy
+    <<: *service
+    build: { context: ../../backend, args: { MODULE: identity-service } }
     environment:
+      <<: *service-env
+      SERVER_PORT: 8084
       IDENTITY_DB_URL: jdbc:postgresql://postgres:5432/identity_db
       IDENTITY_DB_USER: identity
       IDENTITY_DB_PASSWORD: ${IDENTITY_DB_PASSWORD:-identity_pw}
-      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
-      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/explore-tunisia/protocol/openid-connect/certs
-      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173}
-    ports:
-      - "8084:8084"
-    healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:8084/actuator/health | grep -q '\"status\":\"UP\"' || exit 1"]
-      interval: 15s
-      timeout: 5s
-      retries: 5
 
   payment-service:
-    profiles: ["apps"]
-    build:
-      context: ../../backend
-      dockerfile: services/payment-service/Dockerfile
-    container_name: etx-payment
-    depends_on:
-      postgres:
-        condition: service_healthy
-      kafka:
-        condition: service_healthy
+    <<: *service
+    build: { context: ../../backend, args: { MODULE: payment-service } }
     environment:
+      <<: *service-env
+      SERVER_PORT: 8085
       PAYMENT_DB_URL: jdbc:postgresql://postgres:5432/payment_db
       PAYMENT_DB_USER: payment
       PAYMENT_DB_PASSWORD: ${PAYMENT_DB_PASSWORD:-payment_pw}
-      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
-      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/explore-tunisia/protocol/openid-connect/certs
-      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173}
-      # Default is off. Copy .env.example locally to enable the dev-only sandbox.
-      # Production must keep `none` or use a real verified adapter.
+      # The sandbox is a development tool; the service refuses to start with it in production.
       PAYMENT_PROVIDER: ${PAYMENT_PROVIDER:-none}
-      ETX_PAYMENT_SANDBOX_WEBHOOK_SECRET: ${SANDBOX_WEBHOOK_SECRET:-dev-only-sandbox-secret-change-me}
-      ETX_PAYMENT_SANDBOX_CHECKOUT_BASE_URL: ${SANDBOX_CHECKOUT_BASE_URL:-http://localhost:5173/payment/sandbox}
-    ports:
-      - "8085:8085"
-    healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:8085/actuator/health | grep -q '\"status\":\"UP\"' || exit 1"]
-      interval: 15s
-      timeout: 5s
-      retries: 5
+      ETX_PAYMENT_SANDBOX_WEBHOOK_SECRET: ${SANDBOX_WEBHOOK_SECRET:-}
 
   review-service:
-    profiles: ["apps"]
-    build:
-      context: ../../backend
-      dockerfile: services/review-service/Dockerfile
-    container_name: etx-review
-    depends_on:
-      postgres:
-        condition: service_healthy
-      kafka:
-        condition: service_healthy
+    <<: *service
+    build: { context: ../../backend, args: { MODULE: review-service } }
     environment:
+      <<: *service-env
+      SERVER_PORT: 8086
       REVIEW_DB_URL: jdbc:postgresql://postgres:5432/review_db
       REVIEW_DB_USER: review
       REVIEW_DB_PASSWORD: ${REVIEW_DB_PASSWORD:-review_pw}
-      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
-      BOOKING_SERVICE_URL: http://booking-service:8083
-      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/explore-tunisia/protocol/openid-connect/certs
-      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173}
-    ports:
-      - "8086:8086"
-    healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:8086/actuator/health | grep -q '\"status\":\"UP\"' || exit 1"]
-      interval: 15s
-      timeout: 5s
-      retries: 5
 
   notification-service:
-    profiles: ["apps"]
-    build:
-      context: ../../backend
-      dockerfile: services/notification-service/Dockerfile
-    container_name: etx-notification
-    depends_on:
-      postgres:
-        condition: service_healthy
-      kafka:
-        condition: service_healthy
+    <<: *service
+    build: { context: ../../backend, args: { MODULE: notification-service } }
     environment:
+      <<: *service-env
+      SERVER_PORT: 8087
       NOTIFICATION_DB_URL: jdbc:postgresql://postgres:5432/notification_db
       NOTIFICATION_DB_USER: notification
       NOTIFICATION_DB_PASSWORD: ${NOTIFICATION_DB_PASSWORD:-notification_pw}
-      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
-      BOOKING_SERVICE_URL: http://booking-service:8083
-      IDENTITY_SERVICE_URL: http://identity-service:8084
-      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/explore-tunisia/protocol/openid-connect/certs
-      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173}
-    ports:
-      - "8087:8087"
-    healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:8087/actuator/health | grep -q '\"status\":\"UP\"' || exit 1"]
-      interval: 15s
-      timeout: 5s
-      retries: 5
+      EMAIL_ENABLED: "true"
+      SMTP_HOST: mailpit
 
   api-gateway:
-    profiles: ["apps"]
-    build:
-      context: ../../backend
-      dockerfile: services/api-gateway/Dockerfile
-    container_name: etx-gateway
+    <<: *service
+    build: { context: ../../backend, args: { MODULE: api-gateway } }
     depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
+      valkey: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
+      web: { condition: service_started }
+      portals: { condition: service_started }
     environment:
+      SERVER_PORT: 8080
+      VALKEY_HOST: valkey
+      KEYCLOAK_PUBLIC_URL: http://localhost:${KEYCLOAK_PORT:-8081}
+      KEYCLOAK_INTERNAL_URL: http://keycloak:8080
+      KEYCLOAK_ISSUER_URI: http://localhost:${KEYCLOAK_PORT:-8081}/realms/explore-tunisia
+      OTLP_ENDPOINT: http://otel-lgtm:4318
+      OTLP_EXPORT_ENABLED: ${OTLP_EXPORT_ENABLED:-false}
       CATALOG_SERVICE_URL: http://catalog-service:8082
       BOOKING_SERVICE_URL: http://booking-service:8083
       IDENTITY_SERVICE_URL: http://identity-service:8084
       PAYMENT_SERVICE_URL: http://payment-service:8085
       REVIEW_SERVICE_URL: http://review-service:8086
       NOTIFICATION_SERVICE_URL: http://notification-service:8087
-      REDIS_HOST: redis
-      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/explore-tunisia/protocol/openid-connect/certs
+      WEB_URL: http://web:3000
+      PROVIDER_PORTAL_URL: http://portals:8080
+      ADMIN_PORTAL_URL: http://portals:8080
     ports:
-      - "8080:8080"
-    healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health | grep -q '\"status\":\"UP\"' || exit 1"]
-      interval: 15s
-      timeout: 5s
-      retries: 5
+      # Keycloak only accepts http://localhost:8080 as the login return address.
+      - "127.0.0.1:8080:8080"
 
-  frontend:
+  # Public site, rendered on the server.
+  web:
     profiles: ["apps"]
-    build:
-      context: ../../frontend/traveler-web
-      args:
-        # Baked into the browser bundle; these URLs are reached from the host.
-        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8080}
-        VITE_KEYCLOAK_URL: ${VITE_KEYCLOAK_URL:-http://localhost:8081}
-        VITE_KEYCLOAK_REALM: ${VITE_KEYCLOAK_REALM:-explore-tunisia}
-        VITE_KEYCLOAK_CLIENT_ID: ${VITE_KEYCLOAK_CLIENT_ID:-explore-tunisia-web}
-    container_name: etx-frontend
-    depends_on:
-      - api-gateway
-    ports:
-      - "5173:80"
+    build: { context: ../../frontend, target: web }
+    environment:
+      GATEWAY_URL: http://api-gateway:8080
+      PUBLIC_URL: http://localhost:8080
+      SITE_NAME: ${SITE_NAME:-Explore Tunisia}
+
+  # Provider and admin portals: static files.
+  portals:
+    profiles: ["apps"]
+    build: { context: ../../frontend, target: portals }
 
 volumes:
-  postgres-data:
-  kafka-data:
-  minio-data:
+  postgres18-data:
+  kafka4-data:

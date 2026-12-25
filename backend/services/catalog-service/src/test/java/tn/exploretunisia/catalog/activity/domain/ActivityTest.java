@@ -23,7 +23,7 @@ class ActivityTest {
 
     private void fillRequiredDetails(Activity activity) {
         activity.updateDetails("Boat trip", "Summary", "Description", 120, 1, 10,
-                new BigDecimal("45.00"), "TND", "Port", new BigDecimal("37.048900"),
+                45000L, "TND", "Port", new BigDecimal("37.048900"),
                 new BigDecimal("11.017200"), "FLEXIBLE", "Guide", "Food", "None",
                 Set.of(LanguageCode.FR, LanguageCode.EN), Set.of("sea", "family"), NOW);
     }
@@ -54,18 +54,16 @@ class ActivityTest {
     }
 
     @Test
-    void cannotPublishWithoutRequiredFields() {
+    void cannotSubmitWithoutRequiredFields() {
         Activity activity = draft();
-        activity.submitForReview(NOW);
-        // No details were ever provided, so required publication fields are missing.
-        assertThatThrownBy(() -> activity.publish(NOW)).isInstanceOf(ActivityDomainException.class);
+        assertThatThrownBy(() -> activity.submitForReview(NOW)).isInstanceOf(ActivityDomainException.class);
     }
 
     @Test
     void rejectsInconsistentParticipantRange() {
         Activity activity = draft();
         assertThatThrownBy(() -> activity.updateDetails("Title", null, null, 60, 5, 2,
-                new BigDecimal("10.00"), "TND", null, null, null, null, null, null, null,
+                10000L, "TND", null, null, null, null, null, null, null,
                 Set.of(LanguageCode.EN), Set.of(), NOW))
                 .isInstanceOf(ActivityDomainException.class)
                 .hasMessageContaining("maxParticipants");
@@ -75,7 +73,7 @@ class ActivityTest {
     void rejectsNonPositivePrice() {
         Activity activity = draft();
         assertThatThrownBy(() -> activity.updateDetails("Title", null, null, 60, 1, 2,
-                new BigDecimal("-1.00"), "TND", null, null, null, null, null, null, null,
+                -1000L, "TND", null, null, null, null, null, null, null,
                 Set.of(LanguageCode.EN), Set.of(), NOW))
                 .isInstanceOf(ActivityDomainException.class)
                 .hasMessageContaining("price");
@@ -85,7 +83,7 @@ class ActivityTest {
     void rejectsInvalidCurrency() {
         Activity activity = draft();
         assertThatThrownBy(() -> activity.updateDetails("Title", null, null, 60, 1, 2,
-                new BigDecimal("10.00"), "tnd", null, null, null, null, null, null, null,
+                10000L, "tnd", null, null, null, null, null, null, null,
                 Set.of(LanguageCode.EN), Set.of(), NOW))
                 .isInstanceOf(ActivityDomainException.class)
                 .hasMessageContaining("currency");

@@ -4,7 +4,7 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 import tn.exploretunisia.payment.payment.application.port.out.PaymentGateway;
 import tn.exploretunisia.payment.payment.application.port.out.PaymentGatewayUnavailableException;
-import tn.exploretunisia.payment.shared.error.ResourceNotFoundException;
+import tn.exploretunisia.commons.error.ResourceNotFoundException;
 
 /**
  * Resolves the single configured provider adapter. No adapter is a valid state: checkout and

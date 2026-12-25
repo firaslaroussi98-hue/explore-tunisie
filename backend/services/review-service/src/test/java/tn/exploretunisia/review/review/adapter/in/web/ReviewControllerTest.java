@@ -1,21 +1,22 @@
 package tn.exploretunisia.review.review.adapter.in.web;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import tn.exploretunisia.review.review.adapter.in.web.dto.CreateReviewRequest;
+import tn.exploretunisia.review.review.adapter.in.web.dto.PublicReviewResponse;
 import tn.exploretunisia.review.review.adapter.in.web.dto.ReviewResponse;
 import tn.exploretunisia.review.review.application.ReviewService;
 import tn.exploretunisia.review.review.domain.Review;
 import tn.exploretunisia.review.review.domain.ReviewModerationStatus;
-import tn.exploretunisia.review.shared.config.ClockConfig;
-import tn.exploretunisia.review.shared.security.CurrentPrincipal;
+import tn.exploretunisia.review.shared.config.SecurityConfig;
+import tn.exploretunisia.commons.security.CurrentPrincipal;
 import tn.exploretunisia.commons.web.PageResponse;
 
 import java.time.Instant;
@@ -30,19 +31,19 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(ReviewController.class)
-@Import(ClockConfig.class)
+@Import(SecurityConfig.class)
 class ReviewControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
 
     @Autowired
-    private ObjectMapper objectMapper;
+    private JsonMapper objectMapper;
 
-    @MockBean
+    @MockitoBean
     private ReviewService reviewService;
 
-    @MockBean
+    @MockitoBean
     private CurrentPrincipal currentPrincipal;
 
     @Test
@@ -110,12 +111,14 @@ class ReviewControllerTest {
         review.moderate(ReviewModerationStatus.APPROVED, UUID.randomUUID(), "Approved", Instant.now());
 
         when(reviewService.getReviewsForActivity(eq(activityId), any()))
-            .thenReturn(PageResponse.of(List.of(ReviewResponse.from(review)), 0, 20, 1));
+            .thenReturn(PageResponse.of(List.of(PublicReviewResponse.from(review)), 0, 20, 1));
 
         mockMvc.perform(get("/api/v1/activities/" + activityId + "/reviews"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.items[0].rating").value(5))
-            .andExpect(jsonPath("$.items[0].moderationStatus").value("APPROVED"));
+            .andExpect(jsonPath("$.items[0].userId").doesNotExist())
+            .andExpect(jsonPath("$.items[0].moderatedBy").doesNotExist())
+            .andExpect(jsonPath("$.items[0].moderationNotes").doesNotExist());
     }
 
     @Test

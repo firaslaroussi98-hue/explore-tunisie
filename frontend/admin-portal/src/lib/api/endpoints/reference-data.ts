@@ -1,34 +1,26 @@
-import { apiClient } from '../client';
+import { notBuilt } from '@shared/Portal';
 import type { Category, Destination } from '@/types';
 
 export const referenceDataApi = {
   // Categories
-  getCategories: () => apiClient.get<Category[]>('/admin/categories'),
+  getCategories: (): Promise<Category[]> => notBuilt(),
 
-  getCategory: (id: string) =>
-    apiClient.get<Category>(`/admin/categories/${id}`),
+  getCategory: (_id: string): Promise<Category> => notBuilt(),
 
-  createCategory: (data: Omit<Category, 'id' | 'createdAt' | 'updatedAt'>) =>
-    apiClient.post<Category>('/admin/categories', data),
+  createCategory: (_data: Omit<Category, 'id' | 'createdAt' | 'updatedAt'>): Promise<Category> => notBuilt(),
 
-  updateCategory: (id: string, data: Partial<Category>) =>
-    apiClient.put<Category>(`/admin/categories/${id}`, data),
+  updateCategory: (_id: string, _data: Partial<Category>): Promise<Category> => notBuilt(),
 
-  deleteCategory: (id: string) =>
-    apiClient.delete<void>(`/admin/categories/${id}`),
+  deleteCategory: (_id: string): Promise<void> => notBuilt(),
 
   // Destinations
-  getDestinations: () => apiClient.get<Destination[]>('/admin/destinations'),
+  getDestinations: (): Promise<Destination[]> => notBuilt(),
 
-  getDestination: (id: string) =>
-    apiClient.get<Destination>(`/admin/destinations/${id}`),
+  getDestination: (_id: string): Promise<Destination> => notBuilt(),
 
-  createDestination: (data: Omit<Destination, 'id' | 'createdAt' | 'updatedAt'>) =>
-    apiClient.post<Destination>('/admin/destinations', data),
+  createDestination: (_data: Omit<Destination, 'id' | 'createdAt' | 'updatedAt'>): Promise<Destination> => notBuilt(),
 
-  updateDestination: (id: string, data: Partial<Destination>) =>
-    apiClient.put<Destination>(`/admin/destinations/${id}`, data),
+  updateDestination: (_id: string, _data: Partial<Destination>): Promise<Destination> => notBuilt(),
 
-  deleteDestination: (id: string) =>
-    apiClient.delete<void>(`/admin/destinations/${id}`),
+  deleteDestination: (_id: string): Promise<void> => notBuilt(),
 };

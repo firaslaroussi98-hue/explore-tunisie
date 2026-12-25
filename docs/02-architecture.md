@@ -9,9 +9,9 @@ while every service remains independently buildable and deployable.
 
 ```
                     ┌──────────────────────────┐
-  React apps ──────▶│     API Gateway          │  (Spring Cloud Gateway)
- (traveler/provider │  routing, rate limiting, │
-      /admin)       │  correlation-id, edge    │
+  browser ─────────▶│     API Gateway          │  (Spring Cloud Gateway)
+ (site and portals, │  login session, CSRF,    │
+  same origin)      │  rate limits, routing    │
                     └───────────┬──────────────┘
                                 │  REST (JWT)
      ┌──────────────┬───────────┼───────────┬───────────────┬──────────────┐
@@ -22,13 +22,11 @@ while every service remains independently buildable and deployable.
      │              │            │           │               │             │
      └──────────────┴────────────┴───── Kafka ──────────────┴─────────────┘
                                 (domain events, outbox)
-     MinIO (media)   Keycloak (identity)   Prometheus/Grafana/OTel (observability)
+     Keycloak (identity)   Valkey (sessions)   OpenTelemetry (optional)
 ```
 
-**Implemented now:** api-gateway, catalog-service, booking-service, identity-service,
-payment-service, `backend/libs/etx-commons`, Docker Compose infrastructure, traveler-web
-frontend. **Planned:** review, notification, provider/admin portals (see
-[roadmap.md](roadmap.md)).
+All seven services exist. What each one still misses is in [roadmap.md](roadmap.md). The gateway also
+serves the public site and the portals, so login and the API share one origin.
 
 ## Internal layering (hexagonal)
 
@@ -89,21 +87,18 @@ personal data. See [events/README.md](events/README.md).
 
 ## Security model
 
-Keycloak issues OIDC tokens. Services act as OAuth 2.0 resource servers and enforce
-role-based access plus object-level ownership. Roles: `TRAVELER`, `PROVIDER`, `ADMIN`,
-`SERVICE`. See [security.md](security.md).
+Keycloak issues OIDC tokens, which stay in the gateway's session. Services act as OAuth 2.0 resource servers and enforce
+role-based access plus object-level ownership. See [security.md](security.md).
 
 ## Media
 
-MinIO stores binaries; services store only metadata (object key, type, size, visibility).
-Public activity media lives in a public bucket; provider verification documents stay in a
-private bucket. Presigned upload flow is planned (see roadmap).
+Services store only metadata (object key, type, size, visibility). There is no file storage yet: it
+arrives in milestone 2, with SeaweedFS and presigned uploads.
 
 ## Observability
 
-Spring Boot Actuator, Micrometer, Prometheus endpoint, and OpenTelemetry tracing bridge are
-on the classpath in all services; correlation IDs are attached to logs. Dashboards and OTel
-collector deployment are planned.
+Every service has a health check, correlation IDs in its logs, and OpenTelemetry export, off by default
+(`OTLP_EXPORT_ENABLED`).
 
 ## Deployment
 

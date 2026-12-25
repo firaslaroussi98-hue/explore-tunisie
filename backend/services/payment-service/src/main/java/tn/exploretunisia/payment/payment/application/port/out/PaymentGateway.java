@@ -1,6 +1,5 @@
 package tn.exploretunisia.payment.payment.application.port.out;
 
-import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
@@ -25,7 +24,7 @@ public interface PaymentGateway {
     record CheckoutRequest(
             UUID paymentId,
             UUID bookingId,
-            BigDecimal amount,
+            Long amount,
             String currency,
             String returnUrl,
             String idempotencyKey
@@ -47,7 +46,7 @@ public interface PaymentGateway {
             String eventId,
             WebhookEventType type,
             String providerReference,
-            BigDecimal amount,
+            Long amount,
             String currency,
             String providerRefundId,
             Instant occurredAt
@@ -57,7 +56,7 @@ public interface PaymentGateway {
     record RefundInstruction(
             UUID refundId,
             String paymentProviderReference,
-            BigDecimal amount,
+            Long amount,
             String currency,
             String reason
     ) {

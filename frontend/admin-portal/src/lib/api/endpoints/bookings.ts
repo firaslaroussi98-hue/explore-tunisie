@@ -1,4 +1,4 @@
-import { apiClient } from '../client';
+import { notBuilt } from '@shared/Portal';
 import type {
   Booking,
   BookingFilters,
@@ -7,18 +7,13 @@ import type {
 } from '@/types';
 
 export const bookingsApi = {
-  getBookings: (filters: BookingFilters) =>
-    apiClient.get<PaginatedResponse<Booking>>('/admin/bookings', filters),
+  getBookings: (_filters: BookingFilters): Promise<PaginatedResponse<Booking>> => notBuilt(),
 
-  getBooking: (id: string) =>
-    apiClient.get<Booking>(`/admin/bookings/${id}`),
+  getBooking: (_id: string): Promise<Booking> => notBuilt(),
 
-  cancelBooking: (id: string, reason: string) =>
-    apiClient.post<void>(`/admin/bookings/${id}/cancel`, { reason }),
+  cancelBooking: (_id: string, _reason: string): Promise<void> => notBuilt(),
 
-  processRefund: (decision: RefundDecision) =>
-    apiClient.post<void>('/admin/bookings/refund', decision),
+  processRefund: (_decision: RefundDecision): Promise<void> => notBuilt(),
 
-  getBookingTimeline: (id: string) =>
-    apiClient.get<unknown[]>(`/admin/bookings/${id}/timeline`),
+  getBookingTimeline: (_id: string): Promise<unknown[]> => notBuilt(),
 };

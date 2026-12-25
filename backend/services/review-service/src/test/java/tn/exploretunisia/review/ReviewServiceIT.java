@@ -4,79 +4,79 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.testcontainers.containers.KafkaContainer;
-import org.testcontainers.containers.PostgreSQLContainer;
-import org.testcontainers.utility.DockerImageName;
-import tn.exploretunisia.review.review.adapter.out.persistence.ReviewRepository;
+import tn.exploretunisia.commons.outbox.OutboxPublisher;
 import tn.exploretunisia.review.review.application.ReviewService;
+import tn.exploretunisia.review.review.domain.ReviewDomainException;
 import tn.exploretunisia.review.review.domain.ReviewModerationStatus;
+import tn.exploretunisia.testsupport.TestInfrastructure;
 
-import java.time.Instant;
+import javax.sql.DataSource;
+import java.time.Duration;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.awaitility.Awaitility.await;
 
-/**
- * End-to-end integration test with Testcontainers for Review Service.
- * Runs during `mvn verify`, not `mvn test`.
- */
+/** The review workflow against real PostgreSQL and Kafka. */
 @SpringBootTest
 @ActiveProfiles("test")
 @Tag("integration")
 class ReviewServiceIT {
 
-    static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:16-alpine");
-    static final KafkaContainer KAFKA = new KafkaContainer(DockerImageName.parse("confluentinc/cp-kafka:7.6.1"));
-
-    static {
-        POSTGRES.start();
-        KAFKA.start();
-    }
-
     @DynamicPropertySource
-    static void configureProperties(DynamicPropertyRegistry registry) {
-        registry.add("spring.datasource.url", POSTGRES::getJdbcUrl);
-        registry.add("spring.datasource.username", POSTGRES::getUsername);
-        registry.add("spring.datasource.password", POSTGRES::getPassword);
-        registry.add("spring.kafka.bootstrap-servers", KAFKA::getBootstrapServers);
-        registry.add("etx.security.enabled", () -> "false");
+    static void infrastructure(DynamicPropertyRegistry registry) {
+        TestInfrastructure.postgres(registry);
+        TestInfrastructure.kafka(registry);
     }
 
     @Autowired
-    private ReviewService reviewService;
-
+    private ReviewService reviews;
     @Autowired
-    private ReviewRepository reviewRepository;
+    private KafkaTemplate<String, String> kafka;
+    @Autowired
+    private JdbcClient jdbc;
+    @Autowired
+    private DataSource dataSource;
 
     @Test
-    void shouldCreateAndModerateReviewWorkflow() {
-        var bookingId = UUID.randomUUID();
-        var activityId = UUID.randomUUID();
-        var userId = UUID.randomUUID();
+    void onlyACompletedBookingOfTheSameTravelerCanBeReviewedOnce() {
+        UUID booking = UUID.randomUUID();
+        UUID activity = UUID.randomUUID();
+        UUID traveler = UUID.randomUUID();
+        assertThatThrownBy(() -> reviews.createReview(booking, traveler, 5, "Too early"))
+                .isInstanceOf(ReviewDomainException.class);
 
-        // 1. Mock eligibility check by booking service (normally from Kafka booking.completed.v1 event)
-        // In real test, we'd need to mock the BookingServiceClient or run a full integration
-        // For now, we test the service layer directly by ensuring the review can be created
-        // when the booking client returns eligible status
+        String completed = """
+                {"eventId":"%s","eventType":"booking.completed.v1","schemaVersion":1,
+                 "occurredAt":"2026-11-07T14:00:00Z","aggregateId":"%s",
+                 "payload":{"bookingId":"%s","activityId":"%s","customerId":"%s","status":"COMPLETED"}}
+                """.formatted(UUID.randomUUID(), booking, booking, activity, traveler);
+        kafka.send("booking.completed.v1", completed);
+        kafka.send("booking.completed.v1", completed); // redelivery must be harmless
+        await().atMost(Duration.ofSeconds(30)).until(() -> jdbc.sql(
+                "SELECT count(*) FROM completed_booking WHERE booking_id = ?").param(booking).query(Long.class)
+                .single() == 1);
 
-        // 2. Traveler creates review (this will fail without mocking BookingServiceClient)
-        // var created = reviewService.createReview(bookingId, userId, 5, "Outstanding experience!");
-        // assertThat(created.id()).isNotNull();
-        // assertThat(created.moderationStatus()).isEqualTo(ReviewModerationStatus.PENDING);
+        assertThatThrownBy(() -> reviews.createReview(booking, UUID.randomUUID(), 5, "Not mine"))
+                .isInstanceOf(ReviewDomainException.class);
+        var created = reviews.createReview(booking, traveler, 5, "Outstanding");
+        assertThatThrownBy(() -> reviews.createReview(booking, traveler, 1, "Again"))
+                .isInstanceOf(ReviewDomainException.class);
 
-        // 3. Admin moderates review (approval)
-        // var approved = reviewService.moderateReview(created.id(), ReviewModerationStatus.APPROVED, UUID.randomUUID(), "Approved");
-        // assertThat(approved.moderationStatus()).isEqualTo(ReviewModerationStatus.APPROVED);
+        assertThat(reviews.getReviewsForActivity(activity, PageRequest.of(0, 20)).items()).isEmpty();
+        reviews.moderateReview(created.id(), ReviewModerationStatus.APPROVED, UUID.randomUUID(), "ok");
+        assertThat(reviews.getReviewsForActivity(activity, PageRequest.of(0, 20)).items()).hasSize(1);
 
-        // 4. Verify review is publicly visible in activity reviews
-        // var activityReviews = reviewService.getReviewsForActivity(activityId, PageRequest.of(0, 20));
-        // assertThat(activityReviews.content()).hasSize(1);
-
-        // This test requires mocking BookingServiceClient which is not set up in this SpringBootTest
-        // The actual integration test would require @MockBean for BookingServiceClient
-        // Skipping actual assertions for now - this test demonstrates the expected workflow
+        // Submitted and approved events are stored with the change, then reach Kafka in order.
+        new OutboxPublisher(dataSource, kafka).publishPending();
+        assertThat(jdbc.sql("SELECT event_type FROM outbox_event WHERE published_at IS NOT NULL ORDER BY sequence")
+                .query(String.class).list()).containsExactly("review.submitted.v1", "review.approved.v1");
     }
 }

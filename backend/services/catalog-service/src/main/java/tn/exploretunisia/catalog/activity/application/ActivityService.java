@@ -3,7 +3,6 @@ package tn.exploretunisia.catalog.activity.application;
 import org.slf4j.MDC;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.exploretunisia.catalog.activity.adapter.in.web.dto.ActivityDetailResponse;
@@ -24,11 +23,12 @@ import tn.exploretunisia.catalog.activity.domain.Activity;
 import tn.exploretunisia.catalog.activity.domain.ActivityMedia;
 import tn.exploretunisia.catalog.activity.domain.ActivityStatus;
 import tn.exploretunisia.catalog.activity.domain.ActivityStatusHistory;
+import tn.exploretunisia.catalog.activity.domain.MediaVisibility;
 import tn.exploretunisia.catalog.category.adapter.out.persistence.CategoryRepository;
 import tn.exploretunisia.catalog.category.domain.Category;
 import tn.exploretunisia.catalog.destination.adapter.out.persistence.DestinationRepository;
-import tn.exploretunisia.catalog.shared.error.ResourceNotFoundException;
-import tn.exploretunisia.catalog.shared.outbox.OutboxRecorder;
+import tn.exploretunisia.commons.error.ResourceNotFoundException;
+import tn.exploretunisia.commons.outbox.OutboxRecorder;
 import tn.exploretunisia.commons.event.EventEnvelope;
 import tn.exploretunisia.commons.web.CorrelationIdFilter;
 import tn.exploretunisia.commons.web.PageResponse;
@@ -215,7 +215,7 @@ public class ActivityService {
         Activity activity = activities.findById(activityId)
                 .orElseThrow(() -> new ResourceNotFoundException("Activity", activityId));
         if (!activity.getProviderId().equals(providerId)) {
-            throw new AccessDeniedException("Activity does not belong to the current provider");
+            throw new ResourceNotFoundException("Activity", activity.getId());
         }
         return activity;
     }
@@ -240,7 +240,8 @@ public class ActivityService {
 
     private ActivityDetailResponse detail(Activity activity, boolean includeInternal) {
         List<ActivityMediaResponse> mediaResponses = media.findByActivityIdOrderBySortOrderAsc(activity.getId())
-                .stream().map(ActivityMediaResponse::from).toList();
+                .stream().filter(item -> includeInternal || item.getVisibility() == MediaVisibility.PUBLIC)
+                .map(ActivityMediaResponse::from).toList();
         List<ActivityStatusHistoryResponse> statusHistory = includeInternal
                 ? history.findByActivityIdOrderByChangedAtAsc(activity.getId())
                 .stream().map(ActivityStatusHistoryResponse::from).toList()

@@ -1,8 +1,8 @@
-import { ReactNode, CSSProperties } from 'react';
+import type { CSSProperties, MouseEventHandler, ReactNode } from 'react';
 
 interface ButtonProps {
   children: ReactNode;
-  onClick?: () => void;
+  onClick?: MouseEventHandler<HTMLButtonElement>;
   variant?: 'primary' | 'secondary' | 'danger' | 'success' | 'warning';
   disabled?: boolean;
   type?: 'button' | 'submit' | 'reset';

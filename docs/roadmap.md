@@ -1,63 +1,56 @@
 # Roadmap
 
-Status legend: **Done** (implemented and verified) · **Authored** (written, not executed here)
-· **Planned**.
+The milestones are defined in section 8 of [the brief](BRIEF.md). One at a time.
 
-## Increment 1 — Foundation + Catalog + Booking core + frontend scaffold
+| # | Milestone | State |
+| --- | --- | --- |
+| 1 | Foundation | Done, approved on 2026-12-25 |
+| 2 to 12 | Providers, activities, discovery, booking, payment, cancellation, notifications, reviews, back office, hardening, production | Not started |
 
-- **Done** Monorepo split into `backend/` + `frontend/`, parent POM at
-  `backend/pom.xml`, `backend/libs/etx-commons` primitives, CI workflow.
-- **Done** catalog-service: activities/categories/destinations, moderation state machine,
-  public search, outbox, Flyway schema + seed, unit + web-slice tests.
-- **Done** booking-service: schedules with oversell-proof capacity, bookings with holds,
-  cancellation/completion, internal confirm boundary, outbox, Flyway schema, unit tests.
-- **Authored** `BookingConcurrencyIT` (Testcontainers) and the Compose infrastructure
-  (Postgres, Kafka, MinIO, Keycloak, Redis), Keycloak realm export, service Dockerfiles.
-- **Done** traveler-web scaffold: search, detail, i18n (EN/FR/AR, RTL), API client,
-  TanStack Query hooks; typecheck + build + one Vitest test pass.
+Parts of later milestones already exist in the backend, from before the brief. They are tested but
+incomplete, and no screen uses most of them.
 
-## Increment 2 — Identity + Payments
+## Known gaps, by the milestone that closes them
 
-- **Done** identity-service: user profiles, provider profiles, verification workflow,
-  `provider.verified.v1`, `provider.verification.rejected.v1`.
-- **Done** payment-service: payment intents, **verified** provider webhooks
-  (signature-checked, duplicate-safe), refunds, reconciliation, idempotency, expiry job.
-  Wire `payment.succeeded.v1` → booking internal confirm; `booking.cancelled.v1` and
-  `booking.refund-required.v1` → `refund.requested.v1`.
-- **Done** API gateway: routing, edge JWT validation, Redis rate limiting, correlation ids,
-  CORS. The payment adapter is a dev-only sandbox; production needs a verified adapter
-  (ADR-0008).
-- **Authored** identity/payment/gateway Dockerfiles and Compose services; not executed here
-  because Docker is unavailable.
+**2. Providers.** File storage (SeaweedFS) and presigned uploads. Staff roles `MODERATOR`, `SUPPORT`
+and `FINANCE` exist in Keycloak, but the services only check `ADMIN`. Two-factor authentication is
+required on the demo admin, not enforced for every staff account. No audit log. No path from
+"provider approved" to the `provider_id` claim. Merge both portals into `backoffice`.
 
-## Increment 3 — Reviews + Notifications
+**3. Activities.** One text per activity, not one per language. No list of activities waiting for
+review. Editing changes the published version directly.
 
-- **Done** review-service: eligibility from `booking.completed.v1`, one review per booking,
-  moderation and content reports, comprehensive unit and web-slice tests.
-- **Done** notification-service: email/in-app with delivery tracking and retries, mock email
-  sender, event consumers for booking and payment events, scheduled retry jobs.
-- **Authored** ReviewServiceIT and NotificationServiceIT (Testcontainers) for Kafka and PostgreSQL
-  integration verification.
+**4. Discovery.** Two visual directions to choose from. Search uses `LIKE`, without `unaccent`. No date
+filter, sitemap or structured data.
 
-## Increment 4 — Provider and admin portals
+**5. Booking.** `Idempotency-Key` is optional. A failed payment ends the booking instead of allowing a
+retry. No check of the total the traveler saw. Booking does not close 12 hours before the start. No
+`NO_SHOW`, no automatic completion. **A suspended or archived activity can still be booked** through the
+API: booking-service only looks at its own schedules and does not listen to `activity.suspended.v1`.
 
-- **Done** provider web app: activity management, media upload, schedule and pricing management,
-  bookings, analytics, validation tests.
-- **Done** admin web app: provider verification, activity moderation, support and refunds,
-  review moderation, reference-data management, audit log, role and permission tests.
-- **Done** traveler web app updates: reviews, booking cards, i18n and accessibility tests.
+**6. Payment.** The states `REDIRECTED` and `UNKNOWN`, the reconciliation job and the provider ledger do
+not exist. Must be solved before a real payment provider is connected:
 
-## Cross-cutting (scheduled alongside the above)
+- Money received after the payment itself expired or failed is not refunded. It only publishes
+  `payment.reconciliation.required.v1`, which nothing reads. A late payment is refunded automatically
+  only while the payment is still `PENDING`, and then even when places are free.
+- Starting a second checkout replaces the reference of the first. Paying the first one then matches no
+  payment.
+- A refund whose outcome is unknown stays `PROCESSING` until somebody checks it with the provider.
 
-- **Done** Bounded retries + `<topic>.DLT` handling for booking/payment consumers.
-- **Planned** A shared consumer deduplication store (current consumers are idempotent by
-  state, but do not persist processed `eventId`s).
-- **Planned** Contract testing between services; end-to-end browser tests.
-- **Planned** OpenTelemetry export, dashboards and alerting; SLOs for booking success rate.
-- **Planned** Presigned uploads for private provider documents; media processing/thumbnails.
-- **Planned** Search relevance work (full-text/trigram ranking, recommendations).
+**7. Cancellation.** Always a full refund; the policies are not applied.
 
-## Explicitly deferred
+**8. Notifications.** No booking email is sent yet: nothing gives the service the address of a user, so
+emails are retried and then marked as failed. In-app messages work, in English only. No reminders.
 
-Social feed, short-form video, AI itinerary planning, loyalty points, coupons, gift cards,
-group/multi-party bookings, and expansion beyond the initial destination set.
+**Events (needed before milestone 5).** One topic per event type instead of one per aggregate, so order
+between two events of a booking is not guaranteed. No `aggregateVersion`. Consumers rely on status
+checks and do not store processed event IDs.
+
+**11. Hardening.** All requests from the site's server share one rate-limit bucket.
+
+## Before milestone 12, the owner confirms
+
+The merchant contract and foreign cards; whether collecting money for providers is allowed; whether a
+category A travel agency licence is required; the INPDP declaration and hosting location; the permits
+for maritime activities.

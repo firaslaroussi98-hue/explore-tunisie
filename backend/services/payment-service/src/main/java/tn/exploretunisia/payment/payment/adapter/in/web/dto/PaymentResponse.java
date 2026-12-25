@@ -3,7 +3,6 @@ package tn.exploretunisia.payment.payment.adapter.in.web.dto;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import tn.exploretunisia.payment.payment.domain.Payment;
 
-import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -15,7 +14,7 @@ import java.util.UUID;
 public record PaymentResponse(
         UUID id,
         UUID bookingId,
-        BigDecimal amount,
+        Long amount,
         String currency,
         String status,
         String provider,

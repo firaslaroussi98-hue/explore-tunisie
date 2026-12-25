@@ -1,11 +1,9 @@
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { reviewsApi } from '@/lib/api';
-import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
-import { Badge } from '@/components/ui/Badge';
+import { Card, CardTitle } from '@/components/ui/Card';
 import { Star } from 'lucide-react';
-import { formatRelativeTime } from '@/lib/utils';
-import type { Review } from '@/types';
+import { formatDateTime } from '@/lib/utils';
 
 export const ReviewsPage: React.FC = () => {
   const { data: reviews, isLoading } = useQuery({
@@ -114,7 +112,7 @@ export const ReviewsPage: React.FC = () => {
                       </p>
                       {renderStars(review.rating)}
                       <span className="text-sm text-gray-500">
-                        {formatRelativeTime(review.createdAt)}
+                        {formatDateTime(review.createdAt)}
                       </span>
                     </div>
                     <p className="mt-2 text-gray-700">{review.comment}</p>
@@ -128,7 +126,7 @@ export const ReviewsPage: React.FC = () => {
                         </p>
                         <p className="mt-1 text-xs text-gray-500">
                           {review.respondedAt &&
-                            formatRelativeTime(review.respondedAt)}
+                            formatDateTime(review.respondedAt)}
                         </p>
                       </div>
                     )}

@@ -1,0 +1,11 @@
+Hello,
+
+Your payment did not go through.
+
+Payment ID: {{paymentId}}
+Booking ID: {{bookingId}}
+
+No booking was confirmed for this payment.
+
+Best regards,
+The Explore Tunisia Team

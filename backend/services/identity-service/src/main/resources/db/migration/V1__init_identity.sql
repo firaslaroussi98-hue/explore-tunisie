@@ -41,16 +41,19 @@ CREATE TABLE provider_verification (
     id UUID PRIMARY KEY,
     provider_profile_id UUID NOT NULL REFERENCES provider_profile(id) ON DELETE CASCADE,
     status VARCHAR(32) NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING', 'VERIFIED', 'REJECTED')),
-    document_object_key VARCHAR(500) NOT NULL, -- MinIO object key (provider-documents bucket)
+    document_object_key VARCHAR(500) NOT NULL, -- object key in the private documents bucket
     document_mime_type VARCHAR(100) NOT NULL,
     document_size_bytes BIGINT NOT NULL CHECK (document_size_bytes > 0),
     submitted_at TIMESTAMP WITH TIME ZONE NOT NULL,
     reviewed_at TIMESTAMP WITH TIME ZONE,
     reviewer_comment TEXT,
     created_at TIMESTAMP WITH TIME ZONE NOT NULL,
-    version BIGINT NOT NULL,
-    CONSTRAINT uk_provider_verification_active UNIQUE (provider_profile_id, status) WHERE status = 'PENDING'
+    version BIGINT NOT NULL
 );
+
+-- A provider has at most one application waiting for review.
+CREATE UNIQUE INDEX uk_provider_verification_pending ON provider_verification(provider_profile_id)
+    WHERE status = 'PENDING';
 
 CREATE INDEX idx_provider_verification_provider_profile_id ON provider_verification(provider_profile_id);
 CREATE INDEX idx_provider_verification_status ON provider_verification(status);
@@ -58,18 +61,17 @@ CREATE INDEX idx_provider_verification_submitted_at ON provider_verification(sub
 
 -- outbox_event: transactional outbox for reliable event publishing
 CREATE TABLE outbox_event (
-    id UUID PRIMARY KEY,
-    aggregate_type VARCHAR(64) NOT NULL,
-    aggregate_id VARCHAR(64) NOT NULL,
-    event_type VARCHAR(128) NOT NULL,
-    payload TEXT NOT NULL,
+    id             UUID PRIMARY KEY,
+    sequence       BIGINT GENERATED ALWAYS AS IDENTITY,
+    aggregate_type VARCHAR(64)  NOT NULL,
+    aggregate_id   VARCHAR(64)  NOT NULL,
+    event_type     VARCHAR(128) NOT NULL,
+    payload        TEXT         NOT NULL,
     correlation_id VARCHAR(64),
-    occurred_at TIMESTAMP WITH TIME ZONE NOT NULL,
-    published_at TIMESTAMP WITH TIME ZONE,
-    attempts INTEGER NOT NULL DEFAULT 0,
-    last_error TEXT
+    occurred_at    TIMESTAMPTZ  NOT NULL,
+    published_at   TIMESTAMPTZ,
+    attempts       INTEGER      NOT NULL DEFAULT 0,
+    last_error     TEXT
 );
 
-CREATE INDEX idx_outbox_event_published ON outbox_event(published_at, occurred_at) WHERE published_at IS NULL;
-CREATE INDEX idx_outbox_event_aggregate ON outbox_event(aggregate_type, aggregate_id);
-CREATE INDEX idx_outbox_event_event_type ON outbox_event(event_type);
+CREATE INDEX idx_outbox_unpublished ON outbox_event (sequence) WHERE published_at IS NULL;

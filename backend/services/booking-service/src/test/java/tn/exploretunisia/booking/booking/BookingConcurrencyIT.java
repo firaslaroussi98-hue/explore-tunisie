@@ -7,25 +7,30 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.testcontainers.containers.PostgreSQLContainer;
 import tn.exploretunisia.booking.booking.adapter.in.web.dto.CreateBookingRequest;
 import tn.exploretunisia.booking.booking.adapter.in.web.dto.ParticipantRequest;
 import tn.exploretunisia.booking.booking.application.BookingService;
+import tn.exploretunisia.booking.booking.domain.BookingDomainException;
 import tn.exploretunisia.booking.booking.domain.ParticipantAgeGroup;
 import tn.exploretunisia.booking.booking.domain.SoldOutException;
 import tn.exploretunisia.booking.schedule.adapter.out.persistence.ActivityScheduleRepository;
 import tn.exploretunisia.booking.schedule.domain.ActivitySchedule;
 
-import java.math.BigDecimal;
+import tn.exploretunisia.testsupport.TestInfrastructure;
+
 import java.time.Instant;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Verifies the most safety-critical booking rule: capacity can never be oversold, even
@@ -38,17 +43,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Tag("integration")
 class BookingConcurrencyIT {
 
-    static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:16-alpine");
-
-    static {
-        POSTGRES.start();
-    }
-
     @DynamicPropertySource
-    static void datasource(DynamicPropertyRegistry registry) {
-        registry.add("spring.datasource.url", POSTGRES::getJdbcUrl);
-        registry.add("spring.datasource.username", POSTGRES::getUsername);
-        registry.add("spring.datasource.password", POSTGRES::getPassword);
+    static void infrastructure(DynamicPropertyRegistry registry) {
+        TestInfrastructure.postgres(registry);
+        TestInfrastructure.kafka(registry);
     }
 
     @Autowired
@@ -61,10 +59,10 @@ class BookingConcurrencyIT {
     void onlyOneConcurrentBookingForTheLastPlaceSucceeds() throws Exception {
         Instant now = Instant.now();
         ActivitySchedule schedule = ActivitySchedule.open(UUID.randomUUID(), UUID.randomUUID(), "Boat trip",
-                now.plusSeconds(3600), now.plusSeconds(7200), 1, new BigDecimal("50.00"), "TND", now);
+                now.plusSeconds(3600), now.plusSeconds(7200), 1, 50000L, "TND", now);
         schedules.saveAndFlush(schedule);
 
-        int contenders = 8;
+        int contenders = 50;
         ExecutorService pool = Executors.newFixedThreadPool(contenders);
         CountDownLatch ready = new CountDownLatch(contenders);
         CountDownLatch start = new CountDownLatch(1);
@@ -101,6 +99,36 @@ class BookingConcurrencyIT {
         } finally {
             pool.shutdownNow();
         }
+    }
+
+    @Test
+    void theSameRequestSentTwentyTimesAtOnceCreatesOneBooking() throws Exception {
+        Instant now = Instant.now();
+        ActivitySchedule schedule = schedules.saveAndFlush(ActivitySchedule.open(UUID.randomUUID(), UUID.randomUUID(),
+                "Boat trip", now.plusSeconds(3600), now.plusSeconds(7200), 30, 50_000L, "TND", now));
+        UUID customer = UUID.randomUUID();
+        CountDownLatch start = new CountDownLatch(1);
+
+        try (ExecutorService pool = Executors.newFixedThreadPool(20)) {
+            List<Future<UUID>> results = IntStream.range(0, 20).mapToObj(i -> pool.submit(() -> {
+                start.await();
+                return bookingService.create(customer, request(schedule.getId()), "same-key").id();
+            })).toList();
+            start.countDown();
+
+            Set<UUID> bookings = new HashSet<>();
+            for (Future<UUID> result : results) {
+                bookings.add(result.get());
+            }
+            assertThat(bookings).hasSize(1);
+        }
+        assertThat(schedules.findById(schedule.getId()).orElseThrow().getReserved()).isEqualTo(1);
+
+        CreateBookingRequest different = new CreateBookingRequest(schedule.getId(),
+                List.of(new ParticipantRequest("Someone Else", ParticipantAgeGroup.ADULT)));
+        assertThatThrownBy(() -> bookingService.create(customer, different, "same-key"))
+                .isInstanceOfSatisfying(BookingDomainException.class,
+                        ex -> assertThat(ex.errorCode()).isEqualTo("IDEMPOTENCY_KEY_REUSED"));
     }
 
     private CreateBookingRequest request(UUID scheduleId) {

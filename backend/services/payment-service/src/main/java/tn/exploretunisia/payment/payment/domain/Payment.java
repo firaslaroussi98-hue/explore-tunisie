@@ -8,7 +8,6 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 
-import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
@@ -44,8 +43,8 @@ public class Payment {
     @Column(name = "customer_id", nullable = false, updatable = false)
     private UUID customerId;
 
-    @Column(name = "amount", nullable = false, precision = 12, scale = 2, updatable = false)
-    private BigDecimal amount;
+    @Column(name = "amount", nullable = false, updatable = false)
+    private long amount;
 
     @Column(name = "currency", nullable = false, length = 3, updatable = false)
     private String currency;
@@ -83,13 +82,12 @@ public class Payment {
         // for JPA
     }
 
-    public static Payment createForBooking(UUID bookingId, UUID customerId, BigDecimal amount, String currency,
+    public static Payment createForBooking(UUID bookingId, UUID customerId, long amount, String currency,
                                            String provider, String idempotencyKey, Instant expiresAt, Instant now) {
         Objects.requireNonNull(bookingId, "bookingId");
         Objects.requireNonNull(customerId, "customerId");
-        Objects.requireNonNull(amount, "amount");
         Objects.requireNonNull(currency, "currency");
-        if (amount.signum() <= 0) {
+        if (amount <= 0) {
             throw new PaymentDomainException("Payment amount must be positive");
         }
 
@@ -116,7 +114,8 @@ public class Payment {
         this.provider = provider;
         this.providerReference = providerReference;
         this.checkoutUrl = checkoutUrl;
-        if (expiresAt != null) {
+        // The places are only held until the first expiry: a checkout may shorten it, never extend it.
+        if (expiresAt != null && (this.expiresAt == null || expiresAt.isBefore(this.expiresAt))) {
             this.expiresAt = expiresAt;
         }
         this.updatedAt = now;
@@ -180,7 +179,7 @@ public class Payment {
         return customerId;
     }
 
-    public BigDecimal getAmount() {
+    public long getAmount() {
         return amount;
     }
 

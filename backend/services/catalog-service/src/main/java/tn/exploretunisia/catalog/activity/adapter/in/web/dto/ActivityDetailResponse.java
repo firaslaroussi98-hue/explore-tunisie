@@ -29,7 +29,7 @@ public record ActivityDetailResponse(
         int durationMinutes,
         int minParticipants,
         int maxParticipants,
-        BigDecimal priceAmount,
+        Long priceAmount,
         String priceCurrency,
         String meetingPoint,
         BigDecimal latitude,

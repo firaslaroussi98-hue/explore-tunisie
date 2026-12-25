@@ -3,7 +3,6 @@ package tn.exploretunisia.booking.booking.application.event;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import tn.exploretunisia.booking.booking.domain.Booking;
 
-import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -20,7 +19,7 @@ public record BookingEventPayload(
         UUID customerId,
         String status,
         int participantsCount,
-        BigDecimal totalAmount,
+        Long totalAmount,
         String currency,
         Instant holdExpiresAt,
         String reason

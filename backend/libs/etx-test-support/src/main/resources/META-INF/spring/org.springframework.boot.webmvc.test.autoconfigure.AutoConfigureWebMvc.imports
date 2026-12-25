@@ -1,0 +1,3 @@
+# Controller slice tests (@WebMvcTest) run with the real security chain and error format.
+tn.exploretunisia.commons.config.ServiceWebAutoConfiguration
+tn.exploretunisia.commons.security.ServiceSecurityAutoConfiguration

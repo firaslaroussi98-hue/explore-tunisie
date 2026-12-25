@@ -14,9 +14,7 @@ import tn.exploretunisia.notification.adapter.in.web.dto.NotificationResponse;
 import tn.exploretunisia.notification.adapter.in.web.dto.NotificationSummaryResponse;
 import tn.exploretunisia.notification.application.NotificationService;
 import tn.exploretunisia.notification.domain.Notification;
-import tn.exploretunisia.notification.domain.NotificationChannel;
 
-import java.util.List;
 import java.util.UUID;
 
 /**
@@ -44,14 +42,8 @@ public class NotificationController {
 
         Page<Notification> notifications = notificationService.getUserNotifications(userId, pageable);
 
-        // Filter to only IN_APP notifications
-        List<NotificationSummaryResponse> inAppNotifications = notifications.getContent().stream()
-                .filter(n -> n.getChannel() == NotificationChannel.IN_APP)
-                .map(NotificationSummaryResponse::from)
-                .toList();
-
         return ResponseEntity.ok(PageResponse.of(
-                inAppNotifications,
+                notifications.getContent().stream().map(NotificationSummaryResponse::from).toList(),
                 notifications.getNumber(),
                 notifications.getSize(),
                 notifications.getTotalElements()
@@ -64,18 +56,7 @@ public class NotificationController {
             @AuthenticationPrincipal Jwt jwt,
             @PathVariable UUID id) {
         UUID userId = UUID.fromString(jwt.getSubject());
-
-        Page<Notification> page = notificationService.getUserNotifications(userId, PageRequest.of(0, 1000));
-        Notification notification = page.getContent().stream()
-                .filter(n -> n.getId().equals(id))
-                .findFirst()
-                .orElse(null);
-
-        if (notification == null || !notification.isOwnedBy(userId)) {
-            return ResponseEntity.notFound().build();
-        }
-
-        return ResponseEntity.ok(NotificationResponse.from(notification));
+        return ResponseEntity.ok(NotificationResponse.from(notificationService.getForUser(id, userId)));
     }
 
     @PostMapping("/{id}/read")

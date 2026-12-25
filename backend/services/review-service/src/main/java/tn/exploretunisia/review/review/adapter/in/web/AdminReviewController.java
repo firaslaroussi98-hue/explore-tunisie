@@ -17,7 +17,7 @@ import tn.exploretunisia.commons.web.PageResponse;
 import tn.exploretunisia.review.review.adapter.in.web.dto.ModerationDecisionRequest;
 import tn.exploretunisia.review.review.adapter.in.web.dto.ReviewResponse;
 import tn.exploretunisia.review.review.application.ReviewService;
-import tn.exploretunisia.review.shared.security.CurrentPrincipal;
+import tn.exploretunisia.commons.security.CurrentPrincipal;
 
 import java.util.UUID;
 

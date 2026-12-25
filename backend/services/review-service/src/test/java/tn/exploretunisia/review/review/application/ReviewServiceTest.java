@@ -12,9 +12,9 @@ import tn.exploretunisia.review.review.domain.Review;
 import tn.exploretunisia.review.review.domain.ReviewDomainException;
 import tn.exploretunisia.review.review.domain.ReviewEligibility;
 import tn.exploretunisia.review.review.domain.ReviewModerationStatus;
-import tn.exploretunisia.review.shared.client.BookingServiceClient;
-import tn.exploretunisia.review.shared.error.ResourceNotFoundException;
-import tn.exploretunisia.review.shared.outbox.OutboxRecorder;
+import tn.exploretunisia.review.review.adapter.out.persistence.CompletedBookingRepository;
+import tn.exploretunisia.commons.error.ResourceNotFoundException;
+import tn.exploretunisia.commons.outbox.OutboxRecorder;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -38,7 +38,7 @@ class ReviewServiceTest {
     private ReviewReportRepository reviewReportRepository;
 
     @Mock
-    private BookingServiceClient bookingServiceClient;
+    private CompletedBookingRepository completedBookings;
 
     @Mock
     private OutboxRecorder outboxRecorder;
@@ -49,7 +49,7 @@ class ReviewServiceTest {
     @BeforeEach
     void setUp() {
         clock = Clock.fixed(Instant.parse("2026-11-07T14:00:00Z"), ZoneOffset.UTC);
-        reviewService = new ReviewService(reviewRepository, reviewReportRepository, bookingServiceClient, outboxRecorder, clock, 2000);
+        reviewService = new ReviewService(reviewRepository, reviewReportRepository, completedBookings, outboxRecorder, clock, 2000);
     }
 
     @Test
@@ -59,7 +59,7 @@ class ReviewServiceTest {
         var activityId = UUID.randomUUID();
         var eligibility = new ReviewEligibility(bookingId, userId, activityId, true, null);
 
-        when(bookingServiceClient.checkEligibility(bookingId, userId)).thenReturn(eligibility);
+        when(completedBookings.checkEligibility(bookingId, userId)).thenReturn(eligibility);
         when(reviewRepository.existsByBookingId(bookingId)).thenReturn(false);
 
         reviewService.createReview(bookingId, userId, 5, "Excellent experience!");
@@ -85,7 +85,7 @@ class ReviewServiceTest {
         var userId = UUID.randomUUID();
         var eligibility = ReviewEligibility.ineligible(bookingId, userId, "Booking not completed");
 
-        when(bookingServiceClient.checkEligibility(bookingId, userId)).thenReturn(eligibility);
+        when(completedBookings.checkEligibility(bookingId, userId)).thenReturn(eligibility);
 
         assertThatThrownBy(() ->
             reviewService.createReview(bookingId, userId, 5, "Content")
@@ -114,7 +114,7 @@ class ReviewServiceTest {
         var differentUserId = UUID.randomUUID();
         var eligibility = ReviewEligibility.ineligible(bookingId, differentUserId, "Booking does not belong to the user");
 
-        when(bookingServiceClient.checkEligibility(bookingId, differentUserId)).thenReturn(eligibility);
+        when(completedBookings.checkEligibility(bookingId, differentUserId)).thenReturn(eligibility);
 
         assertThatThrownBy(() ->
             reviewService.createReview(bookingId, differentUserId, 5, "Content")

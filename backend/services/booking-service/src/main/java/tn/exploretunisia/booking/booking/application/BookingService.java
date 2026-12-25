@@ -4,11 +4,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.exploretunisia.booking.booking.adapter.in.web.dto.BookingResponse;
@@ -31,8 +29,8 @@ import tn.exploretunisia.booking.booking.domain.SoldOutException;
 import tn.exploretunisia.booking.schedule.adapter.out.persistence.ActivityScheduleRepository;
 import tn.exploretunisia.booking.schedule.domain.ActivitySchedule;
 import tn.exploretunisia.booking.schedule.domain.ScheduleStatus;
-import tn.exploretunisia.booking.shared.error.ResourceNotFoundException;
-import tn.exploretunisia.booking.shared.outbox.OutboxRecorder;
+import tn.exploretunisia.commons.error.ResourceNotFoundException;
+import tn.exploretunisia.commons.outbox.OutboxRecorder;
 import tn.exploretunisia.commons.event.EventEnvelope;
 import tn.exploretunisia.commons.web.CorrelationIdFilter;
 import tn.exploretunisia.commons.web.PageResponse;
@@ -85,8 +83,10 @@ public class BookingService {
     @Transactional
     public BookingResponse create(UUID customerId, CreateBookingRequest request, String idempotencyKey) {
         if (idempotencyKey != null && !idempotencyKey.isBlank()) {
+            bookings.lockIdempotencyKey(customerId + ":" + idempotencyKey);
             Optional<Booking> existing = bookings.findByCustomerIdAndIdempotencyKey(customerId, idempotencyKey);
             if (existing.isPresent()) {
+                requireSameRequest(existing.get(), request);
                 return detail(existing.get(), true);
             }
         }
@@ -125,7 +125,7 @@ public class BookingService {
     public BookingResponse getForCustomer(UUID bookingId, UUID customerId) {
         Booking booking = require(bookingId);
         if (!booking.isOwnedBy(customerId)) {
-            throw new AccessDeniedException("Booking does not belong to the current user");
+            throw new ResourceNotFoundException("Booking", bookingId);
         }
         return detail(booking, true);
     }
@@ -134,7 +134,7 @@ public class BookingService {
     public BookingResponse getForProvider(UUID bookingId, UUID providerId) {
         Booking booking = require(bookingId);
         if (!booking.belongsToProvider(providerId)) {
-            throw new AccessDeniedException("Booking does not belong to the current provider");
+            throw new ResourceNotFoundException("Booking", bookingId);
         }
         return detail(booking, true);
     }
@@ -157,7 +157,7 @@ public class BookingService {
     public BookingResponse requestCancellation(UUID bookingId, UUID customerId, String reason) {
         Booking booking = require(bookingId);
         if (!booking.isOwnedBy(customerId)) {
-            throw new AccessDeniedException("Booking does not belong to the current user");
+            throw new ResourceNotFoundException("Booking", bookingId);
         }
         if (booking.getStatus() == BookingStatus.CANCELLED) {
             return detail(booking, true); // idempotent
@@ -181,8 +181,8 @@ public class BookingService {
     @Transactional
     public BookingResponse confirm(UUID bookingId, String reason) {
         Booking booking = require(bookingId);
-        if (booking.getStatus() == BookingStatus.CONFIRMED) {
-            return detail(booking, true); // idempotent
+        if (booking.getStatus() == BookingStatus.CONFIRMED || booking.getStatus() == BookingStatus.COMPLETED) {
+            return detail(booking, true); // repeated event: this booking was already paid
         }
         BookingStatus before = booking.getStatus();
         if (before != BookingStatus.PENDING_PAYMENT) {
@@ -224,7 +224,13 @@ public class BookingService {
     public BookingResponse markCompleted(UUID bookingId, UUID providerId) {
         Booking booking = require(bookingId);
         if (!booking.belongsToProvider(providerId)) {
-            throw new AccessDeniedException("Booking does not belong to the current provider");
+            throw new ResourceNotFoundException("Booking", bookingId);
+        }
+        ActivitySchedule schedule = schedules.findById(booking.getScheduleId())
+                .orElseThrow(() -> new ResourceNotFoundException("Schedule", booking.getScheduleId()));
+        // Completing ends the traveler's right to cancel, so it must wait for the activity.
+        if (schedule.getEndAt().isAfter(Instant.now(clock))) {
+            throw new BookingDomainException("The activity has not ended yet");
         }
         BookingStatus before = booking.getStatus();
         booking.complete(Instant.now(clock));
@@ -260,6 +266,20 @@ public class BookingService {
         schedules.releaseCapacity(booking.getScheduleId(), booking.getParticipantsCount(), Instant.now(clock));
     }
 
+    private void requireSameRequest(Booking existing, CreateBookingRequest request) {
+        List<String> before = participants.findByBookingId(existing.getId()).stream()
+                .map(BookingService::identity).sorted().toList();
+        List<String> now = request.participants().stream()
+                .map(p -> identity(BookingParticipant.of(existing.getId(), p.fullName(), p.ageGroup()))).sorted().toList();
+        if (!existing.getScheduleId().equals(request.scheduleId()) || !before.equals(now)) {
+            throw BookingDomainException.idempotencyKeyReused();
+        }
+    }
+
+    private static String identity(BookingParticipant participant) {
+        return participant.getAgeGroup() + ":" + participant.getFullName();
+    }
+
     private Booking require(UUID bookingId) {
         return bookings.findById(bookingId)
                 .orElseThrow(() -> new ResourceNotFoundException("Booking", bookingId));
@@ -270,15 +290,6 @@ public class BookingService {
             bookings.saveAndFlush(booking);
         } catch (OptimisticLockingFailureException ex) {
             throw new BookingDomainException("Booking was modified concurrently; please retry");
-        } catch (DataIntegrityViolationException ex) {
-            // Idempotency key uniqueness: another request created the booking first.
-            if (booking.getIdempotencyKey() != null) {
-                bookings.findByCustomerIdAndIdempotencyKey(booking.getCustomerId(), booking.getIdempotencyKey())
-                        .ifPresent(ignored -> {
-                            throw new BookingDomainException("Duplicate booking request");
-                        });
-            }
-            throw ex;
         }
     }
 

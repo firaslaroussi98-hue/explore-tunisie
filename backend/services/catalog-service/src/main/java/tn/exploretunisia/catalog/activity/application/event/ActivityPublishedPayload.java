@@ -1,6 +1,5 @@
 package tn.exploretunisia.catalog.activity.application.event;
 
-import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -15,7 +14,7 @@ public record ActivityPublishedPayload(
         String title,
         UUID categoryId,
         UUID destinationId,
-        BigDecimal priceAmount,
+        Long priceAmount,
         String priceCurrency,
         Instant publishedAt
 ) {

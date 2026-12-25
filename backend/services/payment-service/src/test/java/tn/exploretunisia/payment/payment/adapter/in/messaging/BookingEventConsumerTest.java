@@ -1,12 +1,10 @@
 package tn.exploretunisia.payment.payment.adapter.in.messaging;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import tools.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import tn.exploretunisia.payment.payment.application.PaymentService;
 
-import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -19,7 +17,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 class BookingEventConsumerTest {
 
     private final PaymentService payments = mock(PaymentService.class);
-    private final ObjectMapper objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
+    private final JsonMapper objectMapper = JsonMapper.builder().build();
     private final BookingEventConsumer consumer = new BookingEventConsumer(payments, objectMapper);
 
     @Test
@@ -37,7 +35,7 @@ class BookingEventConsumerTest {
                   "payload": {
                     "bookingId": "%s",
                     "customerId": "%s",
-                    "totalAmount": 120.50,
+                    "totalAmount": 120500,
                     "currency": "TND",
                     "holdExpiresAt": "2026-10-20T10:12:00Z"
                   }
@@ -46,11 +44,11 @@ class BookingEventConsumerTest {
 
         consumer.onBookingCreated(message);
 
-        ArgumentCaptor<BigDecimal> amount = ArgumentCaptor.forClass(BigDecimal.class);
+        ArgumentCaptor<Long> amount = ArgumentCaptor.forClass(Long.class);
         ArgumentCaptor<Instant> expiresAt = ArgumentCaptor.forClass(Instant.class);
         verify(payments).onBookingCreated(eq(bookingId), eq(customerId), amount.capture(), eq("TND"),
                 expiresAt.capture());
-        assertThat(amount.getValue()).isEqualByComparingTo("120.50");
+        assertThat(amount.getValue()).isEqualTo(120_500L);
         assertThat(expiresAt.getValue()).isEqualTo(Instant.parse("2026-10-20T10:12:00Z"));
     }
 

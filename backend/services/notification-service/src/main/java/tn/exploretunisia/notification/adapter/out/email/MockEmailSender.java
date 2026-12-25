@@ -1,5 +1,6 @@
 package tn.exploretunisia.notification.adapter.out.email;
 
+import tn.exploretunisia.notification.application.EmailSender;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -16,7 +17,6 @@ public class MockEmailSender implements EmailSender {
 
     @Override
     public void send(String to, String subject, String body) {
-        log.info("MOCK EMAIL - To: {}, Subject: {}, Body length: {} chars", to, subject, body.length());
-        log.debug("MOCK EMAIL BODY:\n{}", body);
+        log.info("MOCK EMAIL, not sent - Subject: {}, Body length: {} chars", subject, body.length());
     }
 }

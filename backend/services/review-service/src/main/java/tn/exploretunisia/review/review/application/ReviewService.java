@@ -5,15 +5,14 @@ import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.exploretunisia.commons.event.EventEnvelope;
 import tn.exploretunisia.commons.web.CorrelationIdFilter;
 import tn.exploretunisia.commons.web.PageResponse;
+import tn.exploretunisia.review.review.adapter.in.web.dto.PublicReviewResponse;
 import tn.exploretunisia.review.review.adapter.in.web.dto.ReviewResponse;
 import tn.exploretunisia.review.review.adapter.in.web.dto.ReviewSummaryResponse;
 import tn.exploretunisia.review.review.application.event.ReviewEventPayload;
@@ -25,9 +24,9 @@ import tn.exploretunisia.review.review.domain.ReviewDomainException;
 import tn.exploretunisia.review.review.domain.ReviewEligibility;
 import tn.exploretunisia.review.review.domain.ReviewModerationStatus;
 import tn.exploretunisia.review.review.domain.ReviewReport;
-import tn.exploretunisia.review.shared.client.BookingServiceClient;
-import tn.exploretunisia.review.shared.error.ResourceNotFoundException;
-import tn.exploretunisia.review.shared.outbox.OutboxRecorder;
+import tn.exploretunisia.review.review.adapter.out.persistence.CompletedBookingRepository;
+import tn.exploretunisia.commons.error.ResourceNotFoundException;
+import tn.exploretunisia.commons.outbox.OutboxRecorder;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -46,20 +45,20 @@ public class ReviewService {
 
     private final ReviewRepository reviews;
     private final ReviewReportRepository reports;
-    private final BookingServiceClient bookingClient;
+    private final CompletedBookingRepository completedBookings;
     private final OutboxRecorder outbox;
     private final Clock clock;
     private final int maxCommentLength;
 
     public ReviewService(ReviewRepository reviews,
                          ReviewReportRepository reports,
-                         BookingServiceClient bookingClient,
+                         CompletedBookingRepository completedBookings,
                          OutboxRecorder outbox,
                          Clock clock,
                          @Value("${app.review.max-comment-length:2000}") int maxCommentLength) {
         this.reviews = reviews;
         this.reports = reports;
-        this.bookingClient = bookingClient;
+        this.completedBookings = completedBookings;
         this.outbox = outbox;
         this.clock = clock;
         this.maxCommentLength = maxCommentLength;
@@ -72,8 +71,7 @@ public class ReviewService {
             throw new ReviewDomainException("A review already exists for this booking");
         }
 
-        // Verify eligibility with booking service
-        ReviewEligibility eligibility = bookingClient.checkEligibility(bookingId, userId);
+        ReviewEligibility eligibility = completedBookings.checkEligibility(bookingId, userId);
         eligibility.requireEligible();
 
         Instant now = Instant.now(clock);
@@ -87,20 +85,18 @@ public class ReviewService {
     }
 
     @Transactional(readOnly = true)
-    public PageResponse<ReviewResponse> getReviewsForActivity(UUID activityId, Pageable pageable) {
+    public PageResponse<PublicReviewResponse> getReviewsForActivity(UUID activityId, Pageable pageable) {
         Page<Review> page = reviews.findByActivityIdAndModerationStatusOrderByCreatedAtDesc(
                 activityId, ReviewModerationStatus.APPROVED, pageable);
-        return PageResponse.of(page.getContent().stream().map(ReviewResponse::from).toList(),
+        return PageResponse.of(page.getContent().stream().map(PublicReviewResponse::from).toList(),
                 page.getNumber(), page.getSize(), page.getTotalElements());
     }
 
     @Transactional(readOnly = true)
     public Optional<ReviewResponse> getReviewForBooking(UUID bookingId, UUID userId) {
-        Optional<Review> review = reviews.findByBookingId(bookingId);
-        if (review.isPresent() && !review.get().isOwnedBy(userId)) {
-            throw new AccessDeniedException("Review does not belong to the current user");
-        }
-        return review.map(ReviewResponse::from);
+        return reviews.findByBookingId(bookingId)
+                .filter(review -> review.isOwnedBy(userId))
+                .map(ReviewResponse::from);
     }
 
     @Transactional(readOnly = true)
@@ -170,8 +166,7 @@ public class ReviewService {
      */
     @Transactional
     public void onBookingCompleted(UUID bookingId, UUID activityId, UUID userId) {
-        log.info("Booking {} completed for activity {} by user {}, now eligible for review",
-                bookingId, activityId, userId);
+        completedBookings.recordCompleted(bookingId, activityId, userId);
     }
 
     private Review require(UUID reviewId) {
@@ -182,16 +177,9 @@ public class ReviewService {
     private void save(Review review) {
         try {
             reviews.saveAndFlush(review);
-        } catch (OptimisticLockingFailureException ex) {
-            throw new ReviewDomainException("Review was modified concurrently; please retry");
         } catch (DataIntegrityViolationException ex) {
-            if (review.getBookingId() != null) {
-                reviews.findByBookingId(review.getBookingId())
-                        .ifPresent(ignored -> {
-                            throw new ReviewDomainException("A review already exists for this booking");
-                        });
-            }
-            throw ex;
+            // booking_id is the only business constraint: a concurrent request won the race.
+            throw new ReviewDomainException("A review already exists for this booking");
         }
     }
 

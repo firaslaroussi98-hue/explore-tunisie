@@ -33,7 +33,6 @@ public class UserController {
             description = "Idempotent: calling it again for the same Keycloak subject returns the existing profile.")
     public ResponseEntity<UserProfileResponse> register(@Valid @RequestBody RegisterUserRequest request) {
         UserProfile profile = userService.registerCurrentUser(
-                request.email(),
                 request.firstName(),
                 request.lastName(),
                 request.language()
@@ -51,7 +50,6 @@ public class UserController {
     @Operation(summary = "Update the profile of the authenticated user")
     public ResponseEntity<UserProfileResponse> updateCurrentUser(@Valid @RequestBody UpdateUserRequest request) {
         UserProfile profile = userService.updateCurrentUser(
-                request.email(),
                 request.firstName(),
                 request.lastName(),
                 request.language()

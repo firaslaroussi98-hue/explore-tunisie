@@ -1,0 +1,90 @@
+{
+  "nav": {
+    "main": "التنقل الرئيسي",
+    "skip": "انتقل إلى المحتوى",
+    "explore": "الأنشطة",
+    "bookings": "حجوزاتي",
+    "notifications": "الإشعارات",
+    "language": "اللغة",
+    "signIn": "تسجيل الدخول",
+    "signOut": "تسجيل الخروج"
+  },
+  "footer": {
+    "note": "مشروع قيد التطوير."
+  },
+  "home": {
+    "title": "تونس مع أهلها",
+    "intro": "أنشطة يقدّمها مزوّدون محليون تم التحقق منهم. نبدأ من أقصى الوطن القبلي.",
+    "destinations": "الوجهات",
+    "categories": "ماذا يمكنك أن تفعل",
+    "noDestinations": "لا توجد وجهات منشورة بعد."
+  },
+  "destination": {
+    "region": "الجهة",
+    "position": "الموقع",
+    "activities": "الأنشطة في المكان",
+    "noActivities": "لم تُنشر أي أنشطة هنا بعد."
+  },
+  "activities": {
+    "title": "الأنشطة",
+    "search": "ابحث عن نشاط",
+    "submit": "بحث",
+    "empty": "لا يوجد نشاط مطابق.",
+    "showAll": "عرض كل الأنشطة"
+  },
+  "activity": {
+    "from": "ابتداءً من",
+    "perPerson": "للشخص الواحد",
+    "duration": "المدة",
+    "group": "المجموعة",
+    "people": "من {{min}} إلى {{max}} أشخاص",
+    "languages": "اللغات المستعملة",
+    "meetingPoint": "نقطة اللقاء",
+    "included": "يشمل السعر",
+    "excluded": "لا يشمل السعر",
+    "requirements": "معلومات مهمة",
+    "dates": "المواعيد القادمة",
+    "places": "الأماكن المتاحة: {{places}}",
+    "noDates": "لا توجد مواعيد مفتوحة حالياً.",
+    "bookingSoon": "الحجز عبر الإنترنت غير متاح بعد.",
+    "reviews": "التقييمات",
+    "noReviews": "لا توجد تقييمات بعد.",
+    "rating": "التقييم: {{rating}} من 5"
+  },
+  "bookings": {
+    "title": "حجوزاتي",
+    "empty": "ليس لديك أي حجز بعد.",
+    "participants": "المشاركون: {{participants}}",
+    "payBefore": "يجب الدفع قبل {{date}}",
+    "status": {
+      "PENDING_PAYMENT": "في انتظار الدفع",
+      "CONFIRMED": "مؤكد",
+      "COMPLETED": "مكتمل",
+      "CANCELLED": "ملغى",
+      "EXPIRED": "منتهي الصلاحية",
+      "PAYMENT_FAILED": "فشل الدفع"
+    }
+  },
+  "notifications": {
+    "title": "الإشعارات",
+    "empty": "لا توجد إشعارات.",
+    "markRead": "وضع علامة مقروء",
+    "original": "الرسالة معروضة بالإنجليزية"
+  },
+  "common": {
+    "loading": "جارٍ التحميل…",
+    "retry": "أعد المحاولة",
+    "home": "العودة إلى الصفحة الرئيسية",
+    "signInFirst": "سجّل الدخول لعرض هذه الصفحة.",
+    "previous": "السابق",
+    "next": "التالي",
+    "page": "الصفحة {{page}} من {{pages}}",
+    "original": "النص الأصلي"
+  },
+  "error": {
+    "notFound": "هذه الصفحة غير موجودة",
+    "notFoundHint": "ربما تغيّر العنوان.",
+    "unavailable": "المعلومات غير متاحة حالياً",
+    "unavailableHint": "أعد المحاولة بعد قليل."
+  }
+}

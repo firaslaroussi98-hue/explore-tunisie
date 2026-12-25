@@ -5,15 +5,13 @@ import org.springframework.stereotype.Component;
 import java.util.UUID;
 
 /**
- * Resolves user email addresses. In production, this would call the identity service.
- * For now, we use a mock implementation.
+ * Not implemented until milestone 8 (identity-service has no internal contact endpoint yet).
+ * It fails so the email is recorded as undelivered; it must never invent an address.
  */
 @Component
 public class UserEmailResolver {
 
     public String resolveEmail(UUID userId) {
-        // TODO: Call identity-service to get user email
-        // For now, return a mock email
-        return "user+" + userId.toString().substring(0, 8) + "@exploretunisia.tn";
+        throw new EmailSendException("Recipient email lookup is not implemented yet");
     }
 }

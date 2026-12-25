@@ -1,5 +1,6 @@
 package tn.exploretunisia.booking.booking.application;
 
+import jakarta.validation.Validation;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -7,6 +8,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import tn.exploretunisia.booking.booking.adapter.in.web.dto.BookingResponse;
+import tn.exploretunisia.booking.booking.adapter.in.web.dto.CancellationRequest;
 import tn.exploretunisia.booking.booking.adapter.in.web.dto.CreateBookingRequest;
 import tn.exploretunisia.booking.booking.adapter.in.web.dto.ParticipantRequest;
 import tn.exploretunisia.booking.booking.adapter.out.persistence.BookingCancellationRepository;
@@ -14,16 +16,17 @@ import tn.exploretunisia.booking.booking.adapter.out.persistence.BookingParticip
 import tn.exploretunisia.booking.booking.adapter.out.persistence.BookingRepository;
 import tn.exploretunisia.booking.booking.adapter.out.persistence.BookingStatusHistoryRepository;
 import tn.exploretunisia.booking.booking.domain.Booking;
+import tn.exploretunisia.booking.booking.domain.BookingDomainException;
+import tn.exploretunisia.booking.booking.domain.BookingParticipant;
 import tn.exploretunisia.booking.booking.domain.BookingStatus;
 import tn.exploretunisia.booking.booking.domain.ParticipantAgeGroup;
 import tn.exploretunisia.booking.booking.domain.SoldOutException;
 import tn.exploretunisia.booking.schedule.adapter.out.persistence.ActivityScheduleRepository;
 import tn.exploretunisia.booking.schedule.domain.ActivitySchedule;
 import tn.exploretunisia.booking.schedule.domain.ScheduleStatus;
-import tn.exploretunisia.booking.shared.outbox.OutboxRecorder;
+import tn.exploretunisia.commons.outbox.OutboxRecorder;
 import tn.exploretunisia.commons.event.EventEnvelope;
 
-import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -68,7 +71,7 @@ class BookingServiceTest {
 
     private ActivitySchedule schedule(int capacity) {
         return ActivitySchedule.open(UUID.randomUUID(), UUID.randomUUID(), "Boat trip",
-                NOW.plusSeconds(3600), NOW.plusSeconds(7200), capacity, new BigDecimal("50.00"), "TND", NOW);
+                NOW.plusSeconds(3600), NOW.plusSeconds(7200), capacity, 50000L, "TND", NOW);
     }
 
     private CreateBookingRequest request(UUID scheduleId, int count) {
@@ -89,7 +92,7 @@ class BookingServiceTest {
         BookingResponse response = service.create(customerId, request(scheduleId, 2), null);
 
         assertThat(response.status()).isEqualTo(BookingStatus.PENDING_PAYMENT);
-        assertThat(response.totalAmount()).isEqualByComparingTo("100.00");
+        assertThat(response.totalAmount()).isEqualTo(100_000L);
         assertThat(response.holdExpiresAt()).isEqualTo(NOW.plus(Duration.ofMinutes(15)));
         verify(outbox).record(eq("Booking"), any(), any(EventEnvelope.class));
     }
@@ -160,10 +163,59 @@ class BookingServiceTest {
         ActivitySchedule schedule = schedule(5);
         Booking existing = Booking.createHold(customerId, schedule, 1, NOW, NOW.plusSeconds(900), "key-1");
         when(bookings.findByCustomerIdAndIdempotencyKey(customerId, "key-1")).thenReturn(Optional.of(existing));
+        when(participants.findByBookingId(existing.getId())).thenReturn(
+                List.of(BookingParticipant.of(existing.getId(), "Person 0", ParticipantAgeGroup.ADULT)));
 
         BookingResponse response = service.create(customerId, request(schedule.getId(), 1), "key-1");
 
         assertThat(response.id()).isEqualTo(existing.getId());
         verify(schedules, never()).reserveCapacity(any(), anyInt(), any(), any());
+    }
+
+    @Test
+    void aRepeatedPaymentEventNeverRefundsACompletedBooking() {
+        Booking booking = Booking.createHold(customerId, schedule(5), 1, NOW, NOW.plusSeconds(900), null);
+        booking.confirm(NOW);
+        booking.complete(NOW);
+        when(bookings.findById(booking.getId())).thenReturn(Optional.of(booking));
+
+        service.confirm(booking.getId(), "payment succeeded");
+
+        verify(outbox, never()).record(any(), any(), any());
+    }
+
+    @Test
+    void aBookingCannotBeCompletedBeforeTheActivityEnds() {
+        ActivitySchedule schedule = schedule(5);
+        Booking booking = Booking.createHold(customerId, schedule, 1, NOW, NOW.plusSeconds(900), null);
+        booking.confirm(NOW);
+        when(bookings.findById(booking.getId())).thenReturn(Optional.of(booking));
+        lenient().when(schedules.findById(schedule.getId())).thenReturn(Optional.of(schedule));
+
+        assertThatThrownBy(() -> service.markCompleted(booking.getId(), schedule.getProviderId()))
+                .isInstanceOf(BookingDomainException.class);
+        assertThat(booking.getStatus()).isEqualTo(BookingStatus.CONFIRMED);
+    }
+
+    @Test
+    void aBookingCanBeCompletedOnceTheActivityEnded() {
+        ActivitySchedule schedule = ActivitySchedule.open(UUID.randomUUID(), UUID.randomUUID(), "Boat trip",
+                NOW.minusSeconds(7200), NOW, 5, 50000L, "TND", NOW.minusSeconds(9000));
+        Booking booking = Booking.createHold(customerId, schedule, 1, NOW, NOW.plusSeconds(900), null);
+        booking.confirm(NOW);
+        when(bookings.findById(booking.getId())).thenReturn(Optional.of(booking));
+        lenient().when(schedules.findById(schedule.getId())).thenReturn(Optional.of(schedule));
+
+        assertThat(service.markCompleted(booking.getId(), schedule.getProviderId()).status())
+                .isEqualTo(BookingStatus.COMPLETED);
+    }
+
+    @Test
+    void aCancellationReasonTooLongForTheRefundIsRefused() {
+        var validator = Validation.buildDefaultValidatorFactory().getValidator();
+
+        assertThat(validator.validate(new CancellationRequest("x".repeat(501)))).isNotEmpty();
+        assertThat(validator.validate(new CancellationRequest("x".repeat(500)))).isEmpty();
+        assertThat(validator.validate(new CancellationRequest(null))).isEmpty();
     }
 }

@@ -8,10 +8,7 @@ import {
   Activity,
   Calendar,
   AlertCircle,
-  FileText,
   Star,
-  DollarSign,
-  TrendingUp,
 } from 'lucide-react';
 import { format } from 'date-fns';
 
@@ -219,7 +216,7 @@ export function DashboardPage() {
         <Card title={t('dashboard.recentActivity')}>
           <div>
             {recentActivities && recentActivities.length > 0 ? (
-              recentActivities.map((activity: any, index: number) => (
+              recentActivities.map((activity, index) => (
                 <div
                   key={index}
                   style={{
@@ -260,7 +257,7 @@ export function DashboardPage() {
         <Card title={t('dashboard.alerts')}>
           <div>
             {alerts && alerts.length > 0 ? (
-              alerts.map((alert: any, index: number) => (
+              alerts.map((alert, index) => (
                 <div
                   key={index}
                   style={{

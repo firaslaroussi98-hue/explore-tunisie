@@ -8,6 +8,7 @@ interface I18nProviderProps {
 
 export function I18nProvider({ children }: I18nProviderProps) {
   useEffect(() => {
+    // eslint-disable-next-line no-restricted-globals -- only the interface language
     const savedLanguage = localStorage.getItem('language') || 'en';
     i18n.changeLanguage(savedLanguage);
   }, []);

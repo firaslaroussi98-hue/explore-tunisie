@@ -43,7 +43,7 @@ public class Activity {
     @Column(name = "slug", nullable = false, unique = true)
     private String slug;
 
-    @Column(name = "title", nullable = false)
+    @Column(name = "title")
     private String title;
 
     @Column(name = "summary")
@@ -71,10 +71,10 @@ public class Activity {
     @Column(name = "max_participants", nullable = false)
     private int maxParticipants;
 
-    @Column(name = "price_amount", nullable = false, precision = 12, scale = 2)
-    private BigDecimal priceAmount;
+    @Column(name = "price_amount", nullable = false)
+    private long priceAmount;
 
-    @Column(name = "price_currency", nullable = false, length = 3)
+    @Column(name = "price_currency", length = 3)
     private String priceCurrency;
 
     @Column(name = "meeting_point")
@@ -145,7 +145,7 @@ public class Activity {
 
     /** Applies editable details. Does not change lifecycle status. */
     public void updateDetails(String title, String summary, String description, int durationMinutes,
-                              int minParticipants, int maxParticipants, BigDecimal priceAmount, String priceCurrency,
+                              int minParticipants, int maxParticipants, long priceAmount, String priceCurrency,
                               String meetingPoint, BigDecimal latitude, BigDecimal longitude,
                               String cancellationPolicyCode, String includedItems, String excludedItems,
                               String requirements, Set<LanguageCode> languages, Set<String> tags, Instant now) {
@@ -179,13 +179,12 @@ public class Activity {
     }
 
     public void submitForReview(Instant now) {
+        requireComplete();
         transitionTo(ActivityStatus.PENDING_REVIEW, now);
     }
 
     public void publish(Instant now) {
-        if (!isReadyForPublication()) {
-            throw ActivityDomainException.invalid("Activity is missing required fields for publication");
-        }
+        requireComplete();
         transitionTo(ActivityStatus.PUBLISHED, now);
         this.publishedAt = now;
     }
@@ -210,11 +209,10 @@ public class Activity {
         this.updatedAt = now;
     }
 
-    private boolean isReadyForPublication() {
-        return title != null && !title.isBlank()
-                && priceAmount != null && priceAmount.signum() > 0
-                && priceCurrency != null
-                && !languages.isEmpty();
+    private void requireComplete() {
+        if (title == null || priceAmount <= 0 || priceCurrency == null || languages.isEmpty()) {
+            throw ActivityDomainException.invalid("Activity needs a title, a price and a language first");
+        }
     }
 
     public void moveToCategory(UUID categoryId) {
@@ -240,11 +238,11 @@ public class Activity {
         return value;
     }
 
-    private static BigDecimal requirePrice(BigDecimal price) {
-        if (price == null || price.signum() <= 0) {
+    private static long requirePrice(long price) {
+        if (price <= 0) {
             throw ActivityDomainException.invalid("price must be greater than zero");
         }
-        return price.setScale(2, java.math.RoundingMode.HALF_UP);
+        return price;
     }
 
     private static String requireCurrency(String currency) {
@@ -302,7 +300,7 @@ public class Activity {
         return maxParticipants;
     }
 
-    public BigDecimal getPriceAmount() {
+    public long getPriceAmount() {
         return priceAmount;
     }
 
@@ -338,12 +336,13 @@ public class Activity {
         return requirements;
     }
 
+    /** A copy: loads the lazy collection now, so it can be read after the transaction. */
     public Set<LanguageCode> getLanguages() {
-        return languages;
+        return Set.copyOf(languages);
     }
 
     public Set<String> getTags() {
-        return tags;
+        return Set.copyOf(tags);
     }
 
     public Instant getCreatedAt() {

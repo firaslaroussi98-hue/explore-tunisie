@@ -22,6 +22,7 @@ public class EmailTemplateEngine {
     private static final Map<NotificationType, String> TEMPLATE_FILES = Map.of(
             NotificationType.BOOKING_CONFIRMED, "templates/booking-confirmed.txt",
             NotificationType.PAYMENT_SUCCEEDED, "templates/payment-succeeded.txt",
+            NotificationType.PAYMENT_FAILED, "templates/payment-failed.txt",
             NotificationType.BOOKING_CANCELLED, "templates/booking-cancelled.txt",
             NotificationType.REFUND_COMPLETED, "templates/refund-completed.txt"
     );

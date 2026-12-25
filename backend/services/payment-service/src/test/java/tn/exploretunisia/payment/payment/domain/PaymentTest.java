@@ -2,7 +2,6 @@ package tn.exploretunisia.payment.payment.domain;
 
 import org.junit.jupiter.api.Test;
 
-import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -15,7 +14,7 @@ class PaymentTest {
 
     private Payment pendingPayment() {
         return Payment.createForBooking(UUID.randomUUID(), UUID.randomUUID(),
-                new BigDecimal("120.00"), "TND", "none", "booking:1",
+                120000L, "TND", "none", "booking:1",
                 NOW.plusSeconds(1800), NOW);
     }
 
@@ -55,14 +54,14 @@ class PaymentTest {
     @Test
     void zeroAmountIsRejected() {
         assertThatThrownBy(() -> Payment.createForBooking(UUID.randomUUID(), UUID.randomUUID(),
-                BigDecimal.ZERO, "TND", "none", "booking:2", NOW, NOW))
+                0L, "TND", "none", "booking:2", NOW, NOW))
                 .isInstanceOf(PaymentDomainException.class)
                 .hasMessageContaining("positive");
     }
 
     @Test
     void refundCannotCompleteAfterFailure() {
-        Refund refund = Refund.request(UUID.randomUUID(), new BigDecimal("50.00"), "TND",
+        Refund refund = Refund.request(UUID.randomUUID(), 50000L, "TND",
                 "customer cancelled", "system", "refund:1", NOW);
         refund.startProcessing(NOW);
         refund.fail(NOW);
@@ -74,7 +73,7 @@ class PaymentTest {
 
     @Test
     void refundCanCompleteAfterProcessing() {
-        Refund refund = Refund.request(UUID.randomUUID(), new BigDecimal("50.00"), "TND",
+        Refund refund = Refund.request(UUID.randomUUID(), 50000L, "TND",
                 "customer cancelled", "system", "refund:2", NOW);
         refund.startProcessing(NOW);
         refund.complete("sbxrf_1", NOW.plusSeconds(10));
@@ -82,5 +81,24 @@ class PaymentTest {
         assertThat(refund.getStatus()).isEqualTo(Refund.RefundStatus.COMPLETED);
         assertThat(refund.getProviderRefundId()).isEqualTo("sbxrf_1");
         assertThat(refund.getCompletedAt()).isEqualTo(NOW.plusSeconds(10));
+    }
+
+    @Test
+    void checkoutNeverExtendsThePlaceHold() {
+        Payment payment = pendingPayment();
+        Instant hold = payment.getExpiresAt();
+
+        payment.attachCheckout("sandbox", "sbx_1", "https://pay.test", hold.plusSeconds(900), NOW);
+        assertThat(payment.getExpiresAt()).isEqualTo(hold);
+
+        payment.attachCheckout("sandbox", "sbx_2", "https://pay.test", hold.minusSeconds(60), NOW);
+        assertThat(payment.getExpiresAt()).isEqualTo(hold.minusSeconds(60));
+    }
+
+    @Test
+    void aLongReasonNeverPreventsARefund() {
+        Refund refund = Refund.request(UUID.randomUUID(), 50000L, "TND", "x".repeat(512), "system", "refund:3", NOW);
+
+        assertThat(refund.getReason()).hasSize(500);
     }
 }

@@ -5,11 +5,12 @@ import org.springframework.transaction.annotation.Transactional;
 import tn.exploretunisia.commons.event.EventEnvelope;
 import tn.exploretunisia.identity.provider.adapter.out.persistence.ProviderProfileRepository;
 import tn.exploretunisia.identity.provider.adapter.out.persistence.ProviderVerificationRepository;
+import tn.exploretunisia.identity.provider.domain.ProviderDomainException;
 import tn.exploretunisia.identity.provider.domain.ProviderProfile;
 import tn.exploretunisia.identity.provider.domain.ProviderVerification;
-import tn.exploretunisia.identity.shared.error.ResourceNotFoundException;
-import tn.exploretunisia.identity.shared.outbox.OutboxRecorder;
-import tn.exploretunisia.identity.shared.security.CurrentPrincipal;
+import tn.exploretunisia.commons.error.ResourceNotFoundException;
+import tn.exploretunisia.commons.outbox.OutboxRecorder;
+import tn.exploretunisia.commons.security.CurrentPrincipal;
 import tn.exploretunisia.identity.user.adapter.out.persistence.UserProfileRepository;
 import tn.exploretunisia.identity.user.domain.UserProfile;
 
@@ -58,11 +59,12 @@ public class ProviderService {
                                                  String phone, String address, String sirenNumber) {
         UUID keycloakUserId = currentPrincipal.userId();
         UserProfile userProfile = userRepository.findByKeycloakUserId(keycloakUserId)
-                .orElseThrow(() -> new IllegalStateException(
+                .orElseThrow(() -> new ProviderDomainException("USER_PROFILE_REQUIRED",
                         "Register your user profile before creating a provider profile"));
 
         if (providerRepository.existsByUserProfileId(userProfile.getId())) {
-            throw new IllegalStateException("Provider profile already exists for this user");
+            throw new ProviderDomainException("PROVIDER_EXISTS",
+                    "Provider profile already exists for this user");
         }
 
         Instant now = Instant.now(clock);
@@ -73,14 +75,14 @@ public class ProviderService {
     @Transactional(readOnly = true)
     public ProviderProfile getProviderProfile(UUID id) {
         return providerRepository.findById(id)
-                .orElseThrow(() -> ResourceNotFoundException.providerNotFound(id));
+                .orElseThrow(() -> new ResourceNotFoundException("Provider", id));
     }
 
     @Transactional(readOnly = true)
     public ProviderProfile getCurrentProvider() {
         UUID keycloakUserId = currentPrincipal.userId();
         return providerRepository.findByUserProfileKeycloakUserId(keycloakUserId)
-                .orElseThrow(() -> new IllegalStateException("Provider profile not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Provider", keycloakUserId));
     }
 
     @Transactional(readOnly = true)
@@ -103,7 +105,8 @@ public class ProviderService {
 
         if (verificationRepository.existsByProviderProfileIdAndStatus(
                 provider.getId(), ProviderVerification.VerificationStatus.PENDING)) {
-            throw new IllegalStateException("A verification submission is already pending");
+            throw new ProviderDomainException("VERIFICATION_PENDING",
+                    "A verification submission is already pending");
         }
 
         Instant now = Instant.now(clock);
@@ -125,7 +128,7 @@ public class ProviderService {
     @Transactional(readOnly = true)
     public ProviderVerification getVerification(UUID verificationId) {
         return verificationRepository.findById(verificationId)
-                .orElseThrow(() -> ResourceNotFoundException.verificationNotFound(verificationId));
+                .orElseThrow(() -> new ResourceNotFoundException("Verification", verificationId));
     }
 
     public ProviderVerification approveVerification(UUID verificationId, String reviewerComment) {
@@ -150,13 +153,16 @@ public class ProviderService {
         String expectedPrefix = DOCUMENT_KEY_PREFIX + providerId + "/";
         if (objectKey == null || !objectKey.startsWith(expectedPrefix)
                 || objectKey.contains("..") || objectKey.startsWith("/")) {
-            throw new IllegalArgumentException("Document key must belong to the provider's private folder");
+            throw new ProviderDomainException("INVALID_DOCUMENT",
+                    "Document key must belong to the provider's private folder");
         }
         if (mimeType == null || !ALLOWED_DOCUMENT_TYPES.contains(mimeType)) {
-            throw new IllegalArgumentException("Unsupported document type: " + mimeType);
+            throw new ProviderDomainException("INVALID_DOCUMENT",
+                    "Unsupported document type: " + mimeType);
         }
         if (sizeBytes <= 0 || sizeBytes > MAX_DOCUMENT_SIZE_BYTES) {
-            throw new IllegalArgumentException("Document size must be between 1 byte and 10 MiB");
+            throw new ProviderDomainException("INVALID_DOCUMENT",
+                    "Document size must be between 1 byte and 10 MiB");
         }
     }
 

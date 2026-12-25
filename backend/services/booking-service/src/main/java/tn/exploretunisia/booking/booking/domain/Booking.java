@@ -9,8 +9,6 @@ import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import tn.exploretunisia.booking.schedule.domain.ActivitySchedule;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
@@ -44,8 +42,8 @@ public class Booking {
     @Column(name = "activity_title", nullable = false, updatable = false)
     private String activityTitle;
 
-    @Column(name = "unit_price_amount", nullable = false, precision = 12, scale = 2, updatable = false)
-    private BigDecimal unitPriceAmount;
+    @Column(name = "unit_price_amount", nullable = false, updatable = false)
+    private long unitPriceAmount;
 
     @Column(name = "unit_price_currency", nullable = false, length = 3, updatable = false)
     private String unitPriceCurrency;
@@ -53,8 +51,8 @@ public class Booking {
     @Column(name = "participants_count", nullable = false, updatable = false)
     private int participantsCount;
 
-    @Column(name = "total_amount", nullable = false, precision = 12, scale = 2)
-    private BigDecimal totalAmount;
+    @Column(name = "total_amount", nullable = false)
+    private long totalAmount;
 
     @Column(name = "total_currency", nullable = false, length = 3)
     private String totalCurrency;
@@ -100,9 +98,7 @@ public class Booking {
         booking.unitPriceAmount = schedule.getPriceAmount();
         booking.unitPriceCurrency = schedule.getPriceCurrency();
         booking.participantsCount = participantsCount;
-        booking.totalAmount = schedule.getPriceAmount()
-                .multiply(BigDecimal.valueOf(participantsCount))
-                .setScale(2, RoundingMode.HALF_UP);
+        booking.totalAmount = Math.multiplyExact(schedule.getPriceAmount(), participantsCount);
         booking.totalCurrency = schedule.getPriceCurrency();
         booking.status = BookingStatus.PENDING_PAYMENT;
         booking.holdExpiresAt = holdExpiresAt;
@@ -179,7 +175,7 @@ public class Booking {
         return activityTitle;
     }
 
-    public BigDecimal getUnitPriceAmount() {
+    public long getUnitPriceAmount() {
         return unitPriceAmount;
     }
 
@@ -191,7 +187,7 @@ public class Booking {
         return participantsCount;
     }
 
-    public BigDecimal getTotalAmount() {
+    public long getTotalAmount() {
         return totalAmount;
     }
 

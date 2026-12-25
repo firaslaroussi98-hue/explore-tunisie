@@ -1,14 +1,15 @@
 package tn.exploretunisia.payment.payment.adapter.out.gateway.sandbox;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.stereotype.Component;
 import tn.exploretunisia.payment.payment.application.port.out.PaymentGateway;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
-import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.Instant;
@@ -30,14 +31,17 @@ public class SandboxPaymentGateway implements PaymentGateway {
 
     public static final String SIGNATURE_HEADER = "X-Sandbox-Signature";
 
-    private final ObjectMapper objectMapper;
+    private final JsonMapper objectMapper;
     private final String checkoutBaseUrl;
     private final byte[] webhookSecret;
 
-    public SandboxPaymentGateway(ObjectMapper objectMapper,
+    public SandboxPaymentGateway(JsonMapper objectMapper, Environment environment,
                                  @Value("${etx.payment.sandbox.checkout-base-url:http://localhost:5173/payment/sandbox}")
                                  String checkoutBaseUrl,
                                  @Value("${etx.payment.sandbox.webhook-secret:}") String webhookSecret) {
+        if (environment.acceptsProfiles(Profiles.of("prod"))) {
+            throw new IllegalStateException("The sandbox payment provider must never run in production");
+        }
         if (webhookSecret == null || webhookSecret.length() < 16) {
             throw new IllegalStateException(
                     "Sandbox payment provider requires etx.payment.sandbox.webhook-secret (>= 16 chars)");
@@ -131,7 +135,7 @@ public class SandboxPaymentGateway implements PaymentGateway {
             String eventId,
             String eventType,
             String providerReference,
-            BigDecimal amount,
+            Long amount,
             String currency,
             String providerRefundId,
             Instant occurredAt

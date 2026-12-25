@@ -1,18 +1,14 @@
-import { apiClient } from '../client';
+import { notBuilt } from '@shared/Portal';
 import type { Report, ReportFilters, PaginatedResponse } from '@/types';
 
 export const reportsApi = {
-  getReports: (filters: ReportFilters) =>
-    apiClient.get<PaginatedResponse<Report>>('/admin/reports', filters),
+  getReports: (_filters: ReportFilters): Promise<PaginatedResponse<Report>> => notBuilt(),
 
-  getReport: (id: string) => apiClient.get<Report>(`/admin/reports/${id}`),
+  getReport: (_id: string): Promise<Report> => notBuilt(),
 
-  assignReport: (reportId: string, userId: string) =>
-    apiClient.patch<void>(`/admin/reports/${reportId}/assign`, { userId }),
+  assignReport: (_reportId: string, _userId: string): Promise<void> => notBuilt(),
 
-  updateReportStatus: (reportId: string, status: string) =>
-    apiClient.patch<void>(`/admin/reports/${reportId}/status`, { status }),
+  updateReportStatus: (_reportId: string, _status: string): Promise<void> => notBuilt(),
 
-  resolveReport: (reportId: string, resolution: string) =>
-    apiClient.post<void>(`/admin/reports/${reportId}/resolve`, { resolution }),
+  resolveReport: (_reportId: string, _resolution: string): Promise<void> => notBuilt(),
 };

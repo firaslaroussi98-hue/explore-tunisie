@@ -4,7 +4,6 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import tn.exploretunisia.booking.booking.domain.Booking;
 import tn.exploretunisia.booking.booking.domain.BookingStatus;
 
-import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -19,9 +18,9 @@ public record BookingResponse(
         String activityTitle,
         BookingStatus status,
         int participantsCount,
-        BigDecimal unitPriceAmount,
+        Long unitPriceAmount,
         String unitPriceCurrency,
-        BigDecimal totalAmount,
+        Long totalAmount,
         String totalCurrency,
         Instant holdExpiresAt,
         Instant createdAt,

@@ -1,8 +1,9 @@
+-- Amounts are integers in minor units (1 TND = 1000 millimes).
 CREATE TABLE payment (
     id                 UUID PRIMARY KEY,
     booking_id         UUID         NOT NULL,
     customer_id        UUID         NOT NULL,
-    amount             NUMERIC(12, 2) NOT NULL,
+    amount             BIGINT NOT NULL,
     currency           VARCHAR(3)   NOT NULL,
     status             VARCHAR(32)  NOT NULL,
     provider           VARCHAR(32)  NOT NULL,
@@ -37,7 +38,7 @@ CREATE INDEX idx_payment_attempt_payment ON payment_attempt (payment_id);
 CREATE TABLE refund (
     id                 UUID PRIMARY KEY,
     payment_id         UUID           NOT NULL REFERENCES payment (id),
-    amount             NUMERIC(12, 2) NOT NULL,
+    amount             BIGINT NOT NULL,
     currency           VARCHAR(3)     NOT NULL,
     status             VARCHAR(32)    NOT NULL,
     reason             VARCHAR(500),
@@ -72,6 +73,7 @@ CREATE INDEX idx_webhook_reference ON payment_webhook_event (provider, provider_
 
 CREATE TABLE outbox_event (
     id             UUID PRIMARY KEY,
+    sequence       BIGINT GENERATED ALWAYS AS IDENTITY,
     aggregate_type VARCHAR(64)  NOT NULL,
     aggregate_id   VARCHAR(64)  NOT NULL,
     event_type     VARCHAR(128) NOT NULL,
@@ -83,4 +85,4 @@ CREATE TABLE outbox_event (
     last_error     TEXT
 );
 
-CREATE INDEX idx_outbox_unpublished ON outbox_event (occurred_at) WHERE published_at IS NULL;
+CREATE INDEX idx_outbox_unpublished ON outbox_event (sequence) WHERE published_at IS NULL;

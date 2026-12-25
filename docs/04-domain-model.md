@@ -1,13 +1,13 @@
 # Domain model
 
-Only the implemented services are described in detail here; planned services are sketched.
+The main entities of each service.
 
 ## catalog-service (`catalog_db`)
 
 ```
 Category 1───* Activity *───1 Destination
                    │
-                   ├──* ActivityMedia        (metadata reference to MinIO object)
+                   ├──* ActivityMedia        (metadata of a stored file)
                    ├──* ActivityStatusHistory (moderation audit trail)
                    ├──* languages  (activity_language: LanguageCode)
                    └──* tags       (activity_tag: String)
@@ -17,12 +17,13 @@ Category 1───* Activity *───1 Destination
   categoryId, destinationId, status, durationMinutes, min/maxParticipants, priceAmount +
   priceCurrency, meetingPoint, latitude/longitude, cancellationPolicyCode, included/excluded
   items, requirements, languages, tags, createdAt/updatedAt/publishedAt, version.
+  A draft may be incomplete; a title, a price and a language are required to submit it.
   Business rules (transitions, price > 0, max ≥ min, currency format, publication
   readiness) live on the entity.
 - **Category**: code (unique), localized names (EN/FR/AR), sortOrder, active. Reference data.
-- **Destination**: slug (unique), localized names, countryCode, region, lat/lng, active.
+- **Destination**: slug (unique), localized names and summaries, countryCode, region, lat/lng, active.
 - **ActivityMedia**: objectKey (unique), mediaType (IMAGE/VIDEO), mimeType, sizeBytes,
-  sortOrder, visibility (PUBLIC/PRIVATE). Binary lives in MinIO.
+  sortOrder, visibility (PUBLIC/PRIVATE). The file itself is in object storage (milestone 2).
 - **ActivityStatusHistory**: from/to status, changedBy, reason, changedAt.
 
 ## booking-service (`booking_db`)
@@ -51,7 +52,7 @@ ActivitySchedule (capacity owner)
 ## Conventions (all services)
 
 - UUID identifiers; timestamps are `Instant` stored as `TIMESTAMPTZ` in UTC.
-- Monetary values are `NUMERIC(12,2)` with an explicit ISO-4217 currency code.
+- Money is a `BIGINT` in minor units (1 TND = 1000 millimes) with an ISO 4217 code.
 - Flyway migrations; Hibernate `ddl-auto=validate` (never `update`).
 - Optimistic locking via `@Version` on aggregate roots that are edited (not on capacity,
   which uses a stronger conditional update).
@@ -75,10 +76,10 @@ ActivitySchedule (capacity owner)
 - `PaymentWebhookEvent`: unique `(provider, eventId)`, raw payload, processing status.
 - `OutboxEvent`: transactional outbox.
 
-## Planned services
+## Other services
 
-- **review_db**: Review, ReviewReport, ReviewModerationRecord.
-- **notification_db**: Notification, NotificationDeliveryAttempt.
+- **review_db**: reviews, reports, and the bookings that may be reviewed.
+- **notification_db**: notifications and their delivery attempts.
 
 ## Payment invariants
 

@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 import tn.exploretunisia.booking.schedule.adapter.in.web.dto.CreateScheduleRequest;
 import tn.exploretunisia.booking.schedule.adapter.in.web.dto.ScheduleResponse;
 import tn.exploretunisia.booking.schedule.application.ScheduleService;
-import tn.exploretunisia.booking.shared.security.CurrentPrincipal;
+import tn.exploretunisia.commons.security.CurrentPrincipal;
 
 import java.util.UUID;
 

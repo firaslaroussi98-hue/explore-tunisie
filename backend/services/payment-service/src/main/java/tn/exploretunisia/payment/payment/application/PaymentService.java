@@ -4,7 +4,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Limit;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,10 +23,9 @@ import tn.exploretunisia.payment.payment.domain.PaymentDomainException;
 import tn.exploretunisia.payment.payment.domain.PaymentWebhookEvent;
 import tn.exploretunisia.payment.payment.domain.Refund;
 import tn.exploretunisia.payment.payment.domain.Refund.RefundStatus;
-import tn.exploretunisia.payment.shared.error.ResourceNotFoundException;
+import tn.exploretunisia.commons.error.ResourceNotFoundException;
 import tn.exploretunisia.payment.payment.application.port.out.DomainEventPublisher;
 
-import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
@@ -72,7 +70,7 @@ public class PaymentService {
      * Idempotent creation from {@code booking.created.v1}. The unique booking_id constraint is
      * the final arbiter under concurrent delivery.
      */
-    public void onBookingCreated(UUID bookingId, UUID customerId, BigDecimal amount, String currency,
+    public void onBookingCreated(UUID bookingId, UUID customerId, long amount, String currency,
                                  Instant holdExpiresAt) {
         try {
             tx.executeWithoutResult(status -> {
@@ -204,14 +202,20 @@ public class PaymentService {
         try {
             switch (event.type()) {
                 case PAYMENT_SUCCEEDED -> {
+                    boolean repeated = payment.isSucceeded();
                     payment.markSucceeded(event.providerReference(), now);
-                    payments.save(payment);
-                    publishPayment("payment.succeeded.v1", payment);
+                    if (!repeated) {
+                        payments.save(payment);
+                        publishPayment("payment.succeeded.v1", payment);
+                    }
                 }
                 case PAYMENT_FAILED -> {
+                    boolean repeated = payment.getStatus() == PaymentStatus.FAILED;
                     payment.markFailed(now);
-                    payments.save(payment);
-                    publishPayment("payment.failed.v1", payment);
+                    if (!repeated) {
+                        payments.save(payment);
+                        publishPayment("payment.failed.v1", payment);
+                    }
                 }
                 default -> {
                     record.finish(PaymentWebhookEvent.ProcessingStatus.UNMATCHED,
@@ -289,14 +293,17 @@ public class PaymentService {
     }
 
     /**
-     * Processes a refund through the provider. The provider call happens outside a
-     * transaction; the refund is first marked PROCESSING to make retries observable.
+     * Processes a refund through the provider, outside a transaction. Only the caller that moves
+     * it from REQUESTED to PROCESSING contacts the provider, so money is never sent twice.
      */
     public Refund processRefund(UUID refundId, PaymentGateway gateway) {
         Refund snapshot = tx.execute(status -> {
             Refund refund = getRefund(refundId);
             if (refund.getStatus() == RefundStatus.COMPLETED || refund.getStatus() == RefundStatus.FAILED) {
                 return refund;
+            }
+            if (refund.getStatus() == RefundStatus.PROCESSING) {
+                throw new PaymentDomainException("REFUND_IN_PROGRESS", "This refund was already sent to the provider");
             }
             Payment payment = payments.findById(refund.getPaymentId())
                     .orElseThrow(() -> new ResourceNotFoundException("Payment", refund.getPaymentId()));
@@ -321,12 +328,9 @@ public class PaymentService {
                     snapshot.getId(), payment.getProviderReference(), snapshot.getAmount(),
                     snapshot.getCurrency(), snapshot.getReason()));
         } catch (RuntimeException ex) {
-            tx.executeWithoutResult(status -> {
-                Refund refund = getRefund(refundId);
-                refund.fail(Instant.now(clock));
-                refunds.save(refund);
-                publishRefund("refund.failed.v1", refund);
-            });
+            // After a timeout the provider may still have sent the money: only a check can tell.
+            log.error("Outcome of refund {} is unknown and must be checked with the provider", refundId, ex);
+            tx.executeWithoutResult(status -> publishReconciliation(payment, "REFUND_OUTCOME_UNKNOWN"));
             throw ex;
         }
 
@@ -365,13 +369,13 @@ public class PaymentService {
 
     private void requireOwner(Payment payment, UUID customerId) {
         if (!payment.isOwnedBy(customerId)) {
-            throw new AccessDeniedException("Payment does not belong to the current user");
+            throw new ResourceNotFoundException("Payment", payment.getId());
         }
     }
 
     private boolean amountMatches(Payment payment, PaymentGateway.VerifiedWebhookEvent event) {
         return event.amount() != null
-                && payment.getAmount().compareTo(event.amount()) == 0
+                && payment.getAmount() == event.amount()
                 && payment.getCurrency().equalsIgnoreCase(event.currency());
     }
 
@@ -381,19 +385,22 @@ public class PaymentService {
                         Map.of(
                                 "paymentId", payment.getId().toString(),
                                 "bookingId", payment.getBookingId().toString(),
-                                "amount", payment.getAmount().toPlainString(),
+                                "customerId", payment.getCustomerId().toString(),
+                                "amount", payment.getAmount(),
                                 "currency", payment.getCurrency(),
                                 "status", payment.getStatus().name()
                         )));
     }
 
     private void publishRefund(String eventType, Refund refund) {
+        Payment payment = require(refund.getPaymentId());
         outbox.publish(REFUND_AGGREGATE_TYPE, refund.getId().toString(),
                 EventEnvelope.of(eventType, 1, refund.getId().toString(), get(CorrelationIdFilter.MDC_KEY),
                         Map.of(
                                 "refundId", refund.getId().toString(),
                                 "paymentId", refund.getPaymentId().toString(),
-                                "amount", refund.getAmount().toPlainString(),
+                                "customerId", payment.getCustomerId().toString(),
+                                "amount", refund.getAmount(),
                                 "currency", refund.getCurrency(),
                                 "status", refund.getStatus().name()
                         )));

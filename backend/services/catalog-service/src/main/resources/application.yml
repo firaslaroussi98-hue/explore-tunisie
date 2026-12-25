@@ -1,72 +1,13 @@
 server:
   port: ${SERVER_PORT:8082}
-  shutdown: graceful
 
 spring:
   application:
     name: catalog-service
+  config:
+    import: classpath:etx-service-defaults.yml
   datasource:
-    url: ${CATALOG_DB_URL:jdbc:postgresql://localhost:5432/catalog_db}
+    # Local defaults match infra/docker-compose.
+    url: ${CATALOG_DB_URL:jdbc:postgresql://localhost:5433/catalog_db}
     username: ${CATALOG_DB_USER:catalog}
-    password: ${CATALOG_DB_PASSWORD:catalog}
-    hikari:
-      maximum-pool-size: ${CATALOG_DB_POOL_SIZE:10}
-  jpa:
-    hibernate:
-      ddl-auto: validate
-    open-in-view: false
-    properties:
-      hibernate.jdbc.time_zone: UTC
-  flyway:
-    enabled: true
-    locations: classpath:db/migration
-  kafka:
-    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
-    producer:
-      key-serializer: org.apache.kafka.common.serialization.StringSerializer
-      value-serializer: org.apache.kafka.common.serialization.StringSerializer
-      acks: all
-      retries: 5
-      properties:
-        enable.idempotence: true
-  security:
-    oauth2:
-      resourceserver:
-        jwt:
-          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8081/realms/explore-tunisia/protocol/openid-connect/certs}
-
-etx:
-  security:
-    enabled: ${SECURITY_ENABLED:true}
-    dev-user-id: ${DEV_USER_ID:00000000-0000-0000-0000-000000000001}
-  cors:
-    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
-  outbox:
-    publisher:
-      enabled: ${OUTBOX_PUBLISHER_ENABLED:true}
-    poll-interval-ms: ${OUTBOX_POLL_INTERVAL_MS:5000}
-    initial-delay-ms: ${OUTBOX_INITIAL_DELAY_MS:5000}
-
-management:
-  endpoints:
-    web:
-      exposure:
-        include: health,info,metrics,prometheus
-  endpoint:
-    health:
-      probes:
-        enabled: true
-      show-details: when-authorized
-  tracing:
-    sampling:
-      probability: ${TRACING_SAMPLING_PROBABILITY:0.1}
-
-springdoc:
-  api-docs:
-    path: /v3/api-docs
-  swagger-ui:
-    path: /swagger-ui.html
-
-logging:
-  pattern:
-    level: "%5p [corr=%X{correlationId:-}]"
+    password: ${CATALOG_DB_PASSWORD:catalog_pw}

@@ -1,4 +1,4 @@
-import { apiClient } from '../client';
+import { notBuilt } from '@shared/Portal';
 import type { AuditLog, PaginatedResponse } from '@/types';
 
 export interface AuditFilters {
@@ -13,9 +13,7 @@ export interface AuditFilters {
 }
 
 export const auditApi = {
-  getLogs: (filters: AuditFilters) =>
-    apiClient.get<PaginatedResponse<AuditLog>>('/admin/audit', filters),
+  getLogs: (_filters: AuditFilters): Promise<PaginatedResponse<AuditLog>> => notBuilt(),
 
-  exportLogs: (filters: AuditFilters) =>
-    apiClient.get<Blob>('/admin/audit/export', filters),
+  exportLogs: (_filters: AuditFilters): Promise<Blob> => notBuilt(),
 };

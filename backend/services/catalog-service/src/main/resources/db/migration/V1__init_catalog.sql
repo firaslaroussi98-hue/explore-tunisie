@@ -1,4 +1,5 @@
 -- Catalog service schema (catalog_db). Owned exclusively by catalog-service.
+-- Amounts are integers in minor units (1 TND = 1000 millimes).
 
 CREATE TABLE category (
     id          UUID PRIMARY KEY,
@@ -16,6 +17,9 @@ CREATE TABLE destination (
     name_en       VARCHAR(255) NOT NULL,
     name_fr       VARCHAR(255) NOT NULL,
     name_ar       VARCHAR(255) NOT NULL,
+    summary_en    TEXT         NOT NULL,
+    summary_fr    TEXT         NOT NULL,
+    summary_ar    TEXT         NOT NULL,
     country_code  VARCHAR(2)   NOT NULL,
     region        VARCHAR(128),
     latitude      NUMERIC(9, 6),
@@ -27,7 +31,7 @@ CREATE TABLE activity (
     id                        UUID PRIMARY KEY,
     provider_id               UUID          NOT NULL,
     slug                      VARCHAR(96)   NOT NULL UNIQUE,
-    title                     VARCHAR(255)  NOT NULL,
+    title                     VARCHAR(255),
     summary                   VARCHAR(512),
     description               TEXT,
     category_id               UUID          NOT NULL REFERENCES category (id),
@@ -36,8 +40,8 @@ CREATE TABLE activity (
     duration_minutes          INTEGER       NOT NULL,
     min_participants          INTEGER       NOT NULL,
     max_participants          INTEGER       NOT NULL,
-    price_amount              NUMERIC(12, 2) NOT NULL,
-    price_currency            VARCHAR(3)    NOT NULL,
+    price_amount              BIGINT NOT NULL,
+    price_currency            VARCHAR(3),
     meeting_point             VARCHAR(512),
     latitude                  NUMERIC(9, 6),
     longitude                 NUMERIC(9, 6),
@@ -50,7 +54,11 @@ CREATE TABLE activity (
     published_at              TIMESTAMPTZ,
     version                   BIGINT        NOT NULL DEFAULT 0,
     CONSTRAINT activity_participants_check CHECK (max_participants >= min_participants),
-    CONSTRAINT activity_price_check CHECK (price_amount > 0)
+    CONSTRAINT activity_price_check CHECK (price_amount >= 0),
+    -- A draft may be incomplete. Everything a traveler or a moderator sees may not.
+    CONSTRAINT activity_complete_check CHECK (status IN ('DRAFT', 'ARCHIVED')
+        OR (title IS NOT NULL AND price_amount > 0 AND price_currency IS NOT NULL
+            AND duration_minutes > 0 AND min_participants > 0))
 );
 
 CREATE INDEX idx_activity_status ON activity (status);
@@ -99,6 +107,7 @@ CREATE INDEX idx_activity_history_activity ON activity_status_history (activity_
 
 CREATE TABLE outbox_event (
     id             UUID PRIMARY KEY,
+    sequence       BIGINT GENERATED ALWAYS AS IDENTITY,
     aggregate_type VARCHAR(64)  NOT NULL,
     aggregate_id   VARCHAR(64)  NOT NULL,
     event_type     VARCHAR(128) NOT NULL,
@@ -110,4 +119,4 @@ CREATE TABLE outbox_event (
     last_error     TEXT
 );
 
-CREATE INDEX idx_outbox_unpublished ON outbox_event (occurred_at) WHERE published_at IS NULL;
+CREATE INDEX idx_outbox_unpublished ON outbox_event (sequence) WHERE published_at IS NULL;

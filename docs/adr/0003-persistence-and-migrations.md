@@ -1,6 +1,6 @@
 # ADR-0003: Pragmatic persistence model and migrations
 
-- **Status:** Accepted
+- **Status:** Accepted, except money: see [ADR-0013](0013-money-in-millimes.md)
 - **Date:** 2026-10-19
 
 ## Context
