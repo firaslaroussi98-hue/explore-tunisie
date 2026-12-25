@@ -17,7 +17,10 @@ import org.springframework.security.oauth2.client.web.server.WebSessionServerOAu
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.security.web.server.SecurityWebFilterChain;
 import org.springframework.security.web.server.authentication.HttpStatusServerEntryPoint;
+import org.springframework.security.web.server.authentication.logout.DelegatingServerLogoutHandler;
+import org.springframework.security.web.server.authentication.logout.SecurityContextServerLogoutHandler;
 import org.springframework.security.web.server.authentication.logout.ServerLogoutSuccessHandler;
+import org.springframework.security.web.server.authentication.logout.WebSessionServerLogoutHandler;
 import org.springframework.security.web.server.csrf.CookieServerCsrfTokenRepository;
 import org.springframework.security.web.server.csrf.CsrfToken;
 import org.springframework.security.web.server.csrf.CsrfWebFilter;
@@ -75,11 +78,16 @@ public class SecurityConfig {
                         .anyExchange().denyAll())
                 .oauth2Login(login -> login
                         .authorizationRequestResolver(authorizationRequests)
-                        .authenticationSuccessHandler(new LoginController.ReturnToSuccessHandler()))
+                        .authenticationSuccessHandler(new LoginController.ReturnToSuccessHandler())
+                        .authenticationFailureHandler(new LoginFailureHandler()))
                 // An API call without a session gets 401, never a redirect to a login page.
                 .exceptionHandling(errors -> errors
                         .authenticationEntryPoint(new HttpStatusServerEntryPoint(HttpStatus.UNAUTHORIZED)))
-                .logout(logout -> logout.logoutSuccessHandler(logoutSuccess))
+                .logout(logout -> logout
+                        // The default only forgets the user; the tokens would stay in the session.
+                        .logoutHandler(new DelegatingServerLogoutHandler(
+                                new SecurityContextServerLogoutHandler(), new WebSessionServerLogoutHandler()))
+                        .logoutSuccessHandler(logoutSuccess))
                 .headers(headers -> headers
                         .frameOptions(frame -> frame.mode(
                                 org.springframework.security.web.server.header.XFrameOptionsServerHttpHeadersWriter

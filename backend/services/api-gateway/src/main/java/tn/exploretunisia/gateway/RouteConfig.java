@@ -74,6 +74,7 @@ public class RouteConfig {
                             // Only the token of the server-side session is ever forwarded.
                             .removeRequestHeader("Authorization")
                             .requestRateLimiter(c -> c.setRateLimiter(limiter).setKeyResolver(caller))
+                            .filter(new EndedLoginFilter())
                             .filter(tokenRelay.apply(c -> { })))
                     .uri(uri));
         }

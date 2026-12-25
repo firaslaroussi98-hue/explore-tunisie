@@ -10,11 +10,17 @@ import org.springframework.cloud.gateway.filter.ratelimit.RateLimiter;
 import org.springframework.cloud.gateway.filter.ratelimit.RedisRateLimiter;
 import org.springframework.context.ApplicationContext;
 import org.springframework.http.HttpHeaders;
+import org.springframework.mock.web.server.MockWebSession;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.oauth2.client.ClientAuthorizationException;
+import org.springframework.security.oauth2.client.ReactiveOAuth2AuthorizedClientManager;
+import org.springframework.security.oauth2.core.OAuth2Error;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.reactive.server.WebTestClient;
+import org.springframework.web.server.session.WebSessionManager;
 import reactor.core.publisher.Mono;
 
 import java.io.IOException;
@@ -23,15 +29,19 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.Executors;
+import java.util.concurrent.locks.LockSupport;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.reactive.server.SecurityMockServerConfigurers.csrf;
 import static org.springframework.security.test.web.reactive.server.SecurityMockServerConfigurers.mockOidcLogin;
 import static org.springframework.security.test.web.reactive.server.SecurityMockServerConfigurers.springSecurity;
 
 @SpringBootTest(properties = {"management.tracing.export.enabled=false",
+        "SERVICE_RESPONSE_TIMEOUT=3s",
         "spring.autoconfigure.exclude=org.springframework.boot.session.data.redis.autoconfigure.SessionDataRedisAutoConfiguration"})
 class GatewaySecurityTest {
 
@@ -53,6 +63,12 @@ class GatewaySecurityTest {
 
     @MockitoBean
     private RedisRateLimiter rateLimiter;
+
+    @MockitoSpyBean
+    private ReactiveOAuth2AuthorizedClientManager authorizedClients;
+
+    @MockitoSpyBean
+    private WebSessionManager sessions;
 
     private WebTestClient client;
 
@@ -163,6 +179,8 @@ class GatewaySecurityTest {
     private static HttpServer downstream() {
         try {
             HttpServer server = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
+            server.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
+            server.createContext("/api/v1/categories", exchange -> LockSupport.parkNanos(Duration.ofSeconds(20).toNanos()));
             server.createContext("/", exchange -> {
                 HttpHeaders headers = new HttpHeaders();
                 exchange.getRequestHeaders().forEach(headers::addAll);
@@ -175,5 +193,52 @@ class GatewaySecurityTest {
         } catch (IOException ex) {
             throw new IllegalStateException(ex);
         }
+    }
+
+    /** Keycloak ended the session: the token cannot be refreshed any more. */
+    @Test
+    void aLoginEndedByKeycloakIsA401AndEndsTheSession() {
+        for (String path : List.of("/api/v1/activities", "/api/v1/me/bookings")) {
+            MockWebSession session = currentSession();
+            doReturn(Mono.error(new ClientAuthorizationException(new OAuth2Error("invalid_grant"), "keycloak")))
+                    .when(authorizedClients).authorize(any());
+
+            client.mutateWith(mockOidcLogin()).get().uri(path).exchange()
+                    .expectStatus().isUnauthorized();
+
+            assertThat(session.isExpired()).as(path).isTrue();
+        }
+        assertThat(RECEIVED).isEmpty();
+    }
+
+    @Test
+    void logoutRemovesTheWholeSessionWithItsTokens() {
+        MockWebSession session = currentSession();
+
+        client.mutateWith(mockOidcLogin()).mutateWith(csrf()).post().uri("/logout").exchange()
+                .expectStatus().isSeeOther()
+                .expectHeader().value("Location", location -> assertThat(location).contains("id_token_hint="));
+
+        assertThat(session.isExpired()).isTrue();
+    }
+
+    @Test
+    void aFailedLoginShowsAnErrorInsteadOfStartingAgain() {
+        client.get().uri("/login/oauth2/code/keycloak?error=server_error&state=x").exchange()
+                .expectStatus().isUnauthorized()
+                .expectHeader().doesNotExist("Location")
+                .expectBody(String.class).value(body -> assertThat(body).contains("href=\"/\""));
+    }
+
+    @Test
+    void aServiceThatNeverAnswersIsGivenUp() {
+        client.get().uri("/api/v1/categories").exchange().expectStatus().isEqualTo(504);
+    }
+
+    private MockWebSession currentSession() {
+        MockWebSession session = new MockWebSession();
+        session.start();
+        doReturn(Mono.just(session)).when(sessions).getSession(any());
+        return session;
     }
 }

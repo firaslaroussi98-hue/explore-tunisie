@@ -16,6 +16,13 @@ server:
 spring:
   application:
     name: api-gateway
+  cloud:
+    gateway:
+      server:
+        webflux:
+          httpclient:
+            connect-timeout: 2000
+            response-timeout: ${SERVICE_RESPONSE_TIMEOUT:30s} # then 504; a stuck service must not hold requests
   data:
     redis: # Valkey speaks the Redis protocol
       host: ${VALKEY_HOST:localhost}
