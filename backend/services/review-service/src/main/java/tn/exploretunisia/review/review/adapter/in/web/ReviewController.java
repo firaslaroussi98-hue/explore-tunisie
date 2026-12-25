@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 import tn.exploretunisia.commons.web.PageResponse;
 import tn.exploretunisia.review.review.adapter.in.web.dto.CreateReviewRequest;
 import tn.exploretunisia.review.review.adapter.in.web.dto.ReportReviewRequest;
+import tn.exploretunisia.review.review.adapter.in.web.dto.PublicReviewResponse;
 import tn.exploretunisia.review.review.adapter.in.web.dto.ReviewResponse;
 import tn.exploretunisia.review.review.adapter.in.web.dto.ReviewSummaryResponse;
 import tn.exploretunisia.review.review.application.ReviewService;
@@ -55,7 +56,7 @@ public class ReviewController {
 
     @GetMapping("/activities/{activityId}/reviews")
     @Operation(summary = "Get approved reviews for an activity (public endpoint)")
-    public PageResponse<ReviewResponse> listForActivity(
+    public PageResponse<PublicReviewResponse> listForActivity(
             @PathVariable UUID activityId,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {

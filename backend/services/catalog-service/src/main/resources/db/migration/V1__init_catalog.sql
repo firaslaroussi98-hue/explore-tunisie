@@ -31,7 +31,7 @@ CREATE TABLE activity (
     id                        UUID PRIMARY KEY,
     provider_id               UUID          NOT NULL,
     slug                      VARCHAR(96)   NOT NULL UNIQUE,
-    title                     VARCHAR(255)  NOT NULL,
+    title                     VARCHAR(255),
     summary                   VARCHAR(512),
     description               TEXT,
     category_id               UUID          NOT NULL REFERENCES category (id),
@@ -41,7 +41,7 @@ CREATE TABLE activity (
     min_participants          INTEGER       NOT NULL,
     max_participants          INTEGER       NOT NULL,
     price_amount              BIGINT NOT NULL,
-    price_currency            VARCHAR(3)    NOT NULL,
+    price_currency            VARCHAR(3),
     meeting_point             VARCHAR(512),
     latitude                  NUMERIC(9, 6),
     longitude                 NUMERIC(9, 6),
@@ -54,7 +54,11 @@ CREATE TABLE activity (
     published_at              TIMESTAMPTZ,
     version                   BIGINT        NOT NULL DEFAULT 0,
     CONSTRAINT activity_participants_check CHECK (max_participants >= min_participants),
-    CONSTRAINT activity_price_check CHECK (price_amount > 0)
+    CONSTRAINT activity_price_check CHECK (price_amount >= 0),
+    -- A draft may be incomplete. Everything a traveler or a moderator sees may not.
+    CONSTRAINT activity_complete_check CHECK (status IN ('DRAFT', 'ARCHIVED')
+        OR (title IS NOT NULL AND price_amount > 0 AND price_currency IS NOT NULL
+            AND duration_minutes > 0 AND min_participants > 0))
 );
 
 CREATE INDEX idx_activity_status ON activity (status);

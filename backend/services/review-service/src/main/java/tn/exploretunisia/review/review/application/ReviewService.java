@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import tn.exploretunisia.commons.event.EventEnvelope;
 import tn.exploretunisia.commons.web.CorrelationIdFilter;
 import tn.exploretunisia.commons.web.PageResponse;
+import tn.exploretunisia.review.review.adapter.in.web.dto.PublicReviewResponse;
 import tn.exploretunisia.review.review.adapter.in.web.dto.ReviewResponse;
 import tn.exploretunisia.review.review.adapter.in.web.dto.ReviewSummaryResponse;
 import tn.exploretunisia.review.review.application.event.ReviewEventPayload;
@@ -84,10 +85,10 @@ public class ReviewService {
     }
 
     @Transactional(readOnly = true)
-    public PageResponse<ReviewResponse> getReviewsForActivity(UUID activityId, Pageable pageable) {
+    public PageResponse<PublicReviewResponse> getReviewsForActivity(UUID activityId, Pageable pageable) {
         Page<Review> page = reviews.findByActivityIdAndModerationStatusOrderByCreatedAtDesc(
                 activityId, ReviewModerationStatus.APPROVED, pageable);
-        return PageResponse.of(page.getContent().stream().map(ReviewResponse::from).toList(),
+        return PageResponse.of(page.getContent().stream().map(PublicReviewResponse::from).toList(),
                 page.getNumber(), page.getSize(), page.getTotalElements());
     }
 

@@ -41,9 +41,10 @@ class GatewaySecurityTest {
     static void routes(DynamicPropertyRegistry registry) {
         String url = "http://localhost:" + DOWNSTREAM.getAddress().getPort();
         for (String name : List.of("catalog", "booking", "identity", "payment", "review", "notification",
-                "provider-portal", "admin-portal", "web")) {
+                "provider-portal", "web")) {
             registry.add("etx.routes." + name, () -> url);
         }
+        registry.add("etx.routes.admin-portal", () -> "http://localhost:1"); // nothing listens there
     }
 
     @Autowired
@@ -69,6 +70,15 @@ class GatewaySecurityTest {
     @Test
     void publicCatalogIsReadableWithoutASession() {
         client.get().uri("/api/v1/destinations/el-haouaria").exchange().expectStatus().isOk();
+    }
+
+    @Test
+    void anUnreachableServiceIsA503ProblemWithoutInternalDetails() {
+        client.get().uri("/admin/").exchange()
+                .expectStatus().isEqualTo(503)
+                .expectHeader().contentType("application/problem+json")
+                .expectBody().json("{\"status\":503,\"code\":\"SERVICE_UNAVAILABLE\"}")
+                .consumeWith(result -> assertThat(new String(result.getResponseBody())).doesNotContain("localhost"));
     }
 
     @Test

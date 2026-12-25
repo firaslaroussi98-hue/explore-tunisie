@@ -54,11 +54,9 @@ class ActivityTest {
     }
 
     @Test
-    void cannotPublishWithoutRequiredFields() {
+    void cannotSubmitWithoutRequiredFields() {
         Activity activity = draft();
-        activity.submitForReview(NOW);
-        // No details were ever provided, so required publication fields are missing.
-        assertThatThrownBy(() -> activity.publish(NOW)).isInstanceOf(ActivityDomainException.class);
+        assertThatThrownBy(() -> activity.submitForReview(NOW)).isInstanceOf(ActivityDomainException.class);
     }
 
     @Test
