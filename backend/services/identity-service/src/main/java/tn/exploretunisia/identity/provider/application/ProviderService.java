@@ -17,11 +17,14 @@ public class ProviderService {
 
     private final ProviderProfileRepository providers;
     private final CurrentPrincipal currentPrincipal;
+    private final ProviderEvents events;
     private final Clock clock;
 
-    public ProviderService(ProviderProfileRepository providers, CurrentPrincipal currentPrincipal, Clock clock) {
+    public ProviderService(ProviderProfileRepository providers, CurrentPrincipal currentPrincipal,
+                           ProviderEvents events, Clock clock) {
         this.providers = providers;
         this.currentPrincipal = currentPrincipal;
+        this.events = events;
         this.clock = clock;
     }
 
@@ -43,6 +46,7 @@ public class ProviderService {
                                                  String phone, String address, String description) {
         ProviderProfile profile = getCurrentProvider();
         profile.updateProfile(businessName, contactEmail, phone, address, description, Instant.now(clock));
-        return providers.save(profile);
+        events.publish("provider.updated.v1", profile);
+        return profile;
     }
 }

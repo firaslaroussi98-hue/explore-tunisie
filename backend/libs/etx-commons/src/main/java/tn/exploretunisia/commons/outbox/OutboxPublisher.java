@@ -56,13 +56,14 @@ public class OutboxPublisher {
 
     private void publishBatch(JdbcTemplate jdbc) {
         List<PendingEvent> batch = jdbc.query("""
-                SELECT id, event_type, aggregate_id, payload FROM outbox_event
+                SELECT id, event_type, COALESCE(topic, event_type) AS topic, aggregate_id, payload FROM outbox_event
                  WHERE published_at IS NULL ORDER BY sequence LIMIT ?
                 """, (row, n) -> new PendingEvent(row.getObject("id", UUID.class), row.getString("event_type"),
+                row.getString("topic"),
                 row.getString("aggregate_id"), row.getString("payload")), BATCH_SIZE);
         for (PendingEvent event : batch) {
             try {
-                kafka.send(event.type(), event.aggregateId(), event.payload())
+                kafka.send(event.topic(), event.aggregateId(), event.payload())
                         .get(SEND_TIMEOUT_SECONDS, TimeUnit.SECONDS);
             } catch (InterruptedException ex) {
                 Thread.currentThread().interrupt();
@@ -77,6 +78,6 @@ public class OutboxPublisher {
         }
     }
 
-    private record PendingEvent(UUID id, String type, String aggregateId, String payload) {
+    private record PendingEvent(UUID id, String type, String topic, String aggregateId, String payload) {
     }
 }

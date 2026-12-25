@@ -24,14 +24,24 @@ public class OutboxRecorder {
 
     @Transactional(propagation = Propagation.MANDATORY)
     public void record(String aggregateType, String aggregateId, EventEnvelope<?> envelope) {
+        insert(null, aggregateType, aggregateId, envelope);
+    }
+
+    /** Sends all events of an aggregate to one topic, where they stay in order. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void record(String topic, String aggregateType, String aggregateId, EventEnvelope<?> envelope) {
+        insert(topic, aggregateType, aggregateId, envelope);
+    }
+
+    private void insert(String topic, String aggregateType, String aggregateId, EventEnvelope<?> envelope) {
         jdbc.sql("""
                         INSERT INTO outbox_event
-                            (id, aggregate_type, aggregate_id, event_type, payload, correlation_id, occurred_at)
-                        VALUES (?, ?, ?, ?, ?, ?, ?)
+                            (id, aggregate_type, aggregate_id, event_type, payload, correlation_id, occurred_at, topic)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                         """)
                 .params(envelope.eventId(), aggregateType, aggregateId, envelope.eventType(),
                         json.writeValueAsString(envelope), envelope.correlationId(),
-                        envelope.occurredAt().atOffset(ZoneOffset.UTC))
+                        envelope.occurredAt().atOffset(ZoneOffset.UTC), topic)
                 .update();
     }
 }

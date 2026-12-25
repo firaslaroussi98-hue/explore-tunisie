@@ -32,7 +32,7 @@ class ActivityPublicControllerTest {
     private ActivityService activityService;
 
     private ActivityDetailResponse detail(UUID id, String title) {
-        return new ActivityDetailResponse(id, UUID.randomUUID(), "slug", title, null, null, ActivityStatus.PUBLISHED,
+        return new ActivityDetailResponse(id, UUID.randomUUID(), "Provider", "slug", title, null, null, ActivityStatus.PUBLISHED,
                 UUID.randomUUID(), UUID.randomUUID(), 60, 1, 10, null, "TND", null, null, null, null, null,
                 null, null, null, null, null, null, null);
     }

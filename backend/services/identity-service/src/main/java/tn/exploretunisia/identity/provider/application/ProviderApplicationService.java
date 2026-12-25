@@ -1,16 +1,12 @@
 package tn.exploretunisia.identity.provider.application;
 
-import org.slf4j.MDC;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.exploretunisia.commons.audit.AuditRecorder;
 import tn.exploretunisia.commons.error.ResourceNotFoundException;
-import tn.exploretunisia.commons.event.EventEnvelope;
-import tn.exploretunisia.commons.outbox.OutboxRecorder;
 import tn.exploretunisia.commons.security.CurrentPrincipal;
-import tn.exploretunisia.commons.web.CorrelationIdFilter;
 import tn.exploretunisia.identity.provider.adapter.out.persistence.ProviderApplicationRepository;
 import tn.exploretunisia.identity.provider.adapter.out.persistence.ProviderDocumentRepository;
 import tn.exploretunisia.identity.provider.adapter.out.persistence.ProviderProfileRepository;
@@ -25,9 +21,7 @@ import tn.exploretunisia.identity.user.domain.UserProfile;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.EnumSet;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -53,20 +47,20 @@ public class ProviderApplicationService {
     private final ProviderDocumentRepository documents;
     private final UserService users;
     private final CurrentPrincipal currentPrincipal;
-    private final OutboxRecorder outbox;
+    private final ProviderEvents events;
     private final AuditRecorder audit;
     private final Clock clock;
 
     public ProviderApplicationService(ProviderProfileRepository providers, ProviderApplicationRepository applications,
                                       ProviderDocumentRepository documents, UserService users,
-                                      CurrentPrincipal currentPrincipal, OutboxRecorder outbox, AuditRecorder audit,
+                                      CurrentPrincipal currentPrincipal, ProviderEvents events, AuditRecorder audit,
                                       Clock clock) {
         this.providers = providers;
         this.applications = applications;
         this.documents = documents;
         this.users = users;
         this.currentPrincipal = currentPrincipal;
-        this.outbox = outbox;
+        this.events = events;
         this.audit = audit;
         this.clock = clock;
     }
@@ -146,7 +140,7 @@ public class ProviderApplicationService {
         requireOtherPerson(provider);
         provider.suspend(Instant.now(clock));
         audit.record("PROVIDER_SUSPENDED", AGGREGATE_TYPE, providerId, reason);
-        publish("provider.suspended.v1", provider);
+        events.publish("provider.suspended.v1", provider);
         return provider;
     }
 
@@ -155,7 +149,7 @@ public class ProviderApplicationService {
         requireOtherPerson(provider);
         provider.reactivate(Instant.now(clock));
         audit.record("PROVIDER_REACTIVATED", AGGREGATE_TYPE, providerId, null);
-        publish("provider.reactivated.v1", provider);
+        events.publish("provider.reactivated.v1", provider);
         return provider;
     }
 
@@ -165,7 +159,7 @@ public class ProviderApplicationService {
         requireOtherPerson(provider(application.getProviderId()));
         decision.accept(application);
         audit.record("PROVIDER_APPLICATION_" + action, "ProviderApplication", applicationId, reason);
-        publish(eventType, provider(application.getProviderId()));
+        events.publish(eventType, provider(application.getProviderId()));
         return details(application);
     }
 
@@ -196,16 +190,5 @@ public class ProviderApplicationService {
         return new Details(application, provider(application.getProviderId()),
                 documents.findByApplicationIdAndStatusNotOrderByCreatedAt(application.getId(),
                         ProviderDocument.Status.DELETING));
-    }
-
-    /** No contact details: other services only need the name shown to travelers. */
-    private void publish(String eventType, ProviderProfile provider) {
-        Map<String, Object> payload = new HashMap<>();
-        payload.put("providerId", provider.getId().toString());
-        payload.put("userId", provider.getKeycloakUserId().toString());
-        payload.put("businessName", provider.getBusinessName());
-        payload.put("status", provider.getStatus().name());
-        outbox.record(AGGREGATE_TYPE, provider.getId().toString(), EventEnvelope.of(eventType, 1,
-                provider.getId().toString(), MDC.get(CorrelationIdFilter.MDC_KEY), payload));
     }
 }

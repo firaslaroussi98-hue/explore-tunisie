@@ -99,6 +99,17 @@ class ProviderApplicationIT {
         assertThat(auditedBy(moderator, "PROVIDER_SUSPENDED", provider.getId())).isOne();
         applications.reactivate(provider.getId());
         assertThat(providers.getPublic(provider.getId()).isActive()).isTrue();
+
+        signIn(applicant);
+        providers.updateCurrentProvider("Djerba Kayak Club", null, null, null, null);
+        assertThat(jdbc.sql("SELECT payload::json->'payload'->>'status' || ' ' || (payload::json->'payload'->>'businessName') "
+                        + "FROM outbox_event WHERE topic = 'identity.provider.v1' AND aggregate_id = ? ORDER BY sequence")
+                .param(provider.getId().toString()).query(String.class).list())
+                .containsExactly("ACTIVE Djerba Kayak", "SUSPENDED Djerba Kayak", "ACTIVE Djerba Kayak",
+                        "ACTIVE Djerba Kayak Club");
+        assertThat(jdbc.sql("SELECT (payload::json->>'aggregateVersion')::bigint FROM outbox_event "
+                        + "WHERE aggregate_id = ? ORDER BY sequence")
+                .param(provider.getId().toString()).query(Long.class).list()).isSorted().doesNotHaveDuplicates();
     }
 
     @Test

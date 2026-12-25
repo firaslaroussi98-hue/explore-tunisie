@@ -23,7 +23,8 @@ filter, sitemap or structured data.
 
 **5. Booking.** `Idempotency-Key` is optional. A failed payment ends the booking instead of allowing a
 retry. No check of the total the traveler saw. Booking does not close 12 hours before the start. No
-`NO_SHOW`, no automatic completion. **A suspended or archived activity can still be booked** through the
+`NO_SHOW`, no automatic completion. **A suspended or archived activity, or one of a suspended
+provider, can still be booked** through the
 API: booking-service only looks at its own schedules and does not listen to `activity.suspended.v1`.
 
 **6. Payment.** The states `REDIRECTED` and `UNKNOWN`, the reconciliation job and the provider ledger do
@@ -41,9 +42,9 @@ not exist. Must be solved before a real payment provider is connected:
 **8. Notifications.** No booking email is sent yet: nothing gives the service the address of a user, so
 emails are retried and then marked as failed. In-app messages work, in English only. No reminders.
 
-**Events (needed before milestone 5).** One topic per event type instead of one per aggregate, so order
-between two events of a booking is not guaranteed. No `aggregateVersion`. Consumers rely on status
-checks and do not store processed event IDs.
+**Events (needed before milestone 5).** Only providers have one ordered topic, a version and stored event
+IDs. The others still have one topic per event type, so order between two events of a booking is not
+guaranteed.
 
 **11. Hardening.** All requests from the site's server share one rate-limit bucket.
 

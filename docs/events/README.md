@@ -8,10 +8,11 @@ Every event is wrapped in `EventEnvelope<T>`
 | Field | Description |
 | --- | --- |
 | `eventId` | UUID, unique per event (consumer deduplication key) |
-| `eventType` | e.g. `booking.created.v1` — also the Kafka **topic** name |
+| `eventType` | e.g. `booking.created.v1`; also the topic name, except on aggregate topics (below) |
 | `schemaVersion` | Integer, bumped on breaking payload change |
 | `occurredAt` | Instant the fact became true |
 | `aggregateId` | Id of the aggregate that changed |
+| `aggregateVersion` | Grows with every change; only on aggregate topics so far |
 | `correlationId` | Ties the event to the originating request/trace |
 | `payload` | Event-specific, additive-only JSON object |
 
@@ -25,8 +26,10 @@ Every event is wrapped in `EventEnvelope<T>`
   remove them. Breaking changes get a new `*.v2` topic.
 - No unnecessary personal data in payloads; consumers re-fetch details when needed.
 
-The brief asks for one topic per aggregate, `aggregateVersion` in the envelope and stored event IDs in
-consumers. None of these exist yet; see [the roadmap](../roadmap.md).
+The brief asks for one topic per aggregate. `identity.provider.v1` is the first: all events of a provider
+are on it, in order, each with the whole public state. Its consumer saves the event ID with the effect
+(`ProcessedEvents`) and ignores a version older than its own. The other aggregates move when their
+milestone comes; see [the roadmap](../roadmap.md).
 
 ## Topics
 
@@ -48,8 +51,7 @@ consumers. None of these exist yet; see [the roadmap](../roadmap.md).
 | `refund.requested.v1` | payment-service | refundId, paymentId, amount, currency, status | notification/admin |
 | `refund.completed.v1` | payment-service | refundId, paymentId, amount, currency, status | notification |
 | `refund.failed.v1` | payment-service | refundId, paymentId, amount, currency, status | notification/operations |
-| `provider.approved.v1`, `provider.reactivated.v1`, `provider.suspended.v1` | identity-service | providerId, userId, businessName, status | catalog and notification (planned) |
-| `provider.application.rejected.v1`, `provider.application.changes-requested.v1` | identity-service | providerId, userId, businessName, status; never the reason | notification (planned) |
+| `identity.provider.v1` | identity-service | providerId, userId, businessName, status. Types: `provider.approved.v1`, `provider.updated.v1`, `provider.suspended.v1`, `provider.reactivated.v1`, `provider.application.rejected.v1`, `provider.application.changes-requested.v1` (never the reason) | catalog: name of the provider, hides the activities of a suspended one |
 
 ## Consumer expectations
 
