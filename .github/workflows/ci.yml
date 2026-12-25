@@ -71,7 +71,12 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "25", cache: maven }
+      # Trivy reads the libraries from ~/.m2. Left to download them itself, Maven Central blocks it (429).
+      - run: mvn -B -ntp package -DskipTests
+        working-directory: backend
       - name: Trivy
         run: >
-          docker run --rm -v "$PWD:/repo:ro" aquasec/trivy:latest fs /repo
-          --scanners vuln,secret --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1
+          docker run --rm -v "$PWD:/repo:ro" -v "$HOME/.m2:/root/.m2:ro" aquasec/trivy:latest fs /repo
+          --offline-scan --scanners vuln,secret --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1
