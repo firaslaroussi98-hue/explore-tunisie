@@ -1,0 +1,14 @@
+Hello,
+
+Your payment has been processed successfully.
+
+Payment ID: {{paymentId}}
+Booking ID: {{bookingId}}
+Amount: {{amount}} {{currency}}
+
+Your booking is now confirmed and you're all set!
+
+Thank you for choosing Explore Tunisia!
+
+Best regards,
+The Explore Tunisia Team

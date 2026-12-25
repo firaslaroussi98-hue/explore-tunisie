@@ -1,0 +1,72 @@
+# State machines
+
+## Activity lifecycle (catalog-service) — implemented
+
+```
+DRAFT ─────────▶ PENDING_REVIEW ─────────▶ PUBLISHED ─────────▶ SUSPENDED
+  │                   │    │                  │  │                 │
+  │                   │    └──▶ REJECTED      │  └──▶ ARCHIVED     ├──▶ PUBLISHED
+  └───────────────────┴───────────────────────┘                    └──▶ ARCHIVED / DRAFT
+REJECTED ─▶ DRAFT / PENDING_REVIEW / ARCHIVED
+```
+Transitions are enforced by `ActivityStatus.canTransitionTo` + `Activity`. Publishing
+requires title, a positive price with currency, and at least one language. Every change is
+written to `activity_status_history`. Publishing emits `activity.published.v1`.
+
+## Booking lifecycle (booking-service) — implemented
+
+```
+                 reserve capacity
+                        │
+                        ▼
+   ┌─────────────▶ PENDING_PAYMENT ──────────────▶ CONFIRMED ─────▶ COMPLETED
+   │                │        │        │                │
+   │         (hold     (payment   (hold expires)  (customer cancel)
+   │          cancel)   fails)         │                │
+   │            │        │             ▼                ▼
+   └────────────┘        │          EXPIRED          CANCELLED
+                     PAYMENT_FAILED
+```
+
+| From | To | Trigger | Capacity |
+| --- | --- | --- | --- |
+| — | PENDING_PAYMENT | `POST /bookings` reserves capacity atomically | reserved |
+| PENDING_PAYMENT | CONFIRMED | `payment.succeeded.v1` (verified webhook) → internal confirm | stays |
+| PENDING_PAYMENT | PAYMENT_FAILED | payment failed | released |
+| PENDING_PAYMENT | EXPIRED | hold expiry job | released |
+| PENDING_PAYMENT | CANCELLED | customer cancels before payment | released |
+| CONFIRMED | CANCELLED | customer cancels per policy | released |
+| CONFIRMED | COMPLETED | provider marks completed | stays (historical) |
+
+Rules: transitions are explicit and idempotent (re-applying the same target is a no-op);
+capacity is released exactly once, guarded by the prior status; the booking status and the
+payment/refund status are **independent** — a booking can be CANCELLED while its refund is
+still pending.
+
+Events: `booking.created.v1`, `booking.confirmed.v1`, `booking.cancelled.v1`,
+`booking.expired.v1`, `booking.completed.v1`, `booking.payment-failed.v1` and
+`booking.refund-required.v1` (payload includes the resulting status).
+
+Late payment rule: if `payment.succeeded.v1` arrives for a booking that is no longer
+`PENDING_PAYMENT` (expired, cancelled or failed), the booking state is **not** resurrected.
+booking-service emits `booking.refund-required.v1`; payment-service deduplicates the refund
+per booking and leaves it for admin processing. Payment expiry is aligned with the booking's
+`holdExpiresAt`, which narrows but cannot eliminate this race.
+
+## Payment lifecycle (payment-service) - implemented
+
+```
+PENDING -> SUCCEEDED
+        -> FAILED
+        -> EXPIRED
+
+Refund: REQUESTED -> PROCESSING -> COMPLETED
+                           -> FAILED
+```
+Payment success is set **only** from a verified provider webhook (signature checked,
+duplicate-safe). Refunds are modelled separately from cancellation requests.
+
+Events: `payment.succeeded.v1`, `payment.failed.v1`, `payment.expired.v1`,
+`refund.requested.v1`, `refund.completed.v1`, `refund.failed.v1`, and
+`payment.reconciliation.required.v1` on state/amount conflicts.
+The sandbox adapter is development-only; production needs a verified real adapter.

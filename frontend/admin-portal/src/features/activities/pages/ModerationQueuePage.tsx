@@ -1,0 +1,211 @@
+import { useState } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import { Card } from '@/components/ui/Card';
+import { Table } from '@/components/ui/Table';
+import { Badge } from '@/components/ui/Badge';
+import { Button } from '@/components/ui/Button';
+import { Modal } from '@/components/ui/Modal';
+import { activitiesApi } from '@/lib/api';
+import { Activity } from '@/types';
+import { format } from 'date-fns';
+import { CheckCircle, XCircle } from 'lucide-react';
+
+export function ModerationQueuePage() {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const [page, setPage] = useState(1);
+  const [selectedActivity, setSelectedActivity] = useState<Activity | null>(null);
+  const [showModal, setShowModal] = useState(false);
+  const [decision, setDecision] = useState<'approve' | 'reject'>('approve');
+  const [reason, setReason] = useState('');
+
+  const { data, isLoading } = useQuery({
+    queryKey: ['moderation-queue', page],
+    queryFn: () => activitiesApi.getPendingModerations(page, 20),
+  });
+
+  const moderateMutation = useMutation({
+    mutationFn: activitiesApi.moderateActivity,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['moderation-queue'] });
+      setShowModal(false);
+      setSelectedActivity(null);
+      setReason('');
+    },
+  });
+
+  const handleModerate = () => {
+    if (!selectedActivity) return;
+    moderateMutation.mutate({
+      activityId: selectedActivity.id,
+      approved: decision === 'approve',
+      reason: decision === 'reject' ? reason : undefined,
+    });
+  };
+
+  const openModal = (activity: Activity, approveOrReject: 'approve' | 'reject') => {
+    setSelectedActivity(activity);
+    setDecision(approveOrReject);
+    setShowModal(true);
+  };
+
+  const columns = [
+    {
+      key: 'title',
+      header: 'Activity',
+      render: (activity: Activity) => (
+        <div>
+          <div style={{ fontWeight: '500' }}>{activity.title}</div>
+          <div style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>
+            {activity.providerName}
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: 'category',
+      header: 'Category',
+    },
+    {
+      key: 'destination',
+      header: 'Destination',
+    },
+    {
+      key: 'price',
+      header: 'Price',
+      render: (activity: Activity) => `${activity.price} TND`,
+    },
+    {
+      key: 'submittedAt',
+      header: 'Submitted',
+      render: (activity: Activity) => format(new Date(activity.submittedAt), 'PP'),
+    },
+    {
+      key: 'actions',
+      header: 'Actions',
+      render: (activity: Activity) => (
+        <div style={{ display: 'flex', gap: '8px' }}>
+          <Button
+            variant="success"
+            onClick={(e) => {
+              e.stopPropagation();
+              openModal(activity, 'approve');
+            }}
+            style={{ padding: '6px 12px', fontSize: '13px' }}
+          >
+            <CheckCircle size={16} />
+          </Button>
+          <Button
+            variant="danger"
+            onClick={(e) => {
+              e.stopPropagation();
+              openModal(activity, 'reject');
+            }}
+            style={{ padding: '6px 12px', fontSize: '13px' }}
+          >
+            <XCircle size={16} />
+          </Button>
+        </div>
+      ),
+    },
+  ];
+
+  return (
+    <div>
+      <h1 style={{ fontSize: '28px', fontWeight: '600', marginBottom: '24px' }}>
+        {t('activities.moderationQueue')}
+      </h1>
+
+      <Card>
+        {isLoading ? (
+          <div style={{ padding: '40px', textAlign: 'center' }}>
+            {t('common.loading')}
+          </div>
+        ) : data && data.data.length > 0 ? (
+          <Table
+            columns={columns}
+            data={data.data}
+            pagination={{
+              page,
+              pageSize: 20,
+              total: data.total,
+              onPageChange: setPage,
+            }}
+          />
+        ) : (
+          <div style={{ padding: '40px', textAlign: 'center' }}>
+            No pending moderations
+          </div>
+        )}
+      </Card>
+
+      <Modal
+        isOpen={showModal}
+        onClose={() => setShowModal(false)}
+        title={`${decision === 'approve' ? 'Approve' : 'Reject'} Activity`}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setShowModal(false)}>
+              Cancel
+            </Button>
+            <Button
+              variant={decision === 'approve' ? 'success' : 'danger'}
+              onClick={handleModerate}
+              disabled={moderateMutation.isPending}
+            >
+              {moderateMutation.isPending ? 'Processing...' : 'Confirm'}
+            </Button>
+          </>
+        }
+      >
+        {selectedActivity && (
+          <div>
+            <div style={{ marginBottom: '16px' }}>
+              <div style={{ fontSize: '14px', fontWeight: '500' }}>
+                {selectedActivity.title}
+              </div>
+              <div style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>
+                {selectedActivity.providerName}
+              </div>
+            </div>
+
+            {decision === 'reject' && (
+              <div>
+                <label
+                  style={{
+                    fontSize: '14px',
+                    fontWeight: '500',
+                    marginBottom: '8px',
+                    display: 'block',
+                  }}
+                >
+                  Reason for rejection
+                </label>
+                <textarea
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                  style={{
+                    width: '100%',
+                    padding: '10px 12px',
+                    fontSize: '14px',
+                    border: '1px solid var(--color-border)',
+                    borderRadius: '6px',
+                    backgroundColor: 'var(--color-bg)',
+                    color: 'var(--color-text)',
+                    minHeight: '100px',
+                    resize: 'vertical',
+                  }}
+                  placeholder="Enter rejection reason..."
+                />
+              </div>
+            )}
+            {decision === 'approve' && (
+              <p>Are you sure you want to approve this activity? It will be published.</p>
+            )}
+          </div>
+        )}
+      </Modal>
+    </div>
+  );
+}

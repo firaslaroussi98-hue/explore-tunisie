@@ -1,0 +1,72 @@
+package tn.exploretunisia.booking.booking.adapter.in.web;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+import tn.exploretunisia.booking.booking.adapter.in.web.dto.BookingResponse;
+import tn.exploretunisia.booking.booking.adapter.in.web.dto.CancellationRequest;
+import tn.exploretunisia.booking.booking.adapter.in.web.dto.CreateBookingRequest;
+import tn.exploretunisia.booking.booking.application.BookingService;
+import tn.exploretunisia.booking.shared.security.CurrentPrincipal;
+import tn.exploretunisia.commons.web.PageResponse;
+
+import java.util.UUID;
+
+@RestController
+@RequestMapping("/api/v1")
+@Tag(name = "Bookings (customer)")
+public class BookingController {
+
+    private static final int MAX_PAGE_SIZE = 100;
+
+    private final BookingService bookingService;
+    private final CurrentPrincipal currentPrincipal;
+
+    public BookingController(BookingService bookingService, CurrentPrincipal currentPrincipal) {
+        this.bookingService = bookingService;
+        this.currentPrincipal = currentPrincipal;
+    }
+
+    @PostMapping("/bookings")
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Reserve capacity and create a booking with a payment hold. "
+            + "Send an Idempotency-Key header to make retries safe.")
+    public BookingResponse create(@Valid @RequestBody CreateBookingRequest request,
+                                  @RequestHeader(name = "Idempotency-Key", required = false) String idempotencyKey) {
+        return bookingService.create(currentPrincipal.userId(), request, idempotencyKey);
+    }
+
+    @GetMapping("/bookings/{id}")
+    @Operation(summary = "Get one of the current customer's bookings")
+    public BookingResponse get(@PathVariable UUID id) {
+        return bookingService.getForCustomer(id, currentPrincipal.userId());
+    }
+
+    @GetMapping("/me/bookings")
+    @Operation(summary = "List the current customer's bookings")
+    public PageResponse<BookingResponse> listMine(@RequestParam(defaultValue = "0") int page,
+                                                  @RequestParam(defaultValue = "20") int size) {
+        Pageable pageable = PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), MAX_PAGE_SIZE));
+        return bookingService.listMine(currentPrincipal.userId(), pageable);
+    }
+
+    @PostMapping("/bookings/{id}/cancellation-requests")
+    @Operation(summary = "Request cancellation of a booking (subject to policy)")
+    public BookingResponse cancel(@PathVariable UUID id,
+                                  @RequestBody(required = false) CancellationRequest request) {
+        return bookingService.requestCancellation(id, currentPrincipal.userId(),
+                request == null ? null : request.reason());
+    }
+}

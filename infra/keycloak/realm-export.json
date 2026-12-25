@@ -1,0 +1,108 @@
+{
+  "realm": "explore-tunisia",
+  "enabled": true,
+  "displayName": "Explore Tunisia",
+  "sslRequired": "external",
+  "registrationAllowed": true,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": true,
+  "editUsernameAllowed": false,
+  "accessTokenLifespan": 1800,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 36000,
+  "roles": {
+    "realm": [
+      { "name": "TRAVELER", "description": "Books and manages experiences" },
+      { "name": "PROVIDER", "description": "Manages activities, schedules and bookings" },
+      { "name": "ADMIN", "description": "Platform administration and moderation" },
+      { "name": "SERVICE", "description": "Machine-to-machine service account" }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "explore-tunisia-web",
+      "name": "Traveler Web",
+      "enabled": true,
+      "publicClient": true,
+      "protocol": "openid-connect",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "implicitFlowEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [
+        "http://localhost:5173/*",
+        "http://localhost:5174/*",
+        "http://localhost:5175/*"
+      ],
+      "webOrigins": ["http://localhost:5173", "http://localhost:5174", "http://localhost:5175"],
+      "attributes": { "pkce.code.challenge.method": "S256" },
+      "protocolMappers": [
+        {
+          "name": "provider_id",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "provider_id",
+            "claim.name": "provider_id",
+            "jsonType.label": "String",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "userinfo.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "etx-service",
+      "name": "Service Account (client credentials)",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "dev-only-service-secret",
+      "protocol": "openid-connect",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true
+    }
+  ],
+  "users": [
+    {
+      "username": "admin1",
+      "enabled": true,
+      "email": "admin1@example.tn",
+      "emailVerified": true,
+      "firstName": "Admin",
+      "lastName": "One",
+      "credentials": [{ "type": "password", "value": "password", "temporary": false }],
+      "realmRoles": ["ADMIN"]
+    },
+    {
+      "username": "provider1",
+      "enabled": true,
+      "email": "provider1@example.tn",
+      "emailVerified": true,
+      "firstName": "Provider",
+      "lastName": "One",
+      "attributes": { "provider_id": ["33333333-0000-0000-0000-000000000001"] },
+      "credentials": [{ "type": "password", "value": "password", "temporary": false }],
+      "realmRoles": ["PROVIDER"]
+    },
+    {
+      "username": "traveler1",
+      "enabled": true,
+      "email": "traveler1@example.tn",
+      "emailVerified": true,
+      "firstName": "Traveler",
+      "lastName": "One",
+      "credentials": [{ "type": "password", "value": "password", "temporary": false }],
+      "realmRoles": ["TRAVELER"]
+    },
+    {
+      "username": "service-account-etx-service",
+      "enabled": true,
+      "serviceAccountClientId": "etx-service",
+      "realmRoles": ["SERVICE"]
+    }
+  ]
+}

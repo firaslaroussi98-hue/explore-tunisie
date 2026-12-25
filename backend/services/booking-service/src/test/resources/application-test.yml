@@ -1,0 +1,14 @@
+# Test profile: no external identity provider, no background jobs / outbox polling.
+etx:
+  security:
+    enabled: false
+  booking:
+    expiry-job:
+      enabled: false
+  outbox:
+    publisher:
+      enabled: false
+
+spring:
+  kafka:
+    bootstrap-servers: localhost:9092

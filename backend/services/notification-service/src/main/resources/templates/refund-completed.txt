@@ -1,0 +1,13 @@
+Hello,
+
+Your refund has been completed.
+
+Refund ID: {{refundId}}
+Amount: {{amount}} {{currency}}
+
+The refund should appear in your account within 5-10 business days, depending on your bank or payment provider.
+
+Thank you for your patience.
+
+Best regards,
+The Explore Tunisia Team

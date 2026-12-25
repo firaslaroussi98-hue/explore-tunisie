@@ -1,0 +1,14 @@
+Hello,
+
+Great news! Your booking has been confirmed.
+
+Booking ID: {{bookingId}}
+Activity: {{activityId}}
+Total Amount: {{totalAmount}} {{currency}}
+
+You will receive further details about your booking via email shortly.
+
+Thank you for choosing Explore Tunisia!
+
+Best regards,
+The Explore Tunisia Team

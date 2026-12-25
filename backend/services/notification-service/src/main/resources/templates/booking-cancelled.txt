@@ -1,0 +1,13 @@
+Hello,
+
+Your booking has been cancelled.
+
+Booking ID: {{bookingId}}
+Reason: {{reason}}
+
+If you paid for this booking, your refund will be processed shortly.
+
+If you have any questions, please contact our support team.
+
+Best regards,
+The Explore Tunisia Team

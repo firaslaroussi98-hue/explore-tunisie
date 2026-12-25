@@ -1,0 +1,11 @@
+# Test profile: no external identity provider, no outbox polling.
+etx:
+  security:
+    enabled: false
+  outbox:
+    publisher:
+      enabled: false
+
+spring:
+  kafka:
+    bootstrap-servers: localhost:9092

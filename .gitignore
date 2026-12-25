@@ -1,0 +1,56 @@
+## Java / Maven
+target/
+!.mvn/wrapper/maven-wrapper.jar
+*.class
+*.jar
+*.war
+*.ear
+hs_err_pid*
+replay_pid*
+
+## Node / frontend
+node_modules/
+dist/
+dist-ssr/
+*.local
+.vite/
+coverage/
+playwright-report/
+test-results/
+.eslintcache
+
+## IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json.example
+*.swp
+.classpath
+.project
+.settings/
+
+## OS
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+## Environment / secrets
+**/.env
+!**/.env.example
+*.pem
+*.key
+!**/*.pub
+
+## Local infrastructure data
+infra/docker-compose/data/
+infra/docker-compose/.data/
+
+## Logs
+*.log
+logs/
+
+## IntelliJ / VS Code local
+*.code-workspace

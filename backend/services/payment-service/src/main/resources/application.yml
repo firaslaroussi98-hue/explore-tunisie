@@ -1,0 +1,91 @@
+server:
+  port: ${SERVER_PORT:8085}
+  shutdown: graceful
+
+spring:
+  application:
+    name: payment-service
+  datasource:
+    url: ${PAYMENT_DB_URL:jdbc:postgresql://localhost:5432/payment_db}
+    username: ${PAYMENT_DB_USER:payment}
+    password: ${PAYMENT_DB_PASSWORD:payment}
+    hikari:
+      maximum-pool-size: ${PAYMENT_DB_POOL_SIZE:10}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate.jdbc.time_zone: UTC
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      acks: all
+      retries: 5
+      properties:
+        enable.idempotence: true
+    consumer:
+      group-id: ${spring.application.name}
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    listener:
+      ack-mode: record
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8081/realms/explore-tunisia/protocol/openid-connect/certs}
+
+etx:
+  security:
+    enabled: ${SECURITY_ENABLED:true}
+    dev-user-id: ${DEV_USER_ID:00000000-0000-0000-0000-000000000001}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+  outbox:
+    publisher:
+      enabled: ${OUTBOX_PUBLISHER_ENABLED:true}
+    poll-interval-ms: ${OUTBOX_POLL_INTERVAL_MS:5000}
+    initial-delay-ms: ${OUTBOX_INITIAL_DELAY_MS:5000}
+  payment:
+    # `none` = no external provider configured (checkout/refund returns 503).
+    # `sandbox` = development/test adapter only; never enable in production.
+    provider: ${PAYMENT_PROVIDER:none}
+    sandbox:
+      checkout-base-url: ${ETX_PAYMENT_SANDBOX_CHECKOUT_BASE_URL:http://localhost:5173/payment/sandbox}
+      webhook-secret: ${ETX_PAYMENT_SANDBOX_WEBHOOK_SECRET:}
+    expiry-job:
+      enabled: ${PAYMENT_EXPIRY_JOB_ENABLED:true}
+      interval-ms: ${PAYMENT_EXPIRY_INTERVAL_MS:60000}
+      initial-delay-ms: ${PAYMENT_EXPIRY_INITIAL_DELAY_MS:30000}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: when-authorized
+  tracing:
+    sampling:
+      probability: ${TRACING_SAMPLING_PROBABILITY:0.1}
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+logging:
+  pattern:
+    level: "%5p [corr=%X{correlationId:-}]"
