@@ -1,0 +1,9 @@
+{
+  "identities": [
+    {
+      "name": "identity-service",
+      "credentials": [{ "accessKey": "etx-identity", "secretKey": "dev-only-storage-secret" }],
+      "actions": ["Read:provider-documents", "Write:provider-documents", "List:provider-documents"]
+    }
+  ]
+}

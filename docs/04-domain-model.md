@@ -62,9 +62,10 @@ ActivitySchedule (capacity owner)
 ## identity-service (`identity_db`) - implemented
 
 - `UserProfile`: local projection of a Keycloak subject (display name, language).
-- `ProviderProfile`: business name, contact, address, optional description, status.
-- `ProviderVerification`: submitted private document metadata, status, reviewer, reason.
-- `ProviderDocumentMetadata`: object key under the provider prefix, MIME type, size.
+- `ProviderProfile`: business name, contact, address, optional description, status
+  (`APPLICANT`, `ACTIVE`, `SUSPENDED`).
+- `ProviderApplication`: status, sea activities or not, reason of the decision. One open per provider.
+- `ProviderDocument`: type, status, storage keys, MIME type, size. The file is in the private storage.
 - `OutboxEvent`: transactional outbox.
 
 ## payment-service (`payment_db`) - implemented

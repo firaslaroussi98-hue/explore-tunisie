@@ -42,6 +42,12 @@ Webhooks have no login, so the payment adapter checks a signature on the raw bod
 changes, then the amount and the currency. A repeated notification has no second effect. A browser
 redirect proves nothing. The development sandbox refuses to start in the `prod` profile.
 
+## Private documents
+
+Uploads and downloads use short-lived signed links to a private storage. The size and the type are signed,
+the content is checked on a copy the applicant cannot change, and every opening by staff is in the audit
+log. See [ADR-0014](adr/0014-private-documents.md).
+
 ## Data
 
 - Public reviews contain no author ID and no moderation notes.
@@ -52,5 +58,4 @@ redirect proves nothing. The development sandbox refuses to start in the `prod` 
 
 ## Not done yet
 
-A page to read the audit log (milestone 10), private document storage and account
-deletion. See the gaps in [the roadmap](roadmap.md).
+A page to read the audit log (milestone 10), a virus scan of documents and account deletion. See the gaps in [the roadmap](roadmap.md).

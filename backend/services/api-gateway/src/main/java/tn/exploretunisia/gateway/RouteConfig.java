@@ -46,8 +46,10 @@ public class RouteConfig {
                 "/api/v1/categories", "/api/v1/destinations", "/api/v1/destinations/*",
                 "/api/v1/provider/activities", "/api/v1/provider/activities/**", "/api/v1/admin/activities/**");
         api.route(routes, "identity", to.identity(), "/api/v1/me", "/api/v1/users/register",
-                "/api/v1/providers/*", "/api/v1/provider/profile", "/api/v1/provider/verifications",
-                "/api/v1/admin/provider-verifications", "/api/v1/admin/provider-verifications/**");
+                "/api/v1/me/provider-application", "/api/v1/me/provider-application/**",
+                "/api/v1/providers/*", "/api/v1/provider/profile", "/api/v1/admin/provider-applications",
+                "/api/v1/admin/provider-applications/**", "/api/v1/admin/providers/*/suspend",
+                "/api/v1/admin/providers/*/reactivate");
         page(routes, "provider-portal", to.providerPortal(), "/provider", "/provider/**");
         page(routes, "admin-portal", to.adminPortal(), "/admin", "/admin/**");
         // Whatever is not an API, internal or operational path is a public page.

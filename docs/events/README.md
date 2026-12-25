@@ -48,8 +48,8 @@ consumers. None of these exist yet; see [the roadmap](../roadmap.md).
 | `refund.requested.v1` | payment-service | refundId, paymentId, amount, currency, status | notification/admin |
 | `refund.completed.v1` | payment-service | refundId, paymentId, amount, currency, status | notification |
 | `refund.failed.v1` | payment-service | refundId, paymentId, amount, currency, status | notification/operations |
-| `provider.verified.v1` | identity-service | providerId, status | catalog (allow publishing), notification |
-| `provider.verification.rejected.v1` | identity-service | providerId, status, reason | notification |
+| `provider.approved.v1`, `provider.reactivated.v1`, `provider.suspended.v1` | identity-service | providerId, userId, businessName, status | catalog and notification (planned) |
+| `provider.application.rejected.v1`, `provider.application.changes-requested.v1` | identity-service | providerId, userId, businessName, status; never the reason | notification (planned) |
 
 ## Consumer expectations
 

@@ -100,7 +100,7 @@ booking screen yet, so they are run against the API. Milestones 5 to 7 automate 
 | `booking.cancelled.v1` | booking-service | payment-service, notification-service | Refund initiated if eligible; cancellation email sent |
 | `refund.requested.v1` | booking-service | payment-service | Refund record created in payment_db |
 | `refund.succeeded.v1` | payment-service | notification-service | Refund receipt sent to traveler |
-| `provider.verified.v1` | identity-service | catalog-service, notification-service | Provider activities eligible for publishing |
+| `provider.approved.v1` | identity-service | catalog-service, notification-service | Provider activities eligible for publishing |
 | `review.created.v1` | review-service | admin-portal, notification-service | Review enters moderation queue |
 | `review.approved.v1` | review-service | catalog-service | Activity rating and review count updated |
 

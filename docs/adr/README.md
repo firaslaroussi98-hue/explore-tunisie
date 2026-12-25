@@ -18,6 +18,7 @@ the decision, and its consequences.
 | [0011](0011-no-security-switch.md) | No switch that turns security off | Accepted |
 | [0012](0012-versions-december-2026.md) | Platform versions, December 2026 | Accepted |
 | [0013](0013-money-in-millimes.md) | Money as integer minor units | Accepted |
+| [0014](0014-private-documents.md) | Private documents go straight to an S3 storage | Accepted |
 
 ## Adding an ADR
 

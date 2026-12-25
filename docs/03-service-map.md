@@ -6,7 +6,7 @@
 | --- | --- | --- | --- | --- |
 | catalog-service **impl** | Activities, categories, destinations, media metadata, moderation lifecycle, public search | `catalog_db` | `activity.published.v1`, `activity.suspended.v1` | — |
 | booking-service **impl** | Schedules, capacity, bookings, holds, cancellations, completion | `booking_db` | `booking.created.v1`, `booking.confirmed.v1`, `booking.cancelled.v1`, `booking.expired.v1`, `booking.completed.v1`, `booking.payment-failed.v1`, `booking.refund-required.v1` | `payment.succeeded.v1`, `payment.failed.v1` |
-| identity-service **impl** | Application user profiles, provider profiles, preferences, verification | `identity_db` | `provider.verified.v1`, `provider.verification.rejected.v1` | — |
+| identity-service **impl** | Application user profiles, provider applications and their private documents, provider profiles | `identity_db` | `provider.approved.v1`, `provider.application.rejected.v1`, `provider.application.changes-requested.v1`, `provider.suspended.v1`, `provider.reactivated.v1` | — |
 | payment-service **impl** | Payment attempts, verified webhooks, refunds, reconciliation, idempotency, expiry | `payment_db` | `payment.succeeded.v1`, `payment.failed.v1`, `payment.expired.v1`, `payment.reconciliation.required.v1`, `refund.requested.v1`, `refund.completed.v1`, `refund.failed.v1` | `booking.created.v1`, `booking.cancelled.v1`, `booking.refund-required.v1` |
 | review-service **impl** | Reviews, eligibility, moderation, content reports | `review_db` | `review.submitted.v1` | `booking.completed.v1` |
 | notification-service **impl** | Emails and in-app notifications with delivery tracking | `notification_db` | — | booking/payment/refund events |

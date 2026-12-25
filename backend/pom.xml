@@ -40,6 +40,7 @@
     <spring-cloud.version>2026.0.1</spring-cloud.version>
     <springdoc.version>3.3.1</springdoc.version>
     <archunit.version>1.5.1</archunit.version>
+    <aws-sdk.version>2.61.7</aws-sdk.version>
 
     <!--
       Integration tests (Testcontainers) are tagged "integration" and excluded from the
@@ -54,6 +55,13 @@
         <groupId>org.springframework.cloud</groupId>
         <artifactId>spring-cloud-dependencies</artifactId>
         <version>${spring-cloud.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+      <dependency>
+        <groupId>software.amazon.awssdk</groupId>
+        <artifactId>bom</artifactId>
+        <version>${aws-sdk.version}</version>
         <type>pom</type>
         <scope>import</scope>
       </dependency>

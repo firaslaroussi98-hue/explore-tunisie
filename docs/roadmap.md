@@ -13,8 +13,8 @@ incomplete, and no screen uses most of them.
 
 ## Known gaps, by the milestone that closes them
 
-**2. Providers.** File storage (SeaweedFS) and presigned uploads. No path from
-"provider approved" to the `provider_id` claim. Merge both portals into `backoffice`.
+**2. Providers.** No path from "provider approved" to the `PROVIDER` role and the
+`provider_id` claim. Nobody decided how long to keep the documents of a draft that is never submitted. Merge both portals into `backoffice`.
 
 **3. Activities.** One text per activity, not one per language. No list of activities waiting for
 review. Editing changes the published version directly.

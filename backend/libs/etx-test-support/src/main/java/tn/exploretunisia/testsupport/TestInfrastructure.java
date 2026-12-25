@@ -1,6 +1,9 @@
 package tn.exploretunisia.testsupport;
 
 import org.springframework.test.context.DynamicPropertyRegistry;
+import org.testcontainers.containers.GenericContainer;
+import org.testcontainers.containers.wait.strategy.Wait;
+import org.testcontainers.images.builder.Transferable;
 import org.testcontainers.kafka.KafkaContainer;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
@@ -10,16 +13,18 @@ import java.sql.SQLException;
 import java.util.UUID;
 
 /**
- * Real PostgreSQL and Kafka for integration tests, from Testcontainers.
+ * Real PostgreSQL, Kafka and object storage for integration tests, from Testcontainers.
  *
  * <p>On a machine without Docker, point {@code ETX_TEST_PG} (for example
- * {@code localhost:5544}, user and password {@code postgres}) and {@code ETX_TEST_KAFKA} at
- * throwaway local servers instead. Every test JVM gets its own database.</p>
+ * {@code localhost:5544}, user and password {@code postgres}), {@code ETX_TEST_KAFKA} and
+ * {@code ETX_TEST_S3} (with the development keys and bucket) at throwaway local servers instead. Every test JVM gets its own database.</p>
  */
 public final class TestInfrastructure {
 
     private static final String EXTERNAL_PG = System.getenv("ETX_TEST_PG");
     private static final String EXTERNAL_KAFKA = System.getenv("ETX_TEST_KAFKA");
+
+    private static final String EXTERNAL_S3 = System.getenv("ETX_TEST_S3");
 
     private TestInfrastructure() {
     }
@@ -32,6 +37,11 @@ public final class TestInfrastructure {
 
     public static void kafka(DynamicPropertyRegistry registry) {
         registry.add("KAFKA_BOOTSTRAP_SERVERS", () -> Kafka.SERVERS);
+    }
+
+    public static void storage(DynamicPropertyRegistry registry) {
+        registry.add("etx.storage.endpoint", () -> Storage.URL);
+        registry.add("etx.storage.public-endpoint", () -> Storage.URL);
     }
 
     private static final class Postgres {
@@ -72,6 +82,33 @@ public final class TestInfrastructure {
                 KafkaContainer container = new KafkaContainer("apache/kafka:4.4.0");
                 container.start();
                 SERVERS = container.getBootstrapServers();
+            }
+        }
+    }
+
+    private static final class Storage {
+        static final String URL;
+
+        static {
+            if (EXTERNAL_S3 != null) {
+                URL = "http://" + EXTERNAL_S3;
+            } else {
+                // The same keys and bucket as infra/docker-compose/init/storage/s3.json.
+                String access = """
+                        {"identities": [{"name": "identity-service",
+                          "credentials": [{"accessKey": "etx-identity", "secretKey": "dev-only-storage-secret"}],
+                          "actions": ["Read:provider-documents", "Write:provider-documents",
+                                      "List:provider-documents"]}]}
+                        """;
+                GenericContainer<?> container = new GenericContainer<>("chrislusf/seaweedfs:4.59")
+                        .withCopyToContainer(Transferable.of(access), "/etc/seaweedfs/s3.json")
+                        .withCommand("mini", "-dir=/data", "-s3.port=8333", "-s3.config=/etc/seaweedfs/s3.json",
+                                "-bucket=provider-documents")
+                        .withExposedPorts(8333)
+                        // Without keys the storage refuses, which shows that it is ready and private.
+                        .waitingFor(Wait.forHttp("/").forStatusCode(403));
+                container.start();
+                URL = "http://" + container.getHost() + ":" + container.getMappedPort(8333);
             }
         }
     }
