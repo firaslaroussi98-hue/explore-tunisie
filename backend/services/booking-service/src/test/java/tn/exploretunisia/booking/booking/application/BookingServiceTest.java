@@ -14,6 +14,7 @@ import tn.exploretunisia.booking.booking.adapter.out.persistence.BookingParticip
 import tn.exploretunisia.booking.booking.adapter.out.persistence.BookingRepository;
 import tn.exploretunisia.booking.booking.adapter.out.persistence.BookingStatusHistoryRepository;
 import tn.exploretunisia.booking.booking.domain.Booking;
+import tn.exploretunisia.booking.booking.domain.BookingParticipant;
 import tn.exploretunisia.booking.booking.domain.BookingStatus;
 import tn.exploretunisia.booking.booking.domain.ParticipantAgeGroup;
 import tn.exploretunisia.booking.booking.domain.SoldOutException;
@@ -23,7 +24,6 @@ import tn.exploretunisia.booking.schedule.domain.ScheduleStatus;
 import tn.exploretunisia.commons.outbox.OutboxRecorder;
 import tn.exploretunisia.commons.event.EventEnvelope;
 
-import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -68,7 +68,7 @@ class BookingServiceTest {
 
     private ActivitySchedule schedule(int capacity) {
         return ActivitySchedule.open(UUID.randomUUID(), UUID.randomUUID(), "Boat trip",
-                NOW.plusSeconds(3600), NOW.plusSeconds(7200), capacity, new BigDecimal("50.00"), "TND", NOW);
+                NOW.plusSeconds(3600), NOW.plusSeconds(7200), capacity, 50000L, "TND", NOW);
     }
 
     private CreateBookingRequest request(UUID scheduleId, int count) {
@@ -89,7 +89,7 @@ class BookingServiceTest {
         BookingResponse response = service.create(customerId, request(scheduleId, 2), null);
 
         assertThat(response.status()).isEqualTo(BookingStatus.PENDING_PAYMENT);
-        assertThat(response.totalAmount()).isEqualByComparingTo("100.00");
+        assertThat(response.totalAmount()).isEqualTo(100_000L);
         assertThat(response.holdExpiresAt()).isEqualTo(NOW.plus(Duration.ofMinutes(15)));
         verify(outbox).record(eq("Booking"), any(), any(EventEnvelope.class));
     }
@@ -160,6 +160,8 @@ class BookingServiceTest {
         ActivitySchedule schedule = schedule(5);
         Booking existing = Booking.createHold(customerId, schedule, 1, NOW, NOW.plusSeconds(900), "key-1");
         when(bookings.findByCustomerIdAndIdempotencyKey(customerId, "key-1")).thenReturn(Optional.of(existing));
+        when(participants.findByBookingId(existing.getId())).thenReturn(
+                List.of(BookingParticipant.of(existing.getId(), "Person 0", ParticipantAgeGroup.ADULT)));
 
         BookingResponse response = service.create(customerId, request(schedule.getId(), 1), "key-1");
 

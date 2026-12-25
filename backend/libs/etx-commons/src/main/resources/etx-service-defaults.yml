@@ -8,6 +8,10 @@ spring:
   threads:
     virtual:
       enabled: true
+  jackson:
+    deserialization:
+      # Money is an integer in minor units: 120.5 must be refused, not cut to 120.
+      accept-float-as-int: false
   jpa:
     hibernate:
       ddl-auto: validate

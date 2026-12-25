@@ -26,7 +26,6 @@ import tn.exploretunisia.payment.payment.domain.Refund.RefundStatus;
 import tn.exploretunisia.commons.error.ResourceNotFoundException;
 import tn.exploretunisia.payment.payment.application.port.out.DomainEventPublisher;
 
-import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
@@ -71,7 +70,7 @@ public class PaymentService {
      * Idempotent creation from {@code booking.created.v1}. The unique booking_id constraint is
      * the final arbiter under concurrent delivery.
      */
-    public void onBookingCreated(UUID bookingId, UUID customerId, BigDecimal amount, String currency,
+    public void onBookingCreated(UUID bookingId, UUID customerId, long amount, String currency,
                                  Instant holdExpiresAt) {
         try {
             tx.executeWithoutResult(status -> {
@@ -370,7 +369,7 @@ public class PaymentService {
 
     private boolean amountMatches(Payment payment, PaymentGateway.VerifiedWebhookEvent event) {
         return event.amount() != null
-                && payment.getAmount().compareTo(event.amount()) == 0
+                && payment.getAmount() == event.amount()
                 && payment.getCurrency().equalsIgnoreCase(event.currency());
     }
 
@@ -381,7 +380,7 @@ public class PaymentService {
                                 "paymentId", payment.getId().toString(),
                                 "bookingId", payment.getBookingId().toString(),
                                 "customerId", payment.getCustomerId().toString(),
-                                "amount", payment.getAmount().toPlainString(),
+                                "amount", payment.getAmount(),
                                 "currency", payment.getCurrency(),
                                 "status", payment.getStatus().name()
                         )));
@@ -395,7 +394,7 @@ public class PaymentService {
                                 "refundId", refund.getId().toString(),
                                 "paymentId", refund.getPaymentId().toString(),
                                 "customerId", payment.getCustomerId().toString(),
-                                "amount", refund.getAmount().toPlainString(),
+                                "amount", refund.getAmount(),
                                 "currency", refund.getCurrency(),
                                 "status", refund.getStatus().name()
                         )));

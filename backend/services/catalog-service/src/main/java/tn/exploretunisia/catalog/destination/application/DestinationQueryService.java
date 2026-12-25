@@ -3,6 +3,7 @@ package tn.exploretunisia.catalog.destination.application;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tn.exploretunisia.catalog.destination.domain.Destination;
 import tn.exploretunisia.catalog.destination.adapter.in.web.dto.DestinationResponse;
 import tn.exploretunisia.catalog.destination.adapter.out.persistence.DestinationRepository;
 import tn.exploretunisia.commons.error.ResourceNotFoundException;
@@ -27,6 +28,7 @@ public class DestinationQueryService {
     @Transactional(readOnly = true)
     public DestinationResponse getBySlug(String slug) {
         return destinations.findBySlug(slug)
+                .filter(Destination::isActive)
                 .map(DestinationResponse::from)
                 .orElseThrow(() -> new ResourceNotFoundException("Destination", slug));
     }

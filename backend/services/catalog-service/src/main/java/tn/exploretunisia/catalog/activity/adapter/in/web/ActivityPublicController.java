@@ -17,7 +17,6 @@ import tn.exploretunisia.catalog.activity.application.ActivityService;
 import tn.exploretunisia.catalog.activity.domain.LanguageCode;
 import tn.exploretunisia.commons.web.PageResponse;
 
-import java.math.BigDecimal;
 import java.util.UUID;
 
 @RestController
@@ -38,8 +37,8 @@ public class ActivityPublicController {
     public PageResponse<ActivitySummaryResponse> search(
             @RequestParam(required = false) UUID categoryId,
             @RequestParam(required = false) UUID destinationId,
-            @RequestParam(required = false) BigDecimal minPrice,
-            @RequestParam(required = false) BigDecimal maxPrice,
+            @RequestParam(required = false) Long minPrice,
+            @RequestParam(required = false) Long maxPrice,
             @RequestParam(required = false) Integer minParticipants,
             @RequestParam(required = false) LanguageCode language,
             @RequestParam(name = "q", required = false) String text,

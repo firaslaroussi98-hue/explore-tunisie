@@ -5,7 +5,6 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import tn.exploretunisia.payment.payment.application.PaymentService;
 
-import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -36,7 +35,7 @@ class BookingEventConsumerTest {
                   "payload": {
                     "bookingId": "%s",
                     "customerId": "%s",
-                    "totalAmount": 120.50,
+                    "totalAmount": 120500,
                     "currency": "TND",
                     "holdExpiresAt": "2026-10-20T10:12:00Z"
                   }
@@ -45,11 +44,11 @@ class BookingEventConsumerTest {
 
         consumer.onBookingCreated(message);
 
-        ArgumentCaptor<BigDecimal> amount = ArgumentCaptor.forClass(BigDecimal.class);
+        ArgumentCaptor<Long> amount = ArgumentCaptor.forClass(Long.class);
         ArgumentCaptor<Instant> expiresAt = ArgumentCaptor.forClass(Instant.class);
         verify(payments).onBookingCreated(eq(bookingId), eq(customerId), amount.capture(), eq("TND"),
                 expiresAt.capture());
-        assertThat(amount.getValue()).isEqualByComparingTo("120.50");
+        assertThat(amount.getValue()).isEqualTo(120_500L);
         assertThat(expiresAt.getValue()).isEqualTo(Instant.parse("2026-10-20T10:12:00Z"));
     }
 

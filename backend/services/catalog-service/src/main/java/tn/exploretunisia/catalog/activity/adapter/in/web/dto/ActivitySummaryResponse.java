@@ -21,7 +21,7 @@ public record ActivitySummaryResponse(
         int durationMinutes,
         int minParticipants,
         int maxParticipants,
-        BigDecimal priceAmount,
+        Long priceAmount,
         String priceCurrency,
         BigDecimal latitude,
         BigDecimal longitude,

@@ -1,6 +1,6 @@
 package tn.exploretunisia.catalog.activity.adapter.in.web.dto;
 
-import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -19,7 +19,7 @@ public record UpdateActivityRequest(
         @Min(1) int minParticipants,
         @Min(1) int maxParticipants,
 
-        @NotNull @DecimalMin(value = "0.01") BigDecimal priceAmount,
+        @NotNull @Positive Long priceAmount,
         @NotBlank @Pattern(regexp = "[A-Z]{3}") String priceCurrency,
 
         String meetingPoint,

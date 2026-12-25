@@ -8,7 +8,6 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 
-import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
@@ -42,8 +41,8 @@ public class Refund {
     @Column(name = "payment_id", nullable = false, updatable = false)
     private UUID paymentId;
 
-    @Column(name = "amount", nullable = false, precision = 12, scale = 2, updatable = false)
-    private BigDecimal amount;
+    @Column(name = "amount", nullable = false, updatable = false)
+    private long amount;
 
     @Column(name = "currency", nullable = false, length = 3, updatable = false)
     private String currency;
@@ -81,10 +80,10 @@ public class Refund {
         // for JPA
     }
 
-    public static Refund request(UUID paymentId, BigDecimal amount, String currency, String reason,
+    public static Refund request(UUID paymentId, long amount, String currency, String reason,
                                  String requestedBy, String idempotencyKey, Instant now) {
         Objects.requireNonNull(paymentId);
-        if (amount.signum() <= 0) {
+        if (amount <= 0) {
             throw new PaymentDomainException("Refund amount must be positive");
         }
         Refund refund = new Refund();
@@ -135,7 +134,7 @@ public class Refund {
         return paymentId;
     }
 
-    public BigDecimal getAmount() {
+    public long getAmount() {
         return amount;
     }
 

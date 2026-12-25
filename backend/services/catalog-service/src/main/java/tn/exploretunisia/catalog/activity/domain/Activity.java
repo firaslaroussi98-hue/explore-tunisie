@@ -71,8 +71,8 @@ public class Activity {
     @Column(name = "max_participants", nullable = false)
     private int maxParticipants;
 
-    @Column(name = "price_amount", nullable = false, precision = 12, scale = 2)
-    private BigDecimal priceAmount;
+    @Column(name = "price_amount", nullable = false)
+    private long priceAmount;
 
     @Column(name = "price_currency", nullable = false, length = 3)
     private String priceCurrency;
@@ -145,7 +145,7 @@ public class Activity {
 
     /** Applies editable details. Does not change lifecycle status. */
     public void updateDetails(String title, String summary, String description, int durationMinutes,
-                              int minParticipants, int maxParticipants, BigDecimal priceAmount, String priceCurrency,
+                              int minParticipants, int maxParticipants, long priceAmount, String priceCurrency,
                               String meetingPoint, BigDecimal latitude, BigDecimal longitude,
                               String cancellationPolicyCode, String includedItems, String excludedItems,
                               String requirements, Set<LanguageCode> languages, Set<String> tags, Instant now) {
@@ -212,7 +212,7 @@ public class Activity {
 
     private boolean isReadyForPublication() {
         return title != null && !title.isBlank()
-                && priceAmount != null && priceAmount.signum() > 0
+                && priceAmount > 0
                 && priceCurrency != null
                 && !languages.isEmpty();
     }
@@ -240,11 +240,11 @@ public class Activity {
         return value;
     }
 
-    private static BigDecimal requirePrice(BigDecimal price) {
-        if (price == null || price.signum() <= 0) {
+    private static long requirePrice(long price) {
+        if (price <= 0) {
             throw ActivityDomainException.invalid("price must be greater than zero");
         }
-        return price.setScale(2, java.math.RoundingMode.HALF_UP);
+        return price;
     }
 
     private static String requireCurrency(String currency) {
@@ -302,7 +302,7 @@ public class Activity {
         return maxParticipants;
     }
 
-    public BigDecimal getPriceAmount() {
+    public long getPriceAmount() {
         return priceAmount;
     }
 

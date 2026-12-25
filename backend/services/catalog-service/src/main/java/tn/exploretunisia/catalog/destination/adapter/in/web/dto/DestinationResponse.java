@@ -11,6 +11,9 @@ public record DestinationResponse(
         String nameEn,
         String nameFr,
         String nameAr,
+        String summaryEn,
+        String summaryFr,
+        String summaryAr,
         String countryCode,
         String region,
         BigDecimal latitude,
@@ -19,6 +22,7 @@ public record DestinationResponse(
 
     public static DestinationResponse from(Destination d) {
         return new DestinationResponse(d.getId(), d.getSlug(), d.getNameEn(), d.getNameFr(), d.getNameAr(),
+                d.getSummaryEn(), d.getSummaryFr(), d.getSummaryAr(),
                 d.getCountryCode(), d.getRegion(), d.getLatitude(), d.getLongitude());
     }
 }

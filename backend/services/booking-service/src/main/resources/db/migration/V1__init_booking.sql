@@ -1,4 +1,5 @@
 -- Booking service schema (booking_db). Owned exclusively by booking-service.
+-- Amounts are integers in minor units (1 TND = 1000 millimes).
 
 CREATE TABLE activity_schedule (
     id              UUID PRIMARY KEY,
@@ -9,7 +10,7 @@ CREATE TABLE activity_schedule (
     end_at          TIMESTAMPTZ   NOT NULL,
     capacity        INTEGER       NOT NULL,
     reserved        INTEGER       NOT NULL DEFAULT 0,
-    price_amount    NUMERIC(12, 2) NOT NULL,
+    price_amount    BIGINT NOT NULL,
     price_currency  VARCHAR(3)    NOT NULL,
     status          VARCHAR(16)   NOT NULL,
     created_at      TIMESTAMPTZ   NOT NULL,
@@ -30,10 +31,10 @@ CREATE TABLE booking (
     provider_id           UUID          NOT NULL,
     customer_id           UUID          NOT NULL,
     activity_title        VARCHAR(255)  NOT NULL,
-    unit_price_amount     NUMERIC(12, 2) NOT NULL,
+    unit_price_amount     BIGINT NOT NULL,
     unit_price_currency   VARCHAR(3)    NOT NULL,
     participants_count    INTEGER       NOT NULL,
-    total_amount          NUMERIC(12, 2) NOT NULL,
+    total_amount          BIGINT NOT NULL,
     total_currency        VARCHAR(3)    NOT NULL,
     status                VARCHAR(32)   NOT NULL,
     hold_expires_at       TIMESTAMPTZ,

@@ -10,7 +10,6 @@ import tn.exploretunisia.payment.payment.application.port.out.PaymentGateway;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
-import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.Instant;
@@ -136,7 +135,7 @@ public class SandboxPaymentGateway implements PaymentGateway {
             String eventId,
             String eventType,
             String providerReference,
-            BigDecimal amount,
+            Long amount,
             String currency,
             String providerRefundId,
             Instant occurredAt

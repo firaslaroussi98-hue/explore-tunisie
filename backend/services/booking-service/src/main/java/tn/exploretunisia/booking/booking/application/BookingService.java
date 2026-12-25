@@ -4,7 +4,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -84,8 +83,10 @@ public class BookingService {
     @Transactional
     public BookingResponse create(UUID customerId, CreateBookingRequest request, String idempotencyKey) {
         if (idempotencyKey != null && !idempotencyKey.isBlank()) {
+            bookings.lockIdempotencyKey(customerId + ":" + idempotencyKey);
             Optional<Booking> existing = bookings.findByCustomerIdAndIdempotencyKey(customerId, idempotencyKey);
             if (existing.isPresent()) {
+                requireSameRequest(existing.get(), request);
                 return detail(existing.get(), true);
             }
         }
@@ -259,6 +260,20 @@ public class BookingService {
         schedules.releaseCapacity(booking.getScheduleId(), booking.getParticipantsCount(), Instant.now(clock));
     }
 
+    private void requireSameRequest(Booking existing, CreateBookingRequest request) {
+        List<String> before = participants.findByBookingId(existing.getId()).stream()
+                .map(BookingService::identity).sorted().toList();
+        List<String> now = request.participants().stream()
+                .map(p -> identity(BookingParticipant.of(existing.getId(), p.fullName(), p.ageGroup()))).sorted().toList();
+        if (!existing.getScheduleId().equals(request.scheduleId()) || !before.equals(now)) {
+            throw BookingDomainException.idempotencyKeyReused();
+        }
+    }
+
+    private static String identity(BookingParticipant participant) {
+        return participant.getAgeGroup() + ":" + participant.getFullName();
+    }
+
     private Booking require(UUID bookingId) {
         return bookings.findById(bookingId)
                 .orElseThrow(() -> new ResourceNotFoundException("Booking", bookingId));
@@ -269,15 +284,6 @@ public class BookingService {
             bookings.saveAndFlush(booking);
         } catch (OptimisticLockingFailureException ex) {
             throw new BookingDomainException("Booking was modified concurrently; please retry");
-        } catch (DataIntegrityViolationException ex) {
-            // Idempotency key uniqueness: another request created the booking first.
-            if (booking.getIdempotencyKey() != null) {
-                bookings.findByCustomerIdAndIdempotencyKey(booking.getCustomerId(), booking.getIdempotencyKey())
-                        .ifPresent(ignored -> {
-                            throw new BookingDomainException("Duplicate booking request");
-                        });
-            }
-            throw ex;
         }
     }
 

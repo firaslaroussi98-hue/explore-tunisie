@@ -27,7 +27,7 @@ public class BookingEventConsumer {
         notifications.createNotification(booking.customerId(), NotificationType.BOOKING_CONFIRMED, Map.of(
                 "bookingId", booking.bookingId().toString(),
                 "activityId", Objects.toString(booking.activityId(), ""),
-                "totalAmount", Objects.toString(booking.totalAmount(), ""),
+                "totalAmount", Amounts.format(booking.totalAmount(), booking.currency()),
                 "currency", Objects.toString(booking.currency(), "")));
     }
 
@@ -39,7 +39,7 @@ public class BookingEventConsumer {
                 "reason", Objects.toString(booking.reason(), "Booking was cancelled")));
     }
 
-    private record BookingPayload(UUID bookingId, UUID activityId, UUID customerId, String totalAmount,
+    private record BookingPayload(UUID bookingId, UUID activityId, UUID customerId, Long totalAmount,
                                   String currency, String reason) {
         private BookingPayload {
             Objects.requireNonNull(bookingId, "bookingId");

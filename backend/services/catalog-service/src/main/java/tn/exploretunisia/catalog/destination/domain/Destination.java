@@ -33,6 +33,15 @@ public class Destination {
     @Column(name = "name_ar", nullable = false)
     private String nameAr;
 
+    @Column(name = "summary_en", nullable = false)
+    private String summaryEn;
+
+    @Column(name = "summary_fr", nullable = false)
+    private String summaryFr;
+
+    @Column(name = "summary_ar", nullable = false)
+    private String summaryAr;
+
     @Column(name = "country_code", nullable = false, length = 2)
     private String countryCode;
 
@@ -70,6 +79,18 @@ public class Destination {
 
     public String getNameAr() {
         return nameAr;
+    }
+
+    public String getSummaryEn() {
+        return summaryEn;
+    }
+
+    public String getSummaryFr() {
+        return summaryFr;
+    }
+
+    public String getSummaryAr() {
+        return summaryAr;
     }
 
     public String getCountryCode() {

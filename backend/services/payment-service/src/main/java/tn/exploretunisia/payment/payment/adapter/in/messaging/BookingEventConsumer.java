@@ -9,7 +9,6 @@ import org.springframework.stereotype.Component;
 import tn.exploretunisia.commons.event.EventEnvelope;
 import tn.exploretunisia.payment.payment.application.PaymentService;
 
-import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -88,7 +87,7 @@ public class BookingEventConsumer {
     private record BookingCreatedPayload(
             UUID bookingId,
             UUID customerId,
-            BigDecimal totalAmount,
+            Long totalAmount,
             String currency,
             Instant holdExpiresAt
     ) {

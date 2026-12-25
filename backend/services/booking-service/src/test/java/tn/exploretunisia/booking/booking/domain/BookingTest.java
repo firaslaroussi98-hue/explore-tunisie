@@ -3,7 +3,6 @@ package tn.exploretunisia.booking.booking.domain;
 import org.junit.jupiter.api.Test;
 import tn.exploretunisia.booking.schedule.domain.ActivitySchedule;
 
-import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -17,7 +16,7 @@ class BookingTest {
     private ActivitySchedule schedule(int capacity) {
         return ActivitySchedule.open(UUID.randomUUID(), UUID.randomUUID(), "Boat trip",
                 NOW.plusSeconds(3600), NOW.plusSeconds(7200), capacity,
-                new BigDecimal("50.00"), "TND", NOW);
+                50000L, "TND", NOW);
     }
 
     private Booking hold(int participants) {
@@ -28,7 +27,7 @@ class BookingTest {
     void newHoldIsPendingPaymentWithSnapshotPrice() {
         Booking booking = hold(3);
         assertThat(booking.getStatus()).isEqualTo(BookingStatus.PENDING_PAYMENT);
-        assertThat(booking.getTotalAmount()).isEqualByComparingTo("150.00");
+        assertThat(booking.getTotalAmount()).isEqualTo(150_000L);
         assertThat(booking.getTotalCurrency()).isEqualTo("TND");
         assertThat(booking.getHoldExpiresAt()).isEqualTo(NOW.plusSeconds(900));
     }

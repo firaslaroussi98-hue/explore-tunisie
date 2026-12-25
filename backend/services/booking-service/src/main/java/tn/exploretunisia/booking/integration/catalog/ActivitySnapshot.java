@@ -2,7 +2,6 @@ package tn.exploretunisia.booking.integration.catalog;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
-import java.math.BigDecimal;
 import java.util.UUID;
 
 /**
@@ -17,7 +16,7 @@ public record ActivitySnapshot(
         String status,
         int minParticipants,
         int maxParticipants,
-        BigDecimal priceAmount,
+        Long priceAmount,
         String priceCurrency
 ) {
 }

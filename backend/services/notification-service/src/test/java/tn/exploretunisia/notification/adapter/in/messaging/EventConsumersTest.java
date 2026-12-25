@@ -27,7 +27,7 @@ class EventConsumersTest {
     @Test
     void confirmedBookingNotifiesTheCustomer() {
         new BookingEventConsumer(notifications, reader).onBookingConfirmed(event("""
-                {"bookingId":"%s","customerId":"%s","totalAmount":"90.000","currency":"TND","status":"CONFIRMED"}
+                {"bookingId":"%s","customerId":"%s","totalAmount":90000,"currency":"TND","status":"CONFIRMED"}
                 """.formatted(BOOKING, CUSTOMER)));
 
         verify(notifications).createNotification(eq(fromString(CUSTOMER)), eq(NotificationType.BOOKING_CONFIRMED),

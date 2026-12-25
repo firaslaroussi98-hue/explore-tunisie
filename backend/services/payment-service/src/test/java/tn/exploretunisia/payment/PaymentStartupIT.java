@@ -1,0 +1,35 @@
+package tn.exploretunisia.payment;
+
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import tn.exploretunisia.testsupport.TestInfrastructure;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/** Starts the whole service on real PostgreSQL and Kafka: migrations run and match the entities. */
+@SpringBootTest
+@ActiveProfiles("test")
+@Tag("integration")
+class PaymentStartupIT {
+
+    @DynamicPropertySource
+    static void infrastructure(DynamicPropertyRegistry registry) {
+        TestInfrastructure.postgres(registry);
+        TestInfrastructure.kafka(registry);
+    }
+
+    @Autowired
+    private JdbcClient jdbc;
+
+    @Test
+    void migrationsRunAndMatchTheEntities() {
+        assertThat(jdbc.sql("SELECT count(*) FROM flyway_schema_history WHERE success").query(Long.class).single())
+                .isPositive();
+    }
+}

@@ -41,16 +41,19 @@ CREATE TABLE provider_verification (
     id UUID PRIMARY KEY,
     provider_profile_id UUID NOT NULL REFERENCES provider_profile(id) ON DELETE CASCADE,
     status VARCHAR(32) NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING', 'VERIFIED', 'REJECTED')),
-    document_object_key VARCHAR(500) NOT NULL, -- MinIO object key (provider-documents bucket)
+    document_object_key VARCHAR(500) NOT NULL, -- object key in the private documents bucket
     document_mime_type VARCHAR(100) NOT NULL,
     document_size_bytes BIGINT NOT NULL CHECK (document_size_bytes > 0),
     submitted_at TIMESTAMP WITH TIME ZONE NOT NULL,
     reviewed_at TIMESTAMP WITH TIME ZONE,
     reviewer_comment TEXT,
     created_at TIMESTAMP WITH TIME ZONE NOT NULL,
-    version BIGINT NOT NULL,
-    CONSTRAINT uk_provider_verification_active UNIQUE (provider_profile_id, status) WHERE status = 'PENDING'
+    version BIGINT NOT NULL
 );
+
+-- A provider has at most one application waiting for review.
+CREATE UNIQUE INDEX uk_provider_verification_pending ON provider_verification(provider_profile_id)
+    WHERE status = 'PENDING';
 
 CREATE INDEX idx_provider_verification_provider_profile_id ON provider_verification(provider_profile_id);
 CREATE INDEX idx_provider_verification_status ON provider_verification(status);

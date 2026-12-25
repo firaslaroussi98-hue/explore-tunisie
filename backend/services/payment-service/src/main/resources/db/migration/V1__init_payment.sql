@@ -1,8 +1,9 @@
+-- Amounts are integers in minor units (1 TND = 1000 millimes).
 CREATE TABLE payment (
     id                 UUID PRIMARY KEY,
     booking_id         UUID         NOT NULL,
     customer_id        UUID         NOT NULL,
-    amount             NUMERIC(12, 2) NOT NULL,
+    amount             BIGINT NOT NULL,
     currency           VARCHAR(3)   NOT NULL,
     status             VARCHAR(32)  NOT NULL,
     provider           VARCHAR(32)  NOT NULL,
@@ -37,7 +38,7 @@ CREATE INDEX idx_payment_attempt_payment ON payment_attempt (payment_id);
 CREATE TABLE refund (
     id                 UUID PRIMARY KEY,
     payment_id         UUID           NOT NULL REFERENCES payment (id),
-    amount             NUMERIC(12, 2) NOT NULL,
+    amount             BIGINT NOT NULL,
     currency           VARCHAR(3)     NOT NULL,
     status             VARCHAR(32)    NOT NULL,
     reason             VARCHAR(500),

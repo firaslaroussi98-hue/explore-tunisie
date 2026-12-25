@@ -2,7 +2,6 @@ package tn.exploretunisia.payment.payment.domain;
 
 import org.junit.jupiter.api.Test;
 
-import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -15,7 +14,7 @@ class PaymentTest {
 
     private Payment pendingPayment() {
         return Payment.createForBooking(UUID.randomUUID(), UUID.randomUUID(),
-                new BigDecimal("120.00"), "TND", "none", "booking:1",
+                120000L, "TND", "none", "booking:1",
                 NOW.plusSeconds(1800), NOW);
     }
 
@@ -55,14 +54,14 @@ class PaymentTest {
     @Test
     void zeroAmountIsRejected() {
         assertThatThrownBy(() -> Payment.createForBooking(UUID.randomUUID(), UUID.randomUUID(),
-                BigDecimal.ZERO, "TND", "none", "booking:2", NOW, NOW))
+                0L, "TND", "none", "booking:2", NOW, NOW))
                 .isInstanceOf(PaymentDomainException.class)
                 .hasMessageContaining("positive");
     }
 
     @Test
     void refundCannotCompleteAfterFailure() {
-        Refund refund = Refund.request(UUID.randomUUID(), new BigDecimal("50.00"), "TND",
+        Refund refund = Refund.request(UUID.randomUUID(), 50000L, "TND",
                 "customer cancelled", "system", "refund:1", NOW);
         refund.startProcessing(NOW);
         refund.fail(NOW);
@@ -74,7 +73,7 @@ class PaymentTest {
 
     @Test
     void refundCanCompleteAfterProcessing() {
-        Refund refund = Refund.request(UUID.randomUUID(), new BigDecimal("50.00"), "TND",
+        Refund refund = Refund.request(UUID.randomUUID(), 50000L, "TND",
                 "customer cancelled", "system", "refund:2", NOW);
         refund.startProcessing(NOW);
         refund.complete("sbxrf_1", NOW.plusSeconds(10));

@@ -1,4 +1,5 @@
 -- Catalog service schema (catalog_db). Owned exclusively by catalog-service.
+-- Amounts are integers in minor units (1 TND = 1000 millimes).
 
 CREATE TABLE category (
     id          UUID PRIMARY KEY,
@@ -16,6 +17,9 @@ CREATE TABLE destination (
     name_en       VARCHAR(255) NOT NULL,
     name_fr       VARCHAR(255) NOT NULL,
     name_ar       VARCHAR(255) NOT NULL,
+    summary_en    TEXT         NOT NULL,
+    summary_fr    TEXT         NOT NULL,
+    summary_ar    TEXT         NOT NULL,
     country_code  VARCHAR(2)   NOT NULL,
     region        VARCHAR(128),
     latitude      NUMERIC(9, 6),
@@ -36,7 +40,7 @@ CREATE TABLE activity (
     duration_minutes          INTEGER       NOT NULL,
     min_participants          INTEGER       NOT NULL,
     max_participants          INTEGER       NOT NULL,
-    price_amount              NUMERIC(12, 2) NOT NULL,
+    price_amount              BIGINT NOT NULL,
     price_currency            VARCHAR(3)    NOT NULL,
     meeting_point             VARCHAR(512),
     latitude                  NUMERIC(9, 6),

@@ -42,11 +42,11 @@ public class PaymentEventConsumer {
                 "paymentId", payment.paymentId().toString(),
                 "bookingId", Objects.toString(payment.bookingId(), ""),
                 "refundId", Objects.toString(payment.refundId(), ""),
-                "amount", Objects.toString(payment.amount(), ""),
+                "amount", Amounts.format(payment.amount(), payment.currency()),
                 "currency", Objects.toString(payment.currency(), "")));
     }
 
-    private record PaymentPayload(UUID paymentId, UUID bookingId, UUID refundId, UUID customerId, String amount,
+    private record PaymentPayload(UUID paymentId, UUID bookingId, UUID refundId, UUID customerId, Long amount,
                                   String currency) {
         private PaymentPayload {
             Objects.requireNonNull(paymentId, "paymentId");
