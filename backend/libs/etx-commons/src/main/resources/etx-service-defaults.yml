@@ -41,6 +41,8 @@ spring:
         jwt:
           # The issuer is what browsers see; the key URL may be an internal address.
           issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8081/realms/explore-tunisia}
+          # A token issued for another application of the realm is refused.
+          audiences: explore-tunisia-api
           jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8081/realms/explore-tunisia/protocol/openid-connect/certs}
 
 management:

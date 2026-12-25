@@ -38,15 +38,15 @@ for (const [language, expected] of Object.entries(destination)) {
   });
 }
 
-test('the main pages have a sound layout', async ({ page }, info) => {
-  for (const path of ['/fr', '/ar', '/ar/activities', '/fr/bookings']) {
+for (const path of ['/fr', '/ar', '/fr/activities', '/ar/activities', '/fr/bookings', '/ar/bookings']) {
+  test(`${path} has a sound layout`, async ({ page }, info) => {
     await page.goto(path);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await page.waitForLoadState('networkidle');
-    await page.screenshot({ path: info.outputPath(`page${path.replaceAll('/', '-')}.png`), fullPage: true });
+    await page.screenshot({ path: info.outputPath('page.png'), fullPage: true });
     await expectSoundLayout(page);
-  }
-});
+  });
+}
 
 test('the language switch keeps the page', async ({ page }) => {
   await page.goto('/fr/destinations/el-haouaria');

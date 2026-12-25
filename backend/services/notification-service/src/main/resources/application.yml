@@ -30,3 +30,9 @@ etx:
     max-retries: ${NOTIFICATION_MAX_RETRIES:3}
     base-retry-delay: ${NOTIFICATION_BASE_RETRY_DELAY:PT5M}
     retention-days: ${NOTIFICATION_RETENTION_DAYS:90}
+
+# Messages wait and are sent later when the mail server is down, so the service stays healthy.
+management:
+  health:
+    mail:
+      enabled: false
