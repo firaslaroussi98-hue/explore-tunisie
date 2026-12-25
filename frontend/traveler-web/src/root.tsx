@@ -4,7 +4,7 @@ import type { Route } from './+types/root';
 import './app.css';
 import { ErrorPage } from './components/ErrorPage';
 import { I18n } from './components/I18n';
-import { defaultLanguage, directionOf, isLanguage } from './i18n/languages';
+import { defaultLanguage, directionOf, isLanguage } from '@shared/languages';
 
 export function loader() {
   return data({

@@ -1,0 +1,84 @@
+import { useEffect, useMemo } from 'react';
+import { I18nextProvider, useTranslation } from 'react-i18next';
+import { Link, Navigate, NavLink, Outlet, useLocation, useParams } from 'react-router';
+import { Notice } from '@shared/components/Notice';
+import { SignOut } from '@shared/components/SignOut';
+import { directionOf, isLanguage, languageNames, languages, translatedPath } from '@shared/languages';
+import { useLanguage } from '@shared/useLanguage';
+import { useSession } from '@shared/useSession';
+import { Loaded } from './components/Loaded';
+import { createI18n } from './i18n';
+
+export function Shell() {
+  const { lang } = useParams();
+  const language = useLanguage();
+  const i18n = useMemo(() => createI18n(language), [language]);
+  useEffect(() => {
+    document.documentElement.lang = language;
+    document.documentElement.dir = directionOf(language);
+    document.title = i18n.t('nav.title');
+  }, [language, i18n]);
+  if (!isLanguage(lang)) return <Navigate to="/" replace />;
+  return (
+    <I18nextProvider i18n={i18n}>
+      <Frame />
+    </I18nextProvider>
+  );
+}
+
+function Frame() {
+  const { t } = useTranslation();
+  const language = useLanguage();
+  const { pathname, search } = useLocation();
+  const session = useSession();
+  const roles = session.data?.roles ?? [];
+  const moderates = roles.includes('MODERATOR') || roles.includes('ADMIN');
+  const pages = [
+    ...(moderates ? ['staff/applications', 'staff/reviews'] : []),
+    ...(roles.includes('PROVIDER') ? ['activities', 'bookings', 'profile'] : []),
+    ...(session.data?.authenticated && !moderates && !roles.includes('PROVIDER') ? ['application'] : []),
+  ];
+  const link = 'inline-flex min-h-11 items-center underline-offset-8 decoration-sun decoration-2 hover:underline aria-[current=page]:underline aria-[current=true]:underline';
+
+  return (
+    <div className="flex min-h-dvh flex-col">
+      <header className="bg-deep text-white">
+        <a href="#content" className="sr-only focus:not-sr-only focus:absolute focus:z-10 focus:bg-white focus:p-3 focus:text-ink">{t('nav.skip')}</a>
+        <div className="page flex flex-wrap items-center gap-x-6 py-2">
+          <Link to={`/${language}`} className="me-auto inline-flex min-h-11 items-center text-lg font-medium">{t('nav.title')}</Link>
+          <nav aria-label={t('nav.language')} className="flex gap-4 text-sm">
+            {languages.map((other) => (
+              <Link key={other} lang={other} to={translatedPath(pathname, other) + search}
+                    aria-current={other === language ? 'true' : undefined} className={link}>
+                {languageNames[other]}
+              </Link>
+            ))}
+          </nav>
+          <nav aria-label={t('nav.main')} className="flex w-full flex-wrap items-center gap-x-5 text-sm">
+            {pages.map((page) => <NavLink key={page} className={link} to={`/${language}/${page}`}>{t(`nav.${page}`)}</NavLink>)}
+            <span className="ms-auto flex min-h-11 items-center gap-4">
+              <a className={link} href={`/${language}`}>{t('nav.site')}</a>
+              {session.data?.authenticated && (
+                <>
+                  <bdi>{session.data.name}</bdi>
+                  <SignOut className="min-h-11 cursor-pointer underline-offset-8 hover:underline">{t('nav.signOut')}</SignOut>
+                </>
+              )}
+            </span>
+          </nav>
+        </div>
+      </header>
+      <main id="content" className="on-light page flex-1 py-10">
+        <Loaded query={session}>
+          {({ authenticated }) => (authenticated ? <Outlet /> : (
+            <>
+              <h1 className="mb-6 text-4xl">{t('nav.title')}</h1>
+              <Notice>{t('common.signInFirst')}</Notice>
+              <a className="button mt-6" href={`/login?returnTo=${encodeURIComponent(`/backoffice${pathname}${search}`)}`}>{t('nav.signIn')}</a>
+            </>
+          ))}
+        </Loaded>
+      </main>
+    </div>
+  );
+}

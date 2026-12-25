@@ -1,9 +1,8 @@
-import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, NavLink, useLocation } from 'react-router';
-import { languageNames, languages, translatedPath } from '@/i18n/languages';
-import { csrfToken } from '@shared/api/client';
-import { useLanguage } from '@/lib/useLanguage';
+import { languageNames, languages, translatedPath } from '@shared/languages';
+import { SignOut } from '@shared/components/SignOut';
+import { useLanguage } from '@shared/useLanguage';
 import { useSession } from '@shared/useSession';
 
 export function SiteHeader({ siteName }: { siteName: string }) {
@@ -36,7 +35,7 @@ export function SiteHeader({ siteName }: { siteName: string }) {
             </>
           )}
           <span className="ms-auto flex min-h-11 items-center gap-4">
-            {session?.authenticated && <><bdi>{session.name}</bdi><SignOut /></>}
+            {session?.authenticated && <><bdi>{session.name}</bdi><SignOut className="min-h-11 cursor-pointer underline-offset-8 hover:underline">{t('nav.signOut')}</SignOut></>}
             {session && !session.authenticated && (
               <a className={link} href={`/login?returnTo=${encodeURIComponent(pathname)}`}>{t('nav.signIn')}</a>
             )}
@@ -44,17 +43,5 @@ export function SiteHeader({ siteName }: { siteName: string }) {
         </nav>
       </div>
     </header>
-  );
-}
-
-/** A real form post: the gateway ends its session, then sends the browser to Keycloak to end that one. */
-function SignOut() {
-  const { t } = useTranslation();
-  const token = useRef<HTMLInputElement>(null);
-  return (
-    <form method="post" action="/logout" onSubmit={() => { if (token.current) token.current.value = csrfToken(); }}>
-      <input ref={token} type="hidden" name="_csrf" defaultValue="" />
-      <button className="min-h-11 cursor-pointer underline-offset-8 hover:underline">{t('nav.signOut')}</button>
-    </form>
   );
 }

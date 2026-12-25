@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router';
 import { useSession } from '@shared/useSession';
-import { Loading, Notice } from './Notice';
+import { Loading, Notice } from '@shared/components/Notice';
 
 /** Loads nothing on the server. The content appears in the browser once the session is known. */
 export function PersonalPage({ title, children }: { title: string; children: ReactNode }) {

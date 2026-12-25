@@ -5,21 +5,19 @@ One npm workspace. Run everything from this folder; commands are in [CLAUDE.md](
 | Folder | What | Served at |
 | --- | --- | --- |
 | `traveler-web` | Public site, rendered on the server, in French, Arabic and English | `/` |
-| `provider-portal` | Provider's own activities and bookings | `/provider/` |
-| `admin-portal` | Staff. Only review moderation works | `/admin/` |
-| `shared` | API client, types generated from OpenAPI, session, portal access check | |
+| `backoffice` | Providers and staff, in the same three languages | `/backoffice/` |
+| `shared` | API client, types generated from OpenAPI, session, texts and parts used by both sites | |
 | `api` | OpenAPI documents the types are generated from | |
 | `e2e` | Browser tests against a running system | |
 
 Always open the sites through the gateway, http://localhost:8080. Opened on their own port they have
 no login and no API.
 
-## What the portals cannot do yet
+## What the back office can do
 
-Both portals were drawn before their services. A screen without a service says "Not built yet".
+- Anyone signed in: apply as a provider, with private documents.
+- Provider: see their activities and bookings, edit the public profile. The activity editor and
+  schedules come with milestones 3 and 5.
+- Moderator and administrator: review provider applications, suspend a provider, moderate reviews.
 
-- Provider portal, working: list of activities, list of bookings. Not built: dashboard, profile,
-  activity editor, schedules, reviews, analytics.
-- Admin portal, working: pending reviews, approve and reject. Not built: everything else.
-
-Their texts are still partly English only. Both applications become one `backoffice` in milestone 2.
+`provider-portal` and `admin-portal` are the applications it replaced. Nothing serves them any more.

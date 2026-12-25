@@ -14,7 +14,7 @@ export default defineConfig({
     },
   },
   // The gateway connects over IPv4; plain `localhost` may listen on IPv6 only.
-  server: { host: '127.0.0.1', port: 3001, strictPort: true },
-  preview: { host: '127.0.0.1', port: 3001, strictPort: true },
+  server: { host: '127.0.0.1', port: 3003, strictPort: true },
+  preview: { host: '127.0.0.1', port: 3003, strictPort: true },
   test: { environment: 'jsdom', globals: true, setupFiles: ['./src/test/setup.ts'] },
 });

@@ -85,8 +85,7 @@ etx:
     payment: ${PAYMENT_SERVICE_URL:http://localhost:8085}
     review: ${REVIEW_SERVICE_URL:http://localhost:8086}
     notification: ${NOTIFICATION_SERVICE_URL:http://localhost:8087}
-    provider-portal: ${PROVIDER_PORTAL_URL:http://localhost:3001}
-    admin-portal: ${ADMIN_PORTAL_URL:http://localhost:3002}
+    backoffice: ${BACKOFFICE_URL:http://localhost:3001}
     web: ${WEB_URL:http://localhost:3000}
 
 logging:

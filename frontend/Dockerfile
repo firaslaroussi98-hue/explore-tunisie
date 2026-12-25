@@ -1,8 +1,9 @@
-# One file for the three sites: --target web or --target portals.
+# One file for both sites: --target web or --target backoffice.
 FROM node:24-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY traveler-web/package.json traveler-web/
+COPY backoffice/package.json backoffice/
 COPY provider-portal/package.json provider-portal/
 COPY admin-portal/package.json admin-portal/
 RUN npm ci
@@ -13,6 +14,7 @@ FROM node:24-alpine AS web-dependencies
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY traveler-web/package.json traveler-web/
+COPY backoffice/package.json backoffice/
 COPY provider-portal/package.json provider-portal/
 COPY admin-portal/package.json admin-portal/
 RUN npm ci --omit=dev -w traveler-web
@@ -27,8 +29,7 @@ USER node
 EXPOSE 3000
 CMD ["node", "/app/node_modules/@react-router/serve/bin.cjs", "./build/server/index.js"]
 
-FROM nginxinc/nginx-unprivileged:1.29-alpine AS portals
-COPY portals.nginx.conf /etc/nginx/conf.d/default.conf
-COPY --from=build /app/provider-portal/dist /usr/share/nginx/html/provider
-COPY --from=build /app/admin-portal/dist /usr/share/nginx/html/admin
+FROM nginxinc/nginx-unprivileged:1.29-alpine AS backoffice
+COPY backoffice.nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /app/backoffice/dist /usr/share/nginx/html/backoffice
 EXPOSE 8080

@@ -4,6 +4,7 @@
   "type": "module",
   "workspaces": [
     "traveler-web",
+    "backoffice",
     "provider-portal",
     "admin-portal"
   ],

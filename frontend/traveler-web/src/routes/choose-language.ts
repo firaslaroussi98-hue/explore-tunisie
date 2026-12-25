@@ -1,5 +1,5 @@
 import { redirect } from 'react-router';
-import { preferredLanguage } from '@/i18n/languages';
+import { preferredLanguage } from '@shared/languages';
 import type { Route } from './+types/choose-language';
 
 export function loader({ request }: Route.LoaderArgs) {

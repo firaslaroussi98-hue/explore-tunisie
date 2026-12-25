@@ -22,7 +22,7 @@ proxy's ports open.
 ## Images
 
 `backend/Dockerfile` builds any service (`--build-arg MODULE=catalog-service`). `frontend/Dockerfile`
-builds the public site (`--target web`) and both portals (`--target portals`).
+builds the public site (`--target web`) and the back office (`--target backoffice`).
 
 ## Monitoring
 

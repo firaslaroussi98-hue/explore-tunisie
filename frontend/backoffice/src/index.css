@@ -1,0 +1,7 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/readex-pro';
+@import '../../shared/theme.css';
+
+@layer components {
+  .input { @apply min-h-11 w-full rounded-md border border-muted bg-white px-3 py-2 font-normal; }
+}

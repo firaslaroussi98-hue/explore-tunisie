@@ -25,7 +25,7 @@ test('sign in, use a personal page, sign out', async ({ page, context }) => {
 });
 
 test('staff cannot sign in with a password alone', async ({ page }) => {
-  await page.goto('/login?returnTo=/admin/');
+  await page.goto('/login?returnTo=/backoffice/');
   await page.locator('#username').fill('moderator1');
   await page.locator('#password').fill('dev-password');
   await page.locator('#kc-login, button[type=submit]').first().click();

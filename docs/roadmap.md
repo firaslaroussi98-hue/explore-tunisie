@@ -13,9 +13,11 @@ incomplete, and no screen uses most of them.
 
 ## Known gaps, by the milestone that closes them
 
-**2. Providers.** Nobody decided how long to keep the documents of a draft that is never submitted. Merge both portals into `backoffice`.
+**2. Providers.** Nobody decided how long to keep the documents of a draft that is never submitted.
+A provider can change the public business name after approval without a new check. Uploaded files are
+not scanned for viruses. Providers get no email about a decision.
 
-**3. Activities.** One text per activity, not one per language. No list of activities waiting for
+**3. Activities.** The back office lists a provider's activities but cannot create or edit them. One text per activity, not one per language. No list of activities waiting for
 review. Editing changes the published version directly.
 
 **4. Discovery.** Two visual directions to choose from. Search uses `LIKE`, without `unaccent`. No date

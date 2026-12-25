@@ -20,7 +20,7 @@ public class RouteConfig {
 
     @ConfigurationProperties("etx.routes")
     public record Targets(String catalog, String booking, String identity, String payment, String review,
-                          String notification, String providerPortal, String adminPortal, String web) {
+                          String notification, String backoffice, String web) {
     }
 
     @Bean
@@ -50,8 +50,7 @@ public class RouteConfig {
                 "/api/v1/providers/*", "/api/v1/provider/profile", "/api/v1/admin/provider-applications",
                 "/api/v1/admin/provider-applications/**", "/api/v1/admin/providers/*/suspend",
                 "/api/v1/admin/providers/*/reactivate");
-        page(routes, "provider-portal", to.providerPortal(), "/provider", "/provider/**");
-        page(routes, "admin-portal", to.adminPortal(), "/admin", "/admin/**");
+        page(routes, "backoffice", to.backoffice(), "/backoffice", "/backoffice/**");
         // Whatever is not an API, internal or operational path is a public page.
         routes.route("web", r -> r.path("/**")
                 .and().not(p -> p.path("/api/**", "/internal/**", "/actuator/**"))

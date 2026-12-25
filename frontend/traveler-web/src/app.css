@@ -1,26 +1,3 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/readex-pro';
-
-@theme {
-  --font-sans: 'Readex Pro Variable', system-ui, sans-serif;
-  --color-foam: #f3f7f7;
-  --color-line: #cfdcdd;
-  --color-ink: #0f2a30;
-  --color-muted: #47636a;
-  --color-sea: #0b6272;
-  --color-deep: #07323c;
-  --color-sun: #f4b740;
-}
-
-@layer base {
-  body { @apply bg-foam text-ink font-sans font-light leading-relaxed; }
-  h1, h2, h3 { @apply font-medium leading-tight text-balance; }
-  :focus-visible { @apply outline-3 outline-offset-2 outline-sun; }
-  .on-light :focus-visible { @apply outline-sea; }
-}
-
-@layer components {
-  .page { @apply mx-auto w-full max-w-5xl px-5; }
-  .button { @apply inline-flex min-h-11 cursor-pointer items-center justify-center rounded-md bg-sea px-5 font-normal text-white hover:bg-deep disabled:cursor-default disabled:opacity-50; }
-  .button-quiet { @apply inline-flex min-h-11 cursor-pointer items-center justify-center rounded-md border border-sea px-4 font-normal text-sea hover:bg-white disabled:cursor-default disabled:opacity-50; }
-}
+@import '../../shared/theme.css';

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router';
-import { pageNumber } from '@/components/Pager';
+import { pageNumber } from '@shared/components/Pager';
 import { api } from '@shared/api/client';
 import type { Page } from '@shared/api/types';
 

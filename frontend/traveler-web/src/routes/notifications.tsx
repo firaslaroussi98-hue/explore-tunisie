@@ -1,15 +1,15 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Loading, Notice } from '@/components/Notice';
-import { Pager } from '@/components/Pager';
+import { Loading, Notice } from '@shared/components/Notice';
+import { Pager } from '@shared/components/Pager';
 import { PersonalPage } from '@/components/PersonalPage';
 import { api } from '@shared/api/client';
 import type { NotificationSummary } from '@shared/api/types';
-import { formatDateTime } from '@/lib/format';
-import { useLanguage } from '@/lib/useLanguage';
+import { formatDateTime } from '@shared/format';
+import { useLanguage } from '@shared/useLanguage';
 import { usePersonalList } from '@/lib/usePersonalList';
 import { createI18n } from '@/i18n';
-import { defaultLanguage, isLanguage } from '@/i18n/languages';
+import { defaultLanguage, isLanguage } from '@shared/languages';
 import { pageMeta } from '@/lib/pageMeta';
 import type { Route } from './+types/notifications';
 

@@ -8,8 +8,9 @@ frontend is React, not Angular). Decisions: [docs/adr/](docs/adr/). State of wor
 
 - `backend/`: Maven, package `tn.exploretunisia`. `libs/etx-commons` (errors, security, outbox: never
   domain classes), `libs/etx-test-support`, `services/*` (six services and `api-gateway`).
-- `frontend/`: npm workspace. `traveler-web` (public, server-rendered), `provider-portal`,
-  `admin-portal`, `shared` (API client, generated types, session), `e2e` (Playwright).
+- `frontend/`: npm workspace. `traveler-web` (public, server-rendered), `backoffice` (providers
+  and staff), `shared` (API client, generated types, session), `e2e` (Playwright). `provider-portal` and
+  `admin-portal` are replaced by `backoffice` and no longer served.
 - `infra/docker-compose`, `infra/keycloak` (realm, demo users).
 
 ## Commands
@@ -31,8 +32,7 @@ mvn -pl services/catalog-service -am package    # then: java -jar services/.../t
 # Frontend (from frontend)
 npm ci
 npm run dev                                     # public site on 3000; open it through 8080
-npm run dev -w provider-portal                  # 3001, at http://localhost:8080/provider/
-npm run dev -w admin-portal                     # 3002, at http://localhost:8080/admin/
+npm run dev -w backoffice                       # 3001, at http://localhost:8080/backoffice/
 npm run lint && npm run typecheck && npm test && npm run build
 npm run e2e                                     # against a running system
 npm run api:types -- --fetch                    # after an API change, with the services running

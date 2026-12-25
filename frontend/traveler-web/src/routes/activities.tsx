@@ -1,14 +1,14 @@
 import { useTranslation } from 'react-i18next';
 import { Form, Link } from 'react-router';
 import { ActivityList } from '@/components/ActivityList';
-import { Notice } from '@/components/Notice';
-import { Pager, pageNumber } from '@/components/Pager';
+import { Notice } from '@shared/components/Notice';
+import { Pager, pageNumber } from '@shared/components/Pager';
 import { createI18n } from '@/i18n';
-import { defaultLanguage, isLanguage } from '@/i18n/languages';
+import { defaultLanguage, isLanguage } from '@shared/languages';
 import { loadOrFail } from '@shared/api/client';
 import type { ActivitySummary, Page } from '@shared/api/types';
 import { pageMeta } from '@/lib/pageMeta';
-import { useLanguage } from '@/lib/useLanguage';
+import { useLanguage } from '@shared/useLanguage';
 import type { Route } from './+types/activities';
 
 export async function loader({ request }: Route.LoaderArgs) {
