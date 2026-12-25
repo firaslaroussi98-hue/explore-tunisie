@@ -4,7 +4,7 @@ The milestones are defined in section 8 of [the brief](BRIEF.md). One at a time.
 
 | # | Milestone | State |
 | --- | --- | --- |
-| 1 | Foundation | In progress on branch `milestone-1-foundation` |
+| 1 | Foundation | Done, approved on 2026-12-25 |
 | 2 to 12 | Providers, activities, discovery, booking, payment, cancellation, notifications, reviews, back office, hardening, production | Not started |
 
 Parts of later milestones already exist in the backend, from before the brief. They are tested but
