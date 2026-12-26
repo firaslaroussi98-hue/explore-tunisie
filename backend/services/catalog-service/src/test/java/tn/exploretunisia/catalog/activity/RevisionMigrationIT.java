@@ -34,12 +34,26 @@ class RevisionMigrationIT {
         UUID draft = insert(jdbc, "DRAFT", null);
         UUID archived = insert(jdbc, "ARCHIVED", "Never public");
 
+        UUID refused = insert(jdbc, "REJECTED", "Refusée");
+        jdbc.sql("UPDATE before_v5.activity SET latitude = 37.05 WHERE id = ?").param(live).update();
+        jdbc.sql("UPDATE before_v5.activity SET price_currency = 'EUR' WHERE id = ?").param(refused).update();
+        jdbc.sql("""
+                INSERT INTO before_v5.activity_status_history (id, activity_id, to_status, changed_by, reason, changed_at)
+                VALUES (gen_random_uuid(), ?, 'REJECTED', 'staff', 'Trop court', now())""").param(refused).update();
+
         flyway.target("5").load().migrate();
 
         assertThat(version(jdbc, live)).isEqualTo("APPROVED FR Sortie en mer 45000 true");
-        assertThat(version(jdbc, waiting)).isEqualTo("PENDING_REVIEW AR رحلة بحرية 45000 false");
+        assertThat(version(jdbc, waiting)).as("it has no photo, so it cannot wait").isEqualTo("DRAFT AR رحلة بحرية 45000 false");
+        assertThat(jdbc.sql("SELECT status FROM before_v5.activity WHERE id = ?").param(waiting)
+                .query(String.class).single()).isEqualTo("DRAFT");
         assertThat(version(jdbc, draft)).isEqualTo("DRAFT FR - 45000 false");
         assertThat(version(jdbc, archived)).isEqualTo("DRAFT FR Never public 45000 false");
+        assertThat(version(jdbc, refused)).as("euros do not become dinars").isEqualTo("REJECTED FR Refusée false");
+        assertThat(jdbc.sql("SELECT decision_reason FROM before_v5.activity_revision WHERE activity_id = ?")
+                .param(refused).query(String.class).single()).isEqualTo("Trop court");
+        assertThat(jdbc.sql("SELECT content -> 'latitude' IS NULL FROM before_v5.activity_revision WHERE activity_id = ?")
+                .param(live).query(Boolean.class).single()).as("half a position is no position").isTrue();
     }
 
     private static UUID insert(JdbcClient jdbc, String status, String title) {

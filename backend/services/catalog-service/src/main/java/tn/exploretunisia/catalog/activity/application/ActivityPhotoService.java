@@ -129,13 +129,24 @@ public class ActivityPhotoService {
                 if (photo.isReady()) {
                     storage.delete(photo.getUploadKey());
                     change(photo.getId(), ActivityPhoto::uploadRemoved);
-                } else {
+                } else if (giveUp(photo)) {
                     // The files go first: if that fails, the row stays and the next cleanup finds it again.
                     removeFiles(photo);
                     photos.deleteById(photo.getId());
                 }
             });
         }
+    }
+
+    /** False when the provider finished this photo since the list was read. */
+    private boolean giveUp(ActivityPhoto unfinished) {
+        return Boolean.TRUE.equals(tx.execute(status -> {
+            activities.lock(unfinished.getActivityId());
+            return photos.findById(unfinished.getId()).filter(photo -> !photo.isReady()).map(photo -> {
+                photo.startDeletion();
+                return true;
+            }).orElse(false);
+        }));
     }
 
     private ActivityPhoto changeOwn(UUID activityId, UUID photoId, Consumer<ActivityPhoto> change) {

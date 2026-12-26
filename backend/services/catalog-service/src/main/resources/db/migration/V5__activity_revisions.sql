@@ -21,12 +21,21 @@ ALTER TABLE activity
     -- Titles, summaries and descriptions in every language, for the search.
     ADD COLUMN search_text TEXT NOT NULL DEFAULT '';
 
+-- The site charges in dinars only. A public price in another currency needs a person to correct it first.
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM activity WHERE status IN ('PUBLISHED', 'SUSPENDED') AND price_currency <> 'TND') THEN
+        RAISE EXCEPTION 'A published activity has a price that is not in TND; correct it before this migration';
+    END IF;
+END $$;
+
+-- What was waiting becomes a draft: it has no photo yet, and staff only read complete versions.
 -- Existing texts had no language: Arabic letters mean Arabic, the rest is taken as French.
-INSERT INTO activity_revision (id, activity_id, status, content, created_at, submitted_at, decided_at)
+INSERT INTO activity_revision (id, activity_id, status, content, decision_reason, created_at, decided_at)
 SELECT gen_random_uuid(), a.id,
        CASE WHEN a.status IN ('PUBLISHED', 'SUSPENDED') OR (a.status = 'ARCHIVED' AND a.published_at IS NOT NULL)
                 THEN 'APPROVED'
-            WHEN a.status = 'ARCHIVED' THEN 'DRAFT'
+            WHEN a.status IN ('ARCHIVED', 'PENDING_REVIEW') THEN 'DRAFT'
             ELSE a.status END,
        jsonb_strip_nulls(jsonb_build_object(
            'categoryId', a.category_id,
@@ -34,9 +43,9 @@ SELECT gen_random_uuid(), a.id,
            'durationMinutes', NULLIF(a.duration_minutes, 0),
            'minParticipants', NULLIF(a.min_participants, 0),
            'maxParticipants', NULLIF(a.max_participants, 0),
-           'priceAmount', NULLIF(a.price_amount, 0),
-           'latitude', a.latitude,
-           'longitude', a.longitude,
+           'priceAmount', CASE WHEN a.price_currency = 'TND' THEN NULLIF(a.price_amount, 0) END,
+           'latitude', CASE WHEN a.longitude IS NOT NULL THEN a.latitude END,
+           'longitude', CASE WHEN a.latitude IS NOT NULL THEN a.longitude END,
            'cancellationPolicy', CASE WHEN a.cancellation_policy_code IN ('FLEXIBLE', 'MODERATE', 'STRICT')
                                           THEN a.cancellation_policy_code END,
            'languages', (SELECT coalesce(jsonb_agg(l.language), '[]') FROM activity_language l
@@ -48,12 +57,15 @@ SELECT gen_random_uuid(), a.id,
                'meetingPoint', a.meeting_point, 'included', a.included_items, 'excluded', a.excluded_items,
                'requirements', a.requirements)),
            'photos', '[]'::jsonb)),
+       CASE WHEN a.status = 'REJECTED' THEN (SELECT h.reason FROM activity_status_history h
+            WHERE h.activity_id = a.id AND h.to_status = 'REJECTED' ORDER BY h.changed_at DESC LIMIT 1) END,
        a.created_at,
-       CASE WHEN a.status = 'PENDING_REVIEW' THEN a.updated_at END,
        CASE WHEN a.status IN ('PUBLISHED', 'SUSPENDED', 'REJECTED') THEN a.updated_at END
   FROM activity a
  CROSS JOIN LATERAL (SELECT CASE WHEN coalesce(a.title, a.description, '') ~ '[\u0600-\u06FF]'
                                      THEN 'AR' ELSE 'FR' END AS language) t;
+
+UPDATE activity SET status = 'DRAFT' WHERE status = 'PENDING_REVIEW';
 
 UPDATE activity a
    SET live_revision_id = r.id,

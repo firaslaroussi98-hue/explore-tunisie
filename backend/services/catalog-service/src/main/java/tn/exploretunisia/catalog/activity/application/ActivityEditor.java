@@ -23,10 +23,8 @@ import tn.exploretunisia.commons.error.ResourceNotFoundException;
 import tn.exploretunisia.commons.security.CurrentPrincipal;
 import tn.exploretunisia.commons.web.PageResponse;
 
-import java.text.Normalizer;
 import java.time.Clock;
 import java.time.Instant;
-import java.util.Locale;
 import java.util.UUID;
 
 /** What a provider does with their own activities. Nothing here changes what travelers see, except archiving. */
@@ -73,7 +71,7 @@ public class ActivityEditor {
         Instant now = Instant.now(clock);
         requireUsable(content, null);
         Activity activity = activities.saveAndFlush(Activity.createDraft(currentPrincipal.providerId(),
-                newSlug(content), content.categoryId(), content.destinationId(), now));
+                content.categoryId(), content.destinationId(), now));
         revisions.save(ActivityRevision.start(activity.getId(), content, now));
         remember(activity, ActivityAction.CREATED, null, now);
         return work.show(activity);
@@ -189,16 +187,6 @@ public class ActivityEditor {
 
     private void remember(Activity activity, ActivityAction action, ActivityStatus before, Instant now) {
         work.remember(activity, action, before, currentPrincipal.subject(), null, now);
-    }
-
-    /** Readable when the title has Latin letters; the random end keeps it unique. */
-    private static String newSlug(ActivityContent content) {
-        String title = content.original() == null || content.original().title() == null
-                ? "" : content.original().title();
-        String readable = Normalizer.normalize(title, Normalizer.Form.NFD).replaceAll("\\p{M}", "")
-                .toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", " ").strip().replace(' ', '-');
-        readable = readable.length() > 60 ? readable.substring(0, 60).replaceAll("-+$", "") : readable;
-        return (readable.isEmpty() ? "activity" : readable) + "-" + UUID.randomUUID().toString().substring(0, 8);
     }
 
     private static ActivityDomainException nothingToChange() {

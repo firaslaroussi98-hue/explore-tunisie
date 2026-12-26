@@ -15,8 +15,10 @@ import org.hibernate.annotations.Fetch;
 import org.hibernate.annotations.FetchMode;
 
 import java.math.BigDecimal;
+import java.text.Normalizer;
 import java.time.Instant;
 import java.util.LinkedHashSet;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -139,11 +141,12 @@ public class Activity {
         // for JPA
     }
 
-    public static Activity createDraft(UUID providerId, String slug, UUID categoryId, UUID destinationId, Instant now) {
+    public static Activity createDraft(UUID providerId, UUID categoryId, UUID destinationId, Instant now) {
         Activity activity = new Activity();
         activity.id = UUID.randomUUID();
         activity.providerId = Objects.requireNonNull(providerId);
-        activity.slug = requireSlug(slug);
+        // Nobody has approved a title yet, and the slug is public.
+        activity.slug = "draft-" + activity.id;
         activity.categoryId = Objects.requireNonNull(categoryId);
         activity.destinationId = Objects.requireNonNull(destinationId);
         activity.status = ActivityStatus.DRAFT;
@@ -204,6 +207,7 @@ public class Activity {
         this.liveRevisionId = approved.getId();
         // The first date stays: a small correction must not move an activity to the top of the list.
         if (publishedAt == null) {
+            slug = slugOf(title);
             publishedAt = now;
         }
         this.updatedAt = now;
@@ -259,12 +263,12 @@ public class Activity {
         this.status = target;
     }
 
-    private static String requireSlug(String slug) {
-        if (slug == null || !slug.matches("[a-z0-9]+(?:-[a-z0-9]+)*")) {
-            throw ActivityDomainException.invalid(
-                    "slug must be lowercase alphanumeric words separated by hyphens");
-        }
-        return slug;
+    /** Readable when the title has Latin letters; the random end keeps it unique. */
+    private static String slugOf(String title) {
+        String readable = Normalizer.normalize(title, Normalizer.Form.NFD).replaceAll("\\p{M}", "")
+                .toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", " ").strip().replace(' ', '-');
+        readable = readable.length() > 60 ? readable.substring(0, 60).replaceAll("-+$", "") : readable;
+        return (readable.isEmpty() ? "activity" : readable) + "-" + UUID.randomUUID().toString().substring(0, 8);
     }
 
     public UUID getId() {

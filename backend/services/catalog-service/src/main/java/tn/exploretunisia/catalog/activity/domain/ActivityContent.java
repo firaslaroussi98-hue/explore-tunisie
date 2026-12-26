@@ -43,6 +43,13 @@ public record ActivityContent(UUID categoryId, UUID destinationId, Integer durat
             });
         }
         texts = Map.copyOf(written);
+    }
+
+    /**
+     * For what a provider writes now. Not in the constructor, because it also reads stored versions: a
+     * stricter rule must never make an old one unreadable.
+     */
+    void requireConsistent() {
         if (photos.size() > MAX_PHOTOS) {
             throw new ActivityDomainException("TOO_MANY_PHOTOS", "At most " + MAX_PHOTOS + " photos");
         }

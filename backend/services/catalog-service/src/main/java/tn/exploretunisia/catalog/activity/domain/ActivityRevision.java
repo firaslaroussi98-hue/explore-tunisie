@@ -52,6 +52,7 @@ public class ActivityRevision {
     }
 
     public static ActivityRevision start(UUID activityId, ActivityContent content, Instant now) {
+        content.requireConsistent();
         ActivityRevision revision = new ActivityRevision();
         revision.id = UUID.randomUUID();
         revision.activityId = activityId;
@@ -63,6 +64,7 @@ public class ActivityRevision {
 
     public void edit(ActivityContent changed) {
         requireEditable();
+        changed.requireConsistent();
         content = changed;
         status = RevisionStatus.DRAFT;
     }
@@ -84,6 +86,7 @@ public class ActivityRevision {
 
     public void approve(Instant now) {
         requirePending();
+        content.requireComplete();
         status = RevisionStatus.APPROVED;
         decidedAt = now;
     }

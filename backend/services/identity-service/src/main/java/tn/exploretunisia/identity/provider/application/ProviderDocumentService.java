@@ -171,13 +171,24 @@ public class ProviderDocumentService {
                     tx.executeWithoutResult(status ->
                             documents.findById(document.getId()).ifPresent(ProviderDocument::uploadRemoved));
                 });
-            } else {
+            } else if (giveUp(document)) {
                 removeQuietly(document);
             }
         }
         for (UUID application : applications.rejectedWithDocumentsBefore(now.minus(KEPT_AFTER_REJECTION))) {
             documents.findByApplicationIdOrderByCreatedAt(application).forEach(this::removeQuietly);
         }
+    }
+
+    /** False when the applicant finished this document since the list was read. */
+    private boolean giveUp(ProviderDocument unfinished) {
+        return Boolean.TRUE.equals(tx.execute(status -> {
+            applications.lock(unfinished.getApplicationId());
+            return documents.findById(unfinished.getId()).filter(document -> !document.isReady()).map(document -> {
+                document.giveUp();
+                return true;
+            }).orElse(false);
+        }));
     }
 
     /** The files go first: if that fails, the row stays and the next cleanup finds it again. */
