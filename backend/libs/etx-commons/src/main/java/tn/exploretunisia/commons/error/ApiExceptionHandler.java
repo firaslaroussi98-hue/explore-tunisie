@@ -43,7 +43,9 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(DomainException.class)
     ProblemDetail domain(DomainException ex) {
-        return Problems.of(HttpStatus.CONFLICT, ex.errorCode(), ex.getMessage());
+        ProblemDetail problem = Problems.of(HttpStatus.CONFLICT, ex.errorCode(), ex.getMessage());
+        ex.facts().forEach(problem::setProperty);
+        return problem;
     }
 
     @ExceptionHandler(OptimisticLockingFailureException.class)
