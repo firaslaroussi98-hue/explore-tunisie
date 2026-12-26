@@ -21,7 +21,7 @@ test('a provider opens dates, and travelers find, hold and give up places', asyn
 
   // The provider opens the same date two weeks in a row. The copy of the activity arrives a moment later.
   await page.getByRole('link', { name: 'Ouvrir des dates' }).click();
-  await page.getByLabel('Activité', { exact: true }).selectOption({ label: title });
+  await page.getByRole('combobox', { name: 'Activité' }).selectOption({ label: title });
   await page.getByLabel('Jour', { exact: true }).fill(day);
   await page.getByLabel('Heure de départ, en Tunisie').fill('09:30');
   await page.getByLabel('Nombre de places').fill('3');

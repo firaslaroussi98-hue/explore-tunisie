@@ -12,7 +12,7 @@ import type { ActivityDetail, CreateBooking, MyBooking, Schedule } from '@shared
 import { Failure } from '@shared/components/Failure';
 import { Notice } from '@shared/components/Notice';
 import { formatDateTime, formatDuration, formatMoney } from '@shared/format';
-import { defaultLanguage, directionOf, isLanguage } from '@shared/languages';
+import { defaultLanguage, isLanguage } from '@shared/languages';
 import { useLanguage } from '@shared/useLanguage';
 import type { Route } from './+types/book';
 
@@ -80,7 +80,7 @@ function BookingForm({ activity, session, dates }: { activity: ActivityDetail; s
     <form onSubmit={onSubmit} className="grid gap-10 lg:grid-cols-[1fr_24rem] lg:gap-16">
       <div className="min-w-0 space-y-10">
         <section>
-          <h2 className="text-2xl" lang={written} dir={directionOf(written)}>{text?.title ?? activity.title}</h2>
+          <h2 className="text-2xl"><bdi lang={written}>{text?.title ?? activity.title}</bdi></h2>
           <p className="mt-2 text-lg first-letter:uppercase">{formatDateTime(session.startAt, language)}</p>
           <p className="text-muted">{formatDuration(activity.durationMinutes, language)}</p>
           <Link className="inline-flex min-h-11 items-center text-sea underline underline-offset-4" to={dates}>{t('book.otherDate')}</Link>

@@ -29,9 +29,9 @@ export function SessionsPage() {
         <h1 className="text-4xl">{t('nav.sessions')}</h1>
         <Link className="button" to="new">{t('sessions.new')}</Link>
       </div>
-      <nav className="mb-6 flex flex-wrap items-center gap-3" aria-label={t('sessions.month')}>
+      <nav className="mb-6 flex items-center gap-3" aria-label={t('sessions.month')}>
         <Link className="button-quiet" to={`?month=${addMonths(month, -1)}`}>{t('common.previous')}</Link>
-        <h2 className="min-w-44 text-center text-xl first-letter:uppercase" aria-live="polite">{formatMonth(month, language)}</h2>
+        <h2 className="flex-1 text-center text-xl md:min-w-44 md:flex-none first-letter:uppercase" aria-live="polite">{formatMonth(month, language)}</h2>
         <Link className="button-quiet" to={`?month=${addMonths(month, 1)}`}>{t('common.next')}</Link>
       </nav>
       <Loaded query={query}>
