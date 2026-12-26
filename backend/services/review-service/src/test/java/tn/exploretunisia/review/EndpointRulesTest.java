@@ -21,4 +21,12 @@ class EndpointRulesTest extends EndpointRulesContract {
         assertThat(List.of("SUPPORT", "FINANCE", "PROVIDER", "TRAVELER"))
                 .noneMatch(role -> allowed(role, "POST", "/api/v1/admin/reviews/x/moderation"));
     }
+
+    @Test
+    void onlyProvidersAnswer() {
+        assertThat(allowed("PROVIDER", "GET", "/api/v1/provider/reviews")).isTrue();
+        assertThat(allowed("PROVIDER", "POST", "/api/v1/provider/reviews/x/reply")).isTrue();
+        assertThat(List.of("MODERATOR", "ADMIN", "TRAVELER"))
+                .noneMatch(role -> allowed(role, "POST", "/api/v1/provider/reviews/x/reply"));
+    }
 }

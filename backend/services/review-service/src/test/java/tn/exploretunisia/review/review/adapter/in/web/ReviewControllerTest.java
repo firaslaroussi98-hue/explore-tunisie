@@ -11,8 +11,9 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import tn.exploretunisia.review.review.adapter.in.web.dto.CreateReviewRequest;
 import tn.exploretunisia.review.review.adapter.in.web.dto.PublicReviewResponse;
-import tn.exploretunisia.review.review.adapter.in.web.dto.ReviewResponse;
+import tn.exploretunisia.review.review.adapter.in.web.dto.MyReviewResponse;
 import tn.exploretunisia.review.review.application.ReviewService;
+import tn.exploretunisia.review.review.domain.CompletedBooking;
 import tn.exploretunisia.review.review.domain.Review;
 import tn.exploretunisia.review.review.domain.ReviewModerationStatus;
 import tn.exploretunisia.review.shared.config.SecurityConfig;
@@ -50,13 +51,10 @@ class ReviewControllerTest {
     @WithMockUser(username = "123e4567-e89b-12d3-a456-426614174000", authorities = {"TRAVELER"})
     void shouldCreateReview() throws Exception {
         var bookingId = UUID.fromString("123e4567-e89b-12d3-a456-426614174001");
-        var userId = UUID.fromString("123e4567-e89b-12d3-a456-426614174000");
         var request = new CreateReviewRequest(bookingId, 5, "Excellent experience!");
 
         var review = Review.create(
-            UUID.randomUUID(),
-            UUID.randomUUID(),
-            UUID.randomUUID(),
+            booking(),
             5,
             "Excellent experience!",
             2000,
@@ -71,9 +69,8 @@ class ReviewControllerTest {
             throw new RuntimeException(e);
         }
 
-        when(currentPrincipal.userId()).thenReturn(userId);
-        when(reviewService.createReview(eq(bookingId), eq(userId), eq(5), eq("Excellent experience!")))
-            .thenReturn(ReviewResponse.from(review));
+        when(reviewService.createReview(eq(bookingId), eq(5), eq("Excellent experience!")))
+            .thenReturn(MyReviewResponse.from(review));
 
         mockMvc.perform(post("/api/v1/reviews")
                 .with(csrf())
@@ -81,9 +78,11 @@ class ReviewControllerTest {
                 .content(objectMapper.writeValueAsString(request)))
             .andExpect(status().isCreated())
             .andExpect(jsonPath("$.rating").value(5))
-            .andExpect(jsonPath("$.moderationStatus").value("PENDING"));
+            .andExpect(jsonPath("$.status").value("PENDING"))
+            .andExpect(jsonPath("$.moderationNotes").doesNotExist())
+            .andExpect(jsonPath("$.moderatedBy").doesNotExist());
 
-        verify(reviewService).createReview(eq(bookingId), eq(userId), eq(5), eq("Excellent experience!"));
+        verify(reviewService).createReview(eq(bookingId), eq(5), eq("Excellent experience!"));
     }
 
     @Test
@@ -91,9 +90,7 @@ class ReviewControllerTest {
     void shouldGetApprovedReviewsByActivity() throws Exception {
         var activityId = UUID.fromString("123e4567-e89b-12d3-a456-426614174003");
         var review = Review.create(
-            UUID.randomUUID(),
-            UUID.randomUUID(),
-            UUID.randomUUID(),
+            booking(),
             5,
             "Great",
             2000,
@@ -132,7 +129,7 @@ class ReviewControllerTest {
                 .content(objectMapper.writeValueAsString(request)))
             .andExpect(status().isBadRequest());
 
-        verify(reviewService, never()).createReview(any(), any(), anyInt(), any());
+        verify(reviewService, never()).createReview(any(), anyInt(), any());
     }
 
     @Test
@@ -156,5 +153,10 @@ class ReviewControllerTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
             .andExpect(status().isUnauthorized());
+    }
+
+    private static CompletedBooking booking() {
+        Instant now = Instant.now();
+        return new CompletedBooking(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), "Kayak", now, now);
     }
 }

@@ -11,3 +11,7 @@ spring:
     url: ${REVIEW_DB_URL:jdbc:postgresql://localhost:5433/review_db}
     username: ${REVIEW_DB_USER:review}
     password: ${REVIEW_DB_PASSWORD:review_pw}
+
+etx:
+  review:
+    open-for: P30D # after the end of the session
