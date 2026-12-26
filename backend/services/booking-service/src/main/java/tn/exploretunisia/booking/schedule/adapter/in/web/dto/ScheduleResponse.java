@@ -20,6 +20,6 @@ public record ScheduleResponse(
 
     public static ScheduleResponse of(ActivitySchedule s, ActivityCopy activity) {
         return new ScheduleResponse(s.getId(), s.getActivityId(), s.getStartAt(), s.getEndAt(), s.getBookingClosesAt(),
-                s.remainingCapacity(), activity.priceOf(s.getOwnPriceAmount()), activity.priceCurrency());
+                activity.placesLeft(s.getCapacity(), s.getReserved()), activity.priceOf(s.getOwnPriceAmount()), activity.priceCurrency());
     }
 }

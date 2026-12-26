@@ -123,13 +123,15 @@ class BookingHttpIT extends BookingIntegrationTest {
                 .andExpect(status().isBadRequest());
         http.perform(get("/api/v1/provider/schedules?from={a}&to={b}", "+999999999-12-31", "+999999999-12-31").with(provider(owner)))
                 .andExpect(status().isBadRequest());
+        http.perform(get("/api/v1/activities/" + activity + "/schedules/" + session)).andExpect(status().isOk());
+        http.perform(get("/api/v1/activities/" + activity + "/schedules?from=+999999999-12-31")).andExpect(status().isBadRequest());
         http.perform(get("/api/v1/activities/" + activity + "/schedules")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(3)).andExpect(jsonPath("$[0].providerId").doesNotExist());
     }
 
     private static MockHttpServletRequestBuilder booking(UUID session, int adults, int children, String phone, long total) {
         return json(post("/api/v1/bookings"), """
-                {"scheduleId": "%s", "adults": %d, "children": %d, "contactName": "Amel Test", "contactPhone": "%s", "totalAmount": %d}"""
+                {"scheduleId": "%s", "adults": %d, "children": %d, "contactName": "Amel Test", "contactPhone": "%s", "totalAmount": %d, "cancellationPolicy": "FLEXIBLE"}"""
                 .formatted(session, adults, children, phone, total));
     }
 

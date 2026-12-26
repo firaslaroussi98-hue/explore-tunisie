@@ -20,7 +20,9 @@ public record CreateBookingRequest(
         @NotBlank @Size(max = 120) String contactName,
         @NotBlank @Pattern(regexp = "\\+?[0-9][0-9 ().-]{6,28}[0-9]") String contactPhone,
         @Schema(description = "The total the traveler saw, in minor units. Another price answers 409 PRICE_CHANGED.")
-        @NotNull @Positive Long totalAmount
+        @NotNull @Positive Long totalAmount,
+        @Schema(description = "The cancellation policy the traveler saw. Another one answers 409 POLICY_CHANGED.")
+        @Size(max = 16) String cancellationPolicy
 ) {
 
     public Travelers travelers() {

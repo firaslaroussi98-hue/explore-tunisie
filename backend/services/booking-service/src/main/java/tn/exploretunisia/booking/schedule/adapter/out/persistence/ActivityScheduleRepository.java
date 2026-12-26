@@ -21,6 +21,7 @@ public interface ActivityScheduleRepository extends JpaRepository<ActivitySchedu
      * applied under a database row lock, so concurrent requests can never oversell even
      * if every application instance performs the check simultaneously.
      *
+     * @param largestGroup what staff approved last; it may be less than the session was opened with
      * @return 1 when the reservation succeeded, 0 when the session takes no bookings or lacks capacity.
      */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
@@ -31,8 +32,10 @@ public interface ActivityScheduleRepository extends JpaRepository<ActivitySchedu
                and s.status = tn.exploretunisia.booking.schedule.domain.ScheduleStatus.OPEN
                and s.bookingClosesAt > :now
                and s.reserved + :count <= s.capacity
+               and s.reserved + :count <= :largestGroup
             """)
-    int reserveCapacity(@Param("id") UUID id, @Param("count") int count, @Param("now") Instant now);
+    int reserveCapacity(@Param("id") UUID id, @Param("count") int count, @Param("largestGroup") int largestGroup,
+                        @Param("now") Instant now);
 
     /** Atomically releases places. Never drops below zero. */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
@@ -56,15 +59,17 @@ public interface ActivityScheduleRepository extends JpaRepository<ActivitySchedu
 
     boolean existsByActivityIdAndStartAtAndStatusNot(UUID activityId, Instant startAt, ScheduleStatus status);
 
+    /** At most 200; the next ones follow when asked from the last day. */
     @Query("""
             select s from ActivitySchedule s
              where s.activityId = :activityId
                and s.status = tn.exploretunisia.booking.schedule.domain.ScheduleStatus.OPEN
-               and s.bookingClosesAt > :now
+               and s.bookingClosesAt > :now and s.startAt >= :from
              order by s.startAt asc
              limit 200
             """)
-    List<ActivitySchedule> findBookable(@Param("activityId") UUID activityId, @Param("now") Instant now);
+    List<ActivitySchedule> findBookable(@Param("activityId") UUID activityId, @Param("from") Instant from,
+                                        @Param("now") Instant now);
 
     @Query("""
             select s from ActivitySchedule s

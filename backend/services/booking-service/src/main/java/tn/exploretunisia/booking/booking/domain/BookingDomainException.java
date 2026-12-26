@@ -28,6 +28,12 @@ public class BookingDomainException extends DomainException {
                 Map.of("totalAmount", total, "totalCurrency", currency));
     }
 
+    /** It decides what comes back after a cancellation, so nobody agrees to it unseen. */
+    public static BookingDomainException policyChanged() {
+        return new BookingDomainException("POLICY_CHANGED", "The cancellation policy is no longer the one the traveler saw",
+                Map.of());
+    }
+
     public static BookingDomainException closed() {
         return new BookingDomainException("SESSION_CLOSED", "This session takes no more bookings", Map.of());
     }

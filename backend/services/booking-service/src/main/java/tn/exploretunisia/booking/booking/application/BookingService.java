@@ -35,6 +35,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.BiConsumer;
@@ -112,9 +113,13 @@ public class BookingService {
         if (hold.getTotalAmount() != request.totalAmount()) {
             throw BookingDomainException.priceChanged(hold.getTotalAmount(), hold.getTotalCurrency());
         }
-        if (schedules.reserveCapacity(session.getId(), hold.getParticipantsCount(), now) == 0) {
+        if (!Objects.equals(hold.getCancellationPolicy(), request.cancellationPolicy())) {
+            throw BookingDomainException.policyChanged();
+        }
+        if (schedules.reserveCapacity(session.getId(), hold.getParticipantsCount(), activity.maxParticipants(), now) == 0) {
             ActivitySchedule current = schedules.findById(session.getId()).orElseThrow();
-            throw current.acceptsBookings(now) ? BookingDomainException.soldOut(current.remainingCapacity())
+            throw current.acceptsBookings(now) ? BookingDomainException.soldOut(
+                    activity.placesLeft(current.getCapacity(), current.getReserved()))
                     : BookingDomainException.closed();
         }
         sessionEvents.changed(session.getId());
@@ -167,7 +172,7 @@ public class BookingService {
         if (booking.getStatus() == BookingStatus.EXPIRED) {
             throw BookingDomainException.illegalTransition(booking.getStatus(), BookingStatus.CANCELLED);
         }
-        return BookingResponse.of(cancelHold(booking, customerId.toString(), reason));
+        return BookingResponse.of(cancelHold(booking, customerId.toString(), reason, "cancelled by the traveler"));
     }
 
     /** Nobody has paid yet. Those who are about to pay lose their places; a payment that still arrives is refunded. */
@@ -182,7 +187,7 @@ public class BookingService {
         schedules.saveAndFlush(session);
         sessionEvents.changed(scheduleId);
         for (Booking hold : bookings.findByScheduleIdAndStatus(scheduleId, BookingStatus.PENDING_PAYMENT)) {
-            cancelHold(hold, providerId.toString(), "session cancelled");
+            cancelHold(hold, providerId.toString(), "session cancelled", "session cancelled");
         }
     }
 
@@ -277,9 +282,10 @@ public class BookingService {
         return change(booking, providerId.toString(), null, event, one -> how.accept(one, now));
     }
 
-    private Booking cancelHold(Booking booking, String by, String reason) {
+    /** @param announced what other services may know; the words of a person stay here */
+    private Booking cancelHold(Booking booking, String by, String reason, String announced) {
         Instant now = Instant.now(clock);
-        Booking cancelled = change(booking, by, reason, BookingEvents.CANCELLED, one -> one.cancel(now));
+        Booking cancelled = change(booking, by, reason, announced, BookingEvents.CANCELLED, one -> one.cancel(now));
         cancellations.save(BookingCancellation.of(booking.getId(), by, reason, now));
         releasePlaces(cancelled, now);
         return cancelled;
@@ -287,8 +293,9 @@ public class BookingService {
 
     /** A late payment: only if the same places could still be booked by anybody. */
     private boolean takePlacesAgain(Booking booking, Instant now) {
-        if (activities.find(booking.getActivityId()).filter(ActivityCopy::isBookable).isEmpty()
-                || schedules.reserveCapacity(booking.getScheduleId(), booking.getParticipantsCount(), now) == 0) {
+        Optional<ActivityCopy> activity = activities.find(booking.getActivityId()).filter(ActivityCopy::isBookable);
+        if (activity.isEmpty() || schedules.reserveCapacity(booking.getScheduleId(), booking.getParticipantsCount(),
+                activity.get().maxParticipants(), now) == 0) {
             return false;
         }
         sessionEvents.changed(booking.getScheduleId());
@@ -304,11 +311,16 @@ public class BookingService {
 
     /** The change, its history and its event, together. Returns the booking as it was saved. */
     private Booking change(Booking booking, String by, String reason, String event, Consumer<Booking> change) {
+        return change(booking, by, reason, reason, event, change);
+    }
+
+    private Booking change(Booking booking, String by, String reason, String announced, String event,
+                           Consumer<Booking> change) {
         BookingStatus before = booking.getStatus();
         change.accept(booking);
         Booking saved = bookings.saveAndFlush(booking);
         record(saved, before, by, reason);
-        events.publish(event, saved, reason);
+        events.publish(event, saved, announced);
         return saved;
     }
 
@@ -325,7 +337,8 @@ public class BookingService {
 
     private static void requireSameRequest(Booking existing, CreateBookingRequest request) {
         if (!existing.getScheduleId().equals(request.scheduleId()) || !existing.getTravelers().equals(request.travelers())
-                || existing.getTotalAmount() != request.totalAmount()) {
+                || existing.getTotalAmount() != request.totalAmount()
+                || !Objects.equals(existing.getCancellationPolicy(), request.cancellationPolicy())) {
             throw BookingDomainException.idempotencyKeyReused();
         }
     }

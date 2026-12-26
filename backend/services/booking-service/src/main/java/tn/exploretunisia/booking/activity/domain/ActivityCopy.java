@@ -15,4 +15,9 @@ public record ActivityCopy(UUID activityId, UUID providerId, String status, Stri
     public long priceOf(Long ownPrice) {
         return ownPrice == null ? priceAmount : Math.min(ownPrice, priceAmount);
     }
+
+    /** The same for the largest group, which is often about safety. */
+    public int placesLeft(int capacity, int reserved) {
+        return Math.max(0, Math.min(capacity, maxParticipants) - reserved);
+    }
 }

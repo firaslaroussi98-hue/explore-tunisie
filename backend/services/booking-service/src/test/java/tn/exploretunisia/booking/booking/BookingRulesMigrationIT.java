@@ -35,14 +35,16 @@ class BookingRulesMigrationIT {
                     price_amount, price_currency, status, created_at, updated_at)
                 VALUES (?, gen_random_uuid(), gen_random_uuid(), 'Kayak', '2027-05-01T08:00Z', '2027-05-01T10:00Z', 9, 50000, 'TND',
                     'OPEN', now(), now())""").param(session).update();
-        UUID family = booking(jdbc, session, "CONFIRMED", 2);
+        UUID family = booking(jdbc, session, "CONFIRMED", 7);
+        for (int i = 0; i < 6; i++) {
+            participant(jdbc, family, "Sami", "CHILD");
+        }
         participant(jdbc, family, "Amel", "ADULT");
-        participant(jdbc, family, "Sami", "CHILD");
         UUID failed = booking(jdbc, session, "PAYMENT_FAILED", 1);
 
         flyway.target("4").load().migrate();
 
-        assertThat(row(jdbc, family)).startsWith("CONFIRMED 1 1").matches(".* (Amel|Sami)");
+        assertThat(row(jdbc, family)).isEqualTo("CONFIRMED 1 6 Amel");
         assertThat(row(jdbc, failed)).isEqualTo("EXPIRED 1 0");
         assertThat(jdbc.sql("SELECT start_at - booking_closes_at = interval '12 hours' FROM before_v4.activity_schedule")
                 .query(Boolean.class).single()).isTrue();

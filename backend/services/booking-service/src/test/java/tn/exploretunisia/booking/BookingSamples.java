@@ -34,8 +34,12 @@ public class BookingSamples {
     }
 
     public void activity(UUID activity, UUID provider, String status, long price, long version) {
+        activity(activity, provider, status, price, version, 10, "FLEXIBLE");
+    }
+
+    public void activity(UUID activity, UUID provider, String status, long price, long version, int largestGroup, String policy) {
         directory.activityChanged(UUID.randomUUID(), version, new ActivityCopy(activity, provider, status, "Kayak", 120, 1,
-                10, price, "TND", "FLEXIBLE", false));
+                largestGroup, price, "TND", policy, false));
     }
 
     public UUID session(UUID activity, UUID provider, int places) {
@@ -54,7 +58,7 @@ public class BookingSamples {
     }
 
     public static CreateBookingRequest people(UUID session, int people) {
-        return new CreateBookingRequest(session, people, 0, "Amel Test", "+216 20 000 000", people * PRICE);
+        return new CreateBookingRequest(session, people, 0, "Amel Test", "+216 20 000 000", people * PRICE, "FLEXIBLE");
     }
 
     public static String key() {

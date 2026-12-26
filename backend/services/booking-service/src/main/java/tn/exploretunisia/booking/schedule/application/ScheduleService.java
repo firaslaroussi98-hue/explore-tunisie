@@ -75,10 +75,20 @@ public class ScheduleService {
     }
 
     @Transactional(readOnly = true)
-    public List<ScheduleResponse> listBookable(UUID activityId) {
+    public List<ScheduleResponse> listBookable(UUID activityId, LocalDate from) {
         Optional<ActivityCopy> activity = activities.find(activityId).filter(ActivityCopy::isBookable);
-        return activity.isEmpty() ? List.of() : schedules.findBookable(activityId, Instant.now(clock)).stream()
+        return activity.isEmpty() ? List.of() : schedules.findBookable(activityId,
+                from == null ? Instant.EPOCH : from.atStartOfDay(TUNISIA).toInstant(), Instant.now(clock)).stream()
                 .map(session -> ScheduleResponse.of(session, activity.get())).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public ScheduleResponse getBookable(UUID activityId, UUID scheduleId) {
+        return activities.find(activityId).filter(ActivityCopy::isBookable)
+                .flatMap(activity -> schedules.findById(scheduleId)
+                        .filter(session -> session.getActivityId().equals(activityId) && session.acceptsBookings(Instant.now(clock)))
+                        .map(session -> ScheduleResponse.of(session, activity)))
+                .orElseThrow(() -> new ResourceNotFoundException("Schedule", scheduleId));
     }
 
     /** @param to the last day, included */

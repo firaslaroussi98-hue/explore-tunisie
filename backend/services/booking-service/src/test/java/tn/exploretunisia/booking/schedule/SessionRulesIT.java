@@ -62,7 +62,7 @@ class SessionRulesIT extends BookingIntegrationTest {
         assertThat(code(() -> create(first.minusWeeks(1).plusWeeks(0), 8, null, 0))).isEqualTo("SESSION_TOO_SOON");
         LocalDateTime overlapping = first.plusWeeks(3);
         assertThat(code(() -> create(overlapping, 8, null, 2))).isEqualTo("SESSION_EXISTS");
-        assertThat(sessions.listBookable(activity)).as("none of the refused ones stays").hasSize(4);
+        assertThat(sessions.listBookable(activity, null)).as("none of the refused ones stays").hasSize(4);
     }
 
     @Test
@@ -89,6 +89,44 @@ class SessionRulesIT extends BookingIntegrationTest {
         assertThat(code(() -> sessions.changeCapacity(provider, session, 11))).isEqualTo("SESSION_TOO_LARGE");
         assertThat(sessions.changeCapacity(provider, session, 3).capacity()).isEqualTo(3);
         assertThat(code(() -> bookings.create(UUID.randomUUID(), people(session, 1), key()))).isEqualTo("SCHEDULE_SOLD_OUT");
+    }
+
+    @Test
+    void aSmallerApprovedGroupAlsoCountsForOpenSessionsAndLatePayments() {
+        UUID session = create(inDays(4), 8, null, 0).getFirst().id();
+        UUID late = bookings.create(UUID.randomUUID(), people(session, 2), key()).id();
+        bookings.create(UUID.randomUUID(), people(session, 3), key());
+        samples.holdEnded(late);
+        bookings.expireDueHolds();
+        samples.activity(activity, provider, "PUBLISHED", PRICE, 2, 4, "FLEXIBLE");
+
+        assertThat(sessions.getBookable(activity, session).remainingCapacity()).isEqualTo(1);
+        assertThat(code(() -> bookings.create(UUID.randomUUID(), people(session, 2), key()))).isEqualTo("SCHEDULE_SOLD_OUT");
+        bookings.paymentSucceeded(UUID.randomUUID(), late, "paid");
+        assertThat(samples.bookingEvents(late)).endsWith("booking.refund-required.v1");
+        bookings.create(UUID.randomUUID(), people(session, 1), key());
+        assertThat(samples.reserved(session)).isEqualTo(4);
+        samples.activity(activity, provider, "PUBLISHED", PRICE, 3, 2, "FLEXIBLE");
+        assertThat(sessions.getBookable(activity, session).remainingCapacity()).isZero();
+    }
+
+    @Test
+    void nobodyAgreesToAnotherPolicyUnseen() {
+        UUID session = create(inDays(4), 8, null, 0).getFirst().id();
+        samples.activity(activity, provider, "PUBLISHED", PRICE, 2, 10, "STRICT");
+        assertThat(code(() -> bookings.create(UUID.randomUUID(), people(session, 1), key()))).isEqualTo("POLICY_CHANGED");
+        assertThat(samples.reserved(session)).isZero();
+    }
+
+    @Test
+    void laterSessionsAreListedFromADay() {
+        LocalDateTime first = inDays(5);
+        create(first, 8, null, 2);
+        assertThat(sessions.listBookable(activity, first.plusWeeks(1).toLocalDate())).hasSize(2);
+        UUID session = sessions.listBookable(activity, null).getFirst().id();
+        assertThat(code(() -> sessions.getBookable(UUID.randomUUID(), session))).isEqualTo("SCHEDULE_NOT_FOUND");
+        sessions.close(provider, session);
+        assertThat(code(() -> sessions.getBookable(activity, session))).isEqualTo("SCHEDULE_NOT_FOUND");
     }
 
     @Test
@@ -139,7 +177,7 @@ class SessionRulesIT extends BookingIntegrationTest {
     }
 
     private List<Long> prices() {
-        return sessions.listBookable(activity).stream().map(session -> session.priceAmount()).toList();
+        return sessions.listBookable(activity, null).stream().map(session -> session.priceAmount()).toList();
     }
 
     private static java.time.Instant at(LocalDateTime local) {

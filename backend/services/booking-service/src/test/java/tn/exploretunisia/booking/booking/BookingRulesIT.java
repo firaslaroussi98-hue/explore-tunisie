@@ -45,7 +45,7 @@ class BookingRulesIT extends BookingIntegrationTest {
     @Test
     void aBookingKeepsWhatTheTravelerAgreedTo() {
         UUID session = samples.session(5);
-        var made = bookings.create(customer, new CreateBookingRequest(session, 2, 1, " Amel Test ", "+216 20 000 000", 3 * PRICE), key());
+        var made = bookings.create(customer, new CreateBookingRequest(session, 2, 1, " Amel Test ", "+216 20 000 000", 3 * PRICE, "FLEXIBLE"), key());
         samples.activity(samples.activityOf(session), samples.providerOf(session), "PUBLISHED", 99_000, 2);
 
         var booking = bookings.getForCustomer(made.id(), customer);
@@ -77,16 +77,16 @@ class BookingRulesIT extends BookingIntegrationTest {
         for (String status : new String[]{"SUSPENDED", "ARCHIVED"}) {
             samples.activity(activity, provider, status, PRICE, 2);
             assertThat(code(() -> bookings.create(customer, people(session, 1), key()))).isEqualTo("ACTIVITY_NOT_AVAILABLE");
-            assertThat(sessions.listBookable(activity)).isEmpty();
+            assertThat(sessions.listBookable(activity, null)).isEmpty();
         }
         samples.activity(activity, provider, "PUBLISHED", PRICE, 1);
-        assertThat(sessions.listBookable(activity)).as("an older event changes nothing").isEmpty();
+        assertThat(sessions.listBookable(activity, null)).as("an older event changes nothing").isEmpty();
         samples.activity(activity, provider, "PUBLISHED", PRICE, 3);
-        assertThat(sessions.listBookable(activity)).hasSize(1);
+        assertThat(sessions.listBookable(activity, null)).hasSize(1);
 
         directory.providerChanged(UUID.randomUUID(), 5, provider, "SUSPENDED");
         assertThat(code(() -> bookings.create(customer, people(session, 1), key()))).isEqualTo("ACTIVITY_NOT_AVAILABLE");
-        assertThat(sessions.listBookable(activity)).isEmpty();
+        assertThat(sessions.listBookable(activity, null)).isEmpty();
     }
 
     @Test
@@ -96,7 +96,7 @@ class BookingRulesIT extends BookingIntegrationTest {
                 {"eventId":"%s","eventType":"provider.suspended.v1","schemaVersion":1,"aggregateVersion":4,
                  "payload":{"providerId":"%s","userId":"%s","businessName":"X","status":"SUSPENDED"}}
                 """.formatted(UUID.randomUUID(), provider, UUID.randomUUID()));
-        await().atMost(Duration.ofSeconds(30)).until(() -> sessions.listBookable(activity).isEmpty());
+        await().atMost(Duration.ofSeconds(30)).until(() -> sessions.listBookable(activity, null).isEmpty());
     }
 
     @Test
@@ -104,7 +104,7 @@ class BookingRulesIT extends BookingIntegrationTest {
         UUID session = samples.session(5);
         jdbc.sql("UPDATE activity_schedule SET booking_closes_at = now() - interval '1 second' WHERE id = ?").param(session).update();
         assertThat(code(() -> bookings.create(customer, people(session, 1), key()))).isEqualTo("SESSION_CLOSED");
-        assertThat(sessions.listBookable(samples.activityOf(session))).isEmpty();
+        assertThat(sessions.listBookable(samples.activityOf(session), null)).isEmpty();
     }
 
     @Test

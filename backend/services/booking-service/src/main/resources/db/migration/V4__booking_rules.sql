@@ -46,13 +46,14 @@ ALTER TABLE booking
 
 UPDATE booking b
    SET session_start_at = s.start_at, session_end_at = s.end_at,
-       contact_name = (SELECT left(p.full_name, 120) FROM booking_participant p WHERE p.booking_id = b.id ORDER BY p.id LIMIT 1),
+       contact_name = (SELECT left(p.full_name, 120) FROM booking_participant p WHERE p.booking_id = b.id ORDER BY p.age_group <> 'ADULT', p.id LIMIT 1),
        children = (SELECT count(*) FROM booking_participant p WHERE p.booking_id = b.id AND p.age_group <> 'ADULT')
   FROM activity_schedule s WHERE s.id = b.schedule_id;
 UPDATE booking SET adults = participants_count - children;
 -- A failed attempt no longer ends a booking, so the state is gone. These gave their places back, like expired ones.
 UPDATE booking SET status = 'EXPIRED' WHERE status = 'PAYMENT_FAILED';
 UPDATE booking_status_history SET to_status = 'EXPIRED' WHERE to_status = 'PAYMENT_FAILED';
+UPDATE booking_status_history SET from_status = 'EXPIRED' WHERE from_status = 'PAYMENT_FAILED';
 
 ALTER TABLE booking
     ALTER COLUMN session_start_at SET NOT NULL,
