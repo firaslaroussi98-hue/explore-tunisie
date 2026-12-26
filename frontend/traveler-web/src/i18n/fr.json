@@ -51,7 +51,14 @@
     "reviews": "Avis",
     "noReviews": "Pas encore d’avis.",
     "rating": "Note : {{rating}} sur 5",
-    "by": "Proposé par"
+    "by": "Proposé par",
+    "cancellation": "En cas d’annulation",
+    "policy": {
+      "FLEXIBLE": "Remboursement complet jusqu’à 24 h avant",
+      "MODERATE": "Remboursement complet jusqu’à 72 h avant, puis de moitié jusqu’à 24 h avant",
+      "STRICT": "Remboursement de moitié jusqu’à 7 jours avant"
+    },
+    "photo": "Photo {{number}} : {{title}}"
   },
   "provider": {
     "since": "Prestataire depuis {{date}}",

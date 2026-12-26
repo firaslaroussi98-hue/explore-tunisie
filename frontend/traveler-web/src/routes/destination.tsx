@@ -8,7 +8,7 @@ import { loadOrFail, loadOrNull } from '@shared/api/client';
 import type { ActivitySummary, Destination as DestinationData, Page } from '@shared/api/types';
 import { pageMeta } from '@/lib/pageMeta';
 import { useLanguage } from '@shared/useLanguage';
-import { nameOf, summaryOf } from '@/lib/names';
+import { nameOf, summaryOf } from '@shared/names';
 import type { Route } from './+types/destination';
 
 export async function loader({ params }: Route.LoaderArgs) {

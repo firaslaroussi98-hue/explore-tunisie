@@ -51,7 +51,14 @@
     "reviews": "Reviews",
     "noReviews": "No reviews yet.",
     "rating": "Rating: {{rating}} out of 5",
-    "by": "Offered by"
+    "by": "Offered by",
+    "cancellation": "If you cancel",
+    "policy": {
+      "FLEXIBLE": "Full refund until 24 h before",
+      "MODERATE": "Full refund until 72 h before, then half until 24 h before",
+      "STRICT": "Half refunded until 7 days before"
+    },
+    "photo": "Photo {{number}}: {{title}}"
   },
   "provider": {
     "since": "Provider since {{date}}",

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDateTime, formatMoney } from './format';
+import { formatDateTime, formatMoney, parseDinars, toDinars } from './format';
 
 describe('money', () => {
   it('reads millimes, not dinars', () => {
@@ -12,4 +12,10 @@ describe('dates', () => {
   it('are shown in Tunisian time whatever the device', () => {
     expect(formatDateTime('2026-07-01T07:30:00Z', 'fr')).toBe('mercredi 1 juillet 2026 à 08:30');
   });
+});
+
+it('reads an amount as whole millimes', () => {
+  expect(['45', '45,5', '45.050', ' 0,001 '].map(parseDinars)).toEqual([45000, 45500, 45050, 1]);
+  expect(['', '-1', '1,2345', '1 000', '1e3', 'abc'].map(parseDinars)).toEqual([null, null, null, null, null, null]);
+  expect([45000, 45500, 45050, 1].map(toDinars)).toEqual(['45', '45.5', '45.05', '0.001']);
 });
