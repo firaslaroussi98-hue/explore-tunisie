@@ -20,6 +20,12 @@ it('never turns half a price into another price', () => {
   expect(isReady({ ...form, price: '0' })).toBe(false);
 });
 
+it('opens a new draft with empty fields, not with zeros', () => {
+  const nothing = { durationMinutes: null, minParticipants: null, maxParticipants: null, priceAmount: null, cancellationPolicy: null };
+  const form = toForm({ ...content, ...nothing } as unknown as ActivityContent, 'fr');
+  expect([form.hours, form.minutes, form.minParticipants, form.maxParticipants, form.price, form.cancellationPolicy]).toEqual(Array(6).fill(''));
+});
+
 it('needs a translation to be complete or absent', () => {
   const form = toForm({ ...content, texts: { FR: { ...french, included: 'Gilet' } } }, 'fr');
   expect(isReady(form)).toBe(true);

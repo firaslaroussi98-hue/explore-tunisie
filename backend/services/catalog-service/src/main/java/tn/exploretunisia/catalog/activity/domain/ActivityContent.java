@@ -1,5 +1,7 @@
 package tn.exploretunisia.catalog.activity.domain;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+
 import java.math.BigDecimal;
 import java.util.EnumMap;
 import java.util.List;
@@ -18,6 +20,7 @@ import java.util.stream.Stream;
  * @param languages   spoken during the activity
  * @param photos      in the order they are shown; the first is the cover
  */
+@JsonInclude(JsonInclude.Include.NON_NULL)
 public record ActivityContent(UUID categoryId, UUID destinationId, Integer durationMinutes, Integer minParticipants,
                               Integer maxParticipants, Long priceAmount, BigDecimal latitude, BigDecimal longitude,
                               CancellationPolicy cancellationPolicy, Set<LanguageCode> languages, Set<String> tags,

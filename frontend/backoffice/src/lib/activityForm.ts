@@ -33,18 +33,19 @@ export interface ActivityForm {
   photos: string[];
 }
 
-const number = (value: number | undefined) => (value === undefined ? '' : String(value));
+/** The service may also say null for what is missing. */
+const number = (value: number | null | undefined) => (value == null ? '' : String(value));
 
 export function toForm(content: ActivityContent | undefined, language: Language): ActivityForm {
   const minutes = content?.durationMinutes;
   return {
     categoryId: content?.categoryId ?? '',
     destinationId: content?.destinationId ?? '',
-    hours: minutes === undefined ? '' : String(Math.floor(minutes / 60)),
-    minutes: minutes === undefined ? '' : String(minutes % 60),
+    hours: minutes == null ? '' : String(Math.floor(minutes / 60)),
+    minutes: minutes == null ? '' : String(minutes % 60),
     minParticipants: number(content?.minParticipants),
     maxParticipants: number(content?.maxParticipants),
-    price: content?.priceAmount === undefined ? '' : toDinars(content.priceAmount),
+    price: content?.priceAmount == null ? '' : toDinars(content.priceAmount),
     cancellationPolicy: content?.cancellationPolicy ?? '',
     languages: content?.languages ?? [],
     originalLanguage: content?.originalLanguage ?? textLanguage(language),

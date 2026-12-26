@@ -37,7 +37,7 @@ export function ActivityVersion({ content, photos, before }: Props) {
     ['languages', (version) => version.languages.map((code) => spokenLanguage(code, language)).sort().join(', ') || undefined],
     // Not in the editor yet, but the API accepts them and they become public.
     ['tags', (version) => [...version.tags ?? []].sort().join(', ') || undefined],
-    ['position', (version) => version.latitude === undefined ? undefined : `${version.latitude}, ${version.longitude}`],
+    ['position', (version) => version.latitude == null ? undefined : `${version.latitude}, ${version.longitude}`],
     ['originalLanguage', (version) => languageNames[pageLanguage(version.originalLanguage)]],
     ['cancellationPolicy', (version) => version.cancellationPolicy && t(`activity.policy.${version.cancellationPolicy}`)],
   ];
@@ -102,7 +102,9 @@ function Field({ label, value, before, compare, same = value === before, lang }:
   return (
     <div className={compare && !same ? 'border-s-4 border-sun ps-4' : undefined}>
       <dt className="text-sm text-muted">
-        {label}{compare && !same && <strong className="ms-2 font-medium text-ink">{t('activity.changed')}</strong>}
+        {label}
+        {/* The space also keeps Arabic letters from joining. */}
+        {compare && !same && <>{' '}<strong className="font-medium text-ink">{t('activity.changed')}</strong></>}
       </dt>
       {compare && !same ? (
         <dd className="mt-1 grid gap-4 md:grid-cols-2">

@@ -31,6 +31,8 @@ test('an activity is written, approved, translated and changed without leaving t
   const id = page.url().split('/').pop()!;
   const send = page.getByRole('button', { name: 'Enregistrer et envoyer' });
   await expect(send).toBeDisabled();
+  await expect(page.getByLabel('Prix par personne, en dinars')).toHaveValue('');
+  await expect(page.getByLabel('Durée : heures')).toHaveValue('');
 
   await page.getByLabel('Résumé').fill('Deux heures le long des falaises.');
   await page.getByLabel('Description').fill('Départ du port.\nRetour avant midi.');
@@ -64,6 +66,7 @@ test('an activity is written, approved, translated and changed without leaving t
   await staff.goto(`/backoffice/ar/staff/activities/${id}`);
   await expect(staff.getByRole('heading', { level: 1, name: title })).toBeVisible();
   await expectAccessible(staff);
+  await expect(staff.getByText('null')).toHaveCount(0);
   await staff.getByRole('button', { name: 'رفض' }).click();
   await staff.getByRole('dialog').getByRole('textbox').fill('Précisez le retour');
   await staff.getByRole('dialog').getByRole('button', { name: 'رفض' }).click();

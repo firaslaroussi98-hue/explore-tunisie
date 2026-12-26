@@ -1,9 +1,12 @@
 package tn.exploretunisia.catalog.activity.domain;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+
 import java.util.function.Function;
 import java.util.stream.Stream;
 
 /** The texts of an activity in one language. A blank field is a missing one. */
+@JsonInclude(JsonInclude.Include.NON_NULL)
 public record ActivityText(String title, String summary, String description, String meetingPoint, String included,
                            String excluded, String requirements) {
 

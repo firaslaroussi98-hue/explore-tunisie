@@ -46,7 +46,8 @@ function Review({ path, activity }: { path: string; activity: ActivityWork }) {
         <ActivityStatus activity={activity} open={waiting ? open.status : undefined} published={!!live} />
         <p className="text-muted">
           {activity.providerName && <bdi>{activity.providerName}</bdi>}
-          {waiting && open.submittedAt && <> · {t('staff.submitted', { date: formatDateTime(open.submittedAt, language) })}</>}
+          {activity.providerName && waiting && ' · '}
+          {waiting && open.submittedAt && <>{t('staff.submitted', { date: formatDateTime(open.submittedAt, language) })}</>}
         </p>
         {status === 'PUBLISHED' && <p><a className="text-sea underline" href={`/${language}/activities/${activity.id}`}>{t('activity.seePublic')}</a></p>}
         {waiting && status === 'SUSPENDED' && <Notice>{t('staff.approvalEndsSuspension')}</Notice>}
