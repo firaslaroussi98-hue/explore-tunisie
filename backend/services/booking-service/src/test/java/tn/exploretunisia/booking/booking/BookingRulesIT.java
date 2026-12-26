@@ -114,7 +114,7 @@ class BookingRulesIT extends BookingIntegrationTest {
         bookings.create(customer, people(session, 1), key());
         bookings.create(customer, people(session, 1), key());
         assertThat(code(() -> bookings.create(customer, people(session, 1), key()))).isEqualTo("TOO_MANY_UNPAID_BOOKINGS");
-        bookings.requestCancellation(first, customer, null);
+        bookings.requestCancellation(first, customer, null, null);
         bookings.create(customer, people(session, 1), key());
         assertThat(samples.reserved(session)).isEqualTo(3);
     }
@@ -161,19 +161,12 @@ class BookingRulesIT extends BookingIntegrationTest {
     void aPaymentForACancelledBookingIsGivenBack() {
         UUID session = samples.session(2);
         UUID booking = bookings.create(customer, people(session, 1), key()).id();
-        bookings.requestCancellation(booking, customer, "changed plans");
-        bookings.requestCancellation(booking, customer, "pressed twice");
+        bookings.requestCancellation(booking, customer, null, "changed plans");
+        bookings.requestCancellation(booking, customer, null, "pressed twice");
         bookings.paymentSucceeded(UUID.randomUUID(), booking, "paid");
         assertThat(samples.bookingEvents(booking))
                 .containsExactly("booking.created.v1", "booking.cancelled.v1", "booking.refund-required.v1");
         assertThat(samples.reserved(session)).isZero();
-    }
-
-    @Test
-    void aPaidBookingIsNotCancelledUntilTheRefundRulesExist() {
-        UUID booking = confirmed(samples.session(2));
-        assertThat(code(() -> bookings.requestCancellation(booking, customer, null))).isEqualTo("CANCELLATION_NOT_AVAILABLE");
-        assertThat(bookings.getForCustomer(booking, customer).status()).isEqualTo(BookingStatus.CONFIRMED);
     }
 
     @Test
@@ -218,12 +211,12 @@ class BookingRulesIT extends BookingIntegrationTest {
         UUID booking = confirmed(session);
         samples.sessionEnded(session, 1);
         assertThat(code(() -> bookings.getForCustomer(booking, stranger))).isEqualTo("BOOKING_NOT_FOUND");
-        assertThat(code(() -> bookings.requestCancellation(booking, stranger, null))).isEqualTo("BOOKING_NOT_FOUND");
+        assertThat(code(() -> bookings.requestCancellation(booking, stranger, null, null))).isEqualTo("BOOKING_NOT_FOUND");
         assertThat(code(() -> bookings.getForProvider(booking, stranger))).isEqualTo("BOOKING_NOT_FOUND");
         assertThat(code(() -> bookings.markCompleted(booking, stranger))).isEqualTo("BOOKING_NOT_FOUND");
         assertThat(code(() -> bookings.markNoShow(booking, stranger))).isEqualTo("BOOKING_NOT_FOUND");
         assertThat(code(() -> bookings.listOfSession(session, stranger))).isEqualTo("SCHEDULE_NOT_FOUND");
-        assertThat(code(() -> bookings.cancelSession(session, stranger))).isEqualTo("SCHEDULE_NOT_FOUND");
+        assertThat(code(() -> bookings.cancelSession(session, stranger, "storm"))).isEqualTo("SCHEDULE_NOT_FOUND");
     }
 
     private UUID confirmed(UUID session) {

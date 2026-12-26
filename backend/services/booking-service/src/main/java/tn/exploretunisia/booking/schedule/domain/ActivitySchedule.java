@@ -130,8 +130,15 @@ public class ActivitySchedule {
         this.updatedAt = now;
     }
 
+    /** Until its end: the sea can turn bad after the start. */
+    public boolean canBeCancelled(Instant now) {
+        return status != ScheduleStatus.CANCELLED && endAt.isAfter(now);
+    }
+
     public void cancel(Instant now) {
-        requireUpcoming(now);
+        if (!canBeCancelled(now)) {
+            throw ScheduleDomainException.over();
+        }
         this.status = ScheduleStatus.CANCELLED;
         this.updatedAt = now;
     }

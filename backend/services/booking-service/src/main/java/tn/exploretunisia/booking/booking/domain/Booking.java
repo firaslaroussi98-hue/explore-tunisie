@@ -62,6 +62,9 @@ public class Booking {
     @Column(name = "cancellation_policy", length = 16, updatable = false)
     private String cancellationPolicy;
 
+    @Column(name = "cancellation_terms", nullable = false, length = 100, updatable = false)
+    private String cancellationTerms;
+
     @Column(name = "session_start_at", nullable = false, updatable = false)
     private Instant sessionStartAt;
 
@@ -105,8 +108,8 @@ public class Booking {
         // for JPA
     }
 
-    public static Booking createHold(UUID customerId, ActivitySchedule schedule, ActivityCopy activity, Travelers travelers,
-                                     Instant now, Instant holdExpiresAt, String idempotencyKey) {
+    public static Booking createHold(UUID customerId, ActivitySchedule schedule, ActivityCopy activity, CancellationTerms terms,
+                                     Travelers travelers, Instant now, Instant holdExpiresAt, String idempotencyKey) {
         Booking booking = new Booking();
         booking.id = UUID.randomUUID();
         booking.scheduleId = schedule.getId();
@@ -115,6 +118,7 @@ public class Booking {
         booking.customerId = Objects.requireNonNull(customerId);
         booking.activityTitle = activity.title();
         booking.cancellationPolicy = activity.cancellationPolicy();
+        booking.cancellationTerms = terms.toString();
         booking.sessionStartAt = schedule.getStartAt();
         booking.sessionEndAt = schedule.getEndAt();
         booking.unitPriceAmount = activity.priceOf(schedule.getOwnPriceAmount());
@@ -171,6 +175,16 @@ public class Booking {
         }
         this.status = target;
         this.updatedAt = now;
+    }
+
+    /** What comes back when the traveler cancels at this moment. */
+    public long refundAt(Instant now) {
+        return CancellationTerms.parse(cancellationTerms).refund(totalAmount, sessionStartAt, now);
+    }
+
+    /** Until when {@link #refundAt} stays the same; null once nothing comes back. */
+    public Instant refundFalls(Instant now) {
+        return CancellationTerms.parse(cancellationTerms).refundFalls(sessionStartAt, now);
     }
 
     public boolean isOwnedBy(UUID candidateCustomerId) {

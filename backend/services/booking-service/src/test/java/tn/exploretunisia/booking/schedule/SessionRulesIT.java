@@ -147,14 +147,13 @@ class SessionRulesIT extends BookingIntegrationTest {
         assertThat(bookings.getForCustomer(booking, customer).status()).isEqualTo(BookingStatus.CONFIRMED);
         sessions.reopen(provider, session);
         bookings.create(customer, people(session, 1), key());
-        assertThat(code(() -> bookings.cancelSession(session, provider))).isEqualTo("SESSION_HAS_BOOKINGS");
     }
 
     @Test
     void cancellingASessionEndsUnpaidBookingsForGood() {
         UUID session = create(inDays(4), 5, null, 0).getFirst().id(), customer = UUID.randomUUID();
         UUID booking = bookings.create(customer, people(session, 2), key()).id();
-        bookings.cancelSession(session, provider);
+        bookings.cancelSession(session, provider, "storm");
         assertThat(bookings.getForCustomer(booking, customer).status()).isEqualTo(BookingStatus.CANCELLED);
         assertThat(samples.reserved(session)).isZero();
         assertThat(code(() -> sessions.reopen(provider, session))).isEqualTo("SESSION_OVER");

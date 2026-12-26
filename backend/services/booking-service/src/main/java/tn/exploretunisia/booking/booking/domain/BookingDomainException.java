@@ -52,10 +52,19 @@ public class BookingDomainException extends DomainException {
         return new BookingDomainException("SESSION_NOT_ENDED", "The activity has not ended yet", Map.of());
     }
 
-    /** The refund rules come in milestone 7. Until then a paid booking is not cancelled with a wrong refund. */
-    public static BookingDomainException paidCancellationUnavailable() {
-        return new BookingDomainException("CANCELLATION_NOT_AVAILABLE", "A paid booking cannot be cancelled online yet",
-                Map.of());
+    /** What comes back depends on the time, so nobody cancels with another amount than the one they saw. */
+    public static BookingDomainException refundChanged(long refund, String currency) {
+        return new BookingDomainException("REFUND_CHANGED", "The refund is not the one that was shown",
+                Map.of("refundAmount", refund, "refundCurrency", currency));
+    }
+
+    public static BookingDomainException tooLateToCancel() {
+        return new BookingDomainException("CANCELLATION_TOO_LATE", "The activity has already started", Map.of());
+    }
+
+    /** Staff also travel and offer activities; somebody else decides about their money. */
+    public static BookingDomainException own() {
+        return new BookingDomainException("OWN_BOOKING", "Another member of the team must decide about this booking", Map.of());
     }
 
     @Override

@@ -18,5 +18,11 @@ etx:
     closes-before-start: ${BOOKING_CLOSES_BEFORE_START:PT12H}
     completes-after: PT24H # after the end of the session, when the provider said nothing
     max-holds-per-person: 3
+    # What comes back when the traveler cancels: hours before the start, and the percentage. For new bookings only: each
+    # one keeps its own. The texts of both sites say the same rules in words (`policy` in their translations).
+    cancellation:
+      flexible: "24h:100"
+      moderate: "72h:100 24h:50"
+      strict: "168h:50"
     jobs:
       expiry-interval-ms: ${BOOKING_EXPIRY_INTERVAL_MS:20000}

@@ -15,6 +15,7 @@ import tn.exploretunisia.booking.activity.domain.ActivityNotAvailableException;
 import tn.exploretunisia.booking.booking.adapter.in.web.dto.BookingResponse;
 import tn.exploretunisia.booking.booking.adapter.in.web.dto.CreateBookingRequest;
 import tn.exploretunisia.booking.booking.adapter.in.web.dto.ProviderBookingResponse;
+import tn.exploretunisia.booking.booking.adapter.in.web.dto.SupportBookingResponse;
 import tn.exploretunisia.booking.booking.adapter.out.persistence.BookingCancellationRepository;
 import tn.exploretunisia.booking.booking.adapter.out.persistence.BookingRepository;
 import tn.exploretunisia.booking.booking.adapter.out.persistence.BookingStatusHistoryRepository;
@@ -22,11 +23,13 @@ import tn.exploretunisia.booking.booking.domain.Booking;
 import tn.exploretunisia.booking.booking.domain.BookingCancellation;
 import tn.exploretunisia.booking.booking.domain.BookingDomainException;
 import tn.exploretunisia.booking.booking.domain.BookingStatus;
+import tn.exploretunisia.booking.booking.domain.CancelledBy;
 import tn.exploretunisia.booking.booking.domain.BookingStatusHistory;
 import tn.exploretunisia.booking.schedule.adapter.out.persistence.ActivityScheduleRepository;
 import tn.exploretunisia.booking.schedule.application.SessionEvents;
 import tn.exploretunisia.booking.schedule.domain.ActivitySchedule;
-import tn.exploretunisia.booking.schedule.domain.ScheduleDomainException;
+import tn.exploretunisia.commons.audit.AuditRecorder;
+import tn.exploretunisia.commons.security.CurrentPrincipal;
 import tn.exploretunisia.commons.error.ResourceNotFoundException;
 import tn.exploretunisia.commons.event.ProcessedEvents;
 import tn.exploretunisia.commons.web.PageResponse;
@@ -53,6 +56,7 @@ public class BookingService {
 
     private static final Logger log = LoggerFactory.getLogger(BookingService.class);
     private static final String SYSTEM = "system";
+    private static final List<BookingStatus> ALIVE = List.of(BookingStatus.PENDING_PAYMENT, BookingStatus.CONFIRMED);
     private static final Limit BATCH = Limit.of(100);
 
     private final BookingRepository bookings;
@@ -60,6 +64,9 @@ public class BookingService {
     private final BookingCancellationRepository cancellations;
     private final ActivityScheduleRepository schedules;
     private final ActivityCopies activities;
+    private final CancellationPolicies policies;
+    private final CurrentPrincipal principal;
+    private final AuditRecorder audit;
     private final SessionEvents sessionEvents;
     private final BookingEvents events;
     private final ProcessedEvents processed;
@@ -69,9 +76,10 @@ public class BookingService {
     private final int maxHolds;
     private final Duration completesAfter;
 
-    public BookingService(BookingRepository bookings, BookingStatusHistoryRepository history,
+    BookingService(BookingRepository bookings, BookingStatusHistoryRepository history,
                           BookingCancellationRepository cancellations, ActivityScheduleRepository schedules,
-                          ActivityCopies activities, SessionEvents sessionEvents, BookingEvents events,
+                          ActivityCopies activities, CancellationPolicies policies, CurrentPrincipal principal,
+                          AuditRecorder audit, SessionEvents sessionEvents, BookingEvents events,
                           ProcessedEvents processed, TransactionOperations transaction, Clock clock,
                           @Value("${etx.booking.hold-duration:PT15M}") Duration holdDuration,
                           @Value("${etx.booking.max-holds-per-person:3}") int maxHolds,
@@ -81,6 +89,9 @@ public class BookingService {
         this.cancellations = cancellations;
         this.schedules = schedules;
         this.activities = activities;
+        this.policies = policies;
+        this.principal = principal;
+        this.audit = audit;
         this.sessionEvents = sessionEvents;
         this.events = events;
         this.processed = processed;
@@ -108,7 +119,8 @@ public class BookingService {
                 .orElseThrow(() -> new ResourceNotFoundException("Schedule", request.scheduleId()));
         ActivityCopy activity = activities.find(session.getActivityId()).filter(ActivityCopy::isBookable)
                 .orElseThrow(() -> new ActivityNotAvailableException(session.getActivityId()));
-        Booking hold = Booking.createHold(customerId, session, activity, request.travelers(), now, now.plus(holdDuration),
+        Booking hold = Booking.createHold(customerId, session, activity,
+                policies.of(activity.cancellationPolicy()), request.travelers(), now, now.plus(holdDuration),
                 idempotencyKey);
         if (hold.getTotalAmount() != request.totalAmount()) {
             throw BookingDomainException.priceChanged(hold.getTotalAmount(), hold.getTotalCurrency());
@@ -132,7 +144,7 @@ public class BookingService {
 
     @Transactional(readOnly = true)
     public BookingResponse getForCustomer(UUID bookingId, UUID customerId) {
-        return BookingResponse.of(bookings.findById(bookingId).filter(booking -> booking.isOwnedBy(customerId))
+        return view(bookings.findById(bookingId).filter(booking -> booking.isOwnedBy(customerId))
                 .orElseThrow(() -> notFound(bookingId)));
     }
 
@@ -159,36 +171,95 @@ public class BookingService {
         return bookings.findByScheduleIdOrderByCreatedAtAsc(scheduleId).stream().map(ProviderBookingResponse::of).toList();
     }
 
-    /** The traveler gives up places they have not paid for. */
+    /** @param expectedRefund what the traveler was told comes back; it must still be true for a paid booking */
     @Transactional
-    public BookingResponse requestCancellation(UUID bookingId, UUID customerId, String reason) {
+    public BookingResponse requestCancellation(UUID bookingId, UUID customerId, Long expectedRefund, String reason) {
         Booking booking = lock(bookingId, one -> one.isOwnedBy(customerId));
         if (booking.getStatus() == BookingStatus.CANCELLED) {
-            return BookingResponse.of(booking); // asked twice
+            return view(booking); // asked twice
         }
-        if (booking.getStatus() == BookingStatus.CONFIRMED) {
-            throw BookingDomainException.paidCancellationUnavailable();
-        }
-        if (booking.getStatus() == BookingStatus.EXPIRED) {
+        if (booking.getStatus() != BookingStatus.PENDING_PAYMENT && booking.getStatus() != BookingStatus.CONFIRMED) {
             throw BookingDomainException.illegalTransition(booking.getStatus(), BookingStatus.CANCELLED);
         }
-        return BookingResponse.of(cancelHold(booking, customerId.toString(), reason, "cancelled by the traveler"));
+        Instant now = Instant.now(clock);
+        Long refund = null;
+        if (booking.getStatus() == BookingStatus.CONFIRMED) {
+            if (!booking.getSessionStartAt().isAfter(now)) {
+                throw BookingDomainException.tooLateToCancel();
+            }
+            refund = sameRefund(booking, booking.refundAt(now), expectedRefund);
+        }
+        return view(cancel(booking, CancelledBy.TRAVELER, customerId, reason, refund, now));
     }
 
-    /** Nobody has paid yet. Those who are about to pay lose their places; a payment that still arrives is refunded. */
+    private static long sameRefund(Booking booking, long refund, Long expected) {
+        if (expected == null || expected != refund) {
+            throw BookingDomainException.refundChanged(refund, booking.getTotalCurrency());
+        }
+        return refund;
+    }
+
+    /** Everyone who paid gets everything back; a payment that still arrives does too. */
     @Transactional
-    public void cancelSession(UUID scheduleId, UUID providerId) {
+    public void cancelSession(UUID scheduleId, UUID providerId, String reason) {
         ActivitySchedule session = schedules.lock(scheduleId).filter(one -> one.belongsTo(providerId))
                 .orElseThrow(() -> new ResourceNotFoundException("Schedule", scheduleId));
-        if (bookings.existsByScheduleIdAndStatus(scheduleId, BookingStatus.CONFIRMED)) {
-            throw ScheduleDomainException.hasBookings();
-        }
-        session.cancel(Instant.now(clock));
+        cancelSession(session, CancelledBy.PROVIDER, providerId, reason);
+    }
+
+    private void cancelSession(ActivitySchedule session, CancelledBy who, UUID by, String reason) {
+        Instant now = Instant.now(clock);
+        session.cancel(now);
         schedules.saveAndFlush(session);
-        sessionEvents.changed(scheduleId);
-        for (Booking hold : bookings.findByScheduleIdAndStatus(scheduleId, BookingStatus.PENDING_PAYMENT)) {
-            cancelHold(hold, providerId.toString(), "session cancelled", "session cancelled");
+        sessionEvents.changed(session.getId());
+        for (BookingStatus status : ALIVE) {
+            for (Booking booking : bookings.findByScheduleIdAndStatus(session.getId(), status)) {
+                cancel(booking, who, by, reason, status == BookingStatus.CONFIRMED ? booking.getTotalAmount() : null, now);
+            }
         }
+    }
+
+    public enum SupportRefund {
+        /** What the traveler would get when cancelling now. */
+        BY_RULE,
+        FULL
+    }
+
+    @Transactional(readOnly = true)
+    public SupportBookingResponse getForSupport(UUID bookingId) {
+        return supportView(bookings.findById(bookingId).orElseThrow(() -> notFound(bookingId)));
+    }
+
+    /** Also after the start, for a provider who did not come, but not once the booking counts as completed. */
+    @Transactional
+    public SupportBookingResponse cancelBySupport(UUID bookingId, SupportRefund choice, Long expectedRefund, String reason) {
+        Booking booking = lock(bookingId, one -> true);
+        if (booking.isOwnedBy(principal.userId()) || principal.actsFor(booking.getProviderId())) {
+            throw BookingDomainException.own();
+        }
+        if (!booking.getStatus().canTransitionTo(BookingStatus.CANCELLED)) {
+            throw BookingDomainException.illegalTransition(booking.getStatus(), BookingStatus.CANCELLED);
+        }
+        Instant now = Instant.now(clock);
+        Long refund = null;
+        if (booking.getStatus() == BookingStatus.CONFIRMED) {
+            refund = sameRefund(booking, choice == SupportRefund.FULL ? booking.getTotalAmount() : booking.refundAt(now), expectedRefund);
+        }
+        audit.record("BOOKING_CANCELLED", "Booking", bookingId, refund == null ? "not paid: " + reason
+                : "%s, %d of %d %s back: %s".formatted(choice, refund, booking.getTotalAmount(), booking.getTotalCurrency(), reason));
+        return supportView(cancel(booking, CancelledBy.SUPPORT, principal.userId(), reason, refund, now));
+    }
+
+    @Transactional
+    public void cancelSessionBySupport(UUID scheduleId, String reason) {
+        ActivitySchedule session = schedules.lock(scheduleId)
+                .orElseThrow(() -> new ResourceNotFoundException("Schedule", scheduleId));
+        if (principal.actsFor(session.getProviderId())
+                || bookings.existsByScheduleIdAndCustomerIdAndStatusIn(scheduleId, principal.userId(), ALIVE)) {
+            throw BookingDomainException.own();
+        }
+        audit.record("SESSION_CANCELLED", "Session", scheduleId, reason);
+        cancelSession(session, CancelledBy.SUPPORT, principal.userId(), reason);
     }
 
     /** A payment was verified. The event is remembered, so a repeated one changes nothing. */
@@ -282,11 +353,14 @@ public class BookingService {
         return change(booking, providerId.toString(), null, event, one -> how.accept(one, now));
     }
 
-    /** @param announced what other services may know; the words of a person stay here */
-    private Booking cancelHold(Booking booking, String by, String reason, String announced) {
-        Instant now = Instant.now(clock);
-        Booking cancelled = change(booking, by, reason, announced, BookingEvents.CANCELLED, one -> one.cancel(now));
-        cancellations.save(BookingCancellation.of(booking.getId(), by, reason, now));
+    /** @param refund null when nobody has paid yet */
+    private Booking cancel(Booking booking, CancelledBy who, UUID by, String reason, Long refund, Instant now) {
+        BookingStatus before = booking.getStatus();
+        booking.cancel(now);
+        Booking cancelled = bookings.saveAndFlush(booking);
+        record(cancelled, before, by.toString(), reason);
+        events.cancelled(cancelled, cancellations.saveAndFlush(
+                BookingCancellation.of(booking.getId(), who, by.toString(), reason, refund, now)));
         releasePlaces(cancelled, now);
         return cancelled;
     }
@@ -311,17 +385,22 @@ public class BookingService {
 
     /** The change, its history and its event, together. Returns the booking as it was saved. */
     private Booking change(Booking booking, String by, String reason, String event, Consumer<Booking> change) {
-        return change(booking, by, reason, reason, event, change);
-    }
-
-    private Booking change(Booking booking, String by, String reason, String announced, String event,
-                           Consumer<Booking> change) {
         BookingStatus before = booking.getStatus();
         change.accept(booking);
         Booking saved = bookings.saveAndFlush(booking);
         record(saved, before, by, reason);
-        events.publish(event, saved, announced);
+        events.publish(event, saved, reason);
         return saved;
+    }
+
+    private BookingResponse view(Booking booking) {
+        return BookingResponse.of(booking, cancellations.findByBookingId(booking.getId()).orElse(null), Instant.now(clock));
+    }
+
+    private SupportBookingResponse supportView(Booking booking) {
+        return SupportBookingResponse.of(booking, cancellations.findByBookingId(booking.getId()).orElse(null),
+                schedules.findById(booking.getScheduleId()).orElseThrow(),
+                bookings.countByScheduleIdAndStatus(booking.getScheduleId(), BookingStatus.CONFIRMED), Instant.now(clock));
     }
 
     private void record(Booking booking, BookingStatus before, String by, String reason) {

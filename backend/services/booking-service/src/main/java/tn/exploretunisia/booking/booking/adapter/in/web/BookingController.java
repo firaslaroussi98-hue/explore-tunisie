@@ -65,10 +65,10 @@ public class BookingController {
     }
 
     @PostMapping("/bookings/{id}/cancellation-requests")
-    @Operation(summary = "Give up a booking that is not paid yet")
+    @Operation(summary = "Give up a booking. For a paid one, repeat the refund that was shown: another amount answers 409.")
     public BookingResponse cancel(@PathVariable UUID id,
                                   @Valid @RequestBody(required = false) CancellationRequest request) {
         return bookingService.requestCancellation(id, currentPrincipal.userId(),
-                request == null ? null : request.reason());
+                request == null ? null : request.refundAmount(), request == null ? null : request.reason());
     }
 }

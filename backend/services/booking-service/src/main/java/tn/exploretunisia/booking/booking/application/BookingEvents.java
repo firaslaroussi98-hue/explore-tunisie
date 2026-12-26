@@ -4,6 +4,8 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import org.slf4j.MDC;
 import org.springframework.stereotype.Component;
 import tn.exploretunisia.booking.booking.domain.Booking;
+import tn.exploretunisia.booking.booking.domain.BookingCancellation;
+import tn.exploretunisia.booking.booking.domain.CancelledBy;
 import tn.exploretunisia.commons.event.EventEnvelope;
 import tn.exploretunisia.commons.outbox.OutboxRecorder;
 import tn.exploretunisia.commons.web.CorrelationIdFilter;
@@ -25,10 +27,15 @@ class BookingEvents {
     /** Money came for a booking that cannot be honoured any more: payment-service gives it back. */
     static final String REFUND_REQUIRED = "booking.refund-required.v1";
 
+    /**
+     * @param refundAmount what a paid booking gives back; empty when it was cancelled before it was paid, and then all that
+     *                     still comes goes back
+     */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     record State(UUID bookingId, UUID scheduleId, UUID activityId, UUID providerId, UUID customerId, String status,
                  int participantsCount, long totalAmount, String currency, Instant startAt, Instant endAt,
-                 String cancellationPolicy, Instant holdExpiresAt, String reason) {
+                 String cancellationPolicy, Instant holdExpiresAt, CancelledBy cancelledBy, Long refundAmount,
+                 String reason) {
     }
 
     private final OutboxRecorder outbox;
@@ -39,12 +46,22 @@ class BookingEvents {
 
     /** @param booking as it was just saved, with its new version */
     void publish(String type, Booking booking, String reason) {
+        publish(type, booking, null, null, reason);
+    }
+
+    void cancelled(Booking booking, BookingCancellation cancellation) {
+        publish(CANCELLED, booking, cancellation.getCancelledBy(), cancellation.getRefundAmount(),
+                cancellation.getCancelledBy().announced());
+    }
+
+    private void publish(String type, Booking booking, CancelledBy cancelledBy, Long refundAmount, String reason) {
         String id = booking.getId().toString();
         outbox.record(TOPIC, "Booking", id, EventEnvelope.of(type, 1, id, booking.getVersion(),
                 MDC.get(CorrelationIdFilter.MDC_KEY),
                 new State(booking.getId(), booking.getScheduleId(), booking.getActivityId(), booking.getProviderId(),
                         booking.getCustomerId(), booking.getStatus().name(), booking.getParticipantsCount(),
                         booking.getTotalAmount(), booking.getTotalCurrency(), booking.getSessionStartAt(),
-                        booking.getSessionEndAt(), booking.getCancellationPolicy(), booking.getHoldExpiresAt(), reason)));
+                        booking.getSessionEndAt(), booking.getCancellationPolicy(), booking.getHoldExpiresAt(),
+                        cancelledBy, refundAmount, reason)));
     }
 }

@@ -16,6 +16,7 @@ public class SecurityConfig {
                 .requestMatchers("/api/v1/bookings", "/api/v1/bookings/**", "/api/v1/me/bookings").authenticated()
                 .requestMatchers("/api/v1/provider/activities/*/schedules", "/api/v1/provider/schedules",
                         "/api/v1/provider/schedules/**", "/api/v1/provider/bookings",
-                        "/api/v1/provider/bookings/**").hasRole("PROVIDER");
+                        "/api/v1/provider/bookings/**").hasRole("PROVIDER")
+                .requestMatchers("/api/v1/admin/bookings/**", "/api/v1/admin/schedules/**").hasAnyRole("SUPPORT", "ADMIN");
     }
 }
