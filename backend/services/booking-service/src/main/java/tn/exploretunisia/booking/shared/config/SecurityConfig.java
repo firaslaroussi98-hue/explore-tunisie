@@ -12,9 +12,10 @@ public class SecurityConfig {
     @Bean
     EndpointRules endpointRules() {
         return requests -> requests
-                .requestMatchers(HttpMethod.GET, "/api/v1/activities/*/schedules").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/v1/activities/*/schedules", "/api/v1/activities/*/schedules/*").permitAll()
                 .requestMatchers("/api/v1/bookings", "/api/v1/bookings/**", "/api/v1/me/bookings").authenticated()
-                .requestMatchers("/api/v1/provider/activities/*/schedules", "/api/v1/provider/bookings",
+                .requestMatchers("/api/v1/provider/activities/*/schedules", "/api/v1/provider/schedules",
+                        "/api/v1/provider/schedules/**", "/api/v1/provider/bookings",
                         "/api/v1/provider/bookings/**").hasRole("PROVIDER");
     }
 }

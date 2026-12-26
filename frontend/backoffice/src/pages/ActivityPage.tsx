@@ -13,8 +13,8 @@ import { ActivityStatus } from '../components/ActivityLines';
 import { ActivityPhotos, photoUpload } from '../components/ActivityPhotos';
 import { ActivityTexts } from '../components/ActivityTexts';
 import { ActivityVersion } from '../components/ActivityVersion';
-import { ConfirmDialog } from '../components/ConfirmDialog';
-import { Failure } from '../components/Failure';
+import { ConfirmDialog } from '@shared/components/ConfirmDialog';
+import { Failure } from '@shared/components/Failure';
 import { Loaded } from '../components/Loaded';
 import { isReady, missingFacts, missingTexts, toForm, toRequest, type ActivityForm } from '../lib/activityForm';
 

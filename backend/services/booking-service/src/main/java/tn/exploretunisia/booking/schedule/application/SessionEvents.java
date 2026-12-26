@@ -21,8 +21,8 @@ public class SessionEvents {
     static final String TOPIC = "booking.availability.v1";
     private static final String TYPE = "availability.changed.v1";
 
-    record State(UUID sessionId, UUID activityId, UUID providerId, Instant startAt, Instant endAt, String status,
-                 int capacity, int remaining) {
+    record State(UUID sessionId, UUID activityId, UUID providerId, Instant startAt, Instant endAt,
+                 Instant bookingClosesAt, String status, int capacity, int remaining) {
     }
 
     private final ActivityScheduleRepository schedules;
@@ -40,7 +40,7 @@ public class SessionEvents {
         outbox.record(TOPIC, "Session", id, EventEnvelope.of(TYPE, 1, id, session.getVersion(),
                 MDC.get(CorrelationIdFilter.MDC_KEY),
                 new State(sessionId, session.getActivityId(), session.getProviderId(), session.getStartAt(),
-                        session.getEndAt(), session.getStatus().name(), session.getCapacity(),
-                        session.remainingCapacity())));
+                        session.getEndAt(), session.getBookingClosesAt(), session.getStatus().name(),
+                        session.getCapacity(), session.remainingCapacity())));
     }
 }

@@ -15,12 +15,12 @@ class EventReader {
         this.json = json;
     }
 
-    <T> T payload(String message, Class<T> payloadType) {
+    <T> EventEnvelope<T> read(String message, Class<T> payloadType) {
         JavaType type = json.getTypeFactory().constructParametricType(EventEnvelope.class, payloadType);
         EventEnvelope<T> envelope = json.readValue(message, type);
-        if (envelope.payload() == null) {
-            throw new IllegalArgumentException("Event has no payload");
+        if (envelope.eventId() == null || envelope.eventType() == null || envelope.payload() == null) {
+            throw new IllegalArgumentException("Incomplete event " + envelope.eventId());
         }
-        return envelope.payload();
+        return envelope;
     }
 }

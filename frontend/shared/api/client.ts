@@ -1,6 +1,6 @@
-/** An RFC 9457 error. `code` is stable; the page chooses the translated text. */
+/** An RFC 9457 error. `code` is stable; the page chooses the translated text. Some codes come with facts, like a new price. */
 export class ApiError extends Error {
-  constructor(readonly status: number, readonly code: string) {
+  constructor(readonly status: number, readonly code: string, readonly facts: Record<string, unknown> = {}) {
     super(`${status} ${code}`);
     this.name = 'ApiError';
   }
@@ -14,7 +14,7 @@ export function csrfToken(): string {
  * Calls the gateway: same origin in the browser, GATEWAY_URL during server rendering. Server calls
  * carry no cookie, so a rendered page can never contain someone's personal data.
  */
-export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+export async function api<T>(path: string, init: Omit<RequestInit, 'headers'> & { headers?: Record<string, string> } = {}): Promise<T> {
   const onServer = typeof document === 'undefined';
   const base = onServer ? (process.env.GATEWAY_URL ?? 'http://localhost:8080') : '';
   const write = init.method !== undefined && init.method !== 'GET';
@@ -24,6 +24,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
       ...init,
       signal: AbortSignal.timeout(onServer ? 4000 : 15000),
       headers: {
+        ...init.headers,
         Accept: 'application/json',
         ...(init.body ? { 'Content-Type': 'application/json' } : {}),
         ...(write && !onServer ? { 'X-XSRF-TOKEN': csrfToken() } : {}),
@@ -33,8 +34,8 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
     throw new ApiError(503, 'UNREACHABLE');
   }
   if (!response.ok) {
-    const problem: { code?: string } = await response.json().catch(() => ({}));
-    throw new ApiError(response.status, problem.code ?? `HTTP_${response.status}`);
+    const problem: { code?: string; [fact: string]: unknown } = await response.json().catch(() => ({}));
+    throw new ApiError(response.status, problem.code ?? `HTTP_${response.status}`, problem);
   }
   const text = await response.text();
   return (text ? JSON.parse(text) : undefined) as T;

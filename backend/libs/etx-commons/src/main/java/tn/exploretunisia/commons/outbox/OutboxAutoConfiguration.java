@@ -11,12 +11,11 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.scheduling.annotation.EnableScheduling;
-import tn.exploretunisia.commons.event.ProcessedEvents;
 import tools.jackson.databind.json.JsonMapper;
 
 import javax.sql.DataSource;
 
-/** Services without events (notification) switch this off with {@code etx.outbox.enabled=false}. */
+/** A service that publishes nothing (notification) switches this off with {@code etx.outbox.enabled=false}. */
 @AutoConfiguration(after = {JdbcClientAutoConfiguration.class, JacksonAutoConfiguration.class,
         KafkaAutoConfiguration.class})
 @ConditionalOnBean(JdbcClient.class)
@@ -26,11 +25,6 @@ public class OutboxAutoConfiguration {
     @Bean
     OutboxRecorder outboxRecorder(JdbcClient jdbc, JsonMapper json) {
         return new OutboxRecorder(jdbc, json);
-    }
-
-    @Bean
-    ProcessedEvents processedEvents(JdbcClient jdbc) {
-        return new ProcessedEvents(jdbc);
     }
 
     @Configuration(proxyBeanMethods = false)

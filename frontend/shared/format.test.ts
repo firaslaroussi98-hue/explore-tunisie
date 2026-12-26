@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDateTime, formatMoney, parseDinars, toDinars } from './format';
+import { byDay, formatDateTime, formatMoney, parseDinars, toDinars } from './format';
 
 describe('money', () => {
   it('reads millimes, not dinars', () => {
@@ -12,6 +12,11 @@ describe('dates', () => {
   it('are shown in Tunisian time whatever the device', () => {
     expect(formatDateTime('2026-07-01T07:30:00Z', 'fr')).toBe('mercredi 1 juillet 2026 à 08:30');
   });
+});
+
+it('puts a session after midnight on its day in Tunisia', () => {
+  const late = { startAt: '2027-01-31T23:30:00Z' };
+  expect([...byDay([late])]).toEqual([['2027-02-01', [late]]]);
 });
 
 it('reads an amount as whole millimes', () => {

@@ -1,6 +1,7 @@
 package tn.exploretunisia.booking.booking.domain;
 
 import org.junit.jupiter.api.Test;
+import tn.exploretunisia.booking.activity.domain.ActivityCopy;
 import tn.exploretunisia.booking.schedule.domain.ActivitySchedule;
 
 import java.time.Instant;
@@ -13,14 +14,13 @@ class BookingTest {
 
     private static final Instant NOW = Instant.parse("2026-01-01T10:00:00Z");
 
-    private ActivitySchedule schedule(int capacity) {
-        return ActivitySchedule.open(UUID.randomUUID(), UUID.randomUUID(), "Boat trip",
-                NOW.plusSeconds(3600), NOW.plusSeconds(7200), capacity,
-                50000L, "TND", NOW);
-    }
+    private final ActivityCopy activity = new ActivityCopy(UUID.randomUUID(), UUID.randomUUID(), "PUBLISHED", "Boat trip",
+            120, 1, 10, 50_000, "TND", "FLEXIBLE", false);
 
-    private Booking hold(int participants) {
-        return Booking.createHold(UUID.randomUUID(), schedule(10), participants, NOW, NOW.plusSeconds(900), null);
+    private Booking hold(int adults) {
+        ActivitySchedule session = ActivitySchedule.open(activity, NOW.plusSeconds(7200), NOW.plusSeconds(3600), 10, null, NOW);
+        return Booking.createHold(UUID.randomUUID(), session, activity, new Travelers("Amel", "20000000", adults, 0), NOW,
+                NOW.plusSeconds(900), "key");
     }
 
     @Test
@@ -62,11 +62,18 @@ class BookingTest {
         assertThat(booking.getStatus()).isEqualTo(BookingStatus.CONFIRMED);
     }
 
+    /** Only for a late payment; the service first takes the places again. */
     @Test
-    void expiredHoldCannotBeConfirmed() {
+    void anExpiredHoldCanStillBeConfirmedButNotCompleted() {
         Booking booking = hold(1);
         booking.expire(NOW);
-        assertThat(booking.getStatus()).isEqualTo(BookingStatus.EXPIRED);
-        assertThatThrownBy(() -> booking.confirm(NOW)).isInstanceOf(BookingDomainException.class);
+        assertThatThrownBy(() -> booking.complete(NOW)).isInstanceOf(BookingDomainException.class);
+        booking.confirm(NOW);
+        assertThat(booking.getStatus()).isEqualTo(BookingStatus.CONFIRMED);
+    }
+
+    @Test
+    void theNameAndPhoneStayOutOfLogs() {
+        assertThat(hold(1).getTravelers().toString()).doesNotContain("Amel").doesNotContain("2000");
     }
 }

@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { ApiError } from '@shared/api/client';
+import { ApiError } from './api/client';
 
 /** The text for an error, from its stable code. */
 export function useProblem() {

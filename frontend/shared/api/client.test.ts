@@ -14,17 +14,17 @@ describe('api', () => {
     document.cookie = 'XSRF-TOKEN=token-1';
     const fetch = respond('{}');
 
-    await api('/notifications/1/read', { method: 'POST' });
+    await api('/notifications/1/read', { method: 'POST', headers: { 'Idempotency-Key': 'k' } });
     await api('/destinations');
 
-    expect(fetch.mock.calls[0]![1].headers).toMatchObject({ 'X-XSRF-TOKEN': 'token-1' });
+    expect(fetch.mock.calls[0]![1].headers).toMatchObject({ 'X-XSRF-TOKEN': 'token-1', 'Idempotency-Key': 'k' });
     expect(fetch.mock.calls[1]![1].headers).not.toHaveProperty('X-XSRF-TOKEN');
     expect(JSON.stringify(fetch.mock.calls)).not.toContain('Authorization');
   });
 
   it('keeps the stable error code', async () => {
     respond('{"code":"DESTINATION_NOT_FOUND","detail":"…"}', 404);
-    await expect(api('/destinations/x')).rejects.toEqual(new ApiError(404, 'DESTINATION_NOT_FOUND'));
+    await expect(api('/destinations/x')).rejects.toMatchObject({ name: ApiError.name, status: 404, code: 'DESTINATION_NOT_FOUND', facts: { detail: '…' } });
   });
 
   it('accepts an empty answer and reports an unreachable gateway', async () => {

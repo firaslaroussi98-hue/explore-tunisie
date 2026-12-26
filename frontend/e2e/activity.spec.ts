@@ -1,19 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
-import { expectAccessible, newPerson, setUpSecondFactor, signIn } from './people';
-
-/** A real photo, drawn by the browser. */
-async function photo(page: Page, color: string) {
-  const data = await page.evaluate((fill) => {
-    const canvas = document.createElement('canvas');
-    canvas.width = 1200;
-    canvas.height = 900;
-    const context = canvas.getContext('2d')!;
-    context.fillStyle = fill;
-    context.fillRect(0, 0, 1200, 900);
-    return canvas.toDataURL('image/jpeg').split(',')[1]!;
-  }, color);
-  return { name: `${color}.jpg`, mimeType: 'image/jpeg', buffer: Buffer.from(data, 'base64') };
-}
+import { expect, test } from '@playwright/test';
+import { expectAccessible, newPerson, photo, setUpSecondFactor, signIn } from './people';
 
 test('an activity is written, approved, translated and changed without leaving the site', async ({ page, browser }) => {
   test.setTimeout(150_000);

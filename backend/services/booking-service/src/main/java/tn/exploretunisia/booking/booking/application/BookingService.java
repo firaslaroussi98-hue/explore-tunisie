@@ -2,325 +2,353 @@ package tn.exploretunisia.booking.booking.application;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.slf4j.MDC;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionOperations;
+import tn.exploretunisia.booking.activity.adapter.out.persistence.ActivityCopies;
+import tn.exploretunisia.booking.activity.domain.ActivityCopy;
+import tn.exploretunisia.booking.activity.domain.ActivityNotAvailableException;
 import tn.exploretunisia.booking.booking.adapter.in.web.dto.BookingResponse;
-import tn.exploretunisia.booking.booking.adapter.in.web.dto.BookingStatusHistoryResponse;
 import tn.exploretunisia.booking.booking.adapter.in.web.dto.CreateBookingRequest;
-import tn.exploretunisia.booking.booking.adapter.in.web.dto.ParticipantResponse;
+import tn.exploretunisia.booking.booking.adapter.in.web.dto.ProviderBookingResponse;
 import tn.exploretunisia.booking.booking.adapter.out.persistence.BookingCancellationRepository;
-import tn.exploretunisia.booking.booking.adapter.out.persistence.BookingParticipantRepository;
 import tn.exploretunisia.booking.booking.adapter.out.persistence.BookingRepository;
 import tn.exploretunisia.booking.booking.adapter.out.persistence.BookingStatusHistoryRepository;
-import tn.exploretunisia.booking.booking.application.event.BookingEventPayload;
-import tn.exploretunisia.booking.booking.application.event.BookingEventTypes;
 import tn.exploretunisia.booking.booking.domain.Booking;
 import tn.exploretunisia.booking.booking.domain.BookingCancellation;
 import tn.exploretunisia.booking.booking.domain.BookingDomainException;
-import tn.exploretunisia.booking.booking.domain.BookingParticipant;
 import tn.exploretunisia.booking.booking.domain.BookingStatus;
 import tn.exploretunisia.booking.booking.domain.BookingStatusHistory;
-import tn.exploretunisia.booking.booking.domain.SoldOutException;
 import tn.exploretunisia.booking.schedule.adapter.out.persistence.ActivityScheduleRepository;
 import tn.exploretunisia.booking.schedule.application.SessionEvents;
 import tn.exploretunisia.booking.schedule.domain.ActivitySchedule;
-import tn.exploretunisia.booking.schedule.domain.ScheduleStatus;
+import tn.exploretunisia.booking.schedule.domain.ScheduleDomainException;
 import tn.exploretunisia.commons.error.ResourceNotFoundException;
-import tn.exploretunisia.commons.outbox.OutboxRecorder;
-import tn.exploretunisia.commons.event.EventEnvelope;
-import tn.exploretunisia.commons.web.CorrelationIdFilter;
+import tn.exploretunisia.commons.event.ProcessedEvents;
 import tn.exploretunisia.commons.web.PageResponse;
 
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
+import java.util.function.Function;
+import java.util.function.Predicate;
 
 /**
- * Booking use cases. Capacity correctness depends on the conditional SQL reservation in
- * {@link ActivityScheduleRepository}; no database transaction is ever held across an
- * external call.
+ * Booking use cases. Places are taken by the conditional SQL update in {@link ActivityScheduleRepository}.
+ * Whatever changes a booking locks its session first and then the booking, so two changes at the same
+ * moment happen one after the other and never wait for each other in a circle.
  */
 @Service
 public class BookingService {
 
     private static final Logger log = LoggerFactory.getLogger(BookingService.class);
-    private static final String AGGREGATE_TYPE = "Booking";
+    private static final String SYSTEM = "system";
+    private static final Limit BATCH = Limit.of(100);
 
     private final BookingRepository bookings;
-    private final BookingParticipantRepository participants;
     private final BookingStatusHistoryRepository history;
     private final BookingCancellationRepository cancellations;
     private final ActivityScheduleRepository schedules;
+    private final ActivityCopies activities;
     private final SessionEvents sessionEvents;
-    private final OutboxRecorder outbox;
+    private final BookingEvents events;
+    private final ProcessedEvents processed;
+    private final TransactionOperations transaction;
     private final Clock clock;
     private final Duration holdDuration;
+    private final int maxHolds;
+    private final Duration completesAfter;
 
-    public BookingService(BookingRepository bookings,
-                          BookingParticipantRepository participants,
-                          BookingStatusHistoryRepository history,
-                          BookingCancellationRepository cancellations,
-                          ActivityScheduleRepository schedules,
-                          SessionEvents sessionEvents,
-                          OutboxRecorder outbox,
-                          Clock clock,
-                          @Value("${etx.booking.hold-duration:PT15M}") Duration holdDuration) {
+    public BookingService(BookingRepository bookings, BookingStatusHistoryRepository history,
+                          BookingCancellationRepository cancellations, ActivityScheduleRepository schedules,
+                          ActivityCopies activities, SessionEvents sessionEvents, BookingEvents events,
+                          ProcessedEvents processed, TransactionOperations transaction, Clock clock,
+                          @Value("${etx.booking.hold-duration:PT15M}") Duration holdDuration,
+                          @Value("${etx.booking.max-holds-per-person:3}") int maxHolds,
+                          @Value("${etx.booking.completes-after:PT24H}") Duration completesAfter) {
         this.bookings = bookings;
-        this.participants = participants;
         this.history = history;
         this.cancellations = cancellations;
         this.schedules = schedules;
+        this.activities = activities;
         this.sessionEvents = sessionEvents;
-        this.outbox = outbox;
+        this.events = events;
+        this.processed = processed;
+        this.transaction = transaction;
         this.clock = clock;
         this.holdDuration = holdDuration;
+        this.maxHolds = maxHolds;
+        this.completesAfter = completesAfter;
     }
 
     @Transactional
     public BookingResponse create(UUID customerId, CreateBookingRequest request, String idempotencyKey) {
-        if (idempotencyKey != null && !idempotencyKey.isBlank()) {
-            bookings.lockIdempotencyKey(customerId + ":" + idempotencyKey);
-            Optional<Booking> existing = bookings.findByCustomerIdAndIdempotencyKey(customerId, idempotencyKey);
-            if (existing.isPresent()) {
-                requireSameRequest(existing.get(), request);
-                return detail(existing.get(), true);
-            }
+        bookings.lockCustomer(customerId);
+        Optional<Booking> existing = bookings.findByCustomerIdAndIdempotencyKey(customerId, idempotencyKey);
+        if (existing.isPresent()) {
+            requireSameRequest(existing.get(), request);
+            return BookingResponse.of(existing.get());
+        }
+        if (bookings.countByCustomerIdAndStatus(customerId, BookingStatus.PENDING_PAYMENT) >= maxHolds) {
+            throw BookingDomainException.tooManyHolds();
         }
 
         Instant now = Instant.now(clock);
-        ActivitySchedule schedule = schedules.findById(request.scheduleId())
+        ActivitySchedule session = schedules.findById(request.scheduleId())
                 .orElseThrow(() -> new ResourceNotFoundException("Schedule", request.scheduleId()));
-        if (!schedule.isOpen()) {
-            throw new BookingDomainException("Schedule is not open for booking");
+        ActivityCopy activity = activities.find(session.getActivityId()).filter(ActivityCopy::isBookable)
+                .orElseThrow(() -> new ActivityNotAvailableException(session.getActivityId()));
+        Booking hold = Booking.createHold(customerId, session, activity, request.travelers(), now, now.plus(holdDuration),
+                idempotencyKey);
+        if (hold.getTotalAmount() != request.totalAmount()) {
+            throw BookingDomainException.priceChanged(hold.getTotalAmount(), hold.getTotalCurrency());
         }
-        if (schedule.getStartAt().isBefore(now)) {
-            throw new BookingDomainException("Schedule start time is in the past");
+        if (!Objects.equals(hold.getCancellationPolicy(), request.cancellationPolicy())) {
+            throw BookingDomainException.policyChanged();
         }
-
-        int count = request.participants().size();
-        int reserved = schedules.reserveCapacity(schedule.getId(), count, ScheduleStatus.OPEN, now);
-        if (reserved == 0) {
-            throw new SoldOutException(schedule.getId());
+        if (schedules.reserveCapacity(session.getId(), hold.getParticipantsCount(), activity.maxParticipants(), now) == 0) {
+            ActivitySchedule current = schedules.findById(session.getId()).orElseThrow();
+            throw current.acceptsBookings(now) ? BookingDomainException.soldOut(
+                    activity.placesLeft(current.getCapacity(), current.getReserved()))
+                    : BookingDomainException.closed();
         }
-        sessionEvents.changed(schedule.getId());
+        sessionEvents.changed(session.getId());
 
-        Booking booking = Booking.createHold(customerId, schedule, count, now, now.plus(holdDuration),
-                blank(idempotencyKey));
-        save(booking);
-
-        List<BookingParticipant> savedParticipants = request.participants().stream()
-                .map(p -> BookingParticipant.of(booking.getId(), p.fullName(), p.ageGroup()))
-                .toList();
-        participants.saveAll(savedParticipants);
-
-        recordHistory(booking.getId(), null, BookingStatus.PENDING_PAYMENT, customerId.toString(), "created");
-        publish(BookingEventTypes.BOOKING_CREATED, booking, null);
-        return detail(booking, true);
+        Booking booking = bookings.saveAndFlush(hold);
+        record(booking, null, customerId.toString(), "created");
+        events.publish(BookingEvents.CREATED, booking, null);
+        return BookingResponse.of(booking);
     }
 
     @Transactional(readOnly = true)
     public BookingResponse getForCustomer(UUID bookingId, UUID customerId) {
-        Booking booking = require(bookingId);
-        if (!booking.isOwnedBy(customerId)) {
-            throw new ResourceNotFoundException("Booking", bookingId);
-        }
-        return detail(booking, true);
+        return BookingResponse.of(bookings.findById(bookingId).filter(booking -> booking.isOwnedBy(customerId))
+                .orElseThrow(() -> notFound(bookingId)));
     }
 
     @Transactional(readOnly = true)
-    public BookingResponse getForProvider(UUID bookingId, UUID providerId) {
-        Booking booking = require(bookingId);
-        if (!booking.belongsToProvider(providerId)) {
-            throw new ResourceNotFoundException("Booking", bookingId);
-        }
-        return detail(booking, true);
+    public ProviderBookingResponse getForProvider(UUID bookingId, UUID providerId) {
+        return ProviderBookingResponse.of(bookings.findById(bookingId)
+                .filter(booking -> booking.belongsToProvider(providerId)).orElseThrow(() -> notFound(bookingId)));
     }
 
     @Transactional(readOnly = true)
     public PageResponse<BookingResponse> listMine(UUID customerId, Pageable pageable) {
-        Page<Booking> page = bookings.findByCustomerIdOrderByCreatedAtDesc(customerId, pageable);
-        return PageResponse.of(page.getContent().stream().map(b -> detail(b, false)).toList(),
-                page.getNumber(), page.getSize(), page.getTotalElements());
+        return page(bookings.findByCustomerIdOrderByCreatedAtDesc(customerId, pageable), BookingResponse::of);
     }
 
     @Transactional(readOnly = true)
-    public PageResponse<BookingResponse> listForProvider(UUID providerId, Pageable pageable) {
-        Page<Booking> page = bookings.findByProviderIdOrderByCreatedAtDesc(providerId, pageable);
-        return PageResponse.of(page.getContent().stream().map(b -> detail(b, false)).toList(),
-                page.getNumber(), page.getSize(), page.getTotalElements());
+    public PageResponse<ProviderBookingResponse> listForProvider(UUID providerId, Pageable pageable) {
+        return page(bookings.findByProviderIdOrderByCreatedAtDesc(providerId, pageable), ProviderBookingResponse::of);
     }
 
+    @Transactional(readOnly = true)
+    public List<ProviderBookingResponse> listOfSession(UUID scheduleId, UUID providerId) {
+        schedules.findById(scheduleId).filter(session -> session.belongsTo(providerId))
+                .orElseThrow(() -> new ResourceNotFoundException("Schedule", scheduleId));
+        return bookings.findByScheduleIdOrderByCreatedAtAsc(scheduleId).stream().map(ProviderBookingResponse::of).toList();
+    }
+
+    /** The traveler gives up places they have not paid for. */
     @Transactional
     public BookingResponse requestCancellation(UUID bookingId, UUID customerId, String reason) {
-        Booking booking = require(bookingId);
-        if (!booking.isOwnedBy(customerId)) {
-            throw new ResourceNotFoundException("Booking", bookingId);
-        }
+        Booking booking = lock(bookingId, one -> one.isOwnedBy(customerId));
         if (booking.getStatus() == BookingStatus.CANCELLED) {
-            return detail(booking, true); // idempotent
+            return BookingResponse.of(booking); // asked twice
         }
-        if (!booking.getStatus().canTransitionTo(BookingStatus.CANCELLED)) {
-            throw new BookingDomainException("Booking in state " + booking.getStatus() + " cannot be cancelled");
+        if (booking.getStatus() == BookingStatus.CONFIRMED) {
+            throw BookingDomainException.paidCancellationUnavailable();
         }
+        if (booking.getStatus() == BookingStatus.EXPIRED) {
+            throw BookingDomainException.illegalTransition(booking.getStatus(), BookingStatus.CANCELLED);
+        }
+        return BookingResponse.of(cancelHold(booking, customerId.toString(), reason, "cancelled by the traveler"));
+    }
+
+    /** Nobody has paid yet. Those who are about to pay lose their places; a payment that still arrives is refunded. */
+    @Transactional
+    public void cancelSession(UUID scheduleId, UUID providerId) {
+        ActivitySchedule session = schedules.lock(scheduleId).filter(one -> one.belongsTo(providerId))
+                .orElseThrow(() -> new ResourceNotFoundException("Schedule", scheduleId));
+        if (bookings.existsByScheduleIdAndStatus(scheduleId, BookingStatus.CONFIRMED)) {
+            throw ScheduleDomainException.hasBookings();
+        }
+        session.cancel(Instant.now(clock));
+        schedules.saveAndFlush(session);
+        sessionEvents.changed(scheduleId);
+        for (Booking hold : bookings.findByScheduleIdAndStatus(scheduleId, BookingStatus.PENDING_PAYMENT)) {
+            cancelHold(hold, providerId.toString(), "session cancelled", "session cancelled");
+        }
+    }
+
+    /** A payment was verified. The event is remembered, so a repeated one changes nothing. */
+    @Transactional
+    public void paymentSucceeded(UUID eventId, UUID bookingId, String reason) {
+        if (!processed.isNew(eventId)) {
+            return;
+        }
+        Booking booking = lock(bookingId, one -> true);
+        if (booking.getStatus().isPaid()) {
+            return;
+        }
+        Instant now = Instant.now(clock);
         BookingStatus before = booking.getStatus();
-        booking.cancel(Instant.now(clock));
-        save(booking);
-        if (before.holdsCapacity()) {
-            releaseCapacity(booking);
+        if (before == BookingStatus.PENDING_PAYMENT || before == BookingStatus.EXPIRED && takePlacesAgain(booking, now)) {
+            change(booking, SYSTEM, reason, BookingEvents.CONFIRMED, one -> one.confirm(now));
+            return;
         }
-        cancellations.save(BookingCancellation.of(bookingId, customerId.toString(), reason, Instant.now(clock)));
-        recordHistory(bookingId, before, booking.getStatus(), customerId.toString(), reason);
-        publish(BookingEventTypes.BOOKING_CANCELLED, booking, reason);
-        return detail(booking, true);
+        String refund = "payment arrived for a booking that is " + before;
+        log.warn("Booking {} is {} but was paid: asking for a refund", bookingId, before);
+        change(booking, SYSTEM, refund, BookingEvents.REFUND_REQUIRED, one -> one.touch(now));
     }
 
-    /** Invoked by the payment service (or an admin) once a payment is verified. */
+    /** One attempt failed. The places stay until the hold ends, so the traveler can try again. */
     @Transactional
-    public BookingResponse confirm(UUID bookingId, String reason) {
-        Booking booking = require(bookingId);
-        if (booking.getStatus() == BookingStatus.CONFIRMED || booking.getStatus() == BookingStatus.COMPLETED) {
-            return detail(booking, true); // repeated event: this booking was already paid
+    public void paymentFailed(UUID eventId, UUID bookingId, String reason) {
+        if (processed.isNew(eventId)) {
+            Booking booking = lock(bookingId, one -> true);
+            record(booking, booking.getStatus(), SYSTEM, reason);
         }
-        BookingStatus before = booking.getStatus();
-        if (before != BookingStatus.PENDING_PAYMENT) {
-            // The provider captured money after the booking could no longer be honoured
-            // (hold expired, cancelled or already failed). Keep the booking truth and ask
-            // payment-service for a refund; never silently swallow the payment event.
-            String refundReason = "late verified payment for " + before + " booking";
-            log.warn("Booking {} is {} but payment succeeded; requesting refund", bookingId, before);
-            recordHistory(bookingId, before, before, "system", refundReason);
-            publish(BookingEventTypes.BOOKING_REFUND_REQUIRED, booking, refundReason);
-            return detail(booking, true);
-        }
-        booking.confirm(Instant.now(clock));
-        save(booking);
-        recordHistory(bookingId, before, booking.getStatus(), "system", reason);
-        publish(BookingEventTypes.BOOKING_CONFIRMED, booking, reason);
-        return detail(booking, true);
-    }
-
-    /** Invoked when the payment service reports a definitively failed payment. */
-    @Transactional
-    public BookingResponse failPayment(UUID bookingId, String reason) {
-        Booking booking = require(bookingId);
-        if (booking.getStatus() == BookingStatus.PAYMENT_FAILED) {
-            return detail(booking, true); // idempotent
-        }
-        if (booking.getStatus() != BookingStatus.PENDING_PAYMENT) {
-            return detail(booking, true); // late/duplicate event: keep the authoritative state
-        }
-        booking.failPayment(Instant.now(clock));
-        save(booking);
-        releaseCapacity(booking);
-        recordHistory(bookingId, BookingStatus.PENDING_PAYMENT, BookingStatus.PAYMENT_FAILED, "system", reason);
-        publish(BookingEventTypes.BOOKING_PAYMENT_FAILED, booking, reason);
-        return detail(booking, true);
     }
 
     @Transactional
-    public BookingResponse markCompleted(UUID bookingId, UUID providerId) {
-        Booking booking = require(bookingId);
-        if (!booking.belongsToProvider(providerId)) {
-            throw new ResourceNotFoundException("Booking", bookingId);
-        }
-        ActivitySchedule schedule = schedules.findById(booking.getScheduleId())
-                .orElseThrow(() -> new ResourceNotFoundException("Schedule", booking.getScheduleId()));
-        // Completing ends the traveler's right to cancel, so it must wait for the activity.
-        if (schedule.getEndAt().isAfter(Instant.now(clock))) {
-            throw new BookingDomainException("The activity has not ended yet");
-        }
-        BookingStatus before = booking.getStatus();
-        booking.complete(Instant.now(clock));
-        save(booking);
-        recordHistory(bookingId, before, booking.getStatus(), providerId.toString(), "completed");
-        publish(BookingEventTypes.BOOKING_COMPLETED, booking, null);
-        return detail(booking, true);
+    public ProviderBookingResponse markCompleted(UUID bookingId, UUID providerId) {
+        return ProviderBookingResponse.of(finish(bookingId, providerId, BookingEvents.COMPLETED, Booking::complete,
+                BookingStatus.COMPLETED));
     }
 
-    /**
-     * Expires reservations whose payment hold elapsed, releasing capacity. Idempotent:
-     * a hold can only be expired once because the status guard prevents re-processing.
-     *
-     * @return number of holds expired in this batch
-     */
+    /** The travelers did not come. */
     @Transactional
+    public ProviderBookingResponse markNoShow(UUID bookingId, UUID providerId) {
+        return ProviderBookingResponse.of(finish(bookingId, providerId, BookingEvents.NO_SHOW, Booking::markNoShow,
+                BookingStatus.NO_SHOW));
+    }
+
+    /** Every booking has its own transaction: one that fails does not hold back the others. */
     public int expireDueHolds() {
         Instant now = Instant.now(clock);
-        List<Booking> due = bookings.findTop100ByStatusAndHoldExpiresAtBeforeOrderByHoldExpiresAtAsc(
-                BookingStatus.PENDING_PAYMENT, now);
-        for (Booking booking : due) {
-            booking.expire(now);
-            save(booking);
-            releaseCapacity(booking);
-            recordHistory(booking.getId(), BookingStatus.PENDING_PAYMENT, BookingStatus.EXPIRED, "system",
-                    "hold expired");
-            publish(BookingEventTypes.BOOKING_EXPIRED, booking, "hold expired");
-        }
-        return due.size();
+        return each(bookings.findHoldsBefore(BookingStatus.PENDING_PAYMENT, now, BATCH), booking -> {
+            if (booking.getStatus() == BookingStatus.PENDING_PAYMENT && booking.getHoldExpiresAt().isBefore(now)) {
+                Booking expired = change(booking, SYSTEM, "hold expired", BookingEvents.EXPIRED, one -> one.expire(now));
+                releasePlaces(expired, now);
+            }
+        });
     }
 
-    private void releaseCapacity(Booking booking) {
-        schedules.releaseCapacity(booking.getScheduleId(), booking.getParticipantsCount(), Instant.now(clock));
+    /** The provider forgot to say how it went: a day later the booking counts as completed. */
+    public int completeEndedBookings() {
+        Instant now = Instant.now(clock);
+        return each(bookings.findEndedBefore(BookingStatus.CONFIRMED, now.minus(completesAfter), BATCH), booking -> {
+            if (booking.getStatus() == BookingStatus.CONFIRMED) {
+                change(booking, SYSTEM, "completed automatically", BookingEvents.COMPLETED, one -> one.complete(now));
+            }
+        });
+    }
+
+    private int each(List<UUID> ids, Consumer<Booking> action) {
+        int done = 0;
+        for (UUID id : ids) {
+            try {
+                transaction.executeWithoutResult(status -> action.accept(lock(id, one -> true)));
+                done++;
+            } catch (RuntimeException ex) {
+                log.error("Booking {} could not be changed, the next run tries again", id, ex);
+            }
+        }
+        return done;
+    }
+
+    private Booking finish(UUID bookingId, UUID providerId, String event, BiConsumer<Booking, Instant> how,
+                           BookingStatus target) {
+        Booking booking = lock(bookingId, one -> one.belongsToProvider(providerId));
+        if (booking.getStatus() == target) {
+            return booking; // pressed twice
+        }
+        Instant now = Instant.now(clock);
+        // It ends the traveler's right to cancel, so it must wait for the activity.
+        if (booking.getSessionEndAt().isAfter(now)) {
+            throw BookingDomainException.notEnded();
+        }
+        return change(booking, providerId.toString(), null, event, one -> how.accept(one, now));
+    }
+
+    /** @param announced what other services may know; the words of a person stay here */
+    private Booking cancelHold(Booking booking, String by, String reason, String announced) {
+        Instant now = Instant.now(clock);
+        Booking cancelled = change(booking, by, reason, announced, BookingEvents.CANCELLED, one -> one.cancel(now));
+        cancellations.save(BookingCancellation.of(booking.getId(), by, reason, now));
+        releasePlaces(cancelled, now);
+        return cancelled;
+    }
+
+    /** A late payment: only if the same places could still be booked by anybody. */
+    private boolean takePlacesAgain(Booking booking, Instant now) {
+        Optional<ActivityCopy> activity = activities.find(booking.getActivityId()).filter(ActivityCopy::isBookable);
+        if (activity.isEmpty() || schedules.reserveCapacity(booking.getScheduleId(), booking.getParticipantsCount(),
+                activity.get().maxParticipants(), now) == 0) {
+            return false;
+        }
+        sessionEvents.changed(booking.getScheduleId());
+        return true;
+    }
+
+    private void releasePlaces(Booking booking, Instant now) {
+        if (schedules.releaseCapacity(booking.getScheduleId(), booking.getParticipantsCount(), now) == 0) {
+            throw new IllegalStateException("Session " + booking.getScheduleId() + " has fewer places taken than booked");
+        }
         sessionEvents.changed(booking.getScheduleId());
     }
 
-    private void requireSameRequest(Booking existing, CreateBookingRequest request) {
-        List<String> before = participants.findByBookingId(existing.getId()).stream()
-                .map(BookingService::identity).sorted().toList();
-        List<String> now = request.participants().stream()
-                .map(p -> identity(BookingParticipant.of(existing.getId(), p.fullName(), p.ageGroup()))).sorted().toList();
-        if (!existing.getScheduleId().equals(request.scheduleId()) || !before.equals(now)) {
+    /** The change, its history and its event, together. Returns the booking as it was saved. */
+    private Booking change(Booking booking, String by, String reason, String event, Consumer<Booking> change) {
+        return change(booking, by, reason, reason, event, change);
+    }
+
+    private Booking change(Booking booking, String by, String reason, String announced, String event,
+                           Consumer<Booking> change) {
+        BookingStatus before = booking.getStatus();
+        change.accept(booking);
+        Booking saved = bookings.saveAndFlush(booking);
+        record(saved, before, by, reason);
+        events.publish(event, saved, announced);
+        return saved;
+    }
+
+    private void record(Booking booking, BookingStatus before, String by, String reason) {
+        history.save(BookingStatusHistory.record(booking.getId(), before, booking.getStatus(), by, reason, Instant.now(clock)));
+    }
+
+    /** Someone else's booking does not exist. */
+    private Booking lock(UUID bookingId, Predicate<Booking> mayTouch) {
+        UUID scheduleId = bookings.findScheduleId(bookingId).orElseThrow(() -> notFound(bookingId));
+        schedules.lock(scheduleId).orElseThrow();
+        return bookings.lock(bookingId).filter(mayTouch).orElseThrow(() -> notFound(bookingId));
+    }
+
+    private static void requireSameRequest(Booking existing, CreateBookingRequest request) {
+        if (!existing.getScheduleId().equals(request.scheduleId()) || !existing.getTravelers().equals(request.travelers())
+                || existing.getTotalAmount() != request.totalAmount()
+                || !Objects.equals(existing.getCancellationPolicy(), request.cancellationPolicy())) {
             throw BookingDomainException.idempotencyKeyReused();
         }
     }
 
-    private static String identity(BookingParticipant participant) {
-        return participant.getAgeGroup() + ":" + participant.getFullName();
+    private static <T> PageResponse<T> page(Page<Booking> page, Function<Booking, T> view) {
+        return PageResponse.of(page.getContent().stream().map(view).toList(), page.getNumber(), page.getSize(),
+                page.getTotalElements());
     }
 
-    private Booking require(UUID bookingId) {
-        return bookings.findById(bookingId)
-                .orElseThrow(() -> new ResourceNotFoundException("Booking", bookingId));
-    }
-
-    private void save(Booking booking) {
-        try {
-            bookings.saveAndFlush(booking);
-        } catch (OptimisticLockingFailureException ex) {
-            throw new BookingDomainException("Booking was modified concurrently; please retry");
-        }
-    }
-
-    private BookingResponse detail(Booking booking, boolean includeHistory) {
-        List<ParticipantResponse> participantResponses = participants.findByBookingId(booking.getId()).stream()
-                .map(ParticipantResponse::from)
-                .toList();
-        List<BookingStatusHistoryResponse> statusHistory = includeHistory
-                ? history.findByBookingIdOrderByChangedAtAsc(booking.getId()).stream()
-                .map(BookingStatusHistoryResponse::from).toList()
-                : null;
-        return BookingResponse.of(booking, participantResponses, statusHistory);
-    }
-
-    private void recordHistory(UUID bookingId, BookingStatus from, BookingStatus to, String actor, String reason) {
-        history.save(BookingStatusHistory.record(bookingId, from, to, actor, reason, Instant.now(clock)));
-    }
-
-    private void publish(String eventType, Booking booking, String reason) {
-        outbox.record(AGGREGATE_TYPE, booking.getId().toString(),
-                EventEnvelope.of(eventType, 1, booking.getId().toString(), MDC.get(CorrelationIdFilter.MDC_KEY),
-                        BookingEventPayload.of(booking, reason)));
-    }
-
-    private static String blank(String value) {
-        return value == null || value.isBlank() ? null : value;
+    private static ResourceNotFoundException notFound(UUID bookingId) {
+        return new ResourceNotFoundException("Booking", bookingId);
     }
 }

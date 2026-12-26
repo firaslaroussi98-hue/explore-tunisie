@@ -3,6 +3,8 @@ package tn.exploretunisia.booking.booking.adapter.in.web;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -41,10 +43,10 @@ public class BookingController {
 
     @PostMapping("/bookings")
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Reserve capacity and create a booking with a payment hold. "
-            + "Send an Idempotency-Key header to make retries safe.")
+    @Operation(summary = "Take places and hold them for 15 minutes until payment. "
+            + "A repeated request with the same Idempotency-Key returns the first booking.")
     public BookingResponse create(@Valid @RequestBody CreateBookingRequest request,
-                                  @RequestHeader(name = "Idempotency-Key", required = false) String idempotencyKey) {
+                                  @RequestHeader("Idempotency-Key") @NotBlank @Size(max = 100) String idempotencyKey) {
         return bookingService.create(currentPrincipal.userId(), request, idempotencyKey);
     }
 
@@ -63,7 +65,7 @@ public class BookingController {
     }
 
     @PostMapping("/bookings/{id}/cancellation-requests")
-    @Operation(summary = "Request cancellation of a booking (subject to policy)")
+    @Operation(summary = "Give up a booking that is not paid yet")
     public BookingResponse cancel(@PathVariable UUID id,
                                   @Valid @RequestBody(required = false) CancellationRequest request) {
         return bookingService.requestCancellation(id, currentPrincipal.userId(),

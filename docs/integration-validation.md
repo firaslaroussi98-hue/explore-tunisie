@@ -1,7 +1,7 @@
 # Integration Validation and End-to-End Test Plan
 
-Scenarios to walk through by hand across services. **They have not been run as a whole**, and there is no
-booking screen yet, so they are run against the API. Milestones 5 to 7 automate them.
+Scenarios to walk through by hand across services. **They have not been run as a whole**, and nobody
+can pay on the site yet, so payments are run against the API. `frontend/e2e/booking.spec.ts` covers the steps before the payment.
 
 ## 1. End-to-End Booking Flow Test Plan
 
@@ -44,14 +44,14 @@ booking screen yet, so they are run against the API. Milestones 5 to 7 automate 
 4. Verify:
    - Booking status transitioned to `EXPIRED`.
    - Schedule `remainingCapacity` restored by 2.
-   - Any late payment callback yields `payment.refund-required.v1`.
+   - Any late payment callback yields `booking.refund-required.v1` when the places are taken, and confirms the booking otherwise.
 
 ### Test Case E2E-003: Concurrent Oversell Prevention
 1. Schedule has 2 remaining seats.
 2. 5 concurrent requests attempt to book 1 seat each using separate threads.
 3. Verify:
    - Exactly 2 requests succeed with HTTP 201.
-   - Exactly 3 requests receive HTTP 409 Conflict with code `CAPACITY_UNAVAILABLE`.
+   - Exactly 3 requests receive HTTP 409 Conflict with code `SCHEDULE_SOLD_OUT`.
    - Remaining capacity reaches exactly 0, never negative.
 
 ---
@@ -92,7 +92,7 @@ booking screen yet, so they are run against the API. Milestones 5 to 7 automate 
 | Event Name | Source Service | Target Service(s) | Verification Assertion |
 | --- | --- | --- | --- |
 | `activity.published.v1` | catalog-service | search-indexer (future) | Activity visible in public search queries |
-| `booking.created.v1` | booking-service | audit, payment | Payment record created with matching amount |
+| `booking.created.v1` | booking-service | payment-service | Payment record created with matching amount |
 | `payment.succeeded.v1` | payment-service | booking-service, notification-service | Booking marked CONFIRMED; confirmation email queued |
 | `payment.failed.v1` | payment-service | notification-service | Failure notification email sent to user |
 | `booking.confirmed.v1` | booking-service | notification-service | Email sent to traveler and provider |

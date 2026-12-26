@@ -24,6 +24,7 @@ the decision, and its consequences.
 | [0017](0017-activity-photos.md) | Visitors get resized copies of photos, never the original | Accepted |
 | [0018](0018-look-of-the-public-site.md) | The public site shows large photos, and its map is our own sea chart | Accepted |
 | [0019](0019-search-and-free-dates.md) | PostgreSQL does the search, with a copy of the free places | Accepted |
+| [0020](0020-booking-rules.md) | booking-service knows the activities itself, and who is named in a booking | Accepted |
 
 ## Adding an ADR
 

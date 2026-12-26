@@ -27,6 +27,34 @@ export function formatDateTime(instant: string, language: Language): string {
     .format(new Date(instant));
 }
 
+export function formatTime(instant: string, language: Language): string {
+  return new Intl.DateTimeFormat(locales[language], { timeStyle: 'short', timeZone, hourCycle: 'h23' }).format(new Date(instant));
+}
+
+/** The day in Tunisia, as 2027-01-31. */
+export function dayOf(instant: string | number): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(instant));
+}
+
+/** Sessions by their day in Tunisia, in the order they came. (Map.groupBy is missing on older phones.) */
+export function byDay<T extends { startAt: string }>(sessions: T[]): Map<string, T[]> {
+  const days = new Map<string, T[]>();
+  for (const session of sessions) {
+    const day = dayOf(session.startAt);
+    days.set(day, [...(days.get(day) ?? []), session]);
+  }
+  return days;
+}
+
+export function formatMonth(month: string, language: Language): string {
+  return new Intl.DateTimeFormat(locales[language], { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${month}-01T00:00:00Z`));
+}
+
+/** A day like 2027-01-31, which has no time of its own. */
+export function formatDay(day: string, language: Language, weekday: 'long' | 'short' = 'long'): string {
+  return new Intl.DateTimeFormat(locales[language], { weekday, day: 'numeric', month: weekday, timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`));
+}
+
 export function formatDate(instant: string, language: Language): string {
   return new Intl.DateTimeFormat(locales[language], { dateStyle: 'long', timeZone }).format(new Date(instant));
 }

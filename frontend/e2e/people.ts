@@ -66,6 +66,49 @@ function oneTimeCode(base32: string): string {
   return String(number % 1_000_000).padStart(6, '0');
 }
 
+/** A real photo, drawn by the browser. */
+export async function photo(page: Page, color: string) {
+  const data = await page.evaluate((fill) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1200;
+    canvas.height = 900;
+    const context = canvas.getContext('2d')!;
+    context.fillStyle = fill;
+    context.fillRect(0, 0, 1200, 900);
+    return canvas.toDataURL('image/jpeg').split(',')[1]!;
+  }, color);
+  return { name: `${color}.jpg`, mimeType: 'image/jpeg', buffer: Buffer.from(data, 'base64') };
+}
+
+/** A write through the gateway with the login of this page. */
+export async function send<T>(page: Page, method: 'POST' | 'PUT', path: string, data?: unknown): Promise<T> {
+  const csrf = (await page.context().cookies()).find((cookie) => cookie.name === 'XSRF-TOKEN')!.value;
+  const response = await page.request.fetch(`/api/v1${path}`, { method, data, headers: { 'X-XSRF-TOKEN': csrf } });
+  expect(response.ok(), `${method} ${path}: ${response.status()} ${await response.text()}`).toBe(true);
+  return await response.json() as T;
+}
+
+/** An activity of the provider signed in on `provider`, approved by the moderator signed in on `staff`. activity.spec.ts tests the screens for this. */
+export async function publishActivity(provider: Page, staff: Page, title: string): Promise<string> {
+  const [categories, destinations] = await Promise.all(['categories', 'destinations'].map(async (name) =>
+    await (await provider.request.get(`/api/v1/${name}`)).json() as { id: string }[]));
+  const text = { title, summary: 'Deux heures en mer.', description: 'Départ du port.', meetingPoint: 'Le port' };
+  const content = {
+    categoryId: categories![0]!.id, destinationId: destinations![0]!.id, durationMinutes: 120, minParticipants: 1, maxParticipants: 8,
+    priceAmount: 45_500, cancellationPolicy: 'FLEXIBLE', languages: ['FR'], originalLanguage: 'FR', texts: { FR: text }, photos: [] as string[],
+  };
+  const draft = await send<{ id: string; version: number }>(provider, 'POST', '/provider/activities', content);
+  const path = `/provider/activities/${draft.id}`;
+  const { mimeType, buffer } = await photo(provider, 'teal');
+  const upload = await send<{ id: string; url: string; headers: Record<string, string> }>(provider, 'POST', `${path}/photos`, { contentType: mimeType, sizeBytes: buffer.length });
+  await fetch(upload.url, { method: 'PUT', headers: upload.headers, body: new Uint8Array(buffer) });
+  await send(provider, 'POST', `${path}/photos/${upload.id}/complete`);
+  const saved = await send<{ version: number }>(provider, 'PUT', path, { ...content, photos: [upload.id], version: draft.version });
+  const sent = await send<{ version: number }>(provider, 'POST', `${path}/submit-review`, { version: saved.version });
+  await send(staff, 'POST', `/admin/activities/${draft.id}/publish`, { version: sent.version });
+  return draft.id;
+}
+
 export async function expectAccessible(page: Page) {
   await expect(page.getByRole('main').getByText(/^(Chargement|Loading|جارٍ التحميل)…$/)).toHaveCount(0);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);

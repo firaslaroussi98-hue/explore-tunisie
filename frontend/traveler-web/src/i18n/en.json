@@ -89,7 +89,6 @@
     "dates": "Upcoming dates",
     "places": "Places left: {{places}}",
     "noDates": "No date is open at the moment.",
-    "bookingSoon": "Online booking is not open yet.",
     "reviews": "Reviews",
     "noReviews": "No reviews yet.",
     "rating": "Rating: {{rating}} out of 5",
@@ -103,7 +102,9 @@
     "photo": "Photo {{number}}: {{title}}",
     "verified": "Documents checked",
     "price": "Price",
-    "seeDates": "See the dates"
+    "seeDates": "See the dates",
+    "full": "Full",
+    "moreDates": "Show more dates"
   },
   "provider": {
     "since": "Provider since {{date}}",
@@ -114,14 +115,14 @@
     "title": "My bookings",
     "empty": "You have no bookings yet.",
     "participants": "Participants: {{participants}}",
-    "payBefore": "Pay before {{date}}",
+    "payBefore": "Pay before {{time}}",
     "status": {
       "PENDING_PAYMENT": "Waiting for payment",
       "CONFIRMED": "Confirmed",
       "COMPLETED": "Completed",
       "CANCELLED": "Cancelled",
       "EXPIRED": "Expired",
-      "PAYMENT_FAILED": "Payment failed"
+      "NO_SHOW": "Did not come"
     }
   },
   "notifications": {
@@ -138,12 +139,65 @@
     "previous": "Previous",
     "next": "Next",
     "page": "Page {{page}} of {{pages}}",
-    "original": "Original text"
+    "original": "Original text",
+    "cancel": "Go back"
   },
   "error": {
     "notFound": "This page does not exist",
     "notFoundHint": "The address may have changed.",
     "unavailable": "This information is not available right now",
     "unavailableHint": "Please try again in a moment."
+  },
+  "book": {
+    "title": "Book",
+    "gone": "This date is no longer available. Please choose another one.",
+    "otherDate": "Choose another date",
+    "people": "Travelers",
+    "adults": "Adults",
+    "children": "Children",
+    "samePrice": "Everyone pays the same price.",
+    "most": "At most {{people}} for this date.",
+    "contact": "Contact person",
+    "name": "Full name",
+    "phone": "Phone",
+    "phoneFormat": "A number like +216 20 000 000",
+    "privacy": "The provider sees your name and phone only once the booking is confirmed.",
+    "summary": "Summary",
+    "sum": "{{people}} × {{price}}",
+    "total": "Total",
+    "submit": "Book these places",
+    "hold": "Your places are then held for 15 minutes. Nothing is charged at this step."
+  },
+  "booking": {
+    "title": "Your booking",
+    "all": "All my bookings",
+    "missing": "This booking does not exist.",
+    "date": "Date",
+    "held": "Your places are held until {{time}}.",
+    "over": "The time is up: your places are released automatically.",
+    "payment": "Payment",
+    "noPayment": "Online payment is not available on this site yet, so this booking cannot be confirmed. Without payment your places are released when the time is up, and nothing is charged.",
+    "cancel": "Cancel the booking",
+    "cancelHint": "Your places will be offered to others right away.",
+    "expired": "The time to pay has passed and your places were released. You can choose a new date.",
+    "confirmed": "A paid booking cannot be cancelled online yet.",
+    "adults": "Adults: {{number}}",
+    "children": "Children: {{number}}"
+  },
+  "problem": {
+    "other": "Something went wrong. Please try again in a moment.",
+    "UNREACHABLE": "The service does not answer. Check your connection, then try again: you will not book twice.",
+    "UNAUTHENTICATED": "Your session has ended. Sign in again, then retry.",
+    "VALIDATION_ERROR": "Check the fields: one of them is not valid.",
+    "PRICE_CHANGED": "The price has changed in the meantime. Check the new total, then book again.",
+    "SCHEDULE_SOLD_OUT": "There are not enough places left for this date.",
+    "SESSION_CLOSED": "This date no longer takes bookings.",
+    "SCHEDULE_NOT_FOUND": "This date no longer exists.",
+    "ACTIVITY_NOT_AVAILABLE": "This activity is no longer available.",
+    "TOO_MANY_UNPAID_BOOKINGS": "You already have three bookings waiting for payment. Cancel one or wait until its time is up.",
+    "BOOKING_INVALID_STATE": "This booking has changed in the meantime.",
+    "CANCELLATION_NOT_AVAILABLE": "A paid booking cannot be cancelled online yet.",
+    "CONCURRENT_MODIFICATION": "This booking changed at the same time. Check it, then try again.",
+    "POLICY_CHANGED": "The cancellation terms have changed in the meantime. Read them, then book again."
   }
 }

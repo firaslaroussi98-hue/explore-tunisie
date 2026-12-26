@@ -6,10 +6,13 @@ import { ActivitiesPage } from './pages/ActivitiesPage';
 import { ActivityPage, NewActivityPage } from './pages/ActivityPage';
 import { ApplicationPage } from './pages/ApplicationPage';
 import { BookingsPage } from './pages/BookingsPage';
+import { NewSessionPage } from './pages/NewSessionPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { ReviewActivityPage } from './pages/ReviewActivityPage';
 import { ReviewApplicationPage } from './pages/ReviewApplicationPage';
 import { ReviewsPage } from './pages/ReviewsPage';
+import { SessionPage } from './pages/SessionPage';
+import { SessionsPage } from './pages/SessionsPage';
 import { StaffActivitiesPage } from './pages/StaffActivitiesPage';
 import { StaffApplicationsPage } from './pages/StaffApplicationsPage';
 import { Allowed } from './components/Allowed';
@@ -31,6 +34,9 @@ export const routes: RouteObject[] = [
           { path: 'activities', element: <ActivitiesPage /> },
           { path: 'activities/new', element: <NewActivityPage /> },
           { path: 'activities/:id', element: <ActivityPage /> },
+          { path: 'sessions', element: <SessionsPage /> },
+          { path: 'sessions/new', element: <NewSessionPage /> },
+          { path: 'sessions/:id', element: <SessionPage /> },
           { path: 'bookings', element: <BookingsPage /> },
           { path: 'profile', element: <ProfilePage /> },
         ],

@@ -5,7 +5,7 @@ import { api } from '@shared/api/client';
 import type { ProviderProfile } from '@shared/api/types';
 import { useLanguage } from '@shared/useLanguage';
 import { BusinessFields } from '../components/BusinessFields';
-import { Failure } from '../components/Failure';
+import { Failure } from '@shared/components/Failure';
 import { Loaded } from '../components/Loaded';
 
 const path = '/provider/profile';

@@ -11,30 +11,24 @@ import java.util.Set;
 public enum BookingStatus {
     PENDING_PAYMENT,
     CONFIRMED,
-    PAYMENT_FAILED,
     EXPIRED,
     CANCELLED,
-    COMPLETED;
+    COMPLETED,
+    NO_SHOW;
 
     private static final Map<BookingStatus, Set<BookingStatus>> ALLOWED = Map.of(
-            PENDING_PAYMENT, EnumSet.of(CONFIRMED, PAYMENT_FAILED, EXPIRED, CANCELLED),
-            CONFIRMED, EnumSet.of(CANCELLED, COMPLETED),
-            PAYMENT_FAILED, EnumSet.noneOf(BookingStatus.class),
-            EXPIRED, EnumSet.noneOf(BookingStatus.class),
-            CANCELLED, EnumSet.noneOf(BookingStatus.class),
-            COMPLETED, EnumSet.noneOf(BookingStatus.class)
+            PENDING_PAYMENT, EnumSet.of(CONFIRMED, EXPIRED, CANCELLED),
+            CONFIRMED, EnumSet.of(CANCELLED, COMPLETED, NO_SHOW),
+            // Only for a payment that arrived late, when the places could be taken again.
+            EXPIRED, EnumSet.of(CONFIRMED)
     );
 
     public boolean canTransitionTo(BookingStatus target) {
         return ALLOWED.getOrDefault(this, Set.of()).contains(target);
     }
 
-    /** Capacity stays consumed for these states. */
-    public boolean holdsCapacity() {
-        return this == PENDING_PAYMENT || this == CONFIRMED || this == COMPLETED;
-    }
-
-    public boolean isTerminal() {
-        return this == PAYMENT_FAILED || this == EXPIRED || this == CANCELLED || this == COMPLETED;
+    /** Someone paid for it: the provider may see who comes. */
+    public boolean isPaid() {
+        return this == CONFIRMED || this == COMPLETED || this == NO_SHOW;
     }
 }

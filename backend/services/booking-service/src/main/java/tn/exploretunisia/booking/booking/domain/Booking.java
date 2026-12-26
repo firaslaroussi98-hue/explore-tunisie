@@ -9,6 +9,8 @@ import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import tn.exploretunisia.booking.schedule.domain.ActivitySchedule;
 
+import tn.exploretunisia.booking.activity.domain.ActivityCopy;
+
 import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
@@ -16,8 +18,8 @@ import java.util.UUID;
 /**
  * Booking aggregate.
  *
- * <p>Commercial history is snapshotted at creation time (activity title, unit price and
- * currency) so later catalog edits cannot rewrite the price a customer agreed to.</p>
+ * <p>Title, price, currency, cancellation policy and time are copied when it is made, so later
+ * edits cannot rewrite what the traveler agreed to.</p>
  */
 @Entity
 @Table(name = "booking")
@@ -57,6 +59,28 @@ public class Booking {
     @Column(name = "total_currency", nullable = false, length = 3)
     private String totalCurrency;
 
+    @Column(name = "cancellation_policy", length = 16, updatable = false)
+    private String cancellationPolicy;
+
+    @Column(name = "session_start_at", nullable = false, updatable = false)
+    private Instant sessionStartAt;
+
+    @Column(name = "session_end_at", nullable = false, updatable = false)
+    private Instant sessionEndAt;
+
+    /** Empty only for bookings from before these fields. */
+    @Column(name = "contact_name", length = 120)
+    private String contactName;
+
+    @Column(name = "contact_phone", length = 32)
+    private String contactPhone;
+
+    @Column(name = "adults", nullable = false, updatable = false)
+    private int adults;
+
+    @Column(name = "children", nullable = false, updatable = false)
+    private int children;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 32)
     private BookingStatus status;
@@ -81,25 +105,27 @@ public class Booking {
         // for JPA
     }
 
-    public static Booking createHold(UUID customerId, ActivitySchedule schedule, int participantsCount,
+    public static Booking createHold(UUID customerId, ActivitySchedule schedule, ActivityCopy activity, Travelers travelers,
                                      Instant now, Instant holdExpiresAt, String idempotencyKey) {
-        Objects.requireNonNull(customerId);
-        Objects.requireNonNull(schedule);
-        if (participantsCount <= 0) {
-            throw new BookingDomainException("participantsCount must be positive");
-        }
         Booking booking = new Booking();
         booking.id = UUID.randomUUID();
         booking.scheduleId = schedule.getId();
         booking.activityId = schedule.getActivityId();
         booking.providerId = schedule.getProviderId();
-        booking.customerId = customerId;
-        booking.activityTitle = schedule.getActivityTitle();
-        booking.unitPriceAmount = schedule.getPriceAmount();
-        booking.unitPriceCurrency = schedule.getPriceCurrency();
-        booking.participantsCount = participantsCount;
-        booking.totalAmount = Math.multiplyExact(schedule.getPriceAmount(), participantsCount);
-        booking.totalCurrency = schedule.getPriceCurrency();
+        booking.customerId = Objects.requireNonNull(customerId);
+        booking.activityTitle = activity.title();
+        booking.cancellationPolicy = activity.cancellationPolicy();
+        booking.sessionStartAt = schedule.getStartAt();
+        booking.sessionEndAt = schedule.getEndAt();
+        booking.unitPriceAmount = activity.priceOf(schedule.getOwnPriceAmount());
+        booking.unitPriceCurrency = activity.priceCurrency();
+        booking.adults = travelers.adults();
+        booking.children = travelers.children();
+        booking.participantsCount = travelers.count();
+        booking.contactName = travelers.contactName();
+        booking.contactPhone = travelers.contactPhone();
+        booking.totalAmount = Math.multiplyExact(booking.unitPriceAmount, travelers.count());
+        booking.totalCurrency = activity.priceCurrency();
         booking.status = BookingStatus.PENDING_PAYMENT;
         booking.holdExpiresAt = holdExpiresAt;
         booking.idempotencyKey = idempotencyKey;
@@ -113,9 +139,13 @@ public class Booking {
         this.holdExpiresAt = null;
     }
 
-    public void failPayment(Instant now) {
-        transitionTo(BookingStatus.PAYMENT_FAILED, now);
-        this.holdExpiresAt = null;
+    public void markNoShow(Instant now) {
+        transitionTo(BookingStatus.NO_SHOW, now);
+    }
+
+    /** Nothing changed, but an event follows: it needs a version of its own. */
+    public void touch(Instant now) {
+        this.updatedAt = now;
     }
 
     public void expire(Instant now) {
@@ -185,6 +215,26 @@ public class Booking {
 
     public int getParticipantsCount() {
         return participantsCount;
+    }
+
+    public Travelers getTravelers() {
+        return new Travelers(contactName, contactPhone, adults, children);
+    }
+
+    public String getCancellationPolicy() {
+        return cancellationPolicy;
+    }
+
+    public Instant getSessionStartAt() {
+        return sessionStartAt;
+    }
+
+    public Instant getSessionEndAt() {
+        return sessionEndAt;
+    }
+
+    public long getVersion() {
+        return version;
     }
 
     public long getTotalAmount() {

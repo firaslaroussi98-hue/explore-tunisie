@@ -9,7 +9,7 @@
 - Browsers call the gateway with the session cookie, and `X-XSRF-TOKEN` on writes.
 - List endpoints return `PageResponse<T>`:
   `{ "items": [...], "page": 0, "size": 20, "totalElements": 42, "totalPages": 3 }`
-  (`/categories`, `/destinations` and public schedules return plain arrays).
+  (`/categories`, `/destinations` and schedules return plain arrays).
 - Mutating endpoints that are safety-critical accept `Idempotency-Key`.
 - Pagination params: `page` (0-based, default `0`) and `size` (default `20`, max `100`).
 - OpenAPI/Swagger UI is served by each service at `/swagger-ui.html`.
@@ -23,8 +23,8 @@
   "type": "about:blank",
   "title": "Conflict",
   "status": 409,
-  "detail": "Not enough remaining capacity for the requested participants",
-  "code": "CAPACITY_UNAVAILABLE"
+  "detail": "Not enough free places",
+  "code": "SCHEDULE_SOLD_OUT"
 }
 ```
 
@@ -94,25 +94,35 @@
 
 | Method | Path | Description |
 | --- | --- | --- |
-| GET | `/activities/{activityId}/schedules` | Upcoming open schedules with remaining capacity. |
+| GET | `/activities/{activityId}/schedules` | Sessions that can be booked, with free places and price. At most 200, from the day `from`. |
+| GET | `/activities/{activityId}/schedules/{id}` | One of them. |
 
-### Customer — `/api/v1` (role `TRAVELER`)
-
-| Method | Path | Description |
-| --- | --- | --- |
-| POST | `/bookings` | Reserve capacity and create a booking with a payment hold. Honours `Idempotency-Key`. `201`. |
-| GET | `/bookings/{id}` | Get one of the caller's bookings. |
-| GET | `/me/bookings` | List the caller's bookings. |
-| POST | `/bookings/{id}/cancellation-requests` | Request cancellation (body optional `{ "reason": "..." }`). |
-
-### Provider — `/api/v1/provider` (role `PROVIDER`, owner-scoped)
+### Traveler: `/api/v1` (signed in)
 
 | Method | Path | Description |
 | --- | --- | --- |
-| POST | `/activities/{activityId}/schedules` | Create a schedule (capacity + price) for a published activity; booking-service fetches the activity from catalog to validate and snapshot it. `201`. |
-| GET | `/bookings` | List bookings for the authenticated provider. |
-| GET | `/bookings/{id}` | Get a booking belonging to the provider. |
-| POST | `/bookings/{id}/completion` | `CONFIRMED` → `COMPLETED` after the activity took place. |
+| POST | `/bookings` | Take places for 15 minutes. `Idempotency-Key` is required. `201`. |
+| GET | `/bookings/{id}` | One of the caller's bookings. |
+| GET | `/me/bookings` | The caller's bookings. |
+| POST | `/bookings/{id}/cancellation-requests` | Give up a booking that is not paid (body optional `{ "reason": "..." }`). |
+
+`409` codes when booking: `PRICE_CHANGED` (with `totalAmount`, `totalCurrency`), `POLICY_CHANGED`, `SCHEDULE_SOLD_OUT` (with
+`remainingCapacity`), `SESSION_CLOSED`, `ACTIVITY_NOT_AVAILABLE`, `TOO_MANY_UNPAID_BOOKINGS`,
+`IDEMPOTENCY_KEY_REUSED` (same key, other content).
+
+### Provider: `/api/v1/provider` (role `PROVIDER`, own objects only)
+
+| Method | Path | Description |
+| --- | --- | --- |
+| POST | `/activities/{activityId}/schedules` | Open a session: `startAt` (time in Tunisia), `capacity`, optional lower `priceAmount`, `repeatWeeks` (0 to 51). All or none. `201`. |
+| GET | `/schedules?from=&to=` | Sessions of at most 62 days. |
+| GET | `/schedules/{id}` | One session. |
+| GET | `/schedules/{id}/bookings` | Its bookings. Name and phone only once confirmed. |
+| PUT | `/schedules/{id}/capacity` | `{ "capacity": 8 }`, not below the places taken. |
+| POST | `/schedules/{id}/closing`, `/reopening` | Stop or start taking bookings. |
+| POST | `/schedules/{id}/cancellation` | Cancel a session that nobody has paid for. |
+| GET | `/bookings`, `/bookings/{id}` | Bookings of all sessions. |
+| POST | `/bookings/{id}/completion`, `/no-show` | After the end of the session. |
 
 ## identity-service (port 8084)
 
@@ -189,11 +199,12 @@ Content-Type: application/json
 
 {
   "scheduleId": "5b2c...",
-  "participantsCount": 2,
-  "participants": [
-    { "fullName": "Participant One", "ageGroup": "ADULT" },
-    { "fullName": "Participant Two", "ageGroup": "CHILD" }
-  ]
+  "adults": 1,
+  "children": 1,
+  "contactName": "Name of the person who books",
+  "contactPhone": "+216 00 000 000",
+  "totalAmount": 90000,
+  "cancellationPolicy": "FLEXIBLE"
 }
 ```
 

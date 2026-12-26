@@ -10,6 +10,176 @@
     }
   ],
   "paths": {
+    "/api/v1/provider/schedules/{id}/capacity": {
+      "put": {
+        "tags": [
+          "Sessions (provider)"
+        ],
+        "summary": "Change the number of places, never below those already taken",
+        "operationId": "changeCapacity",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CapacityRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderScheduleResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/provider/schedules/{id}/reopening": {
+      "post": {
+        "tags": [
+          "Sessions (provider)"
+        ],
+        "summary": "Take bookings again",
+        "operationId": "reopen",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderScheduleResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/provider/schedules/{id}/closing": {
+      "post": {
+        "tags": [
+          "Sessions (provider)"
+        ],
+        "summary": "Take no new bookings; the existing ones stay",
+        "operationId": "close",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderScheduleResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/provider/schedules/{id}/cancellation": {
+      "post": {
+        "tags": [
+          "Sessions (provider)"
+        ],
+        "summary": "Cancel a session that nobody has paid for yet",
+        "operationId": "cancel",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderScheduleResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/provider/bookings/{id}/no-show": {
+      "post": {
+        "tags": [
+          "Bookings (provider)"
+        ],
+        "summary": "Say that the travelers of a confirmed booking did not come",
+        "operationId": "noShow",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderBookingResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/provider/bookings/{id}/completion": {
       "post": {
         "tags": [
@@ -34,7 +204,7 @@
             "content": {
               "*/*": {
                 "schema": {
-                  "$ref": "#/components/schemas/BookingResponse"
+                  "$ref": "#/components/schemas/ProviderBookingResponse"
                 }
               }
             }
@@ -45,9 +215,9 @@
     "/api/v1/provider/activities/{activityId}/schedules": {
       "post": {
         "tags": [
-          "Schedules (provider)"
+          "Sessions (provider)"
         ],
-        "summary": "Create a schedule (capacity + price) for one of the provider's published activities",
+        "summary": "Open one session of a published activity, or the same one every week",
         "operationId": "create",
         "parameters": [
           {
@@ -76,7 +246,10 @@
             "content": {
               "*/*": {
                 "schema": {
-                  "$ref": "#/components/schemas/ScheduleResponse"
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProviderScheduleResponse"
+                  }
                 }
               }
             }
@@ -89,15 +262,17 @@
         "tags": [
           "Bookings (customer)"
         ],
-        "summary": "Reserve capacity and create a booking with a payment hold. Send an Idempotency-Key header to make retries safe.",
+        "summary": "Take places and hold them for 15 minutes until payment. A repeated request with the same Idempotency-Key returns the first booking.",
         "operationId": "create_1",
         "parameters": [
           {
             "name": "Idempotency-Key",
             "in": "header",
-            "required": false,
+            "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "maxLength": 100,
+              "minLength": 0
             }
           }
         ],
@@ -130,8 +305,8 @@
         "tags": [
           "Bookings (customer)"
         ],
-        "summary": "Request cancellation of a booking (subject to policy)",
-        "operationId": "cancel",
+        "summary": "Give up a booking that is not paid yet",
+        "operationId": "cancel_1",
         "parameters": [
           {
             "name": "id",
@@ -166,13 +341,124 @@
         }
       }
     },
+    "/api/v1/provider/schedules": {
+      "get": {
+        "tags": [
+          "Sessions (provider)"
+        ],
+        "summary": "The provider's sessions from one day to another, both included, at most 62 days",
+        "operationId": "list",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProviderScheduleResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/provider/schedules/{id}": {
+      "get": {
+        "tags": [
+          "Sessions (provider)"
+        ],
+        "summary": "One of the provider's sessions",
+        "operationId": "get",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderScheduleResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/provider/schedules/{id}/bookings": {
+      "get": {
+        "tags": [
+          "Sessions (provider)"
+        ],
+        "summary": "All bookings of a session",
+        "operationId": "bookings",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProviderBookingResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/provider/bookings": {
       "get": {
         "tags": [
           "Bookings (provider)"
         ],
         "summary": "List bookings for the authenticated provider",
-        "operationId": "list",
+        "operationId": "list_1",
         "parameters": [
           {
             "name": "page",
@@ -201,7 +487,7 @@
             "content": {
               "*/*": {
                 "schema": {
-                  "$ref": "#/components/schemas/PageResponseBookingResponse"
+                  "$ref": "#/components/schemas/PageResponseProviderBookingResponse"
                 }
               }
             }
@@ -215,7 +501,7 @@
           "Bookings (provider)"
         ],
         "summary": "Get a booking belonging to the authenticated provider",
-        "operationId": "get",
+        "operationId": "get_1",
         "parameters": [
           {
             "name": "id",
@@ -233,7 +519,7 @@
             "content": {
               "*/*": {
                 "schema": {
-                  "$ref": "#/components/schemas/BookingResponse"
+                  "$ref": "#/components/schemas/ProviderBookingResponse"
                 }
               }
             }
@@ -290,7 +576,7 @@
           "Bookings (customer)"
         ],
         "summary": "Get one of the current customer's bookings",
-        "operationId": "get_1",
+        "operationId": "get_2",
         "parameters": [
           {
             "name": "id",
@@ -321,8 +607,8 @@
         "tags": [
           "Schedules (public)"
         ],
-        "summary": "List upcoming open schedules with remaining capacity for an activity",
-        "operationId": "list_1",
+        "summary": "Sessions of an activity that can still be booked",
+        "operationId": "list_2",
         "parameters": [
           {
             "name": "activityId",
@@ -331,6 +617,16 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "First day, in Tunisia. At most 200 sessions are returned.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
             }
           }
         ],
@@ -350,11 +646,125 @@
           }
         }
       }
+    },
+    "/api/v1/activities/{activityId}/schedules/{id}": {
+      "get": {
+        "tags": [
+          "Schedules (public)"
+        ],
+        "summary": "One session, while it can still be booked",
+        "operationId": "get_3",
+        "parameters": [
+          {
+            "name": "activityId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
-      "BookingResponse": {
+      "CapacityRequest": {
+        "type": "object",
+        "properties": {
+          "capacity": {
+            "type": "integer",
+            "format": "int32",
+            "exclusiveMinimum": 0
+          }
+        },
+        "required": [
+          "capacity"
+        ]
+      },
+      "ProviderScheduleResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "activityId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "activityTitle": {
+            "type": "string"
+          },
+          "startAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "bookingClosesAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "OPEN",
+              "CLOSED",
+              "CANCELLED"
+            ]
+          },
+          "capacity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "reserved": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Places of confirmed bookings and of those waiting for payment"
+          },
+          "priceAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "priceCurrency": {
+            "type": "string"
+          },
+          "maxParticipants": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "activityAvailable": {
+            "type": "boolean",
+            "description": "False while the activity is suspended or archived: nobody can book"
+          }
+        }
+      },
+      "ProviderBookingResponse": {
         "type": "object",
         "properties": {
           "id": {
@@ -369,11 +779,157 @@
             "type": "string",
             "format": "uuid"
           },
-          "providerId": {
+          "activityTitle": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING_PAYMENT",
+              "CONFIRMED",
+              "EXPIRED",
+              "CANCELLED",
+              "COMPLETED",
+              "NO_SHOW"
+            ]
+          },
+          "sessionStartAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "sessionEndAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "adults": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "children": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "participantsCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "contactName": {
+            "type": "string",
+            "description": "Only for a paid booking"
+          },
+          "contactPhone": {
+            "type": "string",
+            "description": "Only for a paid booking"
+          },
+          "totalAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalCurrency": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CreateScheduleRequest": {
+        "type": "object",
+        "properties": {
+          "startAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Date and time in Tunisia. The end follows from the duration of the activity."
+          },
+          "capacity": {
+            "type": "integer",
+            "format": "int32",
+            "exclusiveMinimum": 0
+          },
+          "priceAmount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "In minor units, at most the approved price. Empty: the price of the activity.",
+            "exclusiveMinimum": 0
+          },
+          "repeatWeeks": {
+            "type": "integer",
+            "format": "int32",
+            "description": "How many more times, at the same time of each following week",
+            "maximum": 51,
+            "minimum": 0
+          }
+        },
+        "required": [
+          "capacity",
+          "startAt"
+        ]
+      },
+      "CreateBookingRequest": {
+        "type": "object",
+        "properties": {
+          "scheduleId": {
             "type": "string",
             "format": "uuid"
           },
-          "customerId": {
+          "adults": {
+            "type": "integer",
+            "format": "int32",
+            "maximum": 100,
+            "minimum": 1
+          },
+          "children": {
+            "type": "integer",
+            "format": "int32",
+            "maximum": 100,
+            "minimum": 0
+          },
+          "contactName": {
+            "type": "string",
+            "description": "The person who books. The provider sees it once the booking is confirmed.",
+            "maxLength": 120,
+            "minLength": 0
+          },
+          "contactPhone": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\+?[0-9][0-9 ().-]{6,28}[0-9]"
+          },
+          "totalAmount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The total the traveler saw, in minor units. Another price answers 409 PRICE_CHANGED.",
+            "exclusiveMinimum": 0
+          },
+          "cancellationPolicy": {
+            "type": "string",
+            "description": "The cancellation policy the traveler saw. Another one answers 409 POLICY_CHANGED.",
+            "maxLength": 16,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "adults",
+          "children",
+          "contactName",
+          "contactPhone",
+          "scheduleId",
+          "totalAmount"
+        ]
+      },
+      "BookingResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "activityId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "providerId": {
             "type": "string",
             "format": "uuid"
           },
@@ -385,15 +941,37 @@
             "enum": [
               "PENDING_PAYMENT",
               "CONFIRMED",
-              "PAYMENT_FAILED",
               "EXPIRED",
               "CANCELLED",
-              "COMPLETED"
+              "COMPLETED",
+              "NO_SHOW"
             ]
+          },
+          "sessionStartAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "sessionEndAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "adults": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "children": {
+            "type": "integer",
+            "format": "int32"
           },
           "participantsCount": {
             "type": "integer",
             "format": "int32"
+          },
+          "contactName": {
+            "type": "string"
+          },
+          "contactPhone": {
+            "type": "string"
           },
           "unitPriceAmount": {
             "type": "integer",
@@ -409,6 +987,9 @@
           "totalCurrency": {
             "type": "string"
           },
+          "cancellationPolicy": {
+            "type": "string"
+          },
           "holdExpiresAt": {
             "type": "string",
             "format": "date-time"
@@ -416,198 +997,8 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
-          },
-          "participants": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ParticipantResponse"
-            }
-          },
-          "statusHistory": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/BookingStatusHistoryResponse"
-            }
           }
         }
-      },
-      "BookingStatusHistoryResponse": {
-        "type": "object",
-        "properties": {
-          "fromStatus": {
-            "type": "string",
-            "enum": [
-              "PENDING_PAYMENT",
-              "CONFIRMED",
-              "PAYMENT_FAILED",
-              "EXPIRED",
-              "CANCELLED",
-              "COMPLETED"
-            ]
-          },
-          "toStatus": {
-            "type": "string",
-            "enum": [
-              "PENDING_PAYMENT",
-              "CONFIRMED",
-              "PAYMENT_FAILED",
-              "EXPIRED",
-              "CANCELLED",
-              "COMPLETED"
-            ]
-          },
-          "changedBy": {
-            "type": "string"
-          },
-          "reason": {
-            "type": "string"
-          },
-          "changedAt": {
-            "type": "string",
-            "format": "date-time"
-          }
-        }
-      },
-      "ParticipantResponse": {
-        "type": "object",
-        "properties": {
-          "fullName": {
-            "type": "string"
-          },
-          "ageGroup": {
-            "type": "string",
-            "enum": [
-              "ADULT",
-              "CHILD",
-              "INFANT"
-            ]
-          }
-        }
-      },
-      "CreateScheduleRequest": {
-        "type": "object",
-        "properties": {
-          "startAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "endAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "capacity": {
-            "type": "integer",
-            "format": "int32",
-            "minimum": 1
-          },
-          "priceAmount": {
-            "type": "integer",
-            "format": "int64",
-            "exclusiveMinimum": 0
-          },
-          "priceCurrency": {
-            "type": "string",
-            "minLength": 1,
-            "pattern": "[A-Z]{3}"
-          }
-        },
-        "required": [
-          "endAt",
-          "priceAmount",
-          "priceCurrency",
-          "startAt"
-        ]
-      },
-      "ScheduleResponse": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "activityId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "activityTitle": {
-            "type": "string"
-          },
-          "startAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "endAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "capacity": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "reserved": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "remainingCapacity": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "priceAmount": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "priceCurrency": {
-            "type": "string"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "OPEN",
-              "CLOSED",
-              "CANCELLED"
-            ]
-          }
-        }
-      },
-      "CreateBookingRequest": {
-        "type": "object",
-        "properties": {
-          "scheduleId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "participants": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ParticipantRequest"
-            },
-            "minItems": 1
-          }
-        },
-        "required": [
-          "participants",
-          "scheduleId"
-        ]
-      },
-      "ParticipantRequest": {
-        "type": "object",
-        "properties": {
-          "fullName": {
-            "type": "string",
-            "minLength": 1
-          },
-          "ageGroup": {
-            "type": "string",
-            "enum": [
-              "ADULT",
-              "CHILD",
-              "INFANT"
-            ]
-          }
-        },
-        "required": [
-          "fullName"
-        ]
       },
       "CancellationRequest": {
         "type": "object",
@@ -616,6 +1007,36 @@
             "type": "string",
             "maxLength": 500,
             "minLength": 0
+          }
+        }
+      },
+      "PageResponseProviderBookingResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProviderBookingResponse"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hasNext": {
+            "type": "boolean"
           }
         }
       },
@@ -646,6 +1067,42 @@
           },
           "hasNext": {
             "type": "boolean"
+          }
+        }
+      },
+      "ScheduleResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "activityId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "startAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "bookingClosesAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "remainingCapacity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "priceAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "priceCurrency": {
+            "type": "string"
           }
         }
       }

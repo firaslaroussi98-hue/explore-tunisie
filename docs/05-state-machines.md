@@ -20,46 +20,34 @@ the public state emits an event.
 
 ## Booking lifecycle (booking-service) — implemented
 
-This is the current behaviour. The brief (section 4) asks for retries during the hold, `NO_SHOW` and
-confirmation after expiry; they come with milestone 5.
-
 ```
-                 reserve capacity
-                        │
-                        ▼
-   ┌─────────────▶ PENDING_PAYMENT ──────────────▶ CONFIRMED ─────▶ COMPLETED
-   │                │        │        │                │
-   │         (hold     (payment   (hold expires)  (customer cancel)
-   │          cancel)   fails)         │                │
-   │            │        │             ▼                ▼
-   └────────────┘        │          EXPIRED          CANCELLED
-                     PAYMENT_FAILED
+PENDING_PAYMENT ─────▶ CONFIRMED ─────▶ COMPLETED
+   │        │          ▲       │  └───▶ NO_SHOW
+   │        ▼          │       ▼
+   │     EXPIRED ──────┘   CANCELLED
+   └────────────────────────▲
 ```
 
-| From | To | Trigger | Capacity |
+| From | To | Trigger | Places |
 | --- | --- | --- | --- |
-| — | PENDING_PAYMENT | `POST /bookings` reserves capacity atomically | reserved |
-| PENDING_PAYMENT | CONFIRMED | `payment.succeeded.v1` (verified webhook) | stays |
-| PENDING_PAYMENT | PAYMENT_FAILED | payment failed | released |
-| PENDING_PAYMENT | EXPIRED | hold expiry job | released |
-| PENDING_PAYMENT | CANCELLED | customer cancels before payment | released |
-| CONFIRMED | CANCELLED | customer cancels per policy | released |
-| CONFIRMED | COMPLETED | provider marks completed, after the activity ended | stays (historical) |
+| none | PENDING_PAYMENT | `POST /bookings`, held for 15 minutes | taken |
+| PENDING_PAYMENT | CONFIRMED | `payment.succeeded.v1` (verified webhook) | stay |
+| PENDING_PAYMENT | EXPIRED | job, when the 15 minutes are over | given back |
+| PENDING_PAYMENT | CANCELLED | the traveler gives up, or the provider cancels the session | given back |
+| EXPIRED | CONFIRMED | a late `payment.succeeded.v1`, only when the places are still free | taken again |
+| CONFIRMED | COMPLETED | the provider, after the end; or a job 24 hours after it | stay |
+| CONFIRMED | NO_SHOW | the provider, after the end | stay |
+| CONFIRMED | CANCELLED | milestone 7, with its refund; refused until then | given back |
 
-Rules: transitions are explicit and idempotent (re-applying the same target is a no-op);
-capacity is released exactly once, guarded by the prior status; the booking status and the
-payment/refund status are **independent** — a booking can be CANCELLED while its refund is
-still pending.
+- A failed payment is written in the history and changes nothing else.
+- Money for a booking that cannot be confirmed any more: `booking.refund-required.v1`. payment-service creates one
+  refund per booking.
+- The same change twice does nothing. A handled event is remembered, so its repetition does nothing either.
+- The session is locked before its booking, always in this order, so two changes never wait for each other.
+- Every change is one event on `booking.booking.v1`; see [the event catalog](events/README.md).
 
-Events: `booking.created.v1`, `booking.confirmed.v1`, `booking.cancelled.v1`,
-`booking.expired.v1`, `booking.completed.v1`, `booking.payment-failed.v1` and
-`booking.refund-required.v1` (payload includes the resulting status).
-
-Late payment rule: if `payment.succeeded.v1` arrives for a booking that is expired, cancelled or
-failed, the booking state is **not** resurrected.
-booking-service emits `booking.refund-required.v1`; payment-service deduplicates the refund
-per booking and leaves it for admin processing. Payment expiry is aligned with the booking's
-`holdExpiresAt`, which a checkout can shorten but never extend. That narrows but cannot eliminate this race.
+A session is `OPEN`, `CLOSED` (keeps its bookings, takes no more, can reopen) or `CANCELLED` (final, refused
+while a paid booking exists).
 
 ## Payment lifecycle (payment-service) - implemented
 

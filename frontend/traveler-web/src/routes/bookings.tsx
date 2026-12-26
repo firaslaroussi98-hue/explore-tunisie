@@ -1,9 +1,10 @@
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 import { Loading, Notice } from '@shared/components/Notice';
 import { Pager } from '@shared/components/Pager';
 import { PersonalPage } from '@/components/PersonalPage';
-import type { BookingSummary } from '@shared/api/types';
-import { formatDateTime, formatMoney } from '@shared/format';
+import type { MyBooking } from '@shared/api/types';
+import { formatDateTime, formatMoney, formatTime } from '@shared/format';
 import { useLanguage } from '@shared/useLanguage';
 import { usePersonalList } from '@/lib/usePersonalList';
 import { createI18n } from '@/i18n';
@@ -27,7 +28,7 @@ export default function Bookings() {
 function BookingList() {
   const { t } = useTranslation();
   const language = useLanguage();
-  const { data, isPending, refetch } = usePersonalList<BookingSummary>('/me/bookings');
+  const { data, isPending, refetch } = usePersonalList<MyBooking>('/me/bookings');
   if (isPending) return <Loading />;
   if (!data) return <Notice onRetry={() => void refetch()}>{t('error.unavailable')}</Notice>;
   if (data.items.length === 0) return <Notice>{t('bookings.empty')}</Notice>;
@@ -37,10 +38,11 @@ function BookingList() {
         {data.items.map((booking) => (
           <li key={booking.id} className="flex flex-wrap justify-between gap-4 py-5">
             <div>
-              <h2 className="text-xl"><bdi>{booking.activityTitle}</bdi></h2>
+              <h2 className="text-xl"><Link className="inline-block py-1 text-sea underline underline-offset-4" to={`/${language}/bookings/${booking.id}`}><bdi>{booking.activityTitle}</bdi></Link></h2>
+              <p className="first-letter:uppercase">{formatDateTime(booking.sessionStartAt, language)}</p>
               <p className="text-muted">{t('bookings.participants', { participants: booking.participantsCount })}</p>
               {booking.status === 'PENDING_PAYMENT' && booking.holdExpiresAt && (
-                <p>{t('bookings.payBefore', { date: formatDateTime(booking.holdExpiresAt, language) })}</p>
+                <p>{t('bookings.payBefore', { time: formatTime(booking.holdExpiresAt, language) })}</p>
               )}
             </div>
             <div className="text-end">

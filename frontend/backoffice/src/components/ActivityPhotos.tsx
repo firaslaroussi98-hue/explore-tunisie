@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { Photo } from '@shared/api/types';
 import { maxPhotos } from '../lib/activityForm';
 import { acceptedPhotos, uploadPhoto } from '../lib/upload';
-import { Failure } from './Failure';
+import { Failure } from '@shared/components/Failure';
 
 interface Props {
   activityId: string;

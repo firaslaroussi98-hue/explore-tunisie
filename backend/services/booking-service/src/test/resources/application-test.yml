@@ -1,5 +1,8 @@
 # Tests publish the outbox themselves when they need it; no telemetry is exported.
 etx:
+  booking:
+    jobs:
+      enabled: false
   outbox:
     publisher:
       enabled: false

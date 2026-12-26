@@ -10,6 +10,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import tn.exploretunisia.commons.error.ResourceNotFoundException;
+import tn.exploretunisia.commons.event.ProcessedEvents;
 import tn.exploretunisia.notification.adapter.out.email.MockEmailSender;
 
 import tn.exploretunisia.notification.domain.Notification;
@@ -30,6 +31,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -47,12 +49,15 @@ class NotificationServiceTest {
     @Mock
     private UserEmailResolver emails;
 
+    @Mock
+    private ProcessedEvents processed;
+
     private NotificationService service;
 
     @BeforeEach
     void setUp() {
         service = new NotificationService(repository, emailSender, new EmailTemplateEngine(), emails,
-                Clock.fixed(NOW, ZoneOffset.UTC), 3, Duration.ofMinutes(5));
+                processed, Clock.fixed(NOW, ZoneOffset.UTC), 3, Duration.ofMinutes(5));
     }
 
     @Test
@@ -85,7 +90,7 @@ class NotificationServiceTest {
     @Test
     void anEmailWithoutAKnownAddressIsNeverReportedAsSent() {
         NotificationService withRealResolver = new NotificationService(repository, emailSender,
-                new EmailTemplateEngine(), new UserEmailResolver(), Clock.fixed(NOW, ZoneOffset.UTC), 3,
+                new EmailTemplateEngine(), new UserEmailResolver(), processed, Clock.fixed(NOW, ZoneOffset.UTC), 3,
                 Duration.ofMinutes(5));
         Notification email = stored(NotificationChannel.EMAIL);
 
@@ -101,7 +106,13 @@ class NotificationServiceTest {
     void everyEventTypeHasATemplate(NotificationType type) {
         lenient().when(repository.findById(any())).thenReturn(Optional.empty());
 
-        assertThat(service.createNotification(USER, type, Map.of())).isNotNull();
+        UUID event = UUID.randomUUID();
+        when(processed.isNew(event)).thenReturn(true, false);
+
+        service.createNotification(event, USER, type, Map.of());
+        service.createNotification(event, USER, type, Map.of());
+
+        verify(repository, times(2)).save(any()); // e-mail and in-app, once
     }
 
     @Test
@@ -138,7 +149,7 @@ class NotificationServiceTest {
         Notification email = stored(NotificationChannel.EMAIL);
         when(emails.resolveEmail(USER)).thenReturn("traveler@example.test");
         service = new NotificationService(repository, new MockEmailSender(), new EmailTemplateEngine(), emails,
-                Clock.fixed(NOW, ZoneOffset.UTC), 3, Duration.ofMinutes(5));
+                processed, Clock.fixed(NOW, ZoneOffset.UTC), 3, Duration.ofMinutes(5));
 
         service.sendNotification(email.getId());
 
