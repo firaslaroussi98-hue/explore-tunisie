@@ -6,6 +6,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import tn.exploretunisia.commons.error.ResourceNotFoundException;
 import tn.exploretunisia.payment.earnings.application.EarningsService;
@@ -57,7 +58,7 @@ public class PaymentService {
         this.clock = clock;
     }
 
-    /** A payment with everything its owner may see. The newest attempt and refund come first. */
+    /** A payment with everything its owner may see, all from the same moment. The newest attempt and refund come first. */
     public record View(Payment payment, List<PaymentAttempt> attempts, List<Refund> refunds) {
     }
 
@@ -120,13 +121,13 @@ public class PaymentService {
         refunding.request(payment, payment.getSucceededAttemptId(), Refund.Reason.LATE_PAYMENT);
     }
 
-    @Transactional(readOnly = true)
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public View get(UUID paymentId, UUID customer) {
         return view(payments.findById(paymentId).filter(one -> one.isOwnedBy(customer))
                 .orElseThrow(() -> new ResourceNotFoundException("Payment", paymentId)));
     }
 
-    @Transactional(readOnly = true)
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public View getByBooking(UUID bookingId, UUID customer) {
         return view(payments.findByBookingId(bookingId).filter(one -> one.isOwnedBy(customer))
                 .orElseThrow(() -> new ResourceNotFoundException("Payment", bookingId)));

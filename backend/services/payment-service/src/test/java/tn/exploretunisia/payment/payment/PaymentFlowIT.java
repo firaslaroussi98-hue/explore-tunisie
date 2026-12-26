@@ -7,6 +7,7 @@ import tn.exploretunisia.payment.payment.application.port.out.PaymentProvider.Re
 import tn.exploretunisia.payment.payment.application.port.out.PaymentProvider.State;
 import tn.exploretunisia.payment.payment.application.port.out.PaymentProvider.Status;
 import tn.exploretunisia.payment.payment.application.port.out.PaymentProvider.UnavailableException;
+import tn.exploretunisia.payment.payment.domain.PaymentAttempt.AttemptStatus;
 
 import java.util.List;
 import java.util.UUID;
@@ -392,6 +393,31 @@ class PaymentFlowIT extends PaymentIntegrationTest {
             for (Future<Object> one : all) {
                 one.get();
             }
+        }
+    }
+
+    /** The page asks at the very moment the answer is saved. Half of each made it offer to pay again. */
+    @Test
+    void thePaymentAndItsAttemptAreReadFromTheSameMoment() throws Exception {
+        start();
+        UUID attempt = company.started.getLast().attemptId();
+        try (var pool = Executors.newSingleThreadExecutor()) {
+            Future<?> writer = pool.submit(() -> {
+                for (int i = 0; i < 1_500; i++) {
+                    boolean paid = i % 2 == 0;
+                    jdbc.sql("""
+                            WITH changed AS (UPDATE payment_attempt SET status = :attemptStatus WHERE id = :attempt)
+                            UPDATE payment SET status = :status, succeeded_attempt_id = CAST(:succeeded AS uuid) WHERE id = :payment
+                            """).param("attemptStatus", paid ? "SUCCEEDED" : "REDIRECTED").param("attempt", attempt)
+                            .param("status", paid ? "SUCCEEDED" : "PENDING").param("succeeded", paid ? attempt.toString() : null)
+                            .param("payment", payment).update();
+                }
+            });
+            while (!writer.isDone()) {
+                var seen = payments.getByBooking(booking, customer);
+                assertThat(seen.attempts().getFirst().getStatus() == AttemptStatus.SUCCEEDED).isEqualTo(seen.payment().isSucceeded());
+            }
+            writer.get();
         }
     }
 }
