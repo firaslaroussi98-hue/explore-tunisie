@@ -1,1 +1,0 @@
-{ "extends": "../backoffice/tsconfig.json", "compilerOptions": { "paths": { "@shared/*": ["../shared/*"] } }, "include": ["*.ts", "*.tsx"] }
