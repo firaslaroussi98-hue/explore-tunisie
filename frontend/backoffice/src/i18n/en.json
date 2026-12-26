@@ -12,7 +12,8 @@
     "bookings": "Bookings",
     "profile": "My business",
     "staff/applications": "Provider applications",
-    "staff/reviews": "Reviews to check"
+    "staff/reviews": "Reviews to check",
+    "staff/activities": "Activities to review"
   },
   "common": {
     "loading": "Loading…",
@@ -27,7 +28,9 @@
     "saved": "Saved.",
     "cancel": "Cancel",
     "yes": "Yes",
-    "no": "No"
+    "no": "No",
+    "optional": "optional",
+    "choose": "Choose…"
   },
   "business": {
     "businessName": "Business name",
@@ -67,8 +70,7 @@
     "uploading": "Sending and checking the file…"
   },
   "activities": {
-    "empty": "You have no activities yet.",
-    "editorLater": "Creating activities is not available here yet."
+    "empty": "You have no activities yet."
   },
   "bookings": {
     "empty": "You have no bookings yet.",
@@ -98,7 +100,13 @@
     "reactivate": "End the suspension",
     "reasonShown": "Reason, shown to the applicant",
     "reasonLogged": "Reason, kept in the internal log",
-    "reasonInternal": "Reason, for the team only"
+    "reasonInternal": "Reason, for the team only",
+    "noActivities": "No activity in this state.",
+    "allActivities": "All activities",
+    "approvalEndsSuspension": "This activity is suspended. If you approve this version, it becomes public again.",
+    "nothingSent": "The provider has not sent anything yet.",
+    "reasonProvider": "Reason, visible to the provider",
+    "suspendActivity": "Suspend the activity"
   },
   "status": {
     "application": {
@@ -131,6 +139,11 @@
       "CANCELLED": "Cancelled",
       "EXPIRED": "Expired",
       "PAYMENT_FAILED": "Payment failed"
+    },
+    "change": {
+      "DRAFT": "Change not sent",
+      "PENDING_REVIEW": "Change under review",
+      "REJECTED": "Change rejected"
     }
   },
   "problem": {
@@ -153,7 +166,117 @@
     "DOCUMENT_STATE_CONFLICT": "This document is being checked.",
     "UPLOAD_MISSING": "The file did not arrive. Please try again.",
     "UPLOAD_FAILED": "The file could not be sent. Please try again.",
-    "STORAGE_UNAVAILABLE": "Documents are not available right now. Please try later.",
-    "EMAIL_CONFLICT": "This email address is already used by another account."
+    "STORAGE_UNAVAILABLE": "Files are not available at the moment. Try again later.",
+    "EMAIL_CONFLICT": "This email address is already used by another account.",
+    "ACTIVITY_NOT_FOUND": "This activity does not exist.",
+    "ACTIVITY_INCOMPLETE": "Some information is still missing.",
+    "TRANSLATION_INCOMPLETE": "A translation is not complete. Finish it or empty all its fields.",
+    "ACTIVITY_UNDER_REVIEW": "This activity is under review. Take it back before you change it.",
+    "ACTIVITY_NOT_WAITING": "This version no longer waits for a decision.",
+    "ACTIVITY_ARCHIVED": "An archived activity can no longer be changed.",
+    "ACTIVITY_INVALID_STATE": "The state of this activity has changed in the meantime.",
+    "NOTHING_TO_CHANGE": "There is no change left to handle.",
+    "INVALID_GROUP_SIZE": "The maximum must be at least the minimum.",
+    "INVALID_POSITION": "The position on the map is not complete.",
+    "CATEGORY_UNAVAILABLE": "This category is no longer available.",
+    "DESTINATION_UNAVAILABLE": "This destination is no longer available.",
+    "INVALID_PHOTO": "This photo is not accepted. Choose a JPEG, PNG or WebP of up to 15 MB.",
+    "PHOTO_MISSING": "A photo is no longer available. Remove it, then add it again.",
+    "PHOTO_NOT_FOUND": "This photo no longer exists.",
+    "PHOTO_STATE_CONFLICT": "This photo is being checked.",
+    "TOO_MANY_PHOTOS": "An activity has at most 10 photos.",
+    "TOO_MANY_UPLOADS": "Too many photos were sent. Try again tomorrow.",
+    "OWN_ACTIVITY": "Another member of the team must decide about your own activity."
+  },
+  "activity": {
+    "new": "New activity",
+    "untitled": "Untitled",
+    "seePublic": "See the public page",
+    "suspended": "This activity is suspended",
+    "refused": "To correct before you send it again",
+    "waiting": "Your activity is sent. Our team is checking it; the answer will appear on this page.",
+    "changeWaiting": "Your changes are sent. The public version stays online until we answer.",
+    "archived": "This activity is archived. It is no longer public and can no longer be changed.",
+    "liveHint": "You can change everything, including the price. Travelers see the old version until our team accepts the new one.",
+    "withdraw": "Take back to edit",
+    "discard": "Discard the changes",
+    "discardHint": "Your changes will be deleted. The public version stays as it is.",
+    "archive": "Archive the activity",
+    "archiveHint": "The activity will leave the site and can no longer be changed. This cannot be undone.",
+    "unsaved": "Your last changes are not saved. Leave the page?",
+    "missing": "Still needed before you can send it:",
+    "ready": "Everything is ready. Our team checks the activity before it is published.",
+    "send": "Save and send",
+    "texts": "Texts",
+    "textsHint": "One complete language is enough. Without a translation, travelers see the original text.",
+    "textLanguage": "Language of the text",
+    "translation": {
+      "original": "Original",
+      "absent": "No translation",
+      "started": "Incomplete",
+      "done": "Complete"
+    },
+    "makeOriginal": "Use this language as the original text",
+    "text": {
+      "title": "Title",
+      "summary": "Summary",
+      "description": "Description",
+      "meetingPoint": "Meeting point",
+      "included": "Included in the price",
+      "excluded": "Not included",
+      "requirements": "Good to know before coming"
+    },
+    "hint": {
+      "title": "What people do, and where.",
+      "summary": "One or two sentences for the list of activities.",
+      "description": "How it goes, step by step.",
+      "meetingPoint": "A place that is easy to find, without a phone number.",
+      "included": "For example: equipment, guide, meal.",
+      "excluded": "For example: transport to the meeting point.",
+      "requirements": "Minimum age, being able to swim, clothes to bring."
+    },
+    "facts": "Practical information",
+    "fact": {
+      "categoryId": "Category",
+      "destinationId": "Destination",
+      "hours": "Duration: hours",
+      "minutes": "Duration: minutes",
+      "minParticipants": "Participants, minimum",
+      "maxParticipants": "Participants, maximum",
+      "duration": "Duration",
+      "group": "Group size",
+      "price": "Price per person, in dinars",
+      "languages": "Languages spoken during the activity",
+      "cancellationPolicy": "If the traveler cancels"
+    },
+    "priceFormat": "An amount such as 45 or 45.500",
+    "policy": {
+      "FLEXIBLE": "Flexible: full refund until 24 h before",
+      "MODERATE": "Moderate: full refund until 72 h before, then half until 24 h before",
+      "STRICT": "Strict: half refunded until 7 days before"
+    },
+    "people": "{{min}} to {{max}} people",
+    "photos": "Photos",
+    "photosHint": "The first one is the cover. The place and the camera recorded in the photo are not published.",
+    "photo": "Photo {{number}}",
+    "cover": "Cover",
+    "earlier": "Move earlier",
+    "addPhotos": "Add photos",
+    "photoFormats": "JPEG, PNG or WebP, up to 15 MB, up to {{max}} photos. Remember to save.",
+    "changed": "Changed",
+    "nowPublic": "Public version",
+    "proposed": "Proposed version",
+    "history": "History",
+    "action": {
+      "CREATED": "Created",
+      "SUBMITTED": "Sent",
+      "WITHDRAWN": "Taken back by the provider",
+      "APPROVED": "Approved",
+      "REJECTED": "Rejected",
+      "DISCARDED": "Changes discarded",
+      "SUSPENDED": "Suspended",
+      "REINSTATED": "Suspension lifted",
+      "ARCHIVED": "Archived"
+    }
   }
 }
