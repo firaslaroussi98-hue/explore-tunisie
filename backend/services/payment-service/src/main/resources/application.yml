@@ -14,11 +14,13 @@ spring:
 
 etx:
   payment:
-    # `none` = no provider configured: checkout and refunds answer 503.
-    # `sandbox` = development and tests only; it refuses to start with the prod profile.
+    # `none` = no payment company is set up: nothing can be paid, and the site says so.
+    # `sandbox` = a simulator for development and tests; it refuses to start in production.
     provider: ${PAYMENT_PROVIDER:none}
+    # Where travelers come back to after the page of the payment company.
+    site-url: ${PUBLIC_URL:http://localhost:8080}
+    jobs:
+      interval-ms: ${PAYMENT_JOBS_INTERVAL_MS:10000}
     sandbox:
-      checkout-base-url: ${ETX_PAYMENT_SANDBOX_CHECKOUT_BASE_URL:http://localhost:8080/payment/sandbox}
-      webhook-secret: ${ETX_PAYMENT_SANDBOX_WEBHOOK_SECRET:}
-    expiry-job:
-      interval-ms: ${PAYMENT_EXPIRY_INTERVAL_MS:60000}
+      secret: ${PAYMENT_SANDBOX_SECRET:}
+      messages-to: http://localhost:${SERVER_PORT:8085}/api/v1/webhooks/payments/sandbox

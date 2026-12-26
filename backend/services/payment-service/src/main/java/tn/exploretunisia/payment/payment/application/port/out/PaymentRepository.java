@@ -7,7 +7,6 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 import tn.exploretunisia.payment.payment.domain.Payment;
-import tn.exploretunisia.payment.payment.domain.Payment.PaymentStatus;
 
 import java.time.Instant;
 import java.util.List;
@@ -19,15 +18,17 @@ public interface PaymentRepository extends JpaRepository<Payment, UUID> {
 
     Optional<Payment> findByBookingId(UUID bookingId);
 
-    Optional<Payment> findByIdempotencyKey(String idempotencyKey);
-
-    Optional<Payment> findByProviderAndProviderReference(String provider, String providerReference);
-
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("SELECT p FROM Payment p WHERE p.provider = :provider AND p.providerReference = :providerReference")
-    Optional<Payment> lockByProviderAndProviderReference(String provider, String providerReference);
-
     boolean existsByBookingId(UUID bookingId);
 
-    List<Payment> findByStatusAndExpiresAtBeforeOrderByExpiresAtAsc(PaymentStatus status, Instant now, Limit limit);
+    /** Whoever changes a payment, an attempt or a refund locks the payment first. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT p FROM Payment p WHERE p.id = :id")
+    Optional<Payment> lock(UUID id);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT p FROM Payment p WHERE p.bookingId = :bookingId")
+    Optional<Payment> lockByBooking(UUID bookingId);
+
+    @Query("SELECT p.id FROM Payment p WHERE p.status = PENDING AND p.expiresAt < :now ORDER BY p.expiresAt")
+    List<UUID> findDue(Instant now, Limit limit);
 }

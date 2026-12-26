@@ -13,10 +13,8 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * Payment aggregate. Payment status is intentionally independent from booking status:
- * a booking can be cancelled while its refund is still pending.
- *
- * <p>Only a verified provider webhook may move a payment to SUCCEEDED or FAILED.</p>
+ * What a booking costs and whether it was paid. It can be tried several times ({@link PaymentAttempt}). Its state is
+ * not the state of the booking: money can come after the booking has ended.
  */
 @Entity
 @Table(name = "payment")
@@ -25,12 +23,10 @@ public class Payment {
     public enum PaymentStatus {
         PENDING,
         SUCCEEDED,
-        FAILED,
-        EXPIRED;
-
-        public boolean isTerminal() {
-            return this != PENDING;
-        }
+        /** The places are not held any more. Money that still comes makes it SUCCEEDED. */
+        EXPIRED,
+        /** The booking was given up. Money that still comes makes it SUCCEEDED. */
+        CANCELLED
     }
 
     @Id
@@ -53,17 +49,9 @@ public class Payment {
     @Column(name = "status", nullable = false, length = 32)
     private PaymentStatus status;
 
-    @Column(name = "provider", nullable = false, length = 32)
-    private String provider;
-
-    @Column(name = "provider_reference", length = 255)
-    private String providerReference;
-
-    @Column(name = "checkout_url", length = 1024)
-    private String checkoutUrl;
-
-    @Column(name = "idempotency_key", nullable = false, unique = true, length = 128, updatable = false)
-    private String idempotencyKey;
+    /** The attempt that pays for the booking. Any other one that succeeds is given back. */
+    @Column(name = "succeeded_attempt_id")
+    private UUID succeededAttemptId;
 
     @Column(name = "expires_at")
     private Instant expiresAt;
@@ -82,85 +70,62 @@ public class Payment {
         // for JPA
     }
 
-    public static Payment createForBooking(UUID bookingId, UUID customerId, long amount, String currency,
-                                           String provider, String idempotencyKey, Instant expiresAt, Instant now) {
-        Objects.requireNonNull(bookingId, "bookingId");
-        Objects.requireNonNull(customerId, "customerId");
-        Objects.requireNonNull(currency, "currency");
+    public static Payment forBooking(UUID bookingId, UUID customerId, long amount, String currency, Instant expiresAt,
+                                     Instant now) {
         if (amount <= 0) {
-            throw new PaymentDomainException("Payment amount must be positive");
+            throw new IllegalArgumentException("A payment must be positive");
         }
-
         Payment payment = new Payment();
         payment.id = UUID.randomUUID();
-        payment.bookingId = bookingId;
-        payment.customerId = customerId;
+        payment.bookingId = Objects.requireNonNull(bookingId, "bookingId");
+        payment.customerId = Objects.requireNonNull(customerId, "customerId");
         payment.amount = amount;
-        payment.currency = currency;
+        payment.currency = Objects.requireNonNull(currency, "currency");
         payment.status = PaymentStatus.PENDING;
-        payment.provider = provider == null ? "none" : provider;
-        payment.idempotencyKey = idempotencyKey;
-        payment.expiresAt = expiresAt;
+        payment.expiresAt = Objects.requireNonNull(expiresAt, "expiresAt");
         payment.createdAt = now;
         payment.updatedAt = now;
         return payment;
     }
 
-    public void attachCheckout(String provider, String providerReference, String checkoutUrl,
-                               Instant expiresAt, Instant now) {
-        if (status != PaymentStatus.PENDING) {
-            throw new PaymentDomainException("Cannot start checkout for a payment in status " + status);
-        }
-        this.provider = provider;
-        this.providerReference = providerReference;
-        this.checkoutUrl = checkoutUrl;
-        // The places are only held until the first expiry: a checkout may shorten it, never extend it.
-        if (expiresAt != null && (this.expiresAt == null || expiresAt.isBefore(this.expiresAt))) {
-            this.expiresAt = expiresAt;
-        }
-        this.updatedAt = now;
+    public boolean isOpen(Instant now) {
+        return status == PaymentStatus.PENDING && expiresAt.isAfter(now);
     }
 
-    public void markSucceeded(String providerReference, Instant now) {
+    public void requireOpen(Instant now) {
+        if (!isOpen(now)) {
+            throw PaymentDomainException.notOpen(status);
+        }
+    }
+
+    /** @return false when another attempt had already paid */
+    public boolean paidBy(UUID attemptId, Instant now) {
         if (status == PaymentStatus.SUCCEEDED) {
-            return;
+            return false;
         }
+        status = PaymentStatus.SUCCEEDED;
+        succeededAttemptId = attemptId;
+        updatedAt = now;
+        return true;
+    }
+
+    /** @return false when it was not waiting any more */
+    public boolean end(PaymentStatus end, Instant now) {
         if (status != PaymentStatus.PENDING) {
-            throw new PaymentDomainException("Cannot mark payment as succeeded in status " + status);
+            return false;
         }
-        this.status = PaymentStatus.SUCCEEDED;
-        this.providerReference = providerReference;
-        this.updatedAt = now;
+        status = end;
+        updatedAt = now;
+        return true;
     }
 
-    public void markFailed(Instant now) {
-        if (status == PaymentStatus.FAILED) {
-            return;
-        }
-        if (status != PaymentStatus.PENDING) {
-            throw new PaymentDomainException("Cannot mark payment as failed in status " + status);
-        }
-        this.status = PaymentStatus.FAILED;
-        this.updatedAt = now;
+    /** A refund changed: the version grows, so the events of a payment stay in order. */
+    public void touch(Instant now) {
+        updatedAt = now;
     }
 
-    public void markExpired(Instant now) {
-        if (status == PaymentStatus.EXPIRED) {
-            return;
-        }
-        if (status != PaymentStatus.PENDING) {
-            throw new PaymentDomainException("Cannot expire a payment in status " + status);
-        }
-        this.status = PaymentStatus.EXPIRED;
-        this.updatedAt = now;
-    }
-
-    public boolean isOwnedBy(UUID candidateCustomerId) {
-        return customerId.equals(candidateCustomerId);
-    }
-
-    public boolean isPending() {
-        return status == PaymentStatus.PENDING;
+    public boolean isOwnedBy(UUID customer) {
+        return customerId.equals(customer);
     }
 
     public boolean isSucceeded() {
@@ -191,20 +156,8 @@ public class Payment {
         return status;
     }
 
-    public String getProvider() {
-        return provider;
-    }
-
-    public String getProviderReference() {
-        return providerReference;
-    }
-
-    public String getCheckoutUrl() {
-        return checkoutUrl;
-    }
-
-    public String getIdempotencyKey() {
-        return idempotencyKey;
+    public UUID getSucceededAttemptId() {
+        return succeededAttemptId;
     }
 
     public Instant getExpiresAt() {
@@ -217,5 +170,9 @@ public class Payment {
 
     public Instant getUpdatedAt() {
         return updatedAt;
+    }
+
+    public long getVersion() {
+        return version;
     }
 }

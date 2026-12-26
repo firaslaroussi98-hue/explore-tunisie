@@ -7,7 +7,7 @@ import tn.exploretunisia.commons.security.EndpointRules;
 
 /**
  * Access rules of this service. Anything not listed here is denied (see EndpointRules).
- * The webhook is open because the provider adapter authenticates its signature.
+ * The webhook is open because the provider adapter checks its signature.
  */
 @Configuration
 public class SecurityConfig {
@@ -17,6 +17,7 @@ public class SecurityConfig {
         return requests -> requests
                 .requestMatchers(HttpMethod.POST, "/api/v1/webhooks/payments/*").permitAll()
                 .requestMatchers("/api/v1/payments/**").authenticated()
-                .requestMatchers("/api/v1/admin/refunds", "/api/v1/admin/refunds/**").hasAnyRole("FINANCE", "ADMIN");
+                .requestMatchers("/api/v1/admin/payments/**", "/api/v1/admin/refunds",
+                        "/api/v1/admin/refunds/**").hasAnyRole("FINANCE", "ADMIN");
     }
 }
