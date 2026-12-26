@@ -104,7 +104,7 @@ function Booking({ id }: { id: string }) {
             </>
           )}
           <h3 className="mt-6 text-xl">{t('booking.payment')}</h3>
-          <PaymentStep step={step} payment={payment.data} failed={payment.error instanceof ApiError && payment.error.status >= 500} onChange={() => void payment.refetch()} />
+          <PaymentStep step={step} over={over} payment={payment.data} failed={payment.error instanceof ApiError && payment.error.status >= 500} onChange={() => void payment.refetch()} />
           {/* The clock of the phone may be wrong, so it never decides what can be done. */}
           <div className="mt-6"><ConfirmDialog action={t('booking.cancel')} question={t('booking.cancelHint')} disabled={cancel.isPending} onConfirm={() => cancel.mutate()} /></div>
         </section>

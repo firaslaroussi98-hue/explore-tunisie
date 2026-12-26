@@ -20,7 +20,8 @@ export function paymentStep(booking: MyBooking['status'] | undefined, payment: P
     if (waiting) return 'confirming';
     return (booking === 'EXPIRED' || booking === 'CANCELLED') && payment.refunds.length === 0 ? 'late' : 'done';
   }
-  if (isUnresolved(payment) && (returned || payment.lastAttempt === 'UNKNOWN')) return 'unclear';
+  // After the time limit an open attempt may still bring money, wherever the traveler comes from.
+  if (isUnresolved(payment) && (returned || !waiting || payment.lastAttempt === 'UNKNOWN')) return 'unclear';
   if (!waiting) return 'done';
   if (!payment.available) return 'unavailable';
   return payment.lastAttempt === 'FAILED' ? 'failed' : 'open';

@@ -12,11 +12,13 @@ interface Props {
   payment: Payment | undefined;
   /** The payment service does not answer. */
   failed: boolean;
+  /** By the clock of this device, which may be wrong: it hides a text, never the button. */
+  over: boolean;
   onChange: () => void;
 }
 
 /** Card details are typed on the page of the payment company, never here. */
-export function PaymentStep({ step, payment, failed, onChange }: Props) {
+export function PaymentStep({ step, payment, failed, over, onChange }: Props) {
   const { t } = useTranslation();
   const language = useLanguage();
   const start = useMutation({
@@ -29,7 +31,9 @@ export function PaymentStep({ step, payment, failed, onChange }: Props) {
   const canPay = payment?.available && (step === 'open' || step === 'failed' || step === 'unclear' && payment.lastAttempt !== 'CREATED');
   return (
     <>
-      <p role={step === 'failed' ? 'alert' : 'status'} className="mt-2">{step === 'preparing' && failed ? t('error.unavailable') : t(`payment.${step}`)}</p>
+      {!(over && (step === 'failed' || step === 'open')) && (
+        <p role={step === 'failed' ? 'alert' : 'status'} className="mt-2">{step === 'preparing' && failed ? t('error.unavailable') : t(`payment.${step}`)}</p>
+      )}
       {canPay && (
         <button type="button" className="button mt-4" disabled={start.isPending} onClick={() => start.mutate(payment.id)}>
           {step === 'unclear' ? t('payment.continue') : t('payment.pay', { amount: formatMoney(payment.amount, payment.currency, language) })}

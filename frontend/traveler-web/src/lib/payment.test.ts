@@ -19,6 +19,8 @@ it.each<[string, MyBooking['status'], Payment | undefined, boolean]>([
   ['late', 'EXPIRED', payment({ status: 'SUCCEEDED', lastAttempt: 'SUCCEEDED' }), false],
   ['done', 'EXPIRED', payment({ status: 'SUCCEEDED', refunds: [refund] }), false],
   ['unclear', 'EXPIRED', payment({ status: 'EXPIRED', lastAttempt: 'REDIRECTED' }), true],
+  ['unclear', 'EXPIRED', payment({ status: 'EXPIRED', lastAttempt: 'REDIRECTED' }), false],
+  ['done', 'EXPIRED', payment({ status: 'EXPIRED', lastAttempt: 'EXPIRED' }), false],
   ['done', 'EXPIRED', payment({ status: 'EXPIRED', lastAttempt: 'FAILED' }), true],
   ['done', 'CONFIRMED', payment({ status: 'SUCCEEDED', lastAttempt: 'SUCCEEDED' }), true],
 ])('says %s for a booking that is %s', (step, booking, one, returned) => {
