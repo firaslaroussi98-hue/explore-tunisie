@@ -44,7 +44,7 @@ function Line({ refund }: { refund: Refund }) {
   });
   const needsDecision = refund.status === 'FAILED' || refund.status === 'MANUAL_REQUIRED';
   return (
-    <MoneyLine of={refund} state={<Status of="refund" value={refund.status} />} reason={<>
+    <MoneyLine of={refund} state={<Status of="refund" value={refund.byHand && needsDecision ? 'BY_HAND' : refund.status} />} reason={<>
       <p>{t(`finance.reason.${refund.reason}`)}</p>
       {refund.amount < refund.paidAmount && <p>{t('finance.partOf', { paid: formatMoney(refund.paidAmount, refund.currency, language) })}</p>}
       {refund.byHand && needsDecision && <p className="mt-2 max-w-prose">{t('finance.byHand')}</p>}

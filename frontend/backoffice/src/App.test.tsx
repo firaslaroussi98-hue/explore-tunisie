@@ -254,6 +254,7 @@ it('returns a part by hand when the payment partner cannot', async () => {
     byHand: true, requestedAt: '2026-12-26T10:00:00Z',
   }], page: 0, totalPages: 1, totalElements: 1 } });
   expect(await screen.findByText(/Send back exactly this amount another way/)).toBeVisible();
+  expect(screen.getByText('To return by hand')).toBeVisible();
   expect(screen.getByText(/A part of the TND.100\.000/)).toBeVisible();
   expect(screen.queryByRole('button', { name: 'Send again', hidden: true })).toBeNull();
 });

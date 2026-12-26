@@ -172,7 +172,8 @@
       "PROCESSING": "Envoyé",
       "COMPLETED": "Remboursé",
       "FAILED": "Refusé",
-      "MANUAL_REQUIRED": "Résultat inconnu"
+      "MANUAL_REQUIRED": "Résultat inconnu",
+      "BY_HAND": "À renvoyer à la main"
     }
   },
   "problem": {

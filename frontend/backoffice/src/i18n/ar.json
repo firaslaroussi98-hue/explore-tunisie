@@ -172,7 +172,8 @@
       "PROCESSING": "أُرسل",
       "COMPLETED": "أُعيد المبلغ",
       "FAILED": "مرفوض",
-      "MANUAL_REQUIRED": "نتيجة غير معروفة"
+      "MANUAL_REQUIRED": "نتيجة غير معروفة",
+      "BY_HAND": "يُعاد يدويا"
     }
   },
   "problem": {

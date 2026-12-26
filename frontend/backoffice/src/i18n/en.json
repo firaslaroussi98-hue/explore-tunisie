@@ -172,7 +172,8 @@
       "PROCESSING": "Sent",
       "COMPLETED": "Returned",
       "FAILED": "Refused",
-      "MANUAL_REQUIRED": "Result unknown"
+      "MANUAL_REQUIRED": "Result unknown",
+      "BY_HAND": "To return by hand"
     }
   },
   "problem": {
