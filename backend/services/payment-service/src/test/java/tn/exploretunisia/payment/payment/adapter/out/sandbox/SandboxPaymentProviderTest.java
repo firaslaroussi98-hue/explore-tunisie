@@ -96,6 +96,13 @@ class SandboxPaymentProviderTest {
     }
 
     @Test
+    void nobodyPaysAfterTheTimeLimit() {
+        String reference = sandbox.start(new NewCheckout(UUID.randomUUID(), 1_000, "TND", "http://localhost/", Instant.now().minusSeconds(1))).reference();
+        sandbox.decide(reference, Outcome.PAID_NEVER_TOLD, RefundOutcome.WORKS);
+        assertThat(sandbox.status(reference).state()).isEqualTo(State.EXPIRED);
+    }
+
+    @Test
     void aMessageThatWasChangedOrIsOldIsForged() {
         byte[] body = "{\"eventId\":\"1\",\"type\":\"payment.succeeded\",\"reference\":\"r\"}".getBytes(StandardCharsets.UTF_8);
         byte[] changed = "{\"eventId\":\"1\",\"type\":\"payment.succeeded\",\"reference\":\"x\"}".getBytes(StandardCharsets.UTF_8);

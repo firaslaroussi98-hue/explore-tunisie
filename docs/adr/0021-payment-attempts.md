@@ -15,6 +15,8 @@ money was only noted. A signed message was believed as it was. Each type of even
   the reference. The return of the traveler, the clock and finance staff are also only reasons to ask.
 - A job asks again after 1, 2, 4... minutes, one hour at most. Half an hour after the time limit without a clear answer,
   finance sees the attempt. After a day the program stops asking.
+  When the company says its page has expired, we ask once more an hour later.
+- When the company is changed or switched off, its open attempts and refunds go to finance.
 - An attempt whose link we never received ends by itself: nobody could pay with it. Should the company
   name it in a message all the same, the money counts.
 - Money always counts, also after an attempt or the payment had ended. booking-service then confirms the booking if

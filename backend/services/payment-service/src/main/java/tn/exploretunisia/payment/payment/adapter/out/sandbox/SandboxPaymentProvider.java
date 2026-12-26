@@ -111,12 +111,12 @@ public class SandboxPaymentProvider implements PaymentProvider {
         return Optional.ofNullable(sessions.get(reference));
     }
 
-    /** What the person chose on the page. Only the first choice counts, except after a refusal. */
+    /** What the person chose on the page. Only the first choice counts, and none after the time limit. */
     void decide(String reference, Outcome outcome, RefundOutcome refund) {
         State state = outcome == Outcome.REFUSED ? State.FAILED : State.SUCCEEDED;
         boolean[] changed = {false};
         Session session = sessions.computeIfPresent(reference, (key, old) -> {
-            changed[0] = old.state() == State.PENDING;
+            changed[0] = old.state() == State.PENDING && Instant.now(clock).isBefore(old.checkout().expiresAt());
             return changed[0] ? new Session(key, old.checkout(), state, refund) : old;
         });
         if (session == null || !changed[0]) {

@@ -237,6 +237,7 @@ services:
       PAYMENT_DB_USER: payment
       PAYMENT_DB_PASSWORD: ${PAYMENT_DB_PASSWORD:-payment_pw}
       # A simulator, no money moves. It refuses to start in production. `none`: nothing can be paid.
+      PUBLIC_URL: http://localhost:8080
       PAYMENT_PROVIDER: ${PAYMENT_PROVIDER:-sandbox}
       PAYMENT_SANDBOX_SECRET: ${PAYMENT_SANDBOX_SECRET:-local-simulator-only}
 

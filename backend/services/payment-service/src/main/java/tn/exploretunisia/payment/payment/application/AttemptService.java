@@ -16,6 +16,7 @@ import tn.exploretunisia.payment.payment.application.port.out.PaymentProvider;
 import tn.exploretunisia.payment.payment.application.port.out.PaymentProvider.Message;
 import tn.exploretunisia.payment.payment.application.port.out.PaymentProvider.State;
 import tn.exploretunisia.payment.payment.application.port.out.PaymentProvider.Status;
+import tn.exploretunisia.payment.payment.application.port.out.PaymentProvider.UnavailableException;
 import tn.exploretunisia.payment.payment.application.port.out.PaymentRepository;
 import tn.exploretunisia.payment.payment.application.port.out.PaymentWebhookEventRepository;
 import tn.exploretunisia.payment.payment.domain.Payment;
@@ -47,6 +48,7 @@ public class AttemptService {
     /** The company should have closed its page long ago. */
     private static final Duration STAFF_AFTER = Duration.ofMinutes(30);
     private static final Duration GIVE_UP_AFTER = Duration.ofHours(24);
+    private static final Duration ONCE_MORE = Duration.ofHours(1);
     /** Reloading the page does not ask the company each time. */
     private static final Duration BETWEEN_RELOADS = Duration.ofSeconds(3);
 
@@ -133,8 +135,22 @@ public class AttemptService {
     }
 
     public void checkDue() {
-        providers.current().ifPresent(provider ->
-                attempts.findDue(provider.name(), Instant.now(clock), BATCH).forEach(this::quietly));
+        Instant now = Instant.now(clock);
+        providers.current().ifPresent(provider -> attempts.findDue(provider.name(), now, BATCH).forEach(this::quietly));
+        String current = providers.current().map(PaymentProvider::name).orElse("");
+        for (UUID id : attempts.findOrphans(current, now.minus(STAFF_AFTER), BATCH)) {
+            try {
+                locked.changeAttempt(id, (payment, attempt) -> {
+                    if (attempt.getProviderReference() == null) {
+                        attempt.end(AttemptStatus.EXPIRED, "NEVER_STARTED", now);
+                    } else {
+                        stillUnclear(payment, attempt);
+                    }
+                });
+            } catch (RuntimeException ex) {
+                log.error("Attempt {} of a former company could not be handled", id, ex);
+            }
+        }
     }
 
     /** The traveler is back on our site, which proves nothing, but is a good moment to ask. */
@@ -143,14 +159,20 @@ public class AttemptService {
                 .orElseThrow(() -> new ResourceNotFoundException("Payment", paymentId));
         Instant justNow = Instant.now(clock).minus(BETWEEN_RELOADS);
         attempts.findByPaymentIdOrderByCreatedAtDesc(payment.getId()).stream()
-                .filter(one -> one.isUnresolved() && one.getProviderReference() != null)
+                .filter(one -> one.isUnresolved() || one.getStatus() == AttemptStatus.EXPIRED)
+                .filter(one -> one.getProviderReference() != null)
                 .filter(one -> one.getLastCheckedAt() == null || one.getLastCheckedAt().isBefore(justNow))
                 .limit(2).map(PaymentAttempt::getId).forEach(this::quietly);
     }
 
     public void checkByStaff(UUID attemptId) {
-        providers.require();
-        locked.changeAttempt(attemptId, (payment, attempt) -> audit.record("PAYMENT_CHECKED", "PaymentAttempt", attemptId, null));
+        String current = providers.require().name();
+        locked.changeAttempt(attemptId, (payment, attempt) -> {
+            if (!attempt.getProvider().equals(current)) {
+                throw new UnavailableException(attempt.getProvider() + " is not set up any more");
+            }
+            audit.record("PAYMENT_CHECKED", "PaymentAttempt", attemptId, null);
+        });
         check(attemptId);
     }
 
@@ -232,9 +254,13 @@ public class AttemptService {
             }
             case FAILED, EXPIRED -> {
                 if (!attempt.isUnresolved()) {
+                    attempt.stopAsking();
                     return;
                 }
                 attempt.end(answer.state() == State.FAILED ? AttemptStatus.FAILED : AttemptStatus.EXPIRED, null, now);
+                if (answer.state() == State.EXPIRED) {
+                    attempt.askOnceMore(now.plus(ONCE_MORE));
+                }
                 if (answer.state() == State.FAILED && payment.getStatus() == PaymentStatus.PENDING) {
                     events.publish(PaymentEvents.FAILED, payment, (String) null, now);
                 }
@@ -253,7 +279,14 @@ public class AttemptService {
 
     private void stillUnclear(Payment payment, PaymentAttempt attempt) {
         Instant now = Instant.now(clock);
-        if (!attempt.isUnresolved() || now.isBefore(attempt.getExpiresAt().plus(STAFF_AFTER))) {
+        boolean longAgo = now.isAfter(attempt.getExpiresAt().plus(GIVE_UP_AFTER));
+        if (!attempt.isUnresolved()) {
+            if (longAgo) {
+                attempt.stopAsking();
+            }
+            return;
+        }
+        if (now.isBefore(attempt.getExpiresAt().plus(STAFF_AFTER))) {
             return;
         }
         if (!attempt.needsStaff()) {
@@ -261,7 +294,7 @@ public class AttemptService {
             attempt.attention(now);
             log.error("Finance must look at attempt {}: the company gives no clear answer", attempt.getId());
             events.publish(PaymentEvents.TO_CHECK, payment, PaymentAttempt.NO_ANSWER, now);
-        } else if (now.isAfter(attempt.getExpiresAt().plus(GIVE_UP_AFTER))) {
+        } else if (longAgo) {
             attempt.stopAsking();
         }
     }

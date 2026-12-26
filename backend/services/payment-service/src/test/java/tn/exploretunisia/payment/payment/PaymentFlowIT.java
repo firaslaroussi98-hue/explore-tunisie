@@ -207,6 +207,57 @@ class PaymentFlowIT extends PaymentIntegrationTest {
     }
 
     @Test
+    void aClearAnswerEndsTheQuestions() {
+        String reference = start();
+        companySays(reference, State.FAILED);
+        companySays(reference, State.FAILED);
+        assertThat(nextCheck()).isNull();
+    }
+
+    @Test
+    void aClosedPageIsAskedAboutOnceMore() {
+        String reference = start();
+        companySays(reference, State.EXPIRED);
+        assertThat(attemptStatuses()).containsExactly("EXPIRED");
+        minutesPass(61);
+        attempts.checkDue();
+        assertThat(nextCheck()).as("a second time is enough").isNull();
+        company.answer(reference, State.SUCCEEDED);
+        minutesPass(1);
+        attempts.travelerReturned(payment, customer);
+        assertThat(paymentStatus()).isEqualTo("SUCCEEDED");
+    }
+
+    @Test
+    void nothingIsForgottenWhenTheCompanyChanges() {
+        companySays(start(), State.SUCCEEDED);
+        payments.bookingCancelled(booking);
+        jdbc.sql("UPDATE payment_attempt SET provider = 'former' WHERE payment_id = ?").param(payment).update();
+        refunds.sendRequested();
+        assertThat(refundStatuses()).containsExactly("BOOKING_CANCELLED MANUAL_REQUIRED");
+        assertThat(events()).endsWith("refund.failed.v1");
+        assertThat(company.refunded).isEmpty();
+
+        jdbc.sql("UPDATE payment_attempt SET status = 'UNKNOWN', attention_since = NULL WHERE payment_id = ?").param(payment).update();
+        minutesPass(20);
+        attempts.checkDue();
+        assertThat(needsFinance()).isFalse();
+        minutesPass(30);
+        attempts.checkDue();
+        assertThat(needsFinance()).isTrue();
+        UUID attempt = company.started.getLast().attemptId();
+        assertThatThrownBy(() -> attempts.checkByStaff(attempt)).isInstanceOf(UnavailableException.class);
+    }
+
+    private boolean needsFinance() {
+        return jdbc.sql("SELECT attention_since IS NOT NULL FROM payment_attempt WHERE payment_id = ?").param(payment).query(Boolean.class).single();
+    }
+
+    private Object nextCheck() {
+        return jdbc.sql("SELECT next_check_at FROM payment_attempt WHERE payment_id = ?").param(payment).query().singleRow().get("next_check_at");
+    }
+
+    @Test
     void lateMoneyIsAnnouncedAndGivenBackWhenThePlacesAreGone() {
         String reference = start();
         minutesPass(16);

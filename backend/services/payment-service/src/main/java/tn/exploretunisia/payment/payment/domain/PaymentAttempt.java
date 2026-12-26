@@ -157,6 +157,11 @@ public class PaymentAttempt {
         }
     }
 
+    /** The company says its page is closed. Should it be wrong, one more question finds the money. */
+    public void askOnceMore(Instant when) {
+        nextCheckAt = when;
+    }
+
     public void stopAsking() {
         nextCheckAt = null;
     }

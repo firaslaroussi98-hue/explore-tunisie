@@ -28,5 +28,10 @@ public interface PaymentAttemptRepository extends JpaRepository<PaymentAttempt, 
     @Query("SELECT a.id FROM PaymentAttempt a WHERE a.provider = :provider AND a.nextCheckAt <= :now ORDER BY a.nextCheckAt")
     List<UUID> findDue(String provider, Instant now, Limit limit);
 
+    /** Attempts nobody can ask about: their company is not set up any more. */
+    @Query("SELECT a.id FROM PaymentAttempt a WHERE a.provider <> :provider AND a.status IN (CREATED, REDIRECTED, UNKNOWN) "
+            + "AND a.attentionSince IS NULL AND a.expiresAt < :before ORDER BY a.expiresAt")
+    List<UUID> findOrphans(String provider, Instant before, Limit limit);
+
     Page<PaymentAttempt> findByAttentionSinceIsNotNullOrderByAttentionSince(Pageable page);
 }

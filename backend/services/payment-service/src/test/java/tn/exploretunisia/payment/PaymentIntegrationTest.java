@@ -72,7 +72,7 @@ public abstract class PaymentIntegrationTest {
     @BeforeEach
     void aBookingWaitsForItsPayment() {
         company.reset();
-        jdbc.sql("UPDATE payment_attempt SET next_check_at = NULL, attention_since = NULL").update();
+        jdbc.sql("UPDATE payment_attempt SET next_check_at = NULL, attention_since = NULL, provider = 'scripted'").update();
         payments.bookingCreated(booking, customer, PRICE, "TND", Instant.now().plusSeconds(900));
         payment = payments.getByBooking(booking, customer).payment().getId();
     }

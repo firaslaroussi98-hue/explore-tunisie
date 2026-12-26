@@ -33,6 +33,8 @@ public class RefundService {
     /** Far longer than any call lasts: the program was stopped after sending. */
     private static final Duration LOST = Duration.ofMinutes(10);
 
+    private static final Duration NO_COMPANY = Duration.ofMinutes(30);
+
     private record Order(String reference, long amount, String currency) {
     }
 
@@ -67,15 +69,13 @@ public class RefundService {
     }
 
     public void sendRequested() {
-        PaymentProvider provider = providers.current().orElse(null);
-        if (provider == null) {
-            return;
-        }
         Instant now = Instant.now(clock);
         for (UUID id : refunds.findIds(RefundStatus.PROCESSING, now.minus(LOST), BATCH)) {
             quietly(id, () -> outcome(id, RefundStatus.MANUAL_REQUIRED, null));
         }
-        for (UUID id : refunds.findIds(RefundStatus.REQUESTED, now, BATCH)) {
+        PaymentProvider provider = providers.current().orElse(null);
+        // Without a company, nothing can be sent. A short break is no reason to disturb anybody.
+        for (UUID id : refunds.findIds(RefundStatus.REQUESTED, provider == null ? now.minus(NO_COMPANY) : now, BATCH)) {
             quietly(id, () -> send(id, provider));
         }
     }
@@ -86,10 +86,12 @@ public class RefundService {
             if (refund.getStatus() != RefundStatus.REQUESTED) {
                 return null;
             }
-            refund.become(RefundStatus.PROCESSING, Instant.now(clock));
-            if (!attempt.getProvider().equals(provider.name())) {
+            Instant now = Instant.now(clock);
+            refund.become(RefundStatus.PROCESSING, now);
+            if (provider == null || !attempt.getProvider().equals(provider.name())) {
                 log.error("Refund {} belongs to {}, which is not set up any more", id, attempt.getProvider());
-                refund.become(RefundStatus.MANUAL_REQUIRED, Instant.now(clock));
+                refund.become(RefundStatus.MANUAL_REQUIRED, now);
+                events.publish(PaymentEvents.REFUND_FAILED, payment, refund, now);
                 return null;
             }
             return new Order(attempt.getProviderReference(), refund.getAmount(), refund.getCurrency());

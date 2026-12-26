@@ -50,6 +50,8 @@ ALTER TABLE refund ADD COLUMN attempt_id UUID REFERENCES payment_attempt (id);
 UPDATE refund r
    SET attempt_id = p.succeeded_attempt_id,
        reason     = CASE WHEN r.requested_by = 'system:booking.refund-required' THEN 'LATE_PAYMENT' ELSE 'BOOKING_CANCELLED' END,
+       -- Until now also set when the company refused.
+       completed_at = CASE WHEN r.status = 'COMPLETED' THEN r.completed_at END,
        -- Sent before, and nobody knows whether it arrived.
        status     = CASE WHEN r.status = 'PROCESSING' THEN 'MANUAL_REQUIRED' ELSE r.status END
   FROM payment p WHERE p.id = r.payment_id;
