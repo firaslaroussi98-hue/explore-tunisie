@@ -7,8 +7,8 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionOperations;
 import tn.exploretunisia.notification.application.RecipientContacts.Contact;
+import tn.exploretunisia.notification.domain.BookingCopy;
 import tn.exploretunisia.notification.domain.Notification;
-import tn.exploretunisia.notification.domain.NotificationType;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -77,7 +77,7 @@ public class EmailDelivery {
                 return true;
             }
             if (isNoLongerTrue(claimed)) {
-                finish(id, (email, now) -> email.skip("The booking is no longer confirmed", now));
+                finish(id, (email, now) -> email.skip("The booking has changed since", now));
                 return true;
             }
             Optional<Contact> contact = contacts.find(claimed.getRecipientId());
@@ -105,8 +105,17 @@ public class EmailDelivery {
     }
 
     private boolean isNoLongerTrue(Notification email) {
-        return email.getType() == NotificationType.BOOKING_REMINDER
-                && copies.booking(email.getDetails().bookingId()).filter(one -> "CONFIRMED".equals(one.status())).isEmpty();
+        return switch (email.getType()) {
+            case BOOKING_REMINDER -> !"CONFIRMED".equals(bookingStatus(email));
+            // It waited while the mail server was down, and the cancellation may already be sent.
+            case BOOKING_CONFIRMED, PROVIDER_BOOKING_CONFIRMED -> "CANCELLED".equals(bookingStatus(email));
+            default -> false;
+        };
+    }
+
+    /** @return null when the booking is not known */
+    private String bookingStatus(Notification email) {
+        return copies.booking(email.getDetails().bookingId()).map(BookingCopy::status).orElse(null);
     }
 
     private void finish(UUID id, BiConsumer<Notification, Instant> change) {

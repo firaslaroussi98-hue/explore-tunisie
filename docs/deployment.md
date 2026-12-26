@@ -28,7 +28,8 @@ tested backups and a tested rollback. This page lists what is already known.
 | `COMMISSION_PERCENT` | payment | Part of the site in what is kept, 15. A change counts for new bookings |
 
 Update payment-service before booking-service: an older one would return the whole price where only a part was agreed
-(milestone 7).
+(milestone 7). Update identity-service before notification-service: it announces the providers again, and a provider who is not
+known yet gets no message (milestone 8).
 
 With the profile `prod`, identity-service, catalog-service and notification-service do not start with the development
 secrets of Keycloak, the storage and imgproxy. The other services do not check theirs yet.

@@ -1,6 +1,7 @@
 package tn.exploretunisia.commons.security;
 
 import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.util.LinkedMultiValueMap;
@@ -57,6 +58,10 @@ public class ServiceToken {
         form.add("client_id", clientId);
         form.add("client_secret", clientSecret);
         Map<String, Object> answer = http.post().contentType(MediaType.APPLICATION_FORM_URLENCODED).body(form).retrieve()
+                // Never a "not found" of its own: a caller would take it for the answer to its question.
+                .onStatus(HttpStatusCode::isError, (request, response) -> {
+                    throw new RestClientException("The login server answered " + response.getStatusCode().value());
+                })
                 .body(new ParameterizedTypeReference<>() {
                 });
         if (answer == null || !(answer.get("access_token") instanceof String value)

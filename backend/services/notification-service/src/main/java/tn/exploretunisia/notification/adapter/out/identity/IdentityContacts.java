@@ -31,9 +31,10 @@ class IdentityContacts implements RecipientContacts {
 
     @Override
     public Optional<Contact> find(UUID userId) {
+        String bearer = bearer();
         try {
             Contact contact = http.get().uri("/internal/contacts/{id}", userId)
-                    .headers(headers -> headers.setBearerAuth(token.value())).retrieve().body(Contact.class);
+                    .headers(headers -> headers.setBearerAuth(bearer)).retrieve().body(Contact.class);
             if (contact == null || contact.email() == null) {
                 throw new EmailSendException("identity-service gave no address");
             }
@@ -42,6 +43,14 @@ class IdentityContacts implements RecipientContacts {
             return Optional.empty();
         } catch (RestClientException ex) {
             throw new EmailSendException("identity-service did not answer: " + ex.getClass().getSimpleName());
+        }
+    }
+
+    private String bearer() {
+        try {
+            return token.value();
+        } catch (RestClientException ex) {
+            throw new EmailSendException("no token from the login server: " + ex.getMessage());
         }
     }
 }

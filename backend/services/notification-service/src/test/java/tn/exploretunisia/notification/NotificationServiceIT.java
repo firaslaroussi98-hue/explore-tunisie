@@ -203,6 +203,23 @@ class NotificationServiceIT {
     }
 
     @Test
+    void aConfirmationThatWaitedIsNotSentAfterTheCancellation() {
+        mailServerIsDown = true;
+        send(booking("booking.confirmed.v1", 2, "CONFIRMED", ""));
+        awaitMessages(traveler, Audience.TRAVELER, NotificationType.BOOKING_CONFIRMED);
+        delivery.sendWaiting();
+        send(booking("booking.cancelled.v1", 3, "CANCELLED", ",\"cancelledBy\":\"TRAVELER\",\"refundAmount\":91000"));
+        awaitMessages(traveler, Audience.TRAVELER, NotificationType.BOOKING_CONFIRMED, NotificationType.BOOKING_CANCELLED);
+
+        mailServerIsDown = false;
+        jdbc.sql("UPDATE notification SET next_retry_at = now() WHERE status = 'RETRYING'").update();
+        delivery.sendWaiting();
+        assertThat(sent).extracting(one -> one.email().subject()).hasSize(2)
+                .noneMatch(subject -> subject.contains("مؤكد") || subject.contains("Nouvelle"));
+        assertThat(emailStatus(traveler)).containsExactlyInAnyOrder("SKIPPED", "SENT");
+    }
+
+    @Test
     void whoBooksInTheLastHoursIsNotReminded() {
         start = Instant.now().plus(Duration.ofHours(13));
         send(booking("booking.confirmed.v1", 2, "CONFIRMED", ""));

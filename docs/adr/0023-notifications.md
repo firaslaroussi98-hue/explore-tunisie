@@ -14,7 +14,8 @@ providers heard nothing, and a switched-off mail server counted as "sent".
 - An event only stores messages, in one transaction with its ID. A separate job sends the emails, one by one and outside any
   transaction: it claims an email for five minutes, sends it, then marks it.
 - When the mail server or identity-service does not answer, the email waits: one minute, then longer, at most an hour. After
-  48 hours it is given up and marked as failed. A reminder is given up when the activity starts.
+  48 hours it is given up and marked as failed. A reminder is given up when the activity starts. A confirmation that waited is
+  skipped when the booking has been cancelled in the meantime.
 - A crash between sending and marking sends an email twice. The other choice was to lose it.
 - `EMAIL_ENABLED=false` marks each email as skipped, never as sent.
 
