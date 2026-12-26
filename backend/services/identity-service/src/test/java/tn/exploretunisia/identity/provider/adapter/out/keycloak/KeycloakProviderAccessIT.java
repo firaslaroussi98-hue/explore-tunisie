@@ -63,6 +63,17 @@ class KeycloakProviderAccessIT {
     }
 
     @Test
+    void aBlockedAccountStaysBlocked() {
+        admin.put().uri("/users/{id}", user).contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("enabled", false, "requiredActions", List.of("CONFIGURE_TOTP"))).retrieve().toBodilessEntity();
+        access.grant(user, UUID.randomUUID());
+        Map<?, ?> found = admin.get().uri("/users/{id}", user).retrieve().body(Map.class);
+        assertThat(found.get("enabled")).isEqualTo(false);
+        assertThat(found.get("requiredActions")).isEqualTo(List.of("CONFIGURE_TOTP"));
+        assertThat(found.get("email")).isNotNull();
+    }
+
+    @Test
     void aDeletedAccountIsNotAnError() {
         access.grant(UUID.randomUUID(), UUID.randomUUID());
         access.revoke(UUID.randomUUID());

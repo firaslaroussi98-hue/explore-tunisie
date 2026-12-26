@@ -15,6 +15,8 @@ The brief refuses MinIO.
 - "Complete" copies the file to a place the applicant cannot write to, then checks the size and the first
   bytes of the copy. A file that is not a PDF, JPEG or PNG is removed.
 - Staff get a download link valid for one minute, always as an attachment. Each opening is in the audit log.
+- A link still works for a few minutes after its document was accepted or removed. The files of a removed
+  document go at once, and an hour after the announcement both places are emptied again.
 - Uploads unfinished after an hour are removed. Documents of a rejected application are removed after 90
   days. Those of an approved provider stay while the account is active.
 

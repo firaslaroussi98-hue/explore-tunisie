@@ -1,5 +1,6 @@
 package tn.exploretunisia.identity.provider.application;
 
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -100,7 +101,7 @@ public class ProviderApplicationService {
                 .filter(ProviderDocument::isReady).map(ProviderDocument::getType)
                 .collect(Collectors.toCollection(() -> EnumSet.noneOf(DocumentType.class)));
         application.submit(ready, Instant.now(clock));
-        return details(application);
+        return details(applications.saveAndFlush(application));
     }
 
     @Transactional(readOnly = true)
@@ -114,21 +115,21 @@ public class ProviderApplicationService {
                 .orElseThrow(() -> new ResourceNotFoundException("ProviderApplication", applicationId)));
     }
 
-    public Details approve(UUID applicationId) {
+    public Details approve(UUID applicationId, long version) {
         Instant now = Instant.now(clock);
-        return decide(applicationId, "APPROVED", "provider.approved.v1", null, application -> {
+        return decide(applicationId, version, "APPROVED", "provider.approved.v1", null, application -> {
             application.approve(now);
             provider(application.getProviderId()).activate(now);
         });
     }
 
-    public Details reject(UUID applicationId, String reason) {
-        return decide(applicationId, "REJECTED", "provider.application.rejected.v1", reason,
+    public Details reject(UUID applicationId, long version, String reason) {
+        return decide(applicationId, version, "REJECTED", "provider.application.rejected.v1", reason,
                 application -> application.reject(reason, Instant.now(clock)));
     }
 
-    public Details requestChanges(UUID applicationId, String reason) {
-        return decide(applicationId, "CHANGES_REQUESTED", "provider.application.changes-requested.v1", reason,
+    public Details requestChanges(UUID applicationId, long version, String reason) {
+        return decide(applicationId, version, "CHANGES_REQUESTED", "provider.application.changes-requested.v1", reason,
                 application -> application.requestChanges(reason, Instant.now(clock)));
     }
 
@@ -153,14 +154,19 @@ public class ProviderApplicationService {
         return provider;
     }
 
-    private Details decide(UUID applicationId, String action, String eventType, String reason,
+    private Details decide(UUID applicationId, long version, String action, String eventType, String reason,
                            Consumer<ProviderApplication> decision) {
         ProviderApplication application = lock(applicationId);
         requireOtherPerson(provider(application.getProviderId()));
+        application.requireWaiting();
+        // It may have been sent back, changed and submitted again since the staff member read it.
+        if (application.getVersion() != version) {
+            throw new OptimisticLockingFailureException("Application " + applicationId + " changed since it was read");
+        }
         decision.accept(application);
         audit.record("PROVIDER_APPLICATION_" + action, "ProviderApplication", applicationId, reason);
         events.publish(eventType, provider(application.getProviderId()));
-        return details(application);
+        return details(applications.saveAndFlush(application));
     }
 
     private void requireOtherPerson(ProviderProfile provider) {

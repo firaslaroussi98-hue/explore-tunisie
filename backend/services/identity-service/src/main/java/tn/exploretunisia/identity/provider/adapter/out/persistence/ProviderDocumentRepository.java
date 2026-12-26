@@ -1,6 +1,8 @@
 package tn.exploretunisia.identity.provider.adapter.out.persistence;
 
+import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 import tn.exploretunisia.identity.provider.domain.ProviderDocument;
 
 import java.time.Instant;
@@ -14,5 +16,7 @@ public interface ProviderDocumentRepository extends JpaRepository<ProviderDocume
     List<ProviderDocument> findByApplicationIdAndStatusNotOrderByCreatedAt(UUID applicationId,
                                                                            ProviderDocument.Status status);
 
-    List<ProviderDocument> findTop100ByStatusNotAndCreatedAtBefore(ProviderDocument.Status status, Instant before);
+    @Query("SELECT d FROM ProviderDocument d WHERE d.createdAt < :before "
+            + "AND (d.status <> READY OR d.uploadRemoved = false) ORDER BY d.createdAt")
+    List<ProviderDocument> toCleanUp(Instant before, Limit limit);
 }

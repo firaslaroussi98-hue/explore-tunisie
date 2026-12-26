@@ -52,7 +52,9 @@ class KeycloakProviderAccess implements ProviderAccess {
         if (representation == null) {
             return;
         }
-        // Keycloak replaces the whole user, so everything it returned is sent back.
+        // Keycloak replaces the profile, so what it returned is sent back. It keeps these fields when they
+        // are missing; sending them could undo what an administrator does at the same moment.
+        List.of("enabled", "emailVerified", "requiredActions").forEach(representation::remove);
         Map<String, Object> attributes = new HashMap<>();
         if (representation.get("attributes") instanceof Map<?, ?> existing) {
             existing.forEach((name, value) -> attributes.put((String) name, value));

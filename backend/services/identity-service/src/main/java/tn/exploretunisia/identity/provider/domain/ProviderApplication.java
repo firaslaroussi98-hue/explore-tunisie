@@ -94,11 +94,15 @@ public class ProviderApplication {
         }
     }
 
-    private void decide(Status decision, String reason, Instant now) {
+    public void requireWaiting() {
         if (status != Status.SUBMITTED) {
             throw new ProviderDomainException("APPLICATION_NOT_WAITING",
                     "An application in status " + status + " is not waiting for a decision");
         }
+    }
+
+    private void decide(Status decision, String reason, Instant now) {
+        requireWaiting();
         status = decision;
         decisionReason = reason;
         decidedAt = now;
@@ -138,6 +142,10 @@ public class ProviderApplication {
 
     public String getDecisionReason() {
         return decisionReason;
+    }
+
+    public long getVersion() {
+        return version;
     }
 
     public Instant getUpdatedAt() {

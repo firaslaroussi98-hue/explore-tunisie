@@ -42,6 +42,9 @@ public class ProviderDocument {
     private long sizeBytes;
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
+    /** The upload link has expired and nothing is left in the temporary place. */
+    @Column(name = "upload_removed", nullable = false)
+    private boolean uploadRemoved;
     @Version
     private long version;
 
@@ -96,6 +99,15 @@ public class ProviderDocument {
             throw new ProviderDomainException("DOCUMENT_STATE_CONFLICT", "This upload is being processed");
         }
         status = Status.DELETING;
+    }
+
+    /** The checked file is not what was announced. */
+    public void refuse() {
+        status = Status.DELETING;
+    }
+
+    public void uploadRemoved() {
+        uploadRemoved = true;
     }
 
     public boolean isReady() {

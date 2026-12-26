@@ -127,11 +127,13 @@ A provider can only see/modify activities whose `providerId` matches.
 | GET | `/api/v1/admin/provider-applications?status=SUBMITTED` | MODERATOR, ADMIN | List, oldest first. |
 | GET | `/api/v1/admin/provider-applications/{id}` | MODERATOR, ADMIN | One application. |
 | POST | `/api/v1/admin/provider-applications/{id}/documents/{documentId}/link` | MODERATOR, ADMIN | Download link for one minute. Logged. |
-| POST | `/api/v1/admin/provider-applications/{id}/approve` | MODERATOR, ADMIN | Approve. |
-| POST | `/api/v1/admin/provider-applications/{id}/reject` | MODERATOR, ADMIN | Reject, body `{ "reason": "..." }`. |
-| POST | `/api/v1/admin/provider-applications/{id}/request-changes` | MODERATOR, ADMIN | Send back, body `{ "reason": "..." }`. |
+| POST | `/api/v1/admin/provider-applications/{id}/approve` | MODERATOR, ADMIN | Approve, body `{ "version": 3 }`. |
+| POST | `/api/v1/admin/provider-applications/{id}/reject` | MODERATOR, ADMIN | Reject, body `{ "version": 3, "reason": "..." }`. |
+| POST | `/api/v1/admin/provider-applications/{id}/request-changes` | MODERATOR, ADMIN | Send back, body `{ "version": 3, "reason": "..." }`. |
 | POST | `/api/v1/admin/providers/{id}/suspend` | MODERATOR, ADMIN | Suspend, body `{ "reason": "..." }`. |
 | POST | `/api/v1/admin/providers/{id}/reactivate` | MODERATOR, ADMIN | End a suspension. |
+
+`version` is the one from the application that was read. If it changed since, the answer is `409 CONCURRENT_MODIFICATION`.
 
 ## payment-service (port 8085)
 

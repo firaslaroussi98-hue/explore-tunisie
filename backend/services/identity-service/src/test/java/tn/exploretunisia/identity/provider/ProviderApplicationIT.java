@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -15,6 +16,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import tn.exploretunisia.commons.error.ResourceNotFoundException;
+import tn.exploretunisia.identity.provider.adapter.in.web.dto.ProviderPublicResponse;
 import tn.exploretunisia.identity.provider.application.DocumentStorage;
 import tn.exploretunisia.identity.provider.application.ProviderApplicationService;
 import tn.exploretunisia.identity.provider.application.ProviderApplicationService.Business;
@@ -86,11 +88,13 @@ class ProviderApplicationIT {
         signIn(moderator);
         assertThat(applications.list(ProviderApplication.Status.SUBMITTED, PageRequest.of(0, 50)).getContent())
                 .extracting(found -> found.application().getId()).contains(application);
-        ProviderProfile provider = applications.approve(application).provider();
+        ProviderProfile provider = applications.approve(application, version(application)).provider();
 
         assertThat(provider.isActive()).isTrue();
         assertThat(provider.isAccessPending()).as("Keycloak must still be told").isTrue();
         assertThat(providers.getPublic(provider.getId()).getBusinessName()).isEqualTo("Djerba Kayak");
+        assertThat(ProviderPublicResponse.from(provider).memberSince()).as("not the date of the draft")
+                .isEqualTo(applications.get(application).application().getDecidedAt());
         assertThat(auditedBy(moderator, "PROVIDER_APPLICATION_APPROVED", application)).isOne();
         assertThat(events("provider.approved.v1", provider.getId())).isOne();
 
@@ -118,15 +122,33 @@ class ProviderApplicationIT {
         UUID provider = applications.getOwn().provider().getId();
 
         assertThatThrownBy(() -> providers.getPublic(provider)).isInstanceOf(ResourceNotFoundException.class);
-        assertThatThrownBy(() -> applications.approve(application)).isInstanceOf(ProviderDomainException.class)
+        assertThatThrownBy(() -> applications.approve(application, version(application))).isInstanceOf(ProviderDomainException.class)
                 .hasMessageContaining("Another staff member");
+    }
+
+    @Test
+    void aDecisionIsRefusedWhenTheApplicationChangedSinceItWasRead() throws Exception {
+        UUID application = submitted();
+        signIn(moderator);
+        long read = version(application);
+        applications.requestChanges(application, read, "The address is missing");
+        assertThatThrownBy(() -> applications.approve(application, read)).isInstanceOf(ProviderDomainException.class);
+
+        signIn(applicant);
+        save(false);
+        long sentAgain = applications.submitOwn().application().getVersion();
+        signIn(moderator);
+        assertThatThrownBy(() -> applications.approve(application, read))
+                .isInstanceOf(OptimisticLockingFailureException.class);
+        assertThat(auditedBy(moderator, "PROVIDER_APPLICATION_APPROVED", application)).isZero();
+        assertThat(applications.approve(application, sentAgain).provider().isActive()).isTrue();
     }
 
     @Test
     void afterARejectionANewApplicationStartsAndOldDocumentsGoAfter90Days() throws Exception {
         UUID rejected = submitted();
         signIn(moderator);
-        applications.reject(rejected, "The registration has expired");
+        applications.reject(rejected, version(rejected), "The registration has expired");
         signIn(applicant);
         assertThat(applications.getOwn().application().getDecisionReason()).isEqualTo("The registration has expired");
         assertThat(save(false).application().getId()).isNotEqualTo(rejected);
@@ -191,6 +213,45 @@ class ProviderApplicationIT {
     }
 
     @Test
+    void aFileThatArrivesAfterItsDocumentWasRemovedIsRemovedToo() throws Exception {
+        save(false);
+        AnnouncedUpload upload = documents.announce(DocumentType.IDENTITY, "application/pdf", PDF.length);
+        documents.delete(upload.document().getId());
+        assertThat(applications.getOwn().documents()).isEmpty();
+        assertThat(put(upload, PDF, "application/pdf")).as("the link itself is still valid").isEqualTo(200);
+
+        makeOld(upload);
+        documents.cleanUp();
+        assertThat(storage.size(upload.document().getUploadKey())).isEmpty();
+        assertThat(rows(upload.document().getApplicationId())).isZero();
+    }
+
+    @Test
+    void aFileThatArrivesAfterTheCheckIsRemovedAndTheDocumentStays() throws Exception {
+        save(false);
+        AnnouncedUpload upload = documents.announce(DocumentType.IDENTITY, "application/pdf", PDF.length);
+        put(upload, PDF, "application/pdf");
+        documents.complete(upload.document().getId());
+        put(upload, PDF, "application/pdf");
+
+        makeOld(upload);
+        documents.cleanUp();
+        assertThat(storage.size(upload.document().getUploadKey())).isEmpty();
+        assertThat(storage.size(upload.document().getObjectKey())).isPresent();
+        assertThat(applications.getOwn().documents()).hasSize(1);
+    }
+
+    @Test
+    void removingDocumentsDoesNotAllowEndlessUploads() {
+        save(false);
+        assertThatThrownBy(() -> {
+            for (int i = 0; i < 100; i++) {
+                documents.delete(documents.announce(DocumentType.IDENTITY, "application/pdf", 5).document().getId());
+            }
+        }).isInstanceOf(ProviderDomainException.class).hasMessageContaining("At most");
+    }
+
+    @Test
     void someoneElsesDocumentDoesNotExist() throws Exception {
         saveAndUpload();
         UUID document = applications.getOwn().documents().getFirst().getId();
@@ -241,11 +302,15 @@ class ProviderApplicationIT {
         documents.cleanUp();
         assertThat(storage.size(upload.document().getUploadKey())).as("too early").isPresent();
 
-        jdbc.sql("UPDATE provider_document SET created_at = now() - interval '2 hours' WHERE id = ?")
-                .param(upload.document().getId()).update();
+        makeOld(upload);
         documents.cleanUp();
         assertThat(storage.size(upload.document().getUploadKey())).isEmpty();
         assertThat(applications.getOwn().documents()).isEmpty();
+    }
+
+    private void makeOld(AnnouncedUpload upload) {
+        jdbc.sql("UPDATE provider_document SET created_at = now() - interval '2 hours' WHERE id = ?")
+                .param(upload.document().getId()).update();
     }
 
     private UUID submitted() throws Exception {
@@ -280,6 +345,10 @@ class ProviderApplicationIT {
 
     private HttpResponse<byte[]> download(URI url) throws Exception {
         return http.send(HttpRequest.newBuilder(url).build(), HttpResponse.BodyHandlers.ofByteArray());
+    }
+
+    private long version(UUID application) {
+        return applications.get(application).application().getVersion();
     }
 
     private long rows(UUID application) {

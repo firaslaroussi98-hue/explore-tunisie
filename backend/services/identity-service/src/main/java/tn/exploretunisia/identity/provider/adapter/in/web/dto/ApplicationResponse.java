@@ -12,6 +12,7 @@ import java.util.UUID;
 /** For the applicant and for staff. */
 public record ApplicationResponse(
         UUID id,
+        long version,
         ProviderApplication.Status status,
         boolean offersSeaActivities,
         Instant submittedAt,
@@ -23,7 +24,7 @@ public record ApplicationResponse(
 ) {
     public static ApplicationResponse from(Details details) {
         ProviderApplication application = details.application();
-        return new ApplicationResponse(application.getId(), application.getStatus(),
+        return new ApplicationResponse(application.getId(), application.getVersion(), application.getStatus(),
                 application.isOffersSeaActivities(), application.getSubmittedAt(), application.getDecidedAt(),
                 application.getDecisionReason(), ProviderProfileResponse.from(details.provider()),
                 DocumentType.required(application.isOffersSeaActivities()),

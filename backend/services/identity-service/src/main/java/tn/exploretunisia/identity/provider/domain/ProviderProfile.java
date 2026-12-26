@@ -61,6 +61,9 @@ public class ProviderProfile {
     @Column(name = "status", nullable = false)
     private Status status = Status.APPLICANT;
 
+    @Column(name = "approved_at")
+    private Instant approvedAt;
+
     @Column(name = "access_pending", nullable = false)
     private boolean accessPending;
 
@@ -90,6 +93,7 @@ public class ProviderProfile {
     /** The next three change what the person may do. Keycloak follows a moment later: see accessPending. */
     public void activate(Instant now) {
         moveTo(Status.ACTIVE, Status.APPLICANT, now);
+        approvedAt = now;
     }
 
     public void suspend(Instant now) {
@@ -199,6 +203,11 @@ public class ProviderProfile {
 
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+    /** Null for an applicant. */
+    public Instant getApprovedAt() {
+        return approvedAt;
     }
 
     public Instant getUpdatedAt() {

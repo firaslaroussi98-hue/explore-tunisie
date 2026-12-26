@@ -110,7 +110,7 @@ public final class TestInfrastructure {
                         .withCommand("start-dev", "--import-realm")
                         .withExposedPorts(8080)
                         .waitingFor(Wait.forHttp("/realms/explore-tunisia").forStatusCode(200)
-                                .withStartupTimeout(Duration.ofMinutes(3)));
+                                .withStartupTimeout(Duration.ofMinutes(5)));
                 container.start();
                 URL = "http://" + container.getHost() + ":" + container.getMappedPort(8080);
             }

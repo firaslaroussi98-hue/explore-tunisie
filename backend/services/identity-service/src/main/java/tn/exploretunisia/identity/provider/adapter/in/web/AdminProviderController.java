@@ -13,6 +13,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import tn.exploretunisia.commons.web.PageResponse;
 import tn.exploretunisia.identity.provider.adapter.in.web.dto.ApplicationResponse;
+import tn.exploretunisia.identity.provider.adapter.in.web.dto.ApprovalRequest;
+import tn.exploretunisia.identity.provider.adapter.in.web.dto.DecisionRequest;
 import tn.exploretunisia.identity.provider.adapter.in.web.dto.ProviderProfileResponse;
 import tn.exploretunisia.identity.provider.adapter.in.web.dto.ReasonRequest;
 import tn.exploretunisia.identity.provider.application.ProviderApplicationService;
@@ -62,20 +64,20 @@ public class AdminProviderController {
 
     @PostMapping("/provider-applications/{id}/approve")
     @Operation(summary = "Approve an application")
-    public ApplicationResponse approve(@PathVariable UUID id) {
-        return ApplicationResponse.from(applications.approve(id));
+    public ApplicationResponse approve(@PathVariable UUID id, @Valid @RequestBody ApprovalRequest request) {
+        return ApplicationResponse.from(applications.approve(id, request.version()));
     }
 
     @PostMapping("/provider-applications/{id}/reject")
     @Operation(summary = "Reject an application")
-    public ApplicationResponse reject(@PathVariable UUID id, @Valid @RequestBody ReasonRequest request) {
-        return ApplicationResponse.from(applications.reject(id, request.reason()));
+    public ApplicationResponse reject(@PathVariable UUID id, @Valid @RequestBody DecisionRequest request) {
+        return ApplicationResponse.from(applications.reject(id, request.version(), request.reason()));
     }
 
     @PostMapping("/provider-applications/{id}/request-changes")
     @Operation(summary = "Send an application back to the applicant")
-    public ApplicationResponse requestChanges(@PathVariable UUID id, @Valid @RequestBody ReasonRequest request) {
-        return ApplicationResponse.from(applications.requestChanges(id, request.reason()));
+    public ApplicationResponse requestChanges(@PathVariable UUID id, @Valid @RequestBody DecisionRequest request) {
+        return ApplicationResponse.from(applications.requestChanges(id, request.version(), request.reason()));
     }
 
     @PostMapping("/providers/{id}/suspend")

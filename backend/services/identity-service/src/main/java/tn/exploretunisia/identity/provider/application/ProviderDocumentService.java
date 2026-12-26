@@ -2,6 +2,7 @@ package tn.exploretunisia.identity.provider.application;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Limit;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -27,6 +28,10 @@ import java.util.UUID;
 /**
  * Private documents. The browser uploads to a temporary place; the file is then copied where the
  * applicant cannot write, and the copy is checked. The storage is never called inside a transaction.
+ *
+ * <p>An upload link keeps working until it expires, so a file can still arrive after its document was
+ * accepted or removed. A document therefore keeps its row until {@link #cleanUp} has emptied both places
+ * once more.</p>
  */
 @Service
 public class ProviderDocumentService {
@@ -38,6 +43,8 @@ public class ProviderDocumentService {
     private static final Duration UNFINISHED_AFTER = Duration.ofHours(1);
     private static final Duration KEPT_AFTER_REJECTION = Duration.ofDays(90);
     private static final int MAX_DOCUMENTS = 10;
+    /** Includes removed documents until their cleanup, which limits how much one person can upload. */
+    private static final int MAX_WITH_REMOVED = 40;
 
     public record AnnouncedUpload(ProviderDocument document, DocumentStorage.Upload upload, Instant expiresAt) {
     }
@@ -72,9 +79,11 @@ public class ProviderDocumentService {
         Instant now = Instant.now(clock);
         ProviderDocument document = tx.execute(status -> {
             ProviderApplication application = lockOwnEditable();
-            if (documents.findByApplicationIdOrderByCreatedAt(application.getId()).size() >= MAX_DOCUMENTS) {
+            var all = documents.findByApplicationIdOrderByCreatedAt(application.getId());
+            long kept = all.stream().filter(found -> found.getStatus() != ProviderDocument.Status.DELETING).count();
+            if (kept >= MAX_DOCUMENTS || all.size() >= MAX_WITH_REMOVED) {
                 throw new ProviderDomainException("TOO_MANY_DOCUMENTS",
-                        "At most " + MAX_DOCUMENTS + " documents; remove one first");
+                        "At most " + MAX_DOCUMENTS + " documents; remove one, or try again in an hour");
             }
             return documents.save(ProviderDocument.announce(application.getId(), type, contentType, sizeBytes, now));
         });
@@ -98,7 +107,8 @@ public class ProviderDocumentService {
             throw ex;
         }
         if (!valid) {
-            remove(document);
+            tx.executeWithoutResult(status -> documents.findById(documentId).ifPresent(ProviderDocument::refuse));
+            removeFilesQuietly(document);
             throw new ProviderDomainException("INVALID_DOCUMENT", "The file is not the announced PDF, JPEG or PNG");
         }
         ProviderDocument ready = tx.execute(status -> {
@@ -106,7 +116,7 @@ public class ProviderDocumentService {
             checked.accept();
             return documents.save(checked);
         });
-        storage.delete(document.getUploadKey());
+        quietly(document, () -> storage.delete(document.getUploadKey()));
         return ready;
     }
 
@@ -131,8 +141,7 @@ public class ProviderDocumentService {
             own.startDeletion();
             return own;
         });
-        // If the storage is down, the scheduled cleanup finishes the work.
-        removeQuietly(document);
+        removeFilesQuietly(document);
     }
 
     /** For staff. Every opening is written to the audit log before the link exists. */
@@ -153,26 +162,46 @@ public class ProviderDocumentService {
     @Scheduled(fixedDelayString = "${etx.storage.cleanup-interval:PT15M}", initialDelayString = "PT1M")
     public void cleanUp() {
         Instant now = Instant.now(clock);
-        documents.findTop100ByStatusNotAndCreatedAtBefore(ProviderDocument.Status.READY, now.minus(UNFINISHED_AFTER))
-                .forEach(this::removeQuietly);
+        for (ProviderDocument document : documents.toCleanUp(now.minus(UNFINISHED_AFTER), Limit.of(100))) {
+            if (document.isReady()) {
+                quietly(document, () -> {
+                    storage.delete(document.getUploadKey());
+                    tx.executeWithoutResult(status ->
+                            documents.findById(document.getId()).ifPresent(ProviderDocument::uploadRemoved));
+                });
+            } else {
+                removeQuietly(document);
+            }
+        }
         for (UUID application : applications.rejectedWithDocumentsBefore(now.minus(KEPT_AFTER_REJECTION))) {
             documents.findByApplicationIdOrderByCreatedAt(application).forEach(this::removeQuietly);
         }
     }
 
+    /** The files go first: if that fails, the row stays and the next cleanup finds it again. */
     private void removeQuietly(ProviderDocument document) {
-        try {
-            remove(document);
-        } catch (RuntimeException ex) {
-            log.warn("Document {} could not be removed; will retry", document.getId(), ex);
-        }
+        quietly(document, () -> {
+            removeFiles(document);
+            documents.deleteById(document.getId());
+        });
     }
 
-    /** The files go first: if that fails, the row stays and the cleanup finds it again. */
-    private void remove(ProviderDocument document) {
+    /** At once, because these are personal data. The row stays for the cleanup. */
+    private void removeFilesQuietly(ProviderDocument document) {
+        quietly(document, () -> removeFiles(document));
+    }
+
+    private void removeFiles(ProviderDocument document) {
         storage.delete(document.getUploadKey());
         storage.delete(document.getObjectKey());
-        documents.deleteById(document.getId());
+    }
+
+    private static void quietly(ProviderDocument document, Runnable work) {
+        try {
+            work.run();
+        } catch (RuntimeException ex) {
+            log.warn("The files of document {} could not be removed; will retry", document.getId(), ex);
+        }
     }
 
     private ProviderDocument requireOwn(UUID documentId) {

@@ -54,8 +54,8 @@ class ProviderAccessSyncIT {
         jdbc.sql("INSERT INTO user_profile (id, keycloak_user_id, email, created_at, updated_at, version) "
                 + "VALUES (?, ?, ?, now(), now(), 0)").params(profile, user, user + "@example.test").update();
         jdbc.sql("INSERT INTO provider_profile (id, user_profile_id, business_name, contact_email, status, "
-                + "access_pending, created_at, updated_at, version) VALUES (?, ?, 'B', 'b@example.test', 'ACTIVE', "
-                + "true, now(), now(), 0)").params(provider, profile).update();
+                + "access_pending, approved_at, created_at, updated_at, version) VALUES (?, ?, 'B', 'b@example.test', 'ACTIVE', "
+                + "true, now(), now(), now(), 0)").params(provider, profile).update();
     }
 
     @Test

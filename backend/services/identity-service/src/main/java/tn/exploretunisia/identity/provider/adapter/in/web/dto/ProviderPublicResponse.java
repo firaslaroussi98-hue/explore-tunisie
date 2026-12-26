@@ -10,6 +10,6 @@ public record ProviderPublicResponse(UUID id, String businessName, String descri
 
     public static ProviderPublicResponse from(ProviderProfile profile) {
         return new ProviderPublicResponse(profile.getId(), profile.getBusinessName(), profile.getDescription(),
-                profile.getCreatedAt());
+                profile.getApprovedAt());
     }
 }
