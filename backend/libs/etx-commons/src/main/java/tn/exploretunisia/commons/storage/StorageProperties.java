@@ -1,4 +1,4 @@
-package tn.exploretunisia.identity.provider.adapter.out.storage;
+package tn.exploretunisia.commons.storage;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 

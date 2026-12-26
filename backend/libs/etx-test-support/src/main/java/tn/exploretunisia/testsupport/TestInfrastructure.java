@@ -2,6 +2,7 @@ package tn.exploretunisia.testsupport;
 
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.testcontainers.containers.GenericContainer;
+import org.testcontainers.containers.Network;
 import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.images.builder.Transferable;
 import org.testcontainers.kafka.KafkaContainer;
@@ -20,6 +21,7 @@ import java.util.UUID;
  * <p>On a machine without Docker, point {@code ETX_TEST_PG} (for example
  * {@code localhost:5544}, user and password {@code postgres}), {@code ETX_TEST_KAFKA} and
  * {@code ETX_TEST_S3} (with the development keys and bucket)
+ * and {@code ETX_TEST_IMAGES} (imgproxy, reading that storage)
  * and {@code ETX_TEST_KEYCLOAK} (with our realm) at throwaway local servers instead. Every test JVM gets its own database.</p>
  */
 public final class TestInfrastructure {
@@ -28,6 +30,7 @@ public final class TestInfrastructure {
     private static final String EXTERNAL_KAFKA = System.getenv("ETX_TEST_KAFKA");
 
     private static final String EXTERNAL_S3 = System.getenv("ETX_TEST_S3");
+    private static final String EXTERNAL_IMAGES = System.getenv("ETX_TEST_IMAGES");
     private static final String EXTERNAL_KEYCLOAK = System.getenv("ETX_TEST_KEYCLOAK");
 
     private TestInfrastructure() {
@@ -46,6 +49,11 @@ public final class TestInfrastructure {
     public static void storage(DynamicPropertyRegistry registry) {
         registry.add("etx.storage.endpoint", () -> Storage.URL);
         registry.add("etx.storage.public-endpoint", () -> Storage.URL);
+    }
+
+    /** imgproxy, with the development key and salt. It reads the photos of {@link #storage}. */
+    public static void images(DynamicPropertyRegistry registry) {
+        registry.add("etx.images.internal-url", () -> Images.URL);
     }
 
     /** Our realm with its demo users. */
@@ -119,6 +127,7 @@ public final class TestInfrastructure {
 
     private static final class Storage {
         static final String URL;
+        static final Network NETWORK = Network.newNetwork();
 
         static {
             if (EXTERNAL_S3 != null) {
@@ -129,17 +138,50 @@ public final class TestInfrastructure {
                         {"identities": [{"name": "identity-service",
                           "credentials": [{"accessKey": "etx-identity", "secretKey": "dev-only-storage-secret"}],
                           "actions": ["Read:provider-documents", "Write:provider-documents",
-                                      "List:provider-documents"]}]}
+                                      "List:provider-documents"]},
+                         {"name": "catalog-service",
+                          "credentials": [{"accessKey": "etx-catalog", "secretKey": "dev-only-catalog-storage-secret"}],
+                          "actions": ["Read:activity-photos", "Write:activity-photos", "List:activity-photos"]},
+                         {"name": "imgproxy",
+                          "credentials": [{"accessKey": "etx-imgproxy", "secretKey": "dev-only-imgproxy-storage-secret"}],
+                          "actions": ["Read:activity-photos"]}]}
                         """;
                 GenericContainer<?> container = new GenericContainer<>("chrislusf/seaweedfs:4.59")
                         .withCopyToContainer(Transferable.of(access), "/etc/seaweedfs/s3.json")
                         .withCommand("mini", "-dir=/data", "-s3.port=8333", "-s3.config=/etc/seaweedfs/s3.json",
-                                "-bucket=provider-documents")
+                                "-bucket=provider-documents,activity-photos")
+                        .withNetwork(NETWORK).withNetworkAliases("storage")
                         .withExposedPorts(8333)
                         // Without keys the storage refuses, which shows that it is ready and private.
                         .waitingFor(Wait.forHttp("/").forStatusCode(403));
                 container.start();
                 URL = "http://" + container.getHost() + ":" + container.getMappedPort(8333);
+            }
+        }
+    }
+
+    private static final class Images {
+        static final String URL;
+
+        static {
+            if (EXTERNAL_IMAGES != null) {
+                URL = "http://" + EXTERNAL_IMAGES;
+            } else {
+                // The same settings as in infra/docker-compose.
+                GenericContainer<?> container = new GenericContainer<>("ghcr.io/imgproxy/imgproxy:v4.0.28")
+                        .withNetwork(Storage.NETWORK)
+                        .withEnv("IMGPROXY_KEY", "6465762d6f6e6c792d696d6167652d6b6579")
+                        .withEnv("IMGPROXY_SALT", "6465762d6f6e6c792d696d6167652d73616c74")
+                        .withEnv("IMGPROXY_ALLOWED_SOURCES", "s3://activity-photos/")
+                        .withEnv("IMGPROXY_USE_S3", "true")
+                        .withEnv("IMGPROXY_S3_ENDPOINT", "http://storage:8333")
+                        .withEnv("AWS_REGION", "us-east-1")
+                        .withEnv("AWS_ACCESS_KEY_ID", "etx-imgproxy")
+                        .withEnv("AWS_SECRET_ACCESS_KEY", "dev-only-imgproxy-storage-secret")
+                        .withExposedPorts(8080)
+                        .waitingFor(Wait.forHttp("/health").forStatusCode(200));
+                container.start();
+                URL = "http://" + container.getHost() + ":" + container.getMappedPort(8080);
             }
         }
     }

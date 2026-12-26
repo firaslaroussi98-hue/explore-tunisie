@@ -1,8 +1,6 @@
-package tn.exploretunisia.identity.provider.adapter.out.storage;
+package tn.exploretunisia.commons.storage;
 
 import jakarta.annotation.PreDestroy;
-import org.springframework.boot.context.properties.EnableConfigurationProperties;
-import org.springframework.stereotype.Component;
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
 import software.amazon.awssdk.core.checksums.RequestChecksumCalculation;
@@ -14,8 +12,6 @@ import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.S3Configuration;
 import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
-import tn.exploretunisia.identity.provider.application.DocumentStorage;
-import tn.exploretunisia.identity.provider.application.StorageUnavailableException;
 
 import java.net.URI;
 import java.time.Duration;
@@ -24,15 +20,13 @@ import java.util.OptionalLong;
 import java.util.function.Supplier;
 
 /** Any storage with the S3 interface: SeaweedFS here, a hosted one in production. */
-@Component
-@EnableConfigurationProperties(StorageProperties.class)
-class S3DocumentStorage implements DocumentStorage {
+class S3PrivateStorage implements PrivateStorage {
 
     private final S3Client client;
     private final S3Presigner presigner;
     private final String bucket;
 
-    S3DocumentStorage(StorageProperties properties) {
+    S3PrivateStorage(StorageProperties properties) {
         var credentials = StaticCredentialsProvider.create(
                 AwsBasicCredentials.create(properties.accessKey(), properties.secretKey()));
         // The region is part of the signature; storages outside AWS accept any.

@@ -10,6 +10,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 import tn.exploretunisia.commons.audit.AuditRecorder;
 import tn.exploretunisia.commons.error.ResourceNotFoundException;
 import tn.exploretunisia.commons.security.CurrentPrincipal;
+import tn.exploretunisia.commons.storage.FileSignature;
+import tn.exploretunisia.commons.storage.PrivateStorage;
 import tn.exploretunisia.identity.provider.adapter.out.persistence.ProviderApplicationRepository;
 import tn.exploretunisia.identity.provider.adapter.out.persistence.ProviderDocumentRepository;
 import tn.exploretunisia.identity.provider.adapter.out.persistence.ProviderProfileRepository;
@@ -46,7 +48,7 @@ public class ProviderDocumentService {
     /** Includes removed documents until their cleanup, which limits how much one person can upload. */
     private static final int MAX_WITH_REMOVED = 40;
 
-    public record AnnouncedUpload(ProviderDocument document, DocumentStorage.Upload upload, Instant expiresAt) {
+    public record AnnouncedUpload(ProviderDocument document, PrivateStorage.Upload upload, Instant expiresAt) {
     }
 
     public record DocumentLink(URI url, Instant expiresAt) {
@@ -55,14 +57,14 @@ public class ProviderDocumentService {
     private final ProviderProfileRepository providers;
     private final ProviderApplicationRepository applications;
     private final ProviderDocumentRepository documents;
-    private final DocumentStorage storage;
+    private final PrivateStorage storage;
     private final CurrentPrincipal currentPrincipal;
     private final AuditRecorder audit;
     private final Clock clock;
     private final TransactionTemplate tx;
 
     public ProviderDocumentService(ProviderProfileRepository providers, ProviderApplicationRepository applications,
-                                   ProviderDocumentRepository documents, DocumentStorage storage,
+                                   ProviderDocumentRepository documents, PrivateStorage storage,
                                    CurrentPrincipal currentPrincipal, AuditRecorder audit, Clock clock,
                                    PlatformTransactionManager transactions) {
         this.providers = providers;

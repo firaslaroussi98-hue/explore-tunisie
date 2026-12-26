@@ -1,8 +1,8 @@
-package tn.exploretunisia.identity.provider.application;
+package tn.exploretunisia.commons.storage;
 
 public class StorageUnavailableException extends RuntimeException {
 
     public StorageUnavailableException(Throwable cause) {
-        super("The document storage did not answer correctly", cause);
+        super("The file storage did not answer correctly", cause);
     }
 }

@@ -1,4 +1,4 @@
-package tn.exploretunisia.identity.provider.application;
+package tn.exploretunisia.commons.storage;
 
 import java.net.URI;
 import java.time.Duration;
@@ -6,7 +6,7 @@ import java.util.Map;
 import java.util.OptionalLong;
 
 /** A private bucket. Nothing in it has a public address. */
-public interface DocumentStorage {
+public interface PrivateStorage {
 
     /** @param headers the browser must send exactly these with its PUT */
     record Upload(URI url, Map<String, String> headers) {
