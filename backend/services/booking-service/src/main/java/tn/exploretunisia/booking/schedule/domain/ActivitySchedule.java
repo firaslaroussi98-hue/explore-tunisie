@@ -6,6 +6,7 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 
 import java.time.Instant;
 import java.util.Objects;
@@ -63,6 +64,11 @@ public class ActivitySchedule {
 
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
+
+    /** Grows with every change, also with the conditional updates of the repository. */
+    @Version
+    @Column(name = "version", nullable = false)
+    private long version;
 
     protected ActivitySchedule() {
         // for JPA
@@ -177,5 +183,9 @@ public class ActivitySchedule {
 
     public Instant getUpdatedAt() {
         return updatedAt;
+    }
+
+    public long getVersion() {
+        return version;
     }
 }

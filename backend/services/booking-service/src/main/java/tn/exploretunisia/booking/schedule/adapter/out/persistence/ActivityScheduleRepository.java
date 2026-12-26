@@ -23,7 +23,7 @@ public interface ActivityScheduleRepository extends JpaRepository<ActivitySchedu
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("""
             update ActivitySchedule s
-               set s.reserved = s.reserved + :count, s.updatedAt = :now
+               set s.reserved = s.reserved + :count, s.updatedAt = :now, s.version = s.version + 1
              where s.id = :id
                and s.status = :open
                and s.reserved + :count <= s.capacity
@@ -35,7 +35,7 @@ public interface ActivityScheduleRepository extends JpaRepository<ActivitySchedu
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("""
             update ActivitySchedule s
-               set s.reserved = s.reserved - :count, s.updatedAt = :now
+               set s.reserved = s.reserved - :count, s.updatedAt = :now, s.version = s.version + 1
              where s.id = :id
                and s.reserved >= :count
             """)
