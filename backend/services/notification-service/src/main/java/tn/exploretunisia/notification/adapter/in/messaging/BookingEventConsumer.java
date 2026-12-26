@@ -3,60 +3,50 @@ package tn.exploretunisia.notification.adapter.in.messaging;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 import tn.exploretunisia.commons.event.EventEnvelope;
-import tn.exploretunisia.notification.application.NotificationService;
-import tn.exploretunisia.notification.domain.NotificationType;
+import tn.exploretunisia.notification.application.EventMessages;
+import tn.exploretunisia.notification.application.EventMessages.Money;
+import tn.exploretunisia.notification.domain.BookingCopy;
 
-import java.util.Map;
+import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
 
-/** Turns booking events into traveler notifications. */
 @Component
 public class BookingEventConsumer {
 
-    private final NotificationService notifications;
+    private final EventMessages messages;
     private final EventReader events;
 
-    public BookingEventConsumer(NotificationService notifications, EventReader events) {
-        this.notifications = notifications;
+    public BookingEventConsumer(EventMessages messages, EventReader events) {
+        this.messages = messages;
         this.events = events;
     }
 
+    /** Every event carries the whole state, so each one is kept, also when it says nothing new to anybody. */
     @KafkaListener(topics = "booking.booking.v1")
     public void onBookingChanged(String message) {
-        EventEnvelope<BookingPayload> event = events.read(message, BookingPayload.class);
-        BookingPayload booking = event.payload();
-        switch (event.eventType()) {
-            case "booking.confirmed.v1" -> notifications.createNotification(event.eventId(), booking.customerId(),
-                    NotificationType.BOOKING_CONFIRMED, Map.of(
-                            "bookingId", booking.bookingId().toString(),
-                            "activityId", Objects.toString(booking.activityId(), ""),
-                            "totalAmount", Amounts.format(booking.totalAmount(), booking.currency()),
-                            "currency", Objects.toString(booking.currency(), "")));
-            case "booking.cancelled.v1" -> notifications.createNotification(event.eventId(), booking.customerId(),
-                    NotificationType.BOOKING_CANCELLED, Map.of(
-                            "bookingId", booking.bookingId().toString(),
-                            "reason", Objects.toString(booking.reason(), "Booking was cancelled"),
-                            "refund", refund(booking)));
-            default -> {
-                // The traveler sees the other changes on the site.
-            }
-        }
+        EventEnvelope<Payload> event = events.read(message, Payload.class);
+        Payload booking = event.payload();
+        messages.bookingChanged(EventReader.fact(event),
+                new BookingCopy(booking.bookingId(), event.aggregateVersion(), booking.customerId(), booking.providerId(),
+                        booking.scheduleId(), booking.activityTitle(), booking.language(), booking.startAt(),
+                        booking.participantsCount(), booking.status()),
+                new Money(booking.totalAmount(), booking.currency(), booking.refundAmount(), booking.cancelledBy()));
     }
 
-    private static String refund(BookingPayload booking) {
-        if (booking.refundAmount() == null) {
-            return "The booking was not paid yet when it was cancelled. If you did pay, you get all of it back.";
-        }
-        return booking.refundAmount() == 0 ? "Under the cancellation terms of this booking, nothing is returned."
-                : "You are getting %s %s back.".formatted(Amounts.format(booking.refundAmount(), booking.currency()), booking.currency());
-    }
-
-    private record BookingPayload(UUID bookingId, UUID activityId, UUID customerId, Long totalAmount,
-                                  String currency, Long refundAmount, String reason) {
-        private BookingPayload {
+    private record Payload(UUID bookingId, UUID scheduleId, UUID providerId, UUID customerId, String status,
+                           Integer participantsCount, Long totalAmount, String currency, Instant startAt,
+                           String activityTitle, String language, String cancelledBy, Long refundAmount) {
+        private Payload {
             Objects.requireNonNull(bookingId, "bookingId");
+            Objects.requireNonNull(scheduleId, "scheduleId");
+            Objects.requireNonNull(providerId, "providerId");
             Objects.requireNonNull(customerId, "customerId");
+            Objects.requireNonNull(status, "status");
+            Objects.requireNonNull(participantsCount, "participantsCount");
+            Objects.requireNonNull(totalAmount, "totalAmount");
+            Objects.requireNonNull(currency, "currency");
+            Objects.requireNonNull(startAt, "startAt");
         }
     }
 }

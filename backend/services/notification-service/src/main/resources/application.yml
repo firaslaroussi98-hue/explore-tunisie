@@ -19,16 +19,32 @@ spring:
     properties:
       mail.smtp.auth: ${SMTP_AUTH:false}
       mail.smtp.starttls.enable: ${SMTP_STARTTLS:false}
+      mail.smtp.starttls.required: ${SMTP_STARTTLS:false} # never continue in clear text
+      # Without limits a silent mail server would stop all emails.
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 10000
+      mail.smtp.writetimeout: 10000
 
 etx:
   outbox:
     enabled: false # this service publishes no events
+  site:
+    url: ${PUBLIC_URL:http://localhost:8080}
+    name: ${SITE_NAME:Explore Tunisia}
   email:
+    # false: messages only appear on the site, and each email is marked as skipped.
     enabled: ${EMAIL_ENABLED:false}
     from: ${EMAIL_FROM:noreply@example.test}
+  identity:
+    url: ${IDENTITY_SERVICE_URL:http://localhost:8084}
+    token-url: ${KEYCLOAK_TOKEN_URL:http://localhost:8081/realms/explore-tunisia/protocol/openid-connect/token}
+    client-id: etx-notification
+    client-secret: ${KEYCLOAK_NOTIFICATION_SECRET:dev-only-notification-secret}
   notification:
-    max-retries: ${NOTIFICATION_MAX_RETRIES:3}
-    base-retry-delay: ${NOTIFICATION_BASE_RETRY_DELAY:PT5M}
+    delivery-interval-ms: ${NOTIFICATION_DELIVERY_INTERVAL_MS:5000}
+    news-for: PT48H # how long an email is worth sending
+    remind-before: ${NOTIFICATION_REMIND_BEFORE:PT24H}
+    reminder-interval-ms: 60000
     retention-days: ${NOTIFICATION_RETENTION_DAYS:90}
 
 # Messages wait and are sent later when the mail server is down, so the service stays healthy.

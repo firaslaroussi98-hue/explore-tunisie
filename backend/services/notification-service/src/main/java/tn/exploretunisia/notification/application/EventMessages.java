@@ -1,0 +1,143 @@
+package tn.exploretunisia.notification.application;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import tn.exploretunisia.commons.event.ProcessedEvents;
+import tn.exploretunisia.notification.domain.BookingCopy;
+import tn.exploretunisia.notification.domain.NotificationDetails;
+import tn.exploretunisia.notification.domain.NotificationType;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.util.UUID;
+
+/** Decides who is told what about a fact. One event is told once, however often Kafka delivers it. */
+@Service
+@Transactional
+public class EventMessages {
+
+    private static final Logger log = LoggerFactory.getLogger(EventMessages.class);
+    private static final String CONFIRMED = "CONFIRMED";
+
+    /** @param occurredAt when it became true */
+    public record Fact(UUID eventId, String type, Instant occurredAt) {
+    }
+
+    /** @param refund empty when nobody had paid */
+    public record Money(long total, String currency, Long refund, String cancelledBy) {
+    }
+
+    private final NotificationService notifications;
+    private final Copies copies;
+    private final ProcessedEvents processed;
+    private final Duration newsFor;
+    private final Duration remindBefore;
+
+    public EventMessages(NotificationService notifications, Copies copies, ProcessedEvents processed,
+                         @Value("${etx.notification.news-for}") Duration newsFor,
+                         @Value("${etx.notification.remind-before}") Duration remindBefore) {
+        this.notifications = notifications;
+        this.copies = copies;
+        this.processed = processed;
+        this.newsFor = newsFor;
+        this.remindBefore = remindBefore;
+    }
+
+    public void bookingChanged(Fact fact, BookingCopy booking, Money money) {
+        if (!processed.isNew(fact.eventId())) {
+            return;
+        }
+        // Who books in the last hours has just read the confirmation: no reminder.
+        Instant remindAt = booking.startAt().minus(remindBefore);
+        boolean remind = CONFIRMED.equals(booking.status()) && fact.occurredAt().isBefore(remindAt);
+        if (!copies.save(booking, remind ? remindAt : null)) {
+            log.info("Booking {} has changed again since event {}", booking.bookingId(), fact.eventId());
+            return;
+        }
+        NotificationDetails details = NotificationDetails.ofBooking(booking);
+        switch (fact.type()) {
+            case "booking.confirmed.v1" -> {
+                tell(fact, booking, NotificationType.BOOKING_CONFIRMED, details.withAmount(money.total(), money.currency()));
+                tellProvider(fact, booking.providerId(), NotificationType.PROVIDER_BOOKING_CONFIRMED, details);
+            }
+            case "booking.cancelled.v1" -> {
+                NotificationDetails cancelled = details.withCancelledBy(money.cancelledBy());
+                tell(fact, booking, NotificationType.BOOKING_CANCELLED,
+                        cancelled.withAmount(money.refund(), money.currency()));
+                // A provider hears of a booking once it is paid, and knows what they cancelled themselves.
+                if (money.refund() != null && !"PROVIDER".equals(money.cancelledBy())) {
+                    tellProvider(fact, booking.providerId(), NotificationType.PROVIDER_BOOKING_CANCELLED, cancelled);
+                }
+            }
+            default -> {
+                // The rest is on the site.
+            }
+        }
+    }
+
+    /** @param amount what the event is about: the payment, or the refund */
+    public void paymentChanged(Fact fact, UUID customerId, UUID bookingId, long amount, String currency) {
+        NotificationType type = switch (fact.type()) {
+            case "payment.succeeded.v1" -> NotificationType.PAYMENT_SUCCEEDED;
+            case "payment.failed.v1" -> NotificationType.PAYMENT_FAILED;
+            case "refund.completed.v1" -> NotificationType.REFUND_COMPLETED;
+            default -> null; // on the site, or in the lists of finance
+        };
+        if (type == null || !processed.isNew(fact.eventId())) {
+            return;
+        }
+        // Bookings arrive on another topic. Without the copy the message only misses the title and the date.
+        BookingCopy booking = copies.booking(bookingId).orElse(null);
+        NotificationDetails details = booking == null ? NotificationDetails.ofUnknownBooking(bookingId)
+                : NotificationDetails.ofBooking(booking);
+        notifications.tell(customerId, type, booking == null ? null : booking.language(),
+                details.withAmount(amount, currency), until(fact));
+    }
+
+    public void providerChanged(Fact fact, UUID providerId, long version, UUID userId) {
+        if (!processed.isNew(fact.eventId()) || !copies.saveProvider(providerId, version, userId)) {
+            return;
+        }
+        NotificationType type = switch (fact.type()) {
+            case "provider.approved.v1" -> NotificationType.PROVIDER_APPROVED;
+            case "provider.application.rejected.v1" -> NotificationType.PROVIDER_REJECTED;
+            case "provider.application.changes-requested.v1" -> NotificationType.PROVIDER_CHANGES_REQUESTED;
+            case "provider.suspended.v1" -> NotificationType.PROVIDER_SUSPENDED;
+            case "provider.reactivated.v1" -> NotificationType.PROVIDER_REACTIVATED;
+            default -> null; // they changed it themselves
+        };
+        if (type != null) {
+            notifications.tell(userId, type, null, NotificationDetails.none(), until(fact));
+        }
+    }
+
+    public void activityChanged(Fact fact, UUID providerId, UUID activityId, String title) {
+        NotificationType type = switch (fact.type()) {
+            case "activity.published.v1", "activity.updated.v1" -> NotificationType.ACTIVITY_APPROVED;
+            case "activity.rejected.v1" -> NotificationType.ACTIVITY_REJECTED;
+            case "activity.suspended.v1" -> NotificationType.ACTIVITY_SUSPENDED;
+            case "activity.reinstated.v1" -> NotificationType.ACTIVITY_REINSTATED;
+            default -> null; // they archived it themselves
+        };
+        if (type != null && processed.isNew(fact.eventId())) {
+            tellProvider(fact, providerId, type, NotificationDetails.ofActivity(activityId, title));
+        }
+    }
+
+    private void tell(Fact fact, BookingCopy booking, NotificationType type, NotificationDetails details) {
+        notifications.tell(booking.customerId(), type, booking.language(), details, until(fact));
+    }
+
+    private void tellProvider(Fact fact, UUID providerId, NotificationType type, NotificationDetails details) {
+        copies.userOf(providerId).ifPresentOrElse(
+                user -> notifications.tell(user, type, null, details, until(fact)),
+                () -> log.error("Nobody is told {}: provider {} was never announced", type, providerId));
+    }
+
+    private Instant until(Fact fact) {
+        return fact.occurredAt().plus(newsFor);
+    }
+}

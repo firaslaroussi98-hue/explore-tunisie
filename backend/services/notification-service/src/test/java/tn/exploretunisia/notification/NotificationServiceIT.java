@@ -1,30 +1,68 @@
 package tn.exploretunisia.notification;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import tn.exploretunisia.notification.application.BookingReminders;
+import tn.exploretunisia.notification.application.Email;
+import tn.exploretunisia.notification.application.EmailDelivery;
+import tn.exploretunisia.notification.application.EmailSendException;
+import tn.exploretunisia.notification.application.EmailSender;
 import tn.exploretunisia.notification.application.NotificationService;
+import tn.exploretunisia.notification.application.RecipientContacts;
+import tn.exploretunisia.notification.application.RecipientContacts.Contact;
+import tn.exploretunisia.notification.domain.Audience;
 import tn.exploretunisia.notification.domain.Notification;
 import tn.exploretunisia.notification.domain.NotificationType;
 import tn.exploretunisia.testsupport.TestInfrastructure;
 
 import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.Executors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** A payment event published to a real Kafka ends up as a stored notification. */
-@SpringBootTest
+/** Events from a real Kafka, messages in a real database, and a mail server that can be switched off. */
+@SpringBootTest(properties = {"etx.email.enabled=true", "etx.notification.delivery-interval-ms=3600000",
+        "etx.notification.reminder-interval-ms=3600000"})
+@AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Tag("integration")
+@ExtendWith(OutputCaptureExtension.class)
 class NotificationServiceIT {
+
+    private record Sent(String to, Email email) {
+    }
 
     @DynamicPropertySource
     static void infrastructure(DynamicPropertyRegistry registry) {
@@ -36,28 +74,258 @@ class NotificationServiceIT {
     private KafkaTemplate<String, String> kafka;
     @Autowired
     private NotificationService notifications;
+    @Autowired
+    private EmailDelivery delivery;
+    @Autowired
+    private BookingReminders reminders;
+    @Autowired
+    private JdbcClient jdbc;
+    @Autowired
+    private MockMvc mvc;
+    @MockitoBean
+    private EmailSender mailServer;
+    @MockitoBean
+    private RecipientContacts contacts;
+
+    private final List<Sent> sent = new CopyOnWriteArrayList<>();
+    private volatile boolean mailServerIsDown;
+
+    private final UUID traveler = UUID.randomUUID();
+    private final UUID provider = UUID.randomUUID();
+    private final UUID providerUser = UUID.randomUUID();
+    private final UUID booking = UUID.randomUUID();
+    private Instant start = Instant.now().plus(Duration.ofDays(5));
+
+    @BeforeEach
+    void people() {
+        jdbc.sql("UPDATE notification SET status = 'SKIPPED' WHERE status IN ('PENDING', 'RETRYING')").update();
+        when(contacts.find(any())).thenAnswer(call -> Optional.of(new Contact(call.getArgument(0) + "@example.test", null)));
+        doAnswer(call -> {
+            assertThat(TransactionSynchronizationManager.isActualTransactionActive()).as("no transaction while sending").isFalse();
+            if (mailServerIsDown) {
+                throw new EmailSendException("down");
+            }
+            sent.add(new Sent(call.getArgument(0), call.getArgument(1)));
+            return null;
+        }).when(mailServer).send(any(), any());
+        identity("provider.updated.v1", 1);
+        await().atMost(Duration.ofSeconds(60)).until(() -> jdbc.sql("SELECT count(*) FROM provider_copy WHERE provider_id = ?")
+                .param(provider).query(Long.class).single() == 1);
+    }
 
     @Test
-    void everyEventIsToldOnce() {
-        UUID customer = UUID.randomUUID();
-        String failed = """
-                {"eventId":"%s","eventType":"payment.failed.v1","schemaVersion":1,"occurredAt":"2026-11-07T14:00:00Z",
-                 "aggregateId":"a","payload":{"paymentId":"%s","bookingId":"%s","customerId":"%s"}}
-                """.formatted(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), customer);
-        String confirmed = """
-                {"eventId":"%s","eventType":"booking.confirmed.v1","schemaVersion":1,"occurredAt":"2026-11-07T14:00:00Z",
-                 "aggregateId":"a","payload":{"bookingId":"%s","customerId":"%s","totalAmount":50000,"currency":"TND"}}
-                """.formatted(UUID.randomUUID(), UUID.randomUUID(), customer);
-        for (int i = 0; i < 2; i++) { // Kafka may deliver an event twice
-            kafka.send("payment.payment.v1", "a", failed);
-            kafka.send("booking.booking.v1", "a", confirmed);
-        }
-        kafka.send("booking.booking.v1", "a", confirmed.replaceFirst("\"eventId\":\"[^\"]+", "\"eventId\":\"" + UUID.randomUUID())
-                .replace("booking.confirmed.v1", "booking.cancelled.v1"));
+    void aConfirmedBookingIsToldOnceToBothInTheirLanguage(CapturedOutput output) {
+        String confirmed = booking("booking.confirmed.v1", 2, "CONFIRMED", "");
+        kafka.send("booking.booking.v1", booking.toString(), confirmed);
+        kafka.send("booking.booking.v1", booking.toString(), confirmed); // Kafka may deliver an event twice
+        awaitMessages(traveler, Audience.TRAVELER, NotificationType.BOOKING_CONFIRMED);
+        awaitMessages(providerUser, Audience.PROVIDER, NotificationType.PROVIDER_BOOKING_CONFIRMED);
 
+        delivery.sendWaiting();
+        delivery.sendWaiting();
+
+        assertThat(sent).extracting(Sent::to).containsExactlyInAnyOrder(traveler + "@example.test", providerUser + "@example.test");
+        assertThat(sentTo(traveler).html()).contains("dir=\"rtl\"", "Kayak", "91");
+        assertThat(sentTo(providerUser).text()).contains("Une réservation est payée").doesNotContain("TND");
+        assertThat(output.getAll()).doesNotContain("@example.test");
+    }
+
+    @Test
+    void aMailServerThatIsDownDelaysTheEmailsAndLosesNone() {
+        mailServerIsDown = true;
+        send(booking("booking.confirmed.v1", 2, "CONFIRMED", ""));
+        awaitMessages(traveler, Audience.TRAVELER, NotificationType.BOOKING_CONFIRMED);
+        delivery.sendWaiting();
+        assertThat(sent).isEmpty();
+        assertThat(emailStatus(traveler)).containsExactly("RETRYING");
+
+        mailServerIsDown = false;
+        delivery.sendWaiting(); // the first one waits a minute, the other was not tried
+        jdbc.sql("UPDATE notification SET next_retry_at = now() WHERE status = 'RETRYING'").update();
+        delivery.sendWaiting();
+        assertThat(sent).hasSize(2);
+        assertThat(emailStatus(traveler)).containsExactly("SENT");
+    }
+
+    @Test
+    void twoProgramsNeverSendTheSameEmail() throws Exception {
+        send(booking("booking.confirmed.v1", 2, "CONFIRMED", ""));
+        awaitMessages(traveler, Audience.TRAVELER, NotificationType.BOOKING_CONFIRMED);
+        try (var threads = Executors.newFixedThreadPool(4)) {
+            for (var run : threads.invokeAll(java.util.Collections.nCopies(4, (Callable<Void>) () -> {
+                delivery.sendWaiting();
+                return null;
+            }))) {
+                run.get();
+            }
+        }
+        assertThat(sent).hasSize(2);
+    }
+
+    @Test
+    void anAccountWithoutAnAddressIsAFailureAndNeverSent() {
+        when(contacts.find(any())).thenReturn(Optional.empty());
+        send(booking("booking.confirmed.v1", 2, "CONFIRMED", ""));
+        awaitMessages(traveler, Audience.TRAVELER, NotificationType.BOOKING_CONFIRMED);
+        delivery.sendWaiting();
+        assertThat(sent).isEmpty();
+        assertThat(emailStatus(traveler)).containsExactly("FAILED");
+    }
+
+    @Test
+    void theReminderComesOnceTheDayBefore() {
+        send(booking("booking.confirmed.v1", 2, "CONFIRMED", ""));
+        awaitMessages(traveler, Audience.TRAVELER, NotificationType.BOOKING_CONFIRMED);
+        reminders.remind();
+        assertThat(types(traveler, Audience.TRAVELER)).doesNotContain(NotificationType.BOOKING_REMINDER);
+
+        aDayBeforeTheStart();
+        reminders.remind();
+        reminders.remind();
+        assertThat(types(traveler, Audience.TRAVELER)).filteredOn(NotificationType.BOOKING_REMINDER::equals).hasSize(1);
+    }
+
+    @Test
+    void aCancelledBookingIsNeverRemindedEvenWhenTheEmailWasWaiting() {
+        send(booking("booking.confirmed.v1", 2, "CONFIRMED", ""));
+        awaitMessages(traveler, Audience.TRAVELER, NotificationType.BOOKING_CONFIRMED);
+        delivery.sendWaiting();
+        aDayBeforeTheStart();
+        reminders.remind();
+        send(booking("booking.cancelled.v1", 3, "CANCELLED", ",\"cancelledBy\":\"PROVIDER\",\"refundAmount\":91000"));
+        awaitMessages(traveler, Audience.TRAVELER, NotificationType.BOOKING_CONFIRMED, NotificationType.BOOKING_REMINDER,
+                NotificationType.BOOKING_CANCELLED);
+        sent.clear();
+        delivery.sendWaiting();
+        assertThat(sent).singleElement().satisfies(one -> assertThat(one.email().html()).contains("ألغى مقدم النشاط"));
+        // The provider did it, so nobody tells them.
+        assertThat(types(providerUser, Audience.PROVIDER)).containsExactly(NotificationType.PROVIDER_BOOKING_CONFIRMED);
+    }
+
+    @Test
+    void whoBooksInTheLastHoursIsNotReminded() {
+        start = Instant.now().plus(Duration.ofHours(13));
+        send(booking("booking.confirmed.v1", 2, "CONFIRMED", ""));
+        awaitMessages(traveler, Audience.TRAVELER, NotificationType.BOOKING_CONFIRMED);
+        reminders.remind();
+        assertThat(types(traveler, Audience.TRAVELER)).doesNotContain(NotificationType.BOOKING_REMINDER);
+    }
+
+    @Test
+    void anUnpaidBookingSaysNothingToTheProviderAndAnOldEventNothingToAnybody() {
+        send(booking("booking.created.v1", 1, "PENDING_PAYMENT", ""));
+        send(booking("booking.cancelled.v1", 3, "CANCELLED", ",\"cancelledBy\":\"TRAVELER\""));
+        send(booking("booking.confirmed.v1", 2, "CONFIRMED", "")); // replayed after a newer one
+        send(event("booking.confirmed.v1", 9, Instant.now().minus(Duration.ofDays(3)), bookingPayload("CONFIRMED", "")));
+        payment("payment.failed.v1"); // on another topic, so it says nothing about the order
+        send(booking("booking.completed.v1", 10, "COMPLETED", ""));
+        await().atMost(Duration.ofSeconds(30)).until(() -> jdbc.sql("SELECT count(*) FROM booking_copy WHERE booking_id = ? AND version = 10")
+                .param(booking).query(Long.class).single() == 1);
+        awaitMessages(traveler, Audience.TRAVELER, NotificationType.BOOKING_CANCELLED, NotificationType.PAYMENT_FAILED);
+        assertThat(types(providerUser, Audience.PROVIDER)).isEmpty();
+    }
+
+    @Test
+    void aRefundIsSentByEmailAndAFailedPaymentOnlyShown() {
+        payment("payment.failed.v1");
+        payment("payment.succeeded.v1");
+        payment("refund.completed.v1");
+        awaitMessages(traveler, Audience.TRAVELER, NotificationType.PAYMENT_FAILED, NotificationType.PAYMENT_SUCCEEDED,
+                NotificationType.REFUND_COMPLETED);
+        delivery.sendWaiting();
+        assertThat(sent).singleElement().satisfies(one -> assertThat(one.email().text()).contains("45,500 TND"));
+    }
+
+    @Test
+    void aProviderHearsTheDecisionsOfStaff() {
+        identity("provider.approved.v1", 2);
+        String activity = "{\"activityId\":\"%s\",\"providerId\":\"%s\",\"title\":\"Kayak\"}".formatted(UUID.randomUUID(), provider);
+        for (String type : List.of("activity.rejected.v1", "activity.published.v1", "activity.archived.v1")) {
+            kafka.send("catalog.activity.v1", "a", event(type, 1, Instant.now(), activity));
+        }
+        awaitMessages(providerUser, Audience.PROVIDER, NotificationType.PROVIDER_APPROVED, NotificationType.ACTIVITY_REJECTED,
+                NotificationType.ACTIVITY_APPROVED);
+        assertThat(types(providerUser, Audience.TRAVELER)).isEmpty();
+    }
+
+    @Test
+    void everyoneReadsOnlyTheirOwn() throws Exception {
+        send(booking("booking.confirmed.v1", 2, "CONFIRMED", ""));
+        awaitMessages(traveler, Audience.TRAVELER, NotificationType.BOOKING_CONFIRMED);
+        UUID id = notifications.getUserNotifications(traveler, Audience.TRAVELER, PageRequest.of(0, 1)).getContent().getFirst().getId();
+        RequestPostProcessor stranger = as(UUID.randomUUID());
+
+        mvc.perform(get("/api/v1/notifications/" + id).with(stranger)).andExpect(status().isNotFound());
+        mvc.perform(post("/api/v1/notifications/" + id + "/read").with(stranger)).andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/notifications/unread-count").with(as(traveler))).andExpect(jsonPath("$.unread").value(1));
+        mvc.perform(get("/api/v1/notifications").with(as(traveler))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].details.activityTitle").value("Kayak"))
+                .andExpect(jsonPath("$.items[0].details.amount").value(91000));
+        mvc.perform(post("/api/v1/notifications/" + id + "/read").with(as(traveler))).andExpect(status().isNoContent());
+        mvc.perform(get("/api/v1/notifications/unread-count").with(as(traveler))).andExpect(jsonPath("$.unread").value(0));
+        mvc.perform(get("/api/v1/notifications/unread-count")).andExpect(status().isUnauthorized());
+        // The email is another row: nobody reads its delivery through this API.
+        UUID email = jdbc.sql("SELECT id FROM notification WHERE recipient_id = ? AND channel = 'EMAIL'").param(traveler)
+                .query(UUID.class).single();
+        mvc.perform(get("/api/v1/notifications/" + email).with(as(traveler))).andExpect(status().isNotFound());
+    }
+
+    private static RequestPostProcessor as(UUID user) {
+        return jwt().jwt(token -> token.subject(user.toString()));
+    }
+
+    private void aDayBeforeTheStart() {
+        jdbc.sql("UPDATE booking_copy SET remind_at = now() WHERE booking_id = ? AND remind_at IS NOT NULL").param(booking).update();
+    }
+
+    private void awaitMessages(UUID user, Audience audience, NotificationType... expected) {
         await().atMost(Duration.ofSeconds(30)).untilAsserted(() ->
-                assertThat(notifications.getUserNotifications(customer, PageRequest.of(0, 10)).getContent())
-                        .extracting(Notification::getType).containsExactlyInAnyOrder(NotificationType.PAYMENT_FAILED,
-                                NotificationType.BOOKING_CONFIRMED, NotificationType.BOOKING_CANCELLED));
+                assertThat(types(user, audience)).containsExactlyInAnyOrder(expected));
+    }
+
+    private List<NotificationType> types(UUID user, Audience audience) {
+        return notifications.getUserNotifications(user, audience, PageRequest.of(0, 20)).map(Notification::getType).getContent();
+    }
+
+    private List<String> emailStatus(UUID user) {
+        return jdbc.sql("SELECT status FROM notification WHERE recipient_id = ? AND channel = 'EMAIL'").param(user)
+                .query(String.class).list();
+    }
+
+    private Email sentTo(UUID user) {
+        return sent.stream().filter(one -> one.to().startsWith(user.toString())).findFirst().orElseThrow().email();
+    }
+
+    private void send(String event) {
+        kafka.send("booking.booking.v1", booking.toString(), event);
+    }
+
+    private void payment(String type) {
+        kafka.send("payment.payment.v1", "p", event(type, 1, Instant.now(), """
+                {"paymentId":"%s","bookingId":"%s","customerId":"%s","amount":45500,"currency":"TND"}"""
+                .formatted(UUID.randomUUID(), UUID.randomUUID(), traveler)));
+    }
+
+    private void identity(String type, int version) {
+        kafka.send("identity.provider.v1", provider.toString(), event(type, version, Instant.now(),
+                "{\"providerId\":\"%s\",\"userId\":\"%s\",\"businessName\":\"B\",\"status\":\"ACTIVE\"}".formatted(provider, providerUser)));
+    }
+
+    private String booking(String type, int version, String status, String more) {
+        return event(type, version, Instant.now(), bookingPayload(status, more));
+    }
+
+    private String bookingPayload(String status, String more) {
+        return """
+                {"bookingId":"%s","scheduleId":"%s","activityId":"%s","providerId":"%s","customerId":"%s","status":"%s",
+                 "participantsCount":2,"totalAmount":91000,"currency":"TND","startAt":"%s","activityTitle":"Kayak","language":"ar"%s}
+                """.formatted(booking, UUID.randomUUID(), UUID.randomUUID(), provider, traveler, status, start, more);
+    }
+
+    private static String event(String type, int version, Instant occurredAt, String payload) {
+        return """
+                {"eventId":"%s","eventType":"%s","schemaVersion":1,"occurredAt":"%s","aggregateId":"a","aggregateVersion":%d,
+                 "payload":%s}
+                """.formatted(UUID.randomUUID(), type, occurredAt, version, payload);
     }
 }

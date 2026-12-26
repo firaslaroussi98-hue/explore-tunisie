@@ -1,13 +1,46 @@
 package tn.exploretunisia.notification.domain;
 
-/**
- * Types of notifications the system can send.
- */
+import static tn.exploretunisia.notification.domain.Audience.PROVIDER;
+import static tn.exploretunisia.notification.domain.Audience.TRAVELER;
+
+/** What a message is about. Every type with an email needs its texts in {@code messages/email_*.properties}. */
 public enum NotificationType {
-    BOOKING_CONFIRMED,
-    PAYMENT_SUCCEEDED,
-    PAYMENT_FAILED,
-    BOOKING_CANCELLED,
-    REFUND_COMPLETED,
-    REVIEW_REMINDER
+    BOOKING_CONFIRMED(TRAVELER, true),
+    /** The confirmation says it by email. */
+    PAYMENT_SUCCEEDED(TRAVELER, false),
+    /** The traveler is on the page and sees it. */
+    PAYMENT_FAILED(TRAVELER, false),
+    BOOKING_CANCELLED(TRAVELER, true),
+    REFUND_COMPLETED(TRAVELER, true),
+    BOOKING_REMINDER(TRAVELER, true),
+    /** For milestone 9: nothing creates it yet. */
+    REVIEW_REMINDER(TRAVELER, false),
+
+    PROVIDER_BOOKING_CONFIRMED(PROVIDER, true),
+    PROVIDER_BOOKING_CANCELLED(PROVIDER, true),
+    PROVIDER_APPROVED(PROVIDER, true),
+    PROVIDER_REJECTED(PROVIDER, true),
+    PROVIDER_CHANGES_REQUESTED(PROVIDER, true),
+    PROVIDER_SUSPENDED(PROVIDER, true),
+    PROVIDER_REACTIVATED(PROVIDER, true),
+    ACTIVITY_APPROVED(PROVIDER, true),
+    ACTIVITY_REJECTED(PROVIDER, true),
+    ACTIVITY_SUSPENDED(PROVIDER, true),
+    ACTIVITY_REINSTATED(PROVIDER, true);
+
+    private final Audience audience;
+    private final boolean emailed;
+
+    NotificationType(Audience audience, boolean emailed) {
+        this.audience = audience;
+        this.emailed = emailed;
+    }
+
+    public Audience audience() {
+        return audience;
+    }
+
+    public boolean isEmailed() {
+        return emailed;
+    }
 }

@@ -2,6 +2,7 @@ package tn.exploretunisia.notification.domain;
 
 import org.junit.jupiter.api.Test;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -11,52 +12,61 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class NotificationTest {
 
     private static final Instant NOW = Instant.parse("2026-11-07T14:00:00Z");
-    private static final Instant LATER = NOW.plusSeconds(300);
+    private static final Instant TOO_LATE = NOW.plus(Duration.ofHours(48));
 
     @Test
-    void startsPending() {
-        Notification notification = email();
-
-        assertThat(notification.getStatus()).isEqualTo(NotificationStatus.PENDING);
-        assertThat(notification.getRetryCount()).isZero();
-        assertThat(notification.isPending()).isTrue();
+    void aMessageOnTheSiteIsDeliveredOnceStored() {
+        Notification message = Notification.inApp(UUID.randomUUID(), NotificationType.BOOKING_CONFIRMED,
+                NotificationDetails.none(), NOW);
+        assertThat(message.getStatus()).isEqualTo(NotificationStatus.SENT);
+        assertThat(message.getAudience()).isEqualTo(Audience.TRAVELER);
     }
 
     @Test
     void sendingTwiceKeepsTheFirstDate() {
-        Notification notification = email();
+        Notification email = email();
+        email.claim(Duration.ofMinutes(5), NOW);
+        email.markSent("S", "B", NOW);
+        email.markSent("S", "B", NOW.plusSeconds(300));
 
-        notification.markSent(NOW);
-        notification.markSent(LATER);
+        assertThat(email.getStatus()).isEqualTo(NotificationStatus.SENT);
+        assertThat(email.getSentAt()).isEqualTo(NOW);
+    }
 
-        assertThat(notification.getStatus()).isEqualTo(NotificationStatus.SENT);
-        assertThat(notification.getSentAt()).isEqualTo(NOW);
+    /** A mail server that is down for a whole day loses nothing. */
+    @Test
+    void waitsLongerAndLongerAndGivesUpOnlyWhenItIsOldNews() {
+        Notification email = email();
+        Instant now = NOW;
+        int attempts = 0;
+        while (email.isPending()) {
+            email.claim(Duration.ofMinutes(5), now);
+            email.retryLater("down", now);
+            attempts++;
+            if (attempts == 1) {
+                assertThat(email.getNextRetryAt()).isEqualTo(NOW.plus(Duration.ofMinutes(1)));
+            }
+            if (email.isPending()) {
+                assertThat(Duration.between(now, email.getNextRetryAt())).isLessThanOrEqualTo(Duration.ofHours(1));
+                now = email.getNextRetryAt();
+            }
+        }
+        assertThat(email.getStatus()).isEqualTo(NotificationStatus.FAILED);
+        assertThat(now).isBetween(TOO_LATE.minus(Duration.ofHours(1)), TOO_LATE);
+        assertThat(attempts).isBetween(48, 60);
     }
 
     @Test
-    void aFailureWithARetryDateStaysPendingAndWithoutOneIsFinal() {
-        Notification notification = email();
-
-        notification.markFailed("SMTP down", LATER, NOW);
-        assertThat(notification.getStatus()).isEqualTo(NotificationStatus.RETRYING);
-        assertThat(notification.isPending()).isTrue();
-
-        notification.markFailed("SMTP down", null, LATER);
-        assertThat(notification.getStatus()).isEqualTo(NotificationStatus.FAILED);
-        assertThat(notification.isPending()).isFalse();
-        assertThat(notification.getRetryCount()).isEqualTo(2);
-    }
-
-    @Test
-    void requiresSubjectAndBody() {
-        assertThatThrownBy(() -> Notification.create(UUID.randomUUID(), NotificationType.BOOKING_CONFIRMED,
-                NotificationChannel.EMAIL, " ", "Body", NOW)).isInstanceOf(NotificationDomainException.class);
-        assertThatThrownBy(() -> Notification.create(UUID.randomUUID(), NotificationType.BOOKING_CONFIRMED,
-                NotificationChannel.EMAIL, "Subject", null, NOW)).isInstanceOf(NotificationDomainException.class);
+    void whatIsSentOrSkippedStaysSo() {
+        Notification skipped = email();
+        skipped.skip("off", NOW);
+        assertThatThrownBy(() -> skipped.claim(Duration.ofMinutes(5), NOW)).isInstanceOf(NotificationDomainException.class);
+        assertThat(skipped.getStatus()).isEqualTo(NotificationStatus.SKIPPED);
+        assertThat(skipped.getSentAt()).isNull();
     }
 
     private static Notification email() {
-        return Notification.create(UUID.randomUUID(), NotificationType.BOOKING_CONFIRMED, NotificationChannel.EMAIL,
-                "Subject", "Body", NOW);
+        return Notification.email(UUID.randomUUID(), NotificationType.BOOKING_CONFIRMED, "fr", NotificationDetails.none(),
+                TOO_LATE, NOW);
     }
 }

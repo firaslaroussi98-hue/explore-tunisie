@@ -1,0 +1,97 @@
+package tn.exploretunisia.notification.application;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import tn.exploretunisia.notification.domain.NotificationDetails;
+import tn.exploretunisia.notification.domain.NotificationType;
+
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.util.Properties;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class EmailWriterTest {
+
+    private static final UUID ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
+    private static final NotificationDetails BOOKING = new NotificationDetails(ID, ID, null, "Kayak",
+            Instant.parse("2027-01-10T08:30:00Z"), 3, 45_500L, "TND", null);
+
+    private final EmailWriter writer = new EmailWriter("https://site.test/", "Explore Tunisia");
+
+    /** A missing text would leave an email unsent for two days. */
+    @ParameterizedTest
+    @ValueSource(strings = {"fr", "ar", "en"})
+    void everyEmailCanBeWrittenInEveryLanguage(String language) {
+        for (NotificationType type : NotificationType.values()) {
+            if (type.isEmailed()) {
+                for (String who : new String[]{null, "TRAVELER", "PROVIDER", "SUPPORT"}) {
+                    Email email = writer.write(type, BOOKING.withCancelledBy(who), language);
+                    assertThat(email.subject() + email.text()).as(type + " " + language)
+                            .doesNotContain("{", "}").contains("Explore Tunisia");
+                }
+            }
+        }
+    }
+
+    @Test
+    void theThreeFilesHaveTheSameTexts() throws IOException {
+        assertThat(texts("ar").stringPropertyNames()).isEqualTo(texts("fr").stringPropertyNames());
+        assertThat(texts("en").stringPropertyNames()).isEqualTo(texts("fr").stringPropertyNames());
+    }
+
+    @Test
+    void theConfirmationSaysWhatWasBookedInTunisianTime() {
+        Email email = writer.write(NotificationType.BOOKING_CONFIRMED, BOOKING, "fr");
+        assertThat(email.subject()).isEqualTo("Votre réservation est confirmée - Explore Tunisia");
+        assertThat(email.text()).contains("Kayak", "dimanche 10 janvier 2027 à 09:30", " : 3", "45,500 TND",
+                "https://site.test/fr/bookings/" + ID);
+    }
+
+    @Test
+    void arabicIsReallyRightToLeft() {
+        Email email = writer.write(NotificationType.BOOKING_CONFIRMED, BOOKING, "ar");
+        assertThat(email.html()).contains("<html lang=\"ar\" dir=\"rtl\">", "<bdi>Kayak</bdi>");
+        assertThat(email.subject()).contains("حجزك مؤكد");
+        assertThat(email.text()).contains("09:30", "/ar/bookings/");
+    }
+
+    @Test
+    void aCancellationSaysWhoAndWhatComesBack() {
+        assertThat(cancelled("PROVIDER", 45_500L)).contains("Le prestataire a annulé", "vous est remboursé", "45,500 TND");
+        assertThat(cancelled("TRAVELER", 0L)).contains("Vous avez annulé", "rien n’est remboursé").doesNotContain("TND");
+        assertThat(cancelled("TRAVELER", null)).contains("Aucun paiement").doesNotContain("TND");
+    }
+
+    @Test
+    void aTitleIsNeverCode() {
+        NotificationDetails hostile = NotificationDetails.ofActivity(ID, "<img src=x onerror=alert(1)>");
+        assertThat(writer.write(NotificationType.ACTIVITY_REJECTED, hostile, "fr").html())
+                .doesNotContain("<img").contains("&lt;img");
+    }
+
+    @Test
+    void aProviderGoesToTheirSpaceAndAnUnknownLanguageIsFrench() {
+        assertThat(writer.write(NotificationType.PROVIDER_BOOKING_CONFIRMED, BOOKING.withAmount(null, null), null).text())
+                .contains("https://site.test/backoffice/fr/sessions/" + ID, "Kayak");
+        assertThat(writer.write(NotificationType.PROVIDER_REJECTED, NotificationDetails.none(), "de").text())
+                .contains("https://site.test/backoffice/fr/application");
+    }
+
+    private String cancelled(String who, Long refund) {
+        return writer.write(NotificationType.BOOKING_CANCELLED, BOOKING.withCancelledBy(who).withAmount(refund, "TND"), "fr").text();
+    }
+
+    private static Properties texts(String language) throws IOException {
+        Properties texts = new Properties();
+        try (var in = new InputStreamReader(EmailWriterTest.class.getResourceAsStream("/messages/email_" + language + ".properties"),
+                StandardCharsets.UTF_8)) {
+            texts.load(in);
+        }
+        return texts;
+    }
+}
