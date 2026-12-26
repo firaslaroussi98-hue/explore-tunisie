@@ -84,6 +84,10 @@ public class Booking {
     @Column(name = "children", nullable = false, updatable = false)
     private int children;
 
+    /** Of the site when it was made, for the messages about it. Empty for bookings from before. */
+    @Column(name = "language", length = 2, updatable = false)
+    private String language;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 32)
     private BookingStatus status;
@@ -109,7 +113,8 @@ public class Booking {
     }
 
     public static Booking createHold(UUID customerId, ActivitySchedule schedule, ActivityCopy activity, CancellationTerms terms,
-                                     Travelers travelers, Instant now, Instant holdExpiresAt, String idempotencyKey) {
+                                     Travelers travelers, String language, Instant now, Instant holdExpiresAt,
+                                     String idempotencyKey) {
         Booking booking = new Booking();
         booking.id = UUID.randomUUID();
         booking.scheduleId = schedule.getId();
@@ -130,6 +135,7 @@ public class Booking {
         booking.contactPhone = travelers.contactPhone();
         booking.totalAmount = Math.multiplyExact(booking.unitPriceAmount, travelers.count());
         booking.totalCurrency = activity.priceCurrency();
+        booking.language = language;
         booking.status = BookingStatus.PENDING_PAYMENT;
         booking.holdExpiresAt = holdExpiresAt;
         booking.idempotencyKey = idempotencyKey;
@@ -213,6 +219,10 @@ public class Booking {
 
     public UUID getCustomerId() {
         return customerId;
+    }
+
+    public String getLanguage() {
+        return language;
     }
 
     public String getActivityTitle() {

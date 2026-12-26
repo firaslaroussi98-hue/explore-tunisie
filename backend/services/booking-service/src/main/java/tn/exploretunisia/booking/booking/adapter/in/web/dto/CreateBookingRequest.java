@@ -22,7 +22,9 @@ public record CreateBookingRequest(
         @Schema(description = "The total the traveler saw, in minor units. Another price answers 409 PRICE_CHANGED.")
         @NotNull @Positive Long totalAmount,
         @Schema(description = "The cancellation policy the traveler saw. Another one answers 409 POLICY_CHANGED.")
-        @Size(max = 16) String cancellationPolicy
+        @Size(max = 16) String cancellationPolicy,
+        @Schema(description = "The language the traveler reads the site in. Messages about the booking use it.")
+        @Pattern(regexp = "fr|ar|en") String language
 ) {
 
     public Travelers travelers() {

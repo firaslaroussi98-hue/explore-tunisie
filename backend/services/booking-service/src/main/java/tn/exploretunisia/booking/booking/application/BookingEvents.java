@@ -28,6 +28,7 @@ class BookingEvents {
     static final String REFUND_REQUIRED = "booking.refund-required.v1";
 
     /**
+     * @param language     of the site when it was booked, for messages to the traveler; empty for old bookings
      * @param refundAmount what a paid booking gives back; empty when it was cancelled before it was paid, and then all that
      *                     still comes goes back
      */
@@ -35,7 +36,7 @@ class BookingEvents {
     record State(UUID bookingId, UUID scheduleId, UUID activityId, UUID providerId, UUID customerId, String status,
                  int participantsCount, long totalAmount, String currency, Instant startAt, Instant endAt,
                  String cancellationPolicy, Instant holdExpiresAt, CancelledBy cancelledBy, Long refundAmount,
-                 String reason) {
+                 String reason, String activityTitle, String language) {
     }
 
     private final OutboxRecorder outbox;
@@ -62,6 +63,6 @@ class BookingEvents {
                         booking.getCustomerId(), booking.getStatus().name(), booking.getParticipantsCount(),
                         booking.getTotalAmount(), booking.getTotalCurrency(), booking.getSessionStartAt(),
                         booking.getSessionEndAt(), booking.getCancellationPolicy(), booking.getHoldExpiresAt(),
-                        cancelledBy, refundAmount, reason)));
+                        cancelledBy, refundAmount, reason, booking.getActivityTitle(), booking.getLanguage())));
     }
 }
