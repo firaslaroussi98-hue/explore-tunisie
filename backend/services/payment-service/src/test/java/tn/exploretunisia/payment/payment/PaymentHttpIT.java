@@ -96,6 +96,8 @@ class PaymentHttpIT extends PaymentIntegrationTest {
         http.perform(post(path + "/" + attempt + "/check").with(user(staff, "FINANCE"))).andExpect(status().isNoContent());
         http.perform(post(path + "/" + attempt + "/close").with(user(staff, "FINANCE")).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"note\": \" \"}")).andExpect(status().isBadRequest());
+        http.perform(post(path + "/" + attempt + "/close").with(user(customer, "FINANCE")).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"note\": \"mine\"}")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("OWN_PAYMENT"));
         http.perform(post(path + "/" + attempt + "/close").with(user(staff, "FINANCE")).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"note\": \"Not paid, says their portal\"}")).andExpect(status().isNoContent());
         http.perform(post(path + "/" + attempt + "/close").with(user(staff, "FINANCE")).contentType(MediaType.APPLICATION_JSON)
@@ -125,6 +127,12 @@ class PaymentHttpIT extends PaymentIntegrationTest {
         // The traveler is told that the money is on its way back, not about our problem.
         http.perform(get("/api/v1/payments/by-booking/" + booking).with(user(customer, "TRAVELER")))
                 .andExpect(jsonPath("$.refunds[0].amount").value(PRICE)).andExpect(jsonPath("$.refunds[0].completedAt").doesNotExist());
+        // Whoever paid may work in finance, but not on this one.
+        RequestPostProcessor own = user(customer, "FINANCE");
+        http.perform(post(path + "/" + refund + "/send-again").with(own)).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("OWN_PAYMENT"));
+        http.perform(post(path + "/" + refund + "/complete").with(own).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"note\": \"mine\"}")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("OWN_PAYMENT"));
         http.perform(post(path + "/" + refund + "/send-again").with(finance)).andExpect(status().isNoContent());
         http.perform(post(path + "/" + refund + "/send-again").with(finance)).andExpect(status().isConflict());
         refunds.sendRequested();

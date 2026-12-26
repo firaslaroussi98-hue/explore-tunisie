@@ -24,7 +24,8 @@ checks are only a first filter.
 - **Ownership:** checked in the application layer. Someone else's object answers 404, like a missing one.
 - **Roles:** `TRAVELER`, `PROVIDER`, and the staff roles. `MODERATOR` decides on providers, activities and
   reviews, `FINANCE` on refunds and payouts, `SUPPORT` on cancellations; `ADMIN` may do all. Support and finance never see who
-  booked or paid. Nobody decides about their own booking, activity or earnings.
+  booked or paid. Nobody decides about their own booking, payment, refund, activity
+  or earnings.
 - **Providers:** the role `PROVIDER` and the claim `provider_id` follow the staff decision automatically
   ([ADR-0015](adr/0015-provider-access-in-keycloak.md)).
 

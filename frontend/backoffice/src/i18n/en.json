@@ -235,7 +235,8 @@
     "PAYOUT_ABOVE_BALANCE": "This amount is more than the site owes this provider.",
     "IDEMPOTENCY_KEY_REUSED": "A transfer was already recorded from this form. Check the list before you try again.",
     "PAYOUT_ALREADY_REVERSED": "This transfer is already taken back.",
-    "OWN_EARNINGS": "These are your own earnings. Another member of the team must decide."
+    "OWN_EARNINGS": "These are your own earnings. Another member of the team must decide.",
+    "OWN_PAYMENT": "This payment is your own. Another member of the team must decide."
   },
   "activity": {
     "new": "New activity",

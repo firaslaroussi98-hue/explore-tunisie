@@ -94,7 +94,7 @@ function Booking({ id }: { id: string }) {
     [t('book.total'), money(booking.totalAmount)],
     [t('book.contact'), booking.contactName && <><bdi>{booking.contactName}</bdi><br /><span dir="ltr">{booking.contactPhone}</span></>],
     [t('activity.cancellation'), booking.cancellationPolicy && t(`activity.policy.${booking.cancellationPolicy}`)],
-    [t('booking.number'), <span key="number" dir="ltr" className="break-all">{booking.id}</span>],
+    [t('booking.number'), <span key="number" dir="ltr" className="text-sm break-all">{booking.id}</span>],
   ];
   return (
     <div className="max-w-2xl space-y-8">

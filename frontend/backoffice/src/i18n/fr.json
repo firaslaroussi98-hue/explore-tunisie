@@ -235,7 +235,8 @@
     "PAYOUT_ABOVE_BALANCE": "Ce montant dépasse ce que le site doit à ce prestataire.",
     "IDEMPOTENCY_KEY_REUSED": "Un virement a déjà été enregistré depuis ce formulaire. Vérifiez la liste avant de recommencer.",
     "PAYOUT_ALREADY_REVERSED": "Ce virement est déjà annulé.",
-    "OWN_EARNINGS": "Ce sont vos propres revenus. Un autre membre de l’équipe doit décider."
+    "OWN_EARNINGS": "Ce sont vos propres revenus. Un autre membre de l’équipe doit décider.",
+    "OWN_PAYMENT": "Ce paiement est le vôtre. Un autre membre de l’équipe doit décider."
   },
   "activity": {
     "new": "Nouvelle activité",

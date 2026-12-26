@@ -46,7 +46,7 @@ public class BookingEventConsumer {
 
     private static String refund(BookingPayload booking) {
         if (booking.refundAmount() == null) {
-            return "Nothing was charged. If a payment still arrives, you get all of it back.";
+            return "The booking was not paid yet when it was cancelled. If you did pay, you get all of it back.";
         }
         return booking.refundAmount() == 0 ? "Under the cancellation terms of this booking, nothing is returned."
                 : "You are getting %s %s back.".formatted(Amounts.format(booking.refundAmount(), booking.currency()), booking.currency());

@@ -153,6 +153,8 @@ class EarningsIT extends PaymentIntegrationTest {
         payOut(60_000, "k1").andExpect(status().isNoContent());
         payOut(60_000, "k1").andExpect(status().isNoContent());
         payOut(10_000, "k1").andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("IDEMPOTENCY_KEY_REUSED"));
+        // The same amount with another reference is another transfer. It must not vanish.
+        payOut(60_000, "Transfer 13", "k1").andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("IDEMPOTENCY_KEY_REUSED"));
 
         RequestPostProcessor owner = provider(provider);
         http.perform(get("/api/v1/provider/earnings").with(owner)).andExpect(jsonPath("$.balance").value(25_000));
@@ -241,8 +243,12 @@ class EarningsIT extends PaymentIntegrationTest {
     }
 
     private ResultActions payOut(long amount, String key) throws Exception {
+        return payOut(amount, " Transfer 12 ", key);
+    }
+
+    private ResultActions payOut(long amount, String note, String key) throws Exception {
         return http.perform(post("/api/v1/admin/earnings/" + provider + "/payouts").with(finance).header("Idempotency-Key", key)
-                .contentType(MediaType.APPLICATION_JSON).content("{\"amount\": " + amount + ", \"note\": \" Transfer 12 \"}"));
+                .contentType(MediaType.APPLICATION_JSON).content("{\"amount\": " + amount + ", \"note\": \"" + note + "\"}"));
     }
 
     private ResultActions json(String path, String body, RequestPostProcessor who) throws Exception {

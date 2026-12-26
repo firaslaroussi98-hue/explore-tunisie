@@ -183,7 +183,7 @@
 | POST | `/api/v1/admin/earnings/payouts/{entryId}/reversal` | FINANCE, ADMIN | `{"note": "..."}`: it was a mistake, or came back. `204`. |
 
 Codes: `PAYMENT_NOT_OPEN`, `PAYMENT_IN_PROGRESS` (a second attempt could make the traveler pay twice), `TOO_MANY_PAYMENT_ATTEMPTS`,
-`PAYMENT_PROVIDER_UNAVAILABLE` (503), `ATTEMPT_ALREADY_CLEAR`, `REFUND_STATE_CONFLICT`,
+`PAYMENT_PROVIDER_UNAVAILABLE` (503), `ATTEMPT_ALREADY_CLEAR`, `REFUND_STATE_CONFLICT`, `OWN_PAYMENT`,
 `PAYOUT_ABOVE_BALANCE`, `PAYOUT_ALREADY_REVERSED`, `IDEMPOTENCY_KEY_REUSED`, `OWN_EARNINGS`.
 
 The simulator signs `X-Sandbox-Signature: t=<seconds>,v1=<hex HMAC-SHA256 of "seconds.body">` over

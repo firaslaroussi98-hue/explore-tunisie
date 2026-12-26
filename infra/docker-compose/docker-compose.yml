@@ -239,6 +239,7 @@ services:
       # A simulator, no money moves. It refuses to start in production. `none`: nothing can be paid.
       PUBLIC_URL: http://localhost:8080
       PAYMENT_PROVIDER: ${PAYMENT_PROVIDER:-sandbox}
+      COMMISSION_PERCENT: ${COMMISSION_PERCENT:-15}
       PAYMENT_SANDBOX_REFUNDS_IN_PART: ${PAYMENT_SANDBOX_REFUNDS_IN_PART:-true}
       PAYMENT_SANDBOX_SECRET: ${PAYMENT_SANDBOX_SECRET:-local-simulator-only}
 

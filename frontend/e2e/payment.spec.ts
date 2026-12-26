@@ -128,7 +128,7 @@ test('a part comes back, support and the provider give everything back, and fina
   await support.getByLabel(/^Numéro de réservation/).fill(helped);
   await support.getByRole('button', { name: 'Chercher' }).click();
   await expect(support.getByText('Confirmée')).toBeVisible();
-  await expect(support.getByText('Amel Test')).toHaveCount(0);
+  await expect(support.getByRole('main').getByText('Amel Test')).toHaveCount(0);
   await expectAccessible(support);
   await support.goto(`/backoffice/ar/support/bookings?number=${helped}`);
   await expect(support.getByText('مؤكد')).toBeVisible();

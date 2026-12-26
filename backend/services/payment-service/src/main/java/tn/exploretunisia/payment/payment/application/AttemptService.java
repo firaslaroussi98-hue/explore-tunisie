@@ -11,6 +11,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import tn.exploretunisia.commons.audit.AuditRecorder;
 import tn.exploretunisia.commons.error.ResourceNotFoundException;
+import tn.exploretunisia.commons.security.CurrentPrincipal;
 import tn.exploretunisia.payment.payment.application.port.out.PaymentAttemptRepository;
 import tn.exploretunisia.payment.payment.application.port.out.PaymentProvider;
 import tn.exploretunisia.payment.payment.application.port.out.PaymentProvider.Message;
@@ -23,6 +24,7 @@ import tn.exploretunisia.payment.payment.domain.Payment;
 import tn.exploretunisia.payment.payment.domain.Payment.PaymentStatus;
 import tn.exploretunisia.payment.payment.domain.PaymentAttempt;
 import tn.exploretunisia.payment.payment.domain.PaymentAttempt.AttemptStatus;
+import tn.exploretunisia.payment.payment.domain.PaymentDomainException;
 import tn.exploretunisia.payment.payment.domain.PaymentWebhookEvent;
 import tn.exploretunisia.payment.payment.domain.PaymentWebhookEvent.ProcessingStatus;
 import tn.exploretunisia.payment.payment.domain.Refund;
@@ -60,12 +62,13 @@ public class AttemptService {
     private final PaymentEvents events;
     private final PaymentLock locked;
     private final AuditRecorder audit;
+    private final CurrentPrincipal principal;
     private final TaskExecutor executor;
     private final Clock clock;
     private final TransactionTemplate transaction;
 
     AttemptService(PaymentRepository payments, PaymentAttemptRepository attempts, PaymentWebhookEventRepository messages,
-                   Providers providers, RefundService refunds, PaymentEvents events, PaymentLock locked, AuditRecorder audit,
+                   Providers providers, RefundService refunds, PaymentEvents events, PaymentLock locked, AuditRecorder audit, CurrentPrincipal principal,
                    @Qualifier("applicationTaskExecutor") TaskExecutor executor, Clock clock, PlatformTransactionManager transactions) {
         this.payments = payments;
         this.attempts = attempts;
@@ -75,6 +78,7 @@ public class AttemptService {
         this.events = events;
         this.locked = locked;
         this.audit = audit;
+        this.principal = principal;
         this.executor = executor;
         this.clock = clock;
         this.transaction = new TransactionTemplate(transactions);
@@ -179,6 +183,9 @@ public class AttemptService {
     /** Finance checked with the company: no money to keep. If money comes after all, it still counts. */
     public void closeByStaff(UUID attemptId, String note) {
         locked.changeAttempt(attemptId, (payment, attempt) -> {
+            if (payment.isOwnedBy(principal.userId())) {
+                throw PaymentDomainException.own();
+            }
             attempt.closeByStaff(Instant.now(clock));
             audit.record("PAYMENT_ATTEMPT_CLOSED", "PaymentAttempt", attemptId, note);
         });

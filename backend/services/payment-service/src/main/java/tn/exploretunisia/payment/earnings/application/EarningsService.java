@@ -105,7 +105,7 @@ public class EarningsService {
         ledger.lock(provider);
         LedgerEntry before = ledger.findPayout(provider, key).orElse(null);
         if (before != null) {
-            if (before.amount() != -amount) {
+            if (before.amount() != -amount || !note.equals(before.note())) {
                 throw EarningsException.keyReused();
             }
             return;

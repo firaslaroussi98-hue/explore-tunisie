@@ -25,6 +25,11 @@ public class PaymentDomainException extends DomainException {
         return new PaymentDomainException("ATTEMPT_ALREADY_CLEAR", "The result of this attempt is known: " + status);
     }
 
+    /** Finance staff also travel. */
+    public static PaymentDomainException own() {
+        return new PaymentDomainException("OWN_PAYMENT", "Another member of the team must handle this money");
+    }
+
     static PaymentDomainException refund(Refund.RefundStatus from, Refund.RefundStatus to) {
         return new PaymentDomainException("REFUND_STATE_CONFLICT", "Cannot move a refund from " + from + " to " + to);
     }

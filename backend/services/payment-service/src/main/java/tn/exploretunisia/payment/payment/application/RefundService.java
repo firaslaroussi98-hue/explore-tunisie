@@ -7,12 +7,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import tn.exploretunisia.commons.audit.AuditRecorder;
+import tn.exploretunisia.commons.security.CurrentPrincipal;
 import tn.exploretunisia.payment.payment.application.port.out.PaymentAttemptRepository;
 import tn.exploretunisia.payment.payment.application.port.out.PaymentProvider;
 import tn.exploretunisia.payment.payment.application.port.out.PaymentProvider.RefusedException;
 import tn.exploretunisia.payment.payment.application.port.out.RefundRepository;
 import tn.exploretunisia.payment.payment.domain.Payment;
 import tn.exploretunisia.payment.payment.domain.PaymentAttempt;
+import tn.exploretunisia.payment.payment.domain.PaymentDomainException;
 import tn.exploretunisia.payment.payment.domain.Refund;
 import tn.exploretunisia.payment.payment.domain.Refund.RefundStatus;
 
@@ -44,16 +46,18 @@ public class RefundService {
     private final PaymentEvents events;
     private final PaymentLock locked;
     private final AuditRecorder audit;
+    private final CurrentPrincipal principal;
     private final Clock clock;
 
     RefundService(RefundRepository refunds, PaymentAttemptRepository attempts, Providers providers, PaymentEvents events,
-                  PaymentLock locked, AuditRecorder audit, Clock clock) {
+                  PaymentLock locked, AuditRecorder audit, CurrentPrincipal principal, Clock clock) {
         this.refunds = refunds;
         this.attempts = attempts;
         this.providers = providers;
         this.events = events;
         this.locked = locked;
         this.audit = audit;
+        this.principal = principal;
         this.clock = clock;
     }
 
@@ -144,6 +148,7 @@ public class RefundService {
     public void sendAgain(UUID id) {
         locked.refund(id, (payment, refund) -> {
             Instant now = Instant.now(clock);
+            requireOthers(payment);
             audit.record("REFUND_SENT_AGAIN", "Refund", id, "was " + refund.getStatus());
             refund.sendAgain(now);
             events.publish(PaymentEvents.REFUND_REQUESTED, payment, refund, now);
@@ -155,11 +160,18 @@ public class RefundService {
     public void completeByHand(UUID id, String note) {
         locked.refund(id, (payment, refund) -> {
             Instant now = Instant.now(clock);
+            requireOthers(payment);
             audit.record("REFUND_COMPLETED_BY_HAND", "Refund", id, note);
             refund.complete(null, now);
             events.publish(PaymentEvents.REFUND_COMPLETED, payment, refund, now);
             return null;
         });
+    }
+
+    private void requireOthers(Payment payment) {
+        if (payment.isOwnedBy(principal.userId())) {
+            throw PaymentDomainException.own();
+        }
     }
 
     private static void quietly(UUID id, Runnable action) {
