@@ -39,6 +39,8 @@ test('a provider opens dates, and travelers find, hold and give up places', asyn
   await expect(session).toBeVisible();
   await expectAccessible(page);
   await session.click();
+  // The calendar shows the same words for other dates, until the page of this one is there.
+  await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
   await expect(page.getByText('0 sur 3 places prises')).toBeVisible();
   await expect(page.getByText(/40[.,]500/)).toBeVisible();
   await expectAccessible(page);
