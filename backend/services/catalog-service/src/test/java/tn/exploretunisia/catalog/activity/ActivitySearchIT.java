@@ -29,6 +29,7 @@ import tn.exploretunisia.catalog.activity.domain.TextLanguage;
 import tn.exploretunisia.catalog.session.adapter.in.messaging.SessionEventConsumer;
 import tn.exploretunisia.testsupport.TestInfrastructure;
 
+import java.net.URI;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -129,9 +130,26 @@ class ActivitySearchIT {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"", "  ", "!!", "'", "\\", ":*", "a & b | !c", "½ (", "%' OR 1=1 --", "le la the", "\0"})
+    @ValueSource(strings = {"", "  ", "!!", "'", "\\", ":*", "a & b | !c", "½ (", "%' OR 1=1 --", "le la the", "\0", "\u0640", "\u0640\u0640\u0640",
+            "\u0651", "\u0670", "\u0301", "\u064B"})
     void strangeInputNeverFails(String words) {
         found(words);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"kayak \u064B", "\u0640 kayak", "le kayak", "the kayak"})
+    void ignoresWordsThatSayNothing(String words) {
+        assertThat(found(words)).containsExactly(kayak);
+    }
+
+    /** "été" is also "been" in French, so it is ignored next to other words, but not alone. */
+    @Test
+    void aWordAloneIsNeverIgnored() {
+        assertThat(found("été")).isEmpty();
+        assertThat(found("not")).isEmpty();
+        UUID summer = publish(BOATS, 60, 8, 10_000, Set.of(LanguageCode.FR), Map.of(TextLanguage.FR,
+                text("Une soirée d'été", "Au départ du port", "Sur le bateau.")));
+        assertThat(found("été")).containsExactly(summer);
     }
 
     @Test
@@ -209,8 +227,8 @@ class ActivitySearchIT {
                         .param("people", "2").param("maxDuration", "180").param("language", "FR"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.items[0].id").value(kayak.toString()))
                 .andExpect(jsonPath("$.items.length()").value(1));
-        for (String wrong : List.of("people=0", "minPrice=-1", "date=tomorrow", "language=XX", "q=" + "x".repeat(101))) {
-            http.perform(get("/api/v1/activities?" + wrong)).andExpect(status().isBadRequest())
+        for (String wrong : List.of("people=0", "minPrice=-1", "date=tomorrow", "date=%2B300000-01-01", "date=%2B999999999-12-31", "language=XX", "q=" + "x".repeat(101))) {
+            http.perform(get(URI.create("/api/v1/activities?" + wrong))).andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.code").exists());
         }
         http.perform(get("/api/v1/activities").param("page", "2000000000").param("size", "100"))

@@ -7,11 +7,13 @@ import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 import tn.exploretunisia.catalog.activity.adapter.in.web.dto.ActivityDetailResponse;
 import tn.exploretunisia.catalog.activity.adapter.in.web.dto.ActivitySummaryResponse;
 import tn.exploretunisia.catalog.activity.application.ActivitySearchFilter;
@@ -52,6 +54,9 @@ public class ActivityPublicController {
             @RequestParam(name = "q", required = false) @Size(max = 100) String text,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
+        if (date != null && (date.getYear() < 2000 || date.getYear() > 2100)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The date must be between 2000 and 2100");
+        }
         return activityService.searchPublic(new ActivitySearchFilter(categoryId, destinationId, providerId, minPrice,
                         maxPrice, minDuration, maxDuration, people, language, date, text),
                 Math.max(page, 0), Math.min(Math.max(size, 1), MAX_PAGE_SIZE));

@@ -11,7 +11,8 @@ date, but only booking-service knows the sessions and their free places.
 
 - Full-text search in PostgreSQL. The titles, texts, category and place of an approved version are
   reduced to word stems in French, English and Arabic at the same time. Accents, Arabic spelling variants
-  and the Arabic article do not matter. Every word must be found; words in a title count more.
+  and the Arabic article do not matter. Every word must be found, except words like
+  "the" next to others; words in a title count more.
 - Only when nothing matches, words that are spelled alike are accepted (`pg_trgm`, similarity 0.36).
   `ActivitySearchIT` holds the examples that fix this number in place.
 - booking-service publishes the whole state of a session on `booking.availability.v1` after every change of

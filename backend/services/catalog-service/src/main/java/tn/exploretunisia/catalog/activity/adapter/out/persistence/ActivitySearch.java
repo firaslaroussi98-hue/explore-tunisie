@@ -84,7 +84,7 @@ public class ActivitySearch {
         }
         for (int i = 0; i < words.size(); i++) {
             values.put("word" + i, words.get(i));
-            conditions.add("(search_ignores(:word%1$d) OR a.search_stems @@ search_word(:word%1$d)%2$s)".formatted(i,
+            conditions.add("(a.search_stems @@ search_word(:word%1$d)%2$s)".formatted(i,
                     tolerant ? " OR search_normal(:word%d) <<%% a.search_words".formatted(i) : ""));
         }
         String found = " FROM activity a WHERE " + String.join(" AND ", conditions);
@@ -111,8 +111,22 @@ public class ActivitySearch {
         }
     }
 
-    private static List<String> wordsOf(String text) {
-        return text == null ? List.of() : BETWEEN_WORDS.splitAsStream(text).filter(word -> !word.isEmpty())
-                .distinct().limit(MAX_WORDS).toList();
+    /**
+     * Without what is no word at all, such as a vowel sign on its own. Words like "the" are left out as well,
+     * unless there is nothing else: "été" means summer, but it is also "been".
+     */
+    private List<String> wordsOf(String text) {
+        if (text == null) {
+            return List.of();
+        }
+        List<Word> words = BETWEEN_WORDS.splitAsStream(text).filter(word -> !word.isEmpty()).distinct().limit(MAX_WORDS)
+                .map(word -> jdbc.sql("SELECT :word AS text, search_normal(:word) AS normal, search_ignores(:word) AS ignored")
+                        .param("word", word).query(Word.class).single())
+                .filter(word -> !word.normal().isBlank()).toList();
+        List<Word> telling = words.stream().filter(word -> !word.ignored()).toList();
+        return (telling.isEmpty() ? words : telling).stream().map(Word::text).toList();
+    }
+
+    private record Word(String text, String normal, boolean ignored) {
     }
 }
