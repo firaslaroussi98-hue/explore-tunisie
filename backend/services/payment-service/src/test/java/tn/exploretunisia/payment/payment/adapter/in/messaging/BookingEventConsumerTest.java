@@ -1,112 +1,65 @@
 package tn.exploretunisia.payment.payment.adapter.in.messaging;
 
-import tools.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import tn.exploretunisia.payment.payment.application.PaymentService;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Instant;
 import java.util.UUID;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.eq;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 
 class BookingEventConsumerTest {
 
     private final PaymentService payments = mock(PaymentService.class);
-    private final JsonMapper objectMapper = JsonMapper.builder().build();
-    private final BookingEventConsumer consumer = new BookingEventConsumer(payments, objectMapper);
+    private final BookingEventConsumer consumer = new BookingEventConsumer(payments, JsonMapper.builder().build());
+    private final UUID booking = UUID.randomUUID();
+    private final UUID customer = UUID.randomUUID();
 
     @Test
-    void createsPaymentFromBookingCreatedEvent() {
-        UUID bookingId = UUID.randomUUID();
-        UUID customerId = UUID.randomUUID();
-        String message = """
-                {
-                  "eventId": "%s",
-                  "eventType": "booking.created.v1",
-                  "schemaVersion": 1,
-                  "occurredAt": "2026-10-20T10:00:00Z",
-                  "aggregateId": "%s",
-                  "correlationId": "corr-1",
-                  "payload": {
-                    "bookingId": "%s",
-                    "customerId": "%s",
-                    "totalAmount": 120500,
-                    "currency": "TND",
-                    "holdExpiresAt": "2026-10-20T10:12:00Z"
-                  }
-                }
-                """.formatted(UUID.randomUUID(), bookingId, bookingId, customerId);
-
-        consumer.onBookingCreated(message);
-
-        ArgumentCaptor<Long> amount = ArgumentCaptor.forClass(Long.class);
-        ArgumentCaptor<Instant> expiresAt = ArgumentCaptor.forClass(Instant.class);
-        verify(payments).onBookingCreated(eq(bookingId), eq(customerId), amount.capture(), eq("TND"),
-                expiresAt.capture());
-        assertThat(amount.getValue()).isEqualTo(120_500L);
-        assertThat(expiresAt.getValue()).isEqualTo(Instant.parse("2026-10-20T10:12:00Z"));
+    void aNewBookingGetsAPaymentThatEndsWithTheHold() {
+        consumer.onBookingChanged(event("booking.created.v1", """
+                , "customerId": "%s", "totalAmount": 120500, "currency": "TND", "holdExpiresAt": "2026-10-20T10:12:00Z\""""
+                .formatted(customer)));
+        verify(payments).onBookingCreated(booking, customer, 120_500L, "TND", Instant.parse("2026-10-20T10:12:00Z"));
+        verifyNoMoreInteractions(payments);
     }
 
     @Test
-    void handlesBookingCancelledEvent() {
-        UUID bookingId = UUID.randomUUID();
-        String message = """
-                {
-                  "eventId": "%s",
-                  "eventType": "booking.cancelled.v1",
-                  "schemaVersion": 1,
-                  "occurredAt": "2026-10-20T10:00:00Z",
-                  "aggregateId": "%s",
-                  "payload": { "bookingId": "%s", "reason": "customer request" }
-                }
-                """.formatted(UUID.randomUUID(), bookingId, bookingId);
-
-        consumer.onBookingCancelled(message);
-
-        verify(payments).onBookingCancelled(bookingId, "customer request");
+    void aCancelledOrLateBookingGetsItsMoneyBack() {
+        consumer.onBookingChanged(event("booking.cancelled.v1", ", \"reason\": \"customer request\""));
+        verify(payments).onBookingCancelled(booking, "customer request");
+        consumer.onBookingChanged(event("booking.refund-required.v1", ", \"reason\": \"late payment\""));
+        verify(payments).onBookingRefundRequired(booking, "late payment");
+        verifyNoMoreInteractions(payments);
     }
 
-    @Test
-    void requestsRefundWhenLatePaymentCannotBeHonoured() {
-        UUID bookingId = UUID.randomUUID();
-        String message = """
-                {
-                  "eventId": "%s",
-                  "eventType": "booking.refund-required.v1",
-                  "schemaVersion": 1,
-                  "occurredAt": "2026-10-20T10:00:00Z",
-                  "aggregateId": "%s",
-                  "payload": {
-                    "bookingId": "%s",
-                    "reason": "late verified payment for EXPIRED booking"
-                  }
-                }
-                """.formatted(UUID.randomUUID(), bookingId, bookingId);
-
-        consumer.onBookingRefundRequired(message);
-
-        verify(payments).onBookingRefundRequired(bookingId, "late verified payment for EXPIRED booking");
-    }
-
-    @Test
-    void rejectsEventsMissingRequiredFields() {
-        String message = """
-                {
-                  "eventId": "%s",
-                  "eventType": "booking.created.v1",
-                  "schemaVersion": 1,
-                  "payload": { "bookingId": "%s" }
-                }
-                """.formatted(UUID.randomUUID(), UUID.randomUUID());
-
-        org.assertj.core.api.Assertions.assertThatThrownBy(() -> consumer.onBookingCreated(message))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("missing required");
+    @ParameterizedTest
+    @ValueSource(strings = {"booking.confirmed.v1", "booking.expired.v1", "booking.completed.v1", "booking.no-show.v1"})
+    void otherEventsChangeNothing(String type) {
+        consumer.onBookingChanged(event(type, ""));
         verifyNoInteractions(payments);
+    }
+
+    @Test
+    void incompleteEventsFail() {
+        assertThatThrownBy(() -> consumer.onBookingChanged(event("booking.created.v1", "")))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> consumer.onBookingChanged("{\"eventType\": \"booking.cancelled.v1\", \"schemaVersion\": 1}"))
+                .isInstanceOf(IllegalArgumentException.class);
+        verifyNoInteractions(payments);
+    }
+
+    private String event(String type, String more) {
+        return """
+                {"eventId": "%s", "eventType": "%s", "schemaVersion": 1, "occurredAt": "2026-10-20T10:00:00Z",
+                 "aggregateId": "%s", "aggregateVersion": 1, "payload": {"bookingId": "%s"%s}}"""
+                .formatted(UUID.randomUUID(), type, booking, booking, more);
     }
 }

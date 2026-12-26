@@ -61,8 +61,8 @@ class ReviewServiceIT implements AuditLogContract {
                  "occurredAt":"2026-11-07T14:00:00Z","aggregateId":"%s",
                  "payload":{"bookingId":"%s","activityId":"%s","customerId":"%s","status":"COMPLETED"}}
                 """.formatted(UUID.randomUUID(), booking, booking, activity, traveler);
-        kafka.send("booking.completed.v1", completed);
-        kafka.send("booking.completed.v1", completed); // redelivery must be harmless
+        kafka.send("booking.booking.v1", completed);
+        kafka.send("booking.booking.v1", completed); // redelivery must be harmless
         await().atMost(Duration.ofSeconds(30)).until(() -> jdbc.sql(
                 "SELECT count(*) FROM completed_booking WHERE booking_id = ?").param(booking).query(Long.class)
                 .single() == 1);

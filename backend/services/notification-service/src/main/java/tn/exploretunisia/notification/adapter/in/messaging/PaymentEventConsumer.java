@@ -2,6 +2,7 @@ package tn.exploretunisia.notification.adapter.in.messaging;
 
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
+import tn.exploretunisia.commons.event.EventEnvelope;
 import tn.exploretunisia.notification.application.NotificationService;
 import tn.exploretunisia.notification.domain.NotificationType;
 
@@ -37,8 +38,9 @@ public class PaymentEventConsumer {
     }
 
     private void notify(String message, NotificationType type) {
-        PaymentPayload payment = events.payload(message, PaymentPayload.class);
-        notifications.createNotification(payment.customerId(), type, Map.of(
+        EventEnvelope<PaymentPayload> event = events.read(message, PaymentPayload.class);
+        PaymentPayload payment = event.payload();
+        notifications.createNotification(event.eventId(), payment.customerId(), type, Map.of(
                 "paymentId", payment.paymentId().toString(),
                 "bookingId", Objects.toString(payment.bookingId(), ""),
                 "refundId", Objects.toString(payment.refundId(), ""),

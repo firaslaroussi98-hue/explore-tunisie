@@ -9,7 +9,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.exploretunisia.commons.error.ResourceNotFoundException;
-
+import tn.exploretunisia.commons.event.ProcessedEvents;
 import tn.exploretunisia.notification.domain.Notification;
 import tn.exploretunisia.notification.domain.NotificationChannel;
 import tn.exploretunisia.notification.domain.NotificationStatus;
@@ -34,6 +34,7 @@ public class NotificationService {
     private final EmailSender emailSender;
     private final EmailTemplateEngine templateEngine;
     private final UserEmailResolver userEmailResolver;
+    private final ProcessedEvents processed;
     private final Clock clock;
     private final int maxRetries;
     private final Duration baseRetryDelay;
@@ -42,6 +43,7 @@ public class NotificationService {
                                EmailSender emailSender,
                                EmailTemplateEngine templateEngine,
                                UserEmailResolver userEmailResolver,
+                               ProcessedEvents processed,
                                Clock clock,
                                @Value("${etx.notification.max-retries:3}") int maxRetries,
                                @Value("${etx.notification.base-retry-delay:PT5M}") Duration baseRetryDelay) {
@@ -49,13 +51,18 @@ public class NotificationService {
         this.emailSender = emailSender;
         this.templateEngine = templateEngine;
         this.userEmailResolver = userEmailResolver;
+        this.processed = processed;
         this.clock = clock;
         this.maxRetries = maxRetries;
         this.baseRetryDelay = baseRetryDelay;
     }
 
+    /** One event tells the traveler something once, however often Kafka delivers it. */
     @Transactional
-    public UUID createNotification(UUID recipientId, NotificationType type, Map<String, String> templateData) {
+    public void createNotification(UUID eventId, UUID recipientId, NotificationType type, Map<String, String> templateData) {
+        if (!processed.isNew(eventId)) {
+            return;
+        }
         Instant now = Instant.now(clock);
 
         String body = templateEngine.render(type, templateData);
@@ -75,8 +82,6 @@ public class NotificationService {
 
         // Attempt to send email immediately
         sendNotification(emailNotification.getId());
-
-        return emailNotification.getId();
     }
 
     @Transactional
