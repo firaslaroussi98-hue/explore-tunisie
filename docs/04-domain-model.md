@@ -81,7 +81,8 @@ ActivityCopy, ProviderCopy (from events)
 ## Other services
 
 - **review_db**: reviews, reports, and the bookings that may be reviewed.
-- **notification_db**: notifications and their delivery attempts.
+- **notification_db**: messages on the site, emails and their state, and a copy of bookings (for the reminder) and of which user is
+  which provider. No address, name or phone.
 
 ## Payment invariants
 

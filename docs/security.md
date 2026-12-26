@@ -63,6 +63,8 @@ or the name of the photographer; the original stays private. See [ADR-0017](adr/
 
 - Public reviews contain no author ID and no moderation notes.
 - The email of a profile is the one Keycloak verified. It cannot be sent in a request.
+- Only notification-service may ask for the address of someone (`/internal/contacts`, role `CONTACT_READER`), and the gateway
+  never forwards that path. It does not store or log the address. Emails to providers never name a traveler.
 - A draft is visible to its provider and to staff. Public answers and events contain approved content only.
 - Tokens, personal data and payment payloads are never logged. Logs carry a correlation ID.
 - Passwords in the Compose file and the realm are for development only.
