@@ -70,6 +70,10 @@
         "description": "Machine-to-machine service account"
       },
       {
+        "name": "CONTACT_READER",
+        "description": "Only for the account of notification-service: may ask for the address of a user"
+      },
+      {
         "name": "default-roles-explore-tunisia",
         "description": "Given to everyone who registers",
         "composite": true,
@@ -179,6 +183,30 @@
         "kc-admin-api"
       ],
       "optionalClientScopes": []
+    },
+    {
+      "clientId": "etx-notification",
+      "name": "notification-service: asks identity-service where to send an email",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "dev-only-notification-secret",
+      "protocol": "openid-connect",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "audience of the services",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "explore-tunisia-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
     }
   ],
   "users": [
@@ -301,6 +329,14 @@
       "serviceAccountClientId": "etx-service",
       "realmRoles": [
         "SERVICE"
+      ]
+    },
+    {
+      "username": "service-account-etx-notification",
+      "enabled": true,
+      "serviceAccountClientId": "etx-notification",
+      "realmRoles": [
+        "CONTACT_READER"
       ]
     },
     {
