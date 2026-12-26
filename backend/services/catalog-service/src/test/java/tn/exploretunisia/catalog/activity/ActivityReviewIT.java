@@ -255,6 +255,17 @@ class ActivityReviewIT {
         assertThat(audited("ACTIVITY_APPROVED", id)).isEqualTo(2);
     }
 
+    /** The provider gets a message; booking-service must not learn of a version that was refused. */
+    @Test
+    void aRejectionOnlyNamesTheActivity() {
+        ActivityWorkResponse sent = submitted("Boat");
+        asModerator();
+        moderation.reject(sent.id(), sent.version(), "Say where you leave from");
+        String payload = jdbc.sql("SELECT payload FROM outbox_event WHERE aggregate_id = ? AND event_type = 'activity.rejected.v1'")
+                .param(sent.id().toString()).query(String.class).single();
+        assertThat(payload).contains("Boat").doesNotContain("Say where", "priceAmount", "status");
+    }
+
     private ActivityWorkResponse submitted(String title) {
         ActivityWorkResponse draft = editor.create(emptyDraft());
         UUID photo = photo(jdbc, draft.id());
