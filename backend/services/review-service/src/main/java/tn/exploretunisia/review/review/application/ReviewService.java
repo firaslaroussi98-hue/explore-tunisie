@@ -157,7 +157,7 @@ public class ReviewService {
     @Transactional
     public void reportReview(UUID reviewId, ReportTarget target, String reason) {
         require(reviewId, target == ReportTarget.REVIEW ? Review::isPublic : found -> found.getPublicReply() != null);
-        reports.saveOnce(UUID.randomUUID(), reviewId, currentPrincipal.userId(), target.name(), reason.strip(), Instant.now(clock));
+        reports.saveOrReopen(UUID.randomUUID(), reviewId, currentPrincipal.userId(), target.name(), reason.strip(), Instant.now(clock));
         log.info("Review {} reported: {}", reviewId, target);
     }
 

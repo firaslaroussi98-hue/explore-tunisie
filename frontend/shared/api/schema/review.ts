@@ -60,7 +60,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Keep or remove a reported review or answer; closes all its reports */
+        /** Keep or remove a reported review or answer; closes the reports that were read */
         post: operations["decideReports"];
         delete?: never;
         options?: never;
@@ -77,7 +77,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Moderate the answer of the provider (approve or reject) */
+        /** Approve or reject an answer that waits for a decision */
         post: operations["moderateReply"];
         delete?: never;
         options?: never;
@@ -94,7 +94,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Moderate a review (approve or reject) */
+        /** Approve or reject a review that waits for a decision */
         post: operations["moderate"];
         delete?: never;
         options?: never;
@@ -349,9 +349,12 @@ export interface components {
             target: "REVIEW" | "REPLY";
             /** @enum {string} */
             decision: "KEEP" | "REMOVE";
+            reportIds: string[];
             moderatorNotes?: string;
         };
         Report: {
+            /** Format: uuid */
+            id?: string;
             /** @enum {string} */
             target?: "REVIEW" | "REPLY";
             reason?: string;

@@ -14,8 +14,8 @@ function letTimePass(session: string) {
 }
 
 const words = {
-  fr: { signIn: 'Se connecter', pay: /^Payer/, paid: 'Votre réservation est payée', mail: 'Comment était votre sortie ?', told: 'Donnez votre avis', write: 'Mon avis', best: 'Très bien', comment: /^Votre commentaire/, send: 'Envoyer mon avis', waiting: /Notre équipe vérifie votre avis/, online: 'Votre avis est publié.', text: 'Une matinée magnifique, le guide connaît chaque grotte.' },
-  ar: { signIn: 'تسجيل الدخول', pay: /^دفع/, paid: 'حجزك مدفوع', mail: 'كيف كانت رحلتك؟', told: 'شاركنا رأيك', write: 'تقييمي', best: 'ممتاز', comment: /^تعليقك/, send: 'إرسال تقييمي', waiting: /يتحقق فريقنا من تقييمك/, online: 'تقييمك منشور.', text: 'رحلة جميلة جدا والبحر كان هادئا.' },
+  fr: { early: /ne peut pas recevoir d’avis pour le moment/, signIn: 'Se connecter', pay: /^Payer/, paid: 'Votre réservation est payée', mail: 'Comment était votre sortie ?', told: 'Donnez votre avis', write: 'Mon avis', best: 'Très bien', comment: /^Votre commentaire/, send: 'Envoyer mon avis', waiting: /Notre équipe vérifie votre avis/, online: 'Votre avis est publié.', text: 'Une matinée magnifique, le guide connaît chaque grotte.' },
+  ar: { early: /لا يمكن تقييم هذا الحجز حاليا/, signIn: 'تسجيل الدخول', pay: /^دفع/, paid: 'حجزك مدفوع', mail: 'كيف كانت رحلتك؟', told: 'شاركنا رأيك', write: 'تقييمي', best: 'ممتاز', comment: /^تعليقك/, send: 'إرسال تقييمي', waiting: /يتحقق فريقنا من تقييمك/, online: 'تقييمك منشور.', text: 'رحلة جميلة جدا والبحر كان هادئا.' },
 };
 
 test('travelers review an outing in French and in Arabic, the provider answers, and staff remove what is reported', async ({ page, browser }) => {
@@ -46,6 +46,7 @@ test('travelers review an outing in French and in Arabic, the provider answers, 
     }, { 'Idempotency-Key': crypto.randomUUID() });
     // Before the outing there is nothing to review.
     await traveler.goto(`/${language}/bookings/${booking}/review`);
+    await expect(traveler.getByText(text.early)).toBeVisible();
     await expect(traveler.getByRole('button', { name: text.send })).toHaveCount(0);
     await expectAccessible(traveler);
     await traveler.goto(`/${language}/bookings/${booking}`);

@@ -29,7 +29,9 @@ import tools.jackson.databind.json.JsonMapper;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Collections;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.Executors;
@@ -217,13 +219,59 @@ class ReviewServiceIT implements AuditLogContract {
         settle(review, "REVIEW", "KEEP").andExpect(status().isOk());
         settle(review, "REVIEW", "REMOVE").andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("REVIEW_NOTHING_REPORTED"));
-        report(review, "REVIEW", owner).andExpect(status().isCreated()); // the same person does not open it again
         assertThat(reported()).doesNotContain(review);
 
-        report(review, "REVIEW", as(UUID.randomUUID(), "TRAVELER", null)).andExpect(status().isCreated());
+        report(review, "REVIEW", owner, "Now with a phone number").andExpect(status().isCreated()); // the same person, again
+        assertThat(openReports(review, "REVIEW")).hasSize(1);
+        assertThat(reported()).contains(review, "Now with a phone number");
         settle(review, "REVIEW", "REMOVE").andExpect(status().isOk());
         publicReviews().andExpect(jsonPath("$.items").isEmpty());
         assertThat(audited(review)).containsExactly("REVIEW_APPROVED", "REVIEW_REPORTS_KEPT", "REVIEW_REMOVED");
+    }
+
+    @Test
+    void aStalePageDoesNotOverturnTheDecisionOfAColleague() throws Exception {
+        for (List<String> decisions : List.of(List.of("APPROVED", "REJECTED"), List.of("REJECTED", "APPROVED"))) {
+            String review = written();
+            decide(review, decisions.getFirst(), null).andExpect(status().isOk());
+            decide(review, decisions.getLast(), null).andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.code").value("REVIEW_STATE_CONFLICT"));
+            assertThat(audited(review)).containsExactly("REVIEW_" + decisions.getFirst());
+
+            String answered = written();
+            decide(answered, "APPROVED", null);
+            reply(answered, owner);
+            decideReply(answered, decisions.getFirst()).andExpect(status().isOk());
+            decideReply(answered, decisions.getLast()).andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.code").value("REVIEW_STATE_CONFLICT"));
+            assertThat(audited(answered)).containsExactly("REVIEW_APPROVED", "REVIEW_REPLY_" + decisions.getFirst());
+        }
+    }
+
+    @Test
+    void aDecisionClosesOnlyTheReportsThatWereShown() throws Exception {
+        String review = written();
+        decide(review, "APPROVED", null);
+        report(review, "REVIEW", owner);
+        List<String> shown = openReports(review, "REVIEW");
+        report(review, "REVIEW", as(UUID.randomUUID(), "TRAVELER", null), "Arrived later");
+        settle(review, "REVIEW", "KEEP", shown).andExpect(status().isOk());
+        assertThat(reported()).contains(review, "Arrived later");
+
+        // The same person changes the reason after the page was loaded: what they say now was not read.
+        List<String> before = openReports(review, "REVIEW");
+        report(review, "REVIEW", owner);
+        List<String> own = openReports(review, "REVIEW").stream().filter(id -> !before.contains(id)).toList();
+        report(review, "REVIEW", owner, "Another reason");
+        settle(review, "REVIEW", "KEEP", own).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("REVIEW_NOTHING_REPORTED"));
+
+        String other = written();
+        decide(other, "APPROVED", null);
+        settle(other, "REVIEW", "REMOVE", openReports(review, "REVIEW")).andExpect(status().isConflict());
+        settle(review, "REPLY", "KEEP", openReports(review, "REVIEW")).andExpect(status().isConflict());
+        settle(review, "REVIEW", "KEEP", List.of()).andExpect(status().isBadRequest());
+        assertThat(audited(review)).containsExactly("REVIEW_APPROVED", "REVIEW_REPORTS_KEPT");
     }
 
     @Test
@@ -330,12 +378,39 @@ class ReviewServiceIT implements AuditLogContract {
     }
 
     private ResultActions report(String review, String target, RequestPostProcessor who) throws Exception {
-        return send(post("/api/v1/reviews/" + review + "/reports"), "{\"target\":\"%s\",\"reason\":\"Not true\"}".formatted(target), who);
+        return report(review, target, who, "Not true");
     }
 
+    private ResultActions report(String review, String target, RequestPostProcessor who, String reason) throws Exception {
+        return send(post("/api/v1/reviews/" + review + "/reports"),
+                "{\"target\":\"%s\",\"reason\":\"%s\"}".formatted(target, reason), who);
+    }
+
+    private ResultActions decideReply(String review, String status) throws Exception {
+        return send(post("/api/v1/admin/reviews/" + review + "/reply/moderation"), "{\"status\":\"%s\"}".formatted(status), moderator);
+    }
+
+    /** As a page that was just loaded; without reports it sends one that is gone. */
     private ResultActions settle(String review, String target, String decision) throws Exception {
-        return send(post("/api/v1/admin/reviews/" + review + "/reports/decision"),
-                "{\"target\":\"%s\",\"decision\":\"%s\"}".formatted(target, decision), moderator);
+        List<String> open = openReports(review, target);
+        return settle(review, target, decision, open.isEmpty() ? List.of(UUID.randomUUID().toString()) : open);
+    }
+
+    private ResultActions settle(String review, String target, String decision, List<String> reportIds) throws Exception {
+        return send(post("/api/v1/admin/reviews/" + review + "/reports/decision"), json.writeValueAsString(
+                Map.of("target", target, "decision", decision, "reportIds", reportIds)), moderator);
+    }
+
+    private List<String> openReports(String review, String target) throws Exception {
+        List<String> ids = new ArrayList<>();
+        for (JsonNode item : json.readTree(reported()).path("items")) {
+            for (JsonNode report : item.path("reports")) {
+                if (item.path("id").asString().equals(review) && report.path("target").asString().equals(target)) {
+                    ids.add(report.path("id").asString());
+                }
+            }
+        }
+        return ids;
     }
 
     private ResultActions send(MockHttpServletRequestBuilder request, String body, RequestPostProcessor who) throws Exception {

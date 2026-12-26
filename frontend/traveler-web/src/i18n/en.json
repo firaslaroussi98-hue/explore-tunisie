@@ -289,6 +289,7 @@
     "deleteHint": "Your review will be erased for good, with the provider’s answer. You cannot write another one for this booking.",
     "deleted": "Your review is deleted.",
     "closed": "This booking no longer takes a review: the 30 days are over, or you deleted your review.",
+    "tooOld": "This booking is from before reviews existed here. It cannot be reviewed.",
     "notYet": "This booking cannot be reviewed at the moment. It is possible after the outing, once the provider has confirmed that you came.",
     "verified": "Verified traveler",
     "reply": "Answer from the provider",

@@ -11,7 +11,7 @@ import type { BookingReview, MyReview } from '@shared/api/types';
 import { ConfirmDialog } from '@shared/components/ConfirmDialog';
 import { Failure } from '@shared/components/Failure';
 import { Loading, Notice } from '@shared/components/Notice';
-import { formatDate } from '@shared/format';
+import { formatDateTime } from '@shared/format';
 import { defaultLanguage, isLanguage } from '@shared/languages';
 import { useLanguage } from '@shared/useLanguage';
 import type { Route } from './+types/review';
@@ -75,7 +75,7 @@ function BookingReviewed({ id }: { id: string }) {
           <ConfirmDialog action={t('review.delete')} question={t('review.deleteHint')} disabled={remove.isPending} onConfirm={() => remove.mutate(found.review!.id)} />
         </>
       )}
-      {!found.open && !found.review && <Notice>{t(remove.isSuccess ? 'review.deleted' : 'review.closed')}</Notice>}
+      {!found.open && !found.review && <Notice>{t(remove.isSuccess ? 'review.deleted' : found.until ? 'review.closed' : 'review.tooOld')}</Notice>}
       <Failure error={remove.error} />
     </div>
   );
@@ -121,7 +121,7 @@ function Form({ booking, until, onSent, onRefused }: FormProps) {
         <span id="comment-hint" className="mb-2 block text-sm text-muted">{t('review.commentHint')}</span>
         <textarea name="comment" rows={6} maxLength={2000} dir="auto" className="input" aria-describedby="comment-hint" />
       </label>
-      <p>{t('review.rules')} {until && t('review.until', { date: formatDate(until, language) })}</p>
+      <p>{t('review.rules')} {until && t('review.until', { date: formatDateTime(until, language) })}</p>
       <button className="button" disabled={send.isPending}>{t('review.send')}</button>
       <Failure error={send.error} />
     </form>

@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Link, useLocation } from 'react-router';
+import { useLocation } from 'react-router';
 import type { PublicReview, Rating as Average, ReportTarget } from '@shared/api/types';
 import { ReportReview, reportLink } from '@shared/components/ReportReview';
 import { formatMonth, formatRating } from '@shared/format';
@@ -18,7 +18,7 @@ export function RatingLine({ rating, className }: { rating: Average | undefined;
   );
 }
 
-/** @param titles for a list about several activities */
+/** @param titles for a list about several activities; without links, because some of them may be offline by now */
 export function ReviewList({ reviews, titles = false }: { reviews: PublicReview[]; titles?: boolean }) {
   const { t } = useTranslation();
   const language = useLanguage();
@@ -28,7 +28,7 @@ export function ReviewList({ reviews, titles = false }: { reviews: PublicReview[
         <li key={review.id} className="space-y-2 py-6">
           <p className="font-medium"><Stars rating={review.rating} />{t('activity.rating', { rating: review.rating })}</p>
           {titles && review.activityTitle && (
-            <p><Link className="inline-flex min-h-6 items-center text-sea underline underline-offset-4" to={`/${language}/activities/${review.activityId}`}><bdi>{review.activityTitle}</bdi></Link></p>
+            <p className="font-medium"><bdi>{review.activityTitle}</bdi></p>
           )}
           {review.comment && <p dir="auto" className="whitespace-pre-line break-words">{review.comment}</p>}
           <p className="text-sm text-muted">{t('review.verified')}{review.outingMonth && ` · ${formatMonth(review.outingMonth, language)}`}</p>

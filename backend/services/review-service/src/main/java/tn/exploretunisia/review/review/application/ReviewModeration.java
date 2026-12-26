@@ -67,6 +67,7 @@ public class ReviewModeration {
     @Transactional
     public StaffReviewResponse moderate(UUID reviewId, ReviewModerationStatus status, String notes) {
         Review review = require(reviewId);
+        requirePending(review.getModerationStatus(), status);
         audit.record("REVIEW_" + status, TARGET, reviewId, null);
         return view(changeReview(review, status, notes));
     }
@@ -74,16 +75,17 @@ public class ReviewModeration {
     @Transactional
     public StaffReviewResponse moderateReply(UUID reviewId, ReviewModerationStatus status, String notes) {
         Review review = require(reviewId);
+        requirePending(review.getReplyStatus(), status);
         review.moderateReply(status, notes, Instant.now(clock));
         audit.record("REVIEW_REPLY_" + status, TARGET, reviewId, null);
         return view(reviews.saveAndFlush(review));
     }
 
-    /** One decision for all reports about the same words. */
+    /** One decision for the reports that were read, about the same words. */
     @Transactional
-    public StaffReviewResponse decideReports(UUID reviewId, ReportTarget target, boolean remove, String notes) {
+    public StaffReviewResponse decideReports(UUID reviewId, ReportTarget target, List<UUID> reportIds, boolean remove, String notes) {
         Review review = require(reviewId);
-        if (reports.close(reviewId, target, remove ? ReportStatus.REMOVED : ReportStatus.KEPT) == 0) {
+        if (reports.close(reviewId, target, reportIds, remove ? ReportStatus.REMOVED : ReportStatus.KEPT) == 0) {
             throw ReviewDomainException.nothingReported();
         }
         String about = target == ReportTarget.REVIEW ? "REVIEW" : "REVIEW_REPLY";
@@ -95,6 +97,13 @@ public class ReviewModeration {
             reviews.saveAndFlush(review);
         }
         return view(review);
+    }
+
+    /** A page that was open for a while must not overturn a colleague: what is published goes only through a report. */
+    private static void requirePending(ReviewModerationStatus current, ReviewModerationStatus wanted) {
+        if (current != ReviewModerationStatus.PENDING) {
+            throw ReviewDomainException.illegalTransition(current, wanted);
+        }
     }
 
     private Review changeReview(Review review, ReviewModerationStatus status, String notes) {

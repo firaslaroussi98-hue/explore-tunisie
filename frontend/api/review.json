@@ -123,7 +123,7 @@
         "tags": [
           "Review Moderation (staff)"
         ],
-        "summary": "Keep or remove a reported review or answer; closes all its reports",
+        "summary": "Keep or remove a reported review or answer; closes the reports that were read",
         "operationId": "decideReports",
         "parameters": [
           {
@@ -165,7 +165,7 @@
         "tags": [
           "Review Moderation (staff)"
         ],
-        "summary": "Moderate the answer of the provider (approve or reject)",
+        "summary": "Approve or reject an answer that waits for a decision",
         "operationId": "moderateReply",
         "parameters": [
           {
@@ -207,7 +207,7 @@
         "tags": [
           "Review Moderation (staff)"
         ],
-        "summary": "Moderate a review (approve or reject)",
+        "summary": "Approve or reject a review that waits for a decision",
         "operationId": "moderate",
         "parameters": [
           {
@@ -855,6 +855,14 @@
               "REMOVE"
             ]
           },
+          "reportIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "minItems": 1
+          },
           "moderatorNotes": {
             "type": "string",
             "maxLength": 500,
@@ -863,12 +871,17 @@
         },
         "required": [
           "decision",
+          "reportIds",
           "target"
         ]
       },
       "Report": {
         "type": "object",
         "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
           "target": {
             "type": "string",
             "enum": [

@@ -289,6 +289,7 @@
     "deleteHint": "Votre avis sera effacé pour toujours, avec la réponse du prestataire. Vous ne pourrez pas en écrire un autre pour cette réservation.",
     "deleted": "Votre avis est supprimé.",
     "closed": "Cette réservation n’accepte plus d’avis : le délai de 30 jours est passé, ou vous avez supprimé votre avis.",
+    "tooOld": "Cette réservation date d’avant l’ouverture des avis. Elle ne peut pas en recevoir.",
     "notYet": "Cette réservation ne peut pas recevoir d’avis pour le moment. C’est possible après la sortie, dès que le prestataire a confirmé votre venue.",
     "verified": "Voyageur vérifié",
     "reply": "Réponse du prestataire",

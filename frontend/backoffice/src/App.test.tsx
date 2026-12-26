@@ -313,7 +313,7 @@ it('lets a moderator keep or remove what was reported, each text on its own', as
     'GET /admin/reviews/reported': page({
       id: 'r1', activityId: 'k1', activityTitle: 'Kayak', rating: 1, comment: 'Bad words', status: 'APPROVED', createdAt: '2027-01-10T08:00:00Z',
       reply: { text: 'Worse words', status: 'APPROVED', createdAt: '2027-01-11T08:00:00Z' },
-      reports: [{ target: 'REVIEW', reason: 'Insult', createdAt: '2027-01-12T08:00:00Z' }, { target: 'REPLY', reason: 'A phone number', createdAt: '2027-01-12T08:00:00Z' }],
+      reports: [{ id: 'p1', target: 'REVIEW', reason: 'Insult', createdAt: '2027-01-12T08:00:00Z' }, { id: 'p2', target: 'REPLY', reason: 'A phone number', createdAt: '2027-01-12T08:00:00Z' }],
     }),
     'POST /admin/reviews/r1/reports/decision': {},
   });
@@ -324,7 +324,7 @@ it('lets a moderator keep or remove what was reported, each text on its own', as
   await waitFor(() => expect(screen.getByRole('button', { name: 'Remove the answer' })).toBeEnabled());
   fireEvent.submit(dialog.querySelector('form')!);
   await waitFor(() => expect(bodies.map((body) => JSON.parse(body as string))).toEqual([
-    { target: 'REVIEW', decision: 'KEEP' }, { target: 'REPLY', decision: 'REMOVE', moderatorNotes: 'Personal data' },
+    { target: 'REVIEW', reportIds: ['p1'], decision: 'KEEP' }, { target: 'REPLY', reportIds: ['p2'], decision: 'REMOVE', moderatorNotes: 'Personal data' },
   ]));
 });
 

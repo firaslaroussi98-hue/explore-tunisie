@@ -52,21 +52,21 @@ public class AdminReviewController {
     }
 
     @PostMapping("/{reviewId}/moderation")
-    @Operation(summary = "Moderate a review (approve or reject)")
+    @Operation(summary = "Approve or reject a review that waits for a decision")
     public StaffReviewResponse moderate(@PathVariable UUID reviewId, @Valid @RequestBody ModerationDecisionRequest request) {
         return moderation.moderate(reviewId, request.status(), request.moderatorNotes());
     }
 
     @PostMapping("/{reviewId}/reply/moderation")
-    @Operation(summary = "Moderate the answer of the provider (approve or reject)")
+    @Operation(summary = "Approve or reject an answer that waits for a decision")
     public StaffReviewResponse moderateReply(@PathVariable UUID reviewId, @Valid @RequestBody ModerationDecisionRequest request) {
         return moderation.moderateReply(reviewId, request.status(), request.moderatorNotes());
     }
 
     @PostMapping("/{reviewId}/reports/decision")
-    @Operation(summary = "Keep or remove a reported review or answer; closes all its reports")
+    @Operation(summary = "Keep or remove a reported review or answer; closes the reports that were read")
     public StaffReviewResponse decideReports(@PathVariable UUID reviewId, @Valid @RequestBody ReportDecisionRequest request) {
-        return moderation.decideReports(reviewId, request.target(),
+        return moderation.decideReports(reviewId, request.target(), request.reportIds(),
                 request.decision() == ReportDecisionRequest.Decision.REMOVE, request.moderatorNotes());
     }
 }

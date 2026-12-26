@@ -16,8 +16,7 @@ public enum ReviewModerationStatus {
 
     private static final Map<ReviewModerationStatus, Set<ReviewModerationStatus>> ALLOWED = Map.of(
             PENDING, EnumSet.of(APPROVED, REJECTED),
-            APPROVED, EnumSet.of(REJECTED),
-            REJECTED, EnumSet.of(APPROVED)
+            APPROVED, EnumSet.of(REJECTED)
     );
 
     /** What staff may decide. Only the traveler deletes, see {@link Review#delete}. */

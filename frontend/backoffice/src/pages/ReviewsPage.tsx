@@ -35,7 +35,7 @@ function Review({ review, queue }: { review: StaffReview; queue: Queue }) {
   const language = useLanguage();
   const queries = useQueryClient();
   const decide = useMutation({
-    mutationFn: ({ path, ...decision }: { path: string; status?: string; target?: ReportTarget; decision?: string; moderatorNotes?: string }) =>
+    mutationFn: ({ path, ...decision }: { path: string; status?: string; target?: ReportTarget; decision?: string; reportIds?: string[]; moderatorNotes?: string }) =>
       api(`/admin/reviews/${review.id}/${path}`, { method: 'POST', body: JSON.stringify(decision) }),
     onSettled: () => queries.invalidateQueries({ queryKey: [queues[queue]] }),
   });
@@ -46,22 +46,23 @@ function Review({ review, queue }: { review: StaffReview; queue: Queue }) {
                     onConfirm={(moderatorNotes) => decide.mutate({ path, status: 'REJECTED', moderatorNotes })} />
     </div>
   );
-  /** One decision for all reports about the same text. */
+  /** One decision for all reports about the same text. It names them: one that arrives meanwhile keeps waiting. */
   const reported = (target: ReportTarget): ReactNode => {
     const reports = review.reports.filter((report) => report.target === target);
     if (queue !== 'REPORTED' || reports.length === 0) return null;
+    const settle = { path: 'reports/decision', target, reportIds: reports.map((report) => report.id) };
     return (
       <div className="space-y-3 border-s-4 border-sun ps-4">
         <p className="font-medium">{t('reviews.reports', { number: reports.length })}</p>
         <ul className="space-y-2">
-          {reports.map((report, index) => (
-            <li key={index}><span dir="auto" className="block whitespace-pre-line break-words">{report.reason}</span><span className="text-sm text-muted">{formatDate(report.createdAt, language)}</span></li>
+          {reports.map((report) => (
+            <li key={report.id}><span dir="auto" className="block whitespace-pre-line break-words">{report.reason}</span><span className="text-sm text-muted">{formatDate(report.createdAt, language)}</span></li>
           ))}
         </ul>
         <div className="flex flex-wrap gap-3">
-          <button type="button" className="button" disabled={decide.isPending} onClick={() => decide.mutate({ path: 'reports/decision', target, decision: 'KEEP' })}>{t(`reviews.keep.${target}`)}</button>
+          <button type="button" className="button" disabled={decide.isPending} onClick={() => decide.mutate({ ...settle, decision: 'KEEP' })}>{t(`reviews.keep.${target}`)}</button>
           <ReasonDialog action={t(`reviews.remove.${target}`)} hint={t('staff.reasonInternal')} maxLength={500} disabled={decide.isPending}
-                        onConfirm={(moderatorNotes) => decide.mutate({ path: 'reports/decision', target, decision: 'REMOVE', moderatorNotes })} />
+                        onConfirm={(moderatorNotes) => decide.mutate({ ...settle, decision: 'REMOVE', moderatorNotes })} />
         </div>
       </div>
     );
