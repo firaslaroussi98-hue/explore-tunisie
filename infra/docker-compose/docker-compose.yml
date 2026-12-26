@@ -78,10 +78,11 @@ services:
     volumes:
       - kafka4-data:/var/lib/kafka/data
     healthcheck:
-      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 >/dev/null 2>&1"]
-      interval: 10s
-      timeout: 10s
-      retries: 12
+      # Only opens the port: the Kafka tools start a whole Java program, too slow on a busy machine.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/localhost/9092"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
 
   # Browser sessions and rate limits only.
   valkey:
