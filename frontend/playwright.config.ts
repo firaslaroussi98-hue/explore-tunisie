@@ -8,7 +8,8 @@ export default defineConfig({
   workers: 3,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
-  reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
+  // "github" writes the name and the reason of a failed test on the page of the run.
+  reporter: process.env.CI ? [['list'], ['github'], ['html', { open: 'never' }]] : 'list',
   use: { baseURL: process.env.E2E_URL ?? 'http://localhost:8080', trace: 'retain-on-failure' },
   projects: [
     { name: 'phone', use: { ...devices['Desktop Chrome'], viewport: { width: 360, height: 740 } } },
