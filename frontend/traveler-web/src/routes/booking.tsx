@@ -90,11 +90,12 @@ function Booking({ path }: { path: string }) {
             <>
               <p>{t('booking.held', { time: formatTime(until, language) })}</p>
               <p role="timer" dir="ltr" className="my-2 text-5xl font-semibold tabular-nums rtl:text-right">{timeLeft(until, now)}</p>
-              <h3 className="mt-6 text-xl">{t('booking.payment')}</h3>
-              <p className="mt-2">{t('booking.noPayment')}</p>
-              <div className="mt-6"><ConfirmDialog action={t('booking.cancel')} question={t('booking.cancelHint')} disabled={cancel.isPending} onConfirm={() => cancel.mutate()} /></div>
             </>
           )}
+          <h3 className="mt-6 text-xl">{t('booking.payment')}</h3>
+          <p className="mt-2">{t('booking.noPayment')}</p>
+          {/* The clock of the phone may be wrong, so it never decides what can be done. */}
+          <div className="mt-6"><ConfirmDialog action={t('booking.cancel')} question={t('booking.cancelHint')} disabled={cancel.isPending} onConfirm={() => cancel.mutate()} /></div>
         </section>
       )}
       <Failure error={cancel.error} />

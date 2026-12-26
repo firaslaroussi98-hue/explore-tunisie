@@ -126,7 +126,7 @@ export default function Activity({ loaderData: { activity, destination, schedule
             <h2 className="display mb-4 text-3xl">{t('activity.dates')}</h2>
             {schedules === null && <Notice onRetry={retry}>{t('error.unavailable')}</Notice>}
             {schedules?.length === 0 && <Notice>{t('activity.noDates')}</Notice>}
-            {schedules && schedules.length > 0 && <ActivityDates activityId={activity.id} price={activity.priceAmount} schedules={schedules} />}
+            {schedules && schedules.length > 0 && <ActivityDates key={JSON.stringify(schedules)} activityId={activity.id} price={activity.priceAmount} schedules={schedules} />}
           </section>
           <section className="mt-14">
             <h2 className="display mb-4 text-3xl">{t('activity.reviews')}</h2>

@@ -289,6 +289,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/activities/{activityId}/schedules/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One session, while it can still be booked */
+        get: operations["get_3"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -390,6 +407,8 @@ export interface components {
              * @description The total the traveler saw, in minor units. Another price answers 409 PRICE_CHANGED.
              */
             totalAmount: number;
+            /** @description The cancellation policy the traveler saw. Another one answers 409 POLICY_CHANGED. */
+            cancellationPolicy?: string;
         };
         BookingResponse: {
             /** Format: uuid */
@@ -851,7 +870,10 @@ export interface operations {
     };
     list_2: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description First day, in Tunisia. At most 200 sessions are returned. */
+                from?: string;
+            };
             header?: never;
             path: {
                 activityId: string;
@@ -867,6 +889,29 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ScheduleResponse"][];
+                };
+            };
+        };
+    };
+    get_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                activityId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ScheduleResponse"];
                 };
             };
         };

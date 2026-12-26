@@ -204,7 +204,7 @@
     "SESSION_TOO_LARGE": "Il y a plus de places que le maximum prévu par l’activité.",
     "SESSION_PLACES_TAKEN": "Des places sont déjà prises : vous ne pouvez pas descendre en dessous.",
     "SESSION_OVER": "Cette date est annulée ou déjà passée.",
-    "SESSION_EXISTS": "Il y a déjà une date pour cette activité à la même heure. Rien n’a été créé.",
+    "SESSION_EXISTS": "Il y a déjà une date pour cette activité à l’une de ces heures. Vérifiez votre calendrier.",
     "SESSION_HAS_BOOKINGS": "Des voyageurs ont déjà payé. L’annulation avec remboursement n’est pas encore disponible.",
     "SESSION_NOT_ENDED": "La sortie n’est pas encore terminée.",
     "SCHEDULE_NOT_FOUND": "Cette date n’existe pas.",

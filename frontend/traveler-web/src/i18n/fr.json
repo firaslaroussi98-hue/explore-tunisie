@@ -174,7 +174,7 @@
     "missing": "Cette réservation n’existe pas.",
     "date": "Date",
     "held": "Vos places sont gardées jusqu’à {{time}}.",
-    "over": "Le délai est passé. Vos places sont en train d’être libérées.",
+    "over": "Le délai est passé ou se termine : vos places sont libérées automatiquement.",
     "payment": "Paiement",
     "noPayment": "Le paiement en ligne n’est pas encore disponible sur ce site. Cette réservation ne peut donc pas être confirmée : sans paiement, vos places seront libérées à la fin du délai, et rien n’est débité.",
     "cancel": "Annuler la réservation",
@@ -197,6 +197,7 @@
     "TOO_MANY_UNPAID_BOOKINGS": "Vous avez déjà trois réservations en attente de paiement. Annulez-en une ou attendez la fin de son délai.",
     "BOOKING_INVALID_STATE": "L’état de cette réservation a changé entre-temps.",
     "CANCELLATION_NOT_AVAILABLE": "Une réservation payée ne peut pas encore être annulée en ligne.",
-    "CONCURRENT_MODIFICATION": "Cette réservation a changé en même temps. Vérifiez, puis réessayez."
+    "CONCURRENT_MODIFICATION": "Cette réservation a changé en même temps. Vérifiez, puis réessayez.",
+    "POLICY_CHANGED": "Les conditions d’annulation ont changé entre-temps. Lisez-les, puis réservez de nouveau."
   }
 }

@@ -618,6 +618,16 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "First day, in Tunisia. At most 200 sessions are returned.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
           }
         ],
         "responses": {
@@ -630,6 +640,47 @@
                   "items": {
                     "$ref": "#/components/schemas/ScheduleResponse"
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/activities/{activityId}/schedules/{id}": {
+      "get": {
+        "tags": [
+          "Schedules (public)"
+        ],
+        "summary": "One session, while it can still be booked",
+        "operationId": "get_3",
+        "parameters": [
+          {
+            "name": "activityId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleResponse"
                 }
               }
             }
@@ -850,6 +901,12 @@
             "format": "int64",
             "description": "The total the traveler saw, in minor units. Another price answers 409 PRICE_CHANGED.",
             "exclusiveMinimum": 0
+          },
+          "cancellationPolicy": {
+            "type": "string",
+            "description": "The cancellation policy the traveler saw. Another one answers 409 POLICY_CHANGED.",
+            "maxLength": 16,
+            "minLength": 0
           }
         },
         "required": [

@@ -33,7 +33,7 @@ export type ActivityWork = Omit<With<Catalog['schemas']['ActivityWorkResponse'],
   };
 export type ActivityLine = Omit<With<Catalog['schemas']['ActivityWorkSummary'], 'id' | 'status' | 'priceCurrency'>, 'photo'> & { photo?: Photo };
 export type PhotoUpload = Required<Catalog['schemas']['PhotoUploadResponse']>;
-export type Schedule = With<Booking['schemas']['ScheduleResponse'], 'id' | 'startAt' | 'remainingCapacity' | 'priceAmount' | 'priceCurrency'>;
+export type Schedule = With<Booking['schemas']['ScheduleResponse'], 'id' | 'startAt' | 'endAt' | 'remainingCapacity' | 'priceAmount' | 'priceCurrency'>;
 export type MyBooking = With<Booking['schemas']['BookingResponse'],
   'id' | 'activityId' | 'activityTitle' | 'status' | 'sessionStartAt' | 'adults' | 'children' | 'participantsCount' | 'totalAmount' | 'totalCurrency'>;
 export type CreateBooking = Booking['schemas']['CreateBookingRequest'];

@@ -174,7 +174,7 @@
     "missing": "This booking does not exist.",
     "date": "Date",
     "held": "Your places are held until {{time}}.",
-    "over": "The time is up. Your places are being released.",
+    "over": "The time is up: your places are released automatically.",
     "payment": "Payment",
     "noPayment": "Online payment is not available on this site yet, so this booking cannot be confirmed. Without payment your places are released when the time is up, and nothing is charged.",
     "cancel": "Cancel the booking",
@@ -197,6 +197,7 @@
     "TOO_MANY_UNPAID_BOOKINGS": "You already have three bookings waiting for payment. Cancel one or wait until its time is up.",
     "BOOKING_INVALID_STATE": "This booking has changed in the meantime.",
     "CANCELLATION_NOT_AVAILABLE": "A paid booking cannot be cancelled online yet.",
-    "CONCURRENT_MODIFICATION": "This booking changed at the same time. Check it, then try again."
+    "CONCURRENT_MODIFICATION": "This booking changed at the same time. Check it, then try again.",
+    "POLICY_CHANGED": "The cancellation terms have changed in the meantime. Read them, then book again."
   }
 }

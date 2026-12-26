@@ -18,8 +18,14 @@ import type { Route } from './+types/book';
 
 export async function loader({ params }: Route.LoaderArgs) {
   const path = `/activities/${encodeURIComponent(params.id)}`;
-  const [activity, schedules] = await Promise.all([loadOrFail<ActivityDetail>(path), loadOrFail<Schedule[]>(`${path}/schedules`)]);
-  return { activity, session: schedules.find(({ id }) => id === params.session) };
+  const [activity, session] = await Promise.all([
+    loadOrFail<ActivityDetail>(path),
+    api<Schedule>(`${path}/schedules/${encodeURIComponent(params.session)}`).catch((error: unknown) => {
+      if (error instanceof ApiError && error.status < 500) return null; // no longer bookable: the page says so
+      throw new Response(null, { status: 503 });
+    }),
+  ]);
+  return { activity, session };
 }
 
 export function meta({ params, matches, location }: Route.MetaArgs) {
@@ -45,6 +51,9 @@ export default function Book({ loaderData: { activity, session } }: Route.Compon
     </PersonalPage>
   );
 }
+
+/** The session's own length: it was opened before the activity may have changed. */
+const minutesOf = ({ startAt, endAt }: Schedule) => Math.round((Date.parse(endAt) - Date.parse(startAt)) / 60_000);
 
 function BookingForm({ activity, session, dates }: { activity: ActivityDetail; session: Schedule; dates: string }) {
   const { t } = useTranslation();
@@ -73,6 +82,7 @@ function BookingForm({ activity, session, dates }: { activity: ActivityDetail; s
     book.mutate(JSON.stringify({
       scheduleId: session.id, adults: Number(adults), children: Number(children), contactName: contactName.trim(),
       contactPhone: phoneDigits(contactPhone).trim(), totalAmount: total,
+      cancellationPolicy: activity.cancellationPolicy,
     } satisfies CreateBooking));
   };
   const number = { type: 'number', inputMode: 'numeric', step: 1, required: true, dir: 'ltr' } as const;
@@ -82,7 +92,7 @@ function BookingForm({ activity, session, dates }: { activity: ActivityDetail; s
         <section>
           <h2 className="text-2xl"><bdi lang={written}>{text?.title ?? activity.title}</bdi></h2>
           <p className="mt-2 text-lg first-letter:uppercase">{formatDateTime(session.startAt, language)}</p>
-          <p className="text-muted">{formatDuration(activity.durationMinutes, language)}</p>
+          <p className="text-muted">{formatDuration(minutesOf(session), language)}</p>
           <Link className="inline-flex min-h-11 items-center text-sea underline underline-offset-4" to={dates}>{t('book.otherDate')}</Link>
         </section>
         <fieldset className="space-y-3">
