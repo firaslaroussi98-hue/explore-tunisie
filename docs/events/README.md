@@ -60,4 +60,5 @@ milestone comes; see [the roadmap](../roadmap.md).
 - Booking confirmation has a single source of truth: booking-service consumes a
   **verified** `payment.succeeded.v1`. A redirect never confirms a booking, and notifications
   never change booking state.
-- Failed consumers retry with bounded backoff, then publish to `<topic>.DLT`.
+- Failed consumers retry with bounded backoff, then publish to `<topic>.DLT`. While the database is unavailable
+  they wait instead, because no event could succeed.
