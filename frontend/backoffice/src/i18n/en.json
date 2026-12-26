@@ -250,7 +250,9 @@
       "cancellationPolicy": "If the traveler cancels",
       "tags": "Tags",
       "position": "Position on the map",
-      "originalLanguage": "Language of the original text"
+      "originalLanguage": "Language of the original text",
+      "latitude": "Latitude",
+      "longitude": "Longitude"
     },
     "priceFormat": "An amount such as 45 or 45.500",
     "policy": {
@@ -280,6 +282,10 @@
       "SUSPENDED": "Suspended",
       "REINSTATED": "Suspension lifted",
       "ARCHIVED": "Archived"
-    }
+    },
+    "positionHint": "Click the chart where you meet, or type the position in degrees. Optional.",
+    "positionHintNoChart": "Type the position in degrees. Optional.",
+    "positionOutside": "This position is outside the chart of the destination.",
+    "positionRemove": "Remove the position"
   }
 }

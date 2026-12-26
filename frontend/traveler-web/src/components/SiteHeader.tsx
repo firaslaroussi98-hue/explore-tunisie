@@ -5,7 +5,7 @@ import { SignOut } from '@shared/components/SignOut';
 import { useLanguage } from '@shared/useLanguage';
 import { useSession } from '@shared/useSession';
 
-export function SiteHeader({ siteName }: { siteName: string }) {
+export function SiteHeader({ siteName, overPhoto }: { siteName: string; overPhoto: boolean }) {
   const { t } = useTranslation();
   const language = useLanguage();
   const { data: session } = useSession();
@@ -13,10 +13,10 @@ export function SiteHeader({ siteName }: { siteName: string }) {
   const link = 'inline-flex min-h-11 items-center hover:underline aria-[current=page]:underline underline-offset-8 decoration-sun decoration-2';
 
   return (
-    <header className="bg-deep text-white">
+    <header className={`text-white ${overPhoto ? 'absolute inset-x-0 top-0 z-20' : 'bg-deep'}`}>
       <a href="#content" className="sr-only focus:not-sr-only focus:absolute focus:z-10 focus:bg-white focus:p-3 focus:text-ink">{t('nav.skip')}</a>
       <div className="page flex flex-wrap items-center gap-x-6 py-2">
-        <Link to={`/${language}`} className="me-auto inline-flex min-h-11 items-center text-lg font-medium">{siteName}</Link>
+        <Link to={`/${language}`} className="me-auto inline-flex min-h-11 items-center text-lg font-semibold">{siteName}</Link>
         <nav aria-label={t('nav.language')} className="flex gap-4 text-sm">
           {languages.map((other) => (
             <a key={other} lang={other} hrefLang={other} href={translatedPath(pathname, other) + search}

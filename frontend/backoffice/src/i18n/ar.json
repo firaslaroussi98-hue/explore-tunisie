@@ -250,7 +250,9 @@
       "cancellationPolicy": "إذا ألغى المسافر الحجز",
       "tags": "الكلمات المفتاحية",
       "position": "الموقع على الخريطة",
-      "originalLanguage": "لغة النص الأصلي"
+      "originalLanguage": "لغة النص الأصلي",
+      "latitude": "خط العرض",
+      "longitude": "خط الطول"
     },
     "priceFormat": "مبلغ مثل 45 أو 45,500",
     "policy": {
@@ -280,6 +282,10 @@
       "SUSPENDED": "عُلّق",
       "REINSTATED": "رُفع التعليق",
       "ARCHIVED": "أُرشف"
-    }
+    },
+    "positionHint": "انقر على الخريطة في مكان اللقاء، أو اكتب الموقع بالدرجات. اختياري.",
+    "positionHintNoChart": "اكتب الموقع بالدرجات. اختياري.",
+    "positionOutside": "هذا الموقع خارج خريطة الوجهة.",
+    "positionRemove": "حذف الموقع"
   }
 }

@@ -14,6 +14,13 @@ it('sends back what it received, with the values that have no field', () => {
   expect(request).toEqual({ ...content, version: 3, texts: { FR: french, AR: {}, EN: {} } });
 });
 
+it('can move and remove the position', () => {
+  const form = toForm(content, 'fr');
+  expect(toRequest({ ...form, latitude: '37.06' }, content, 1)).toMatchObject({ latitude: 37.06, longitude: 11.01 });
+  const removed = toRequest({ ...form, latitude: '', longitude: '' }, content, 1);
+  expect([removed.latitude, removed.longitude]).toEqual([undefined, undefined]);
+});
+
 it('never turns half a price into another price', () => {
   const form = toForm(content, 'fr');
   expect(toRequest({ ...form, price: '45,' }, content, 1).priceAmount).toBeUndefined();

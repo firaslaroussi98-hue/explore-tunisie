@@ -26,6 +26,8 @@ export interface ActivityForm {
   minParticipants: string;
   maxParticipants: string;
   price: string;
+  latitude: string;
+  longitude: string;
   cancellationPolicy: string;
   languages: string[];
   originalLanguage: TextLanguage;
@@ -46,6 +48,8 @@ export function toForm(content: ActivityContent | undefined, language: Language)
     minParticipants: number(content?.minParticipants),
     maxParticipants: number(content?.maxParticipants),
     price: content?.priceAmount == null ? '' : toDinars(content.priceAmount),
+    latitude: number(content?.latitude),
+    longitude: number(content?.longitude),
     cancellationPolicy: content?.cancellationPolicy ?? '',
     languages: content?.languages ?? [],
     originalLanguage: content?.originalLanguage ?? textLanguage(language),
@@ -54,20 +58,20 @@ export function toForm(content: ActivityContent | undefined, language: Language)
   };
 }
 
-/** Values without a field here, such as the position on the map, are sent back as they were. */
+/** Tags have no field here, so they are sent back as they were. */
 export function toRequest(form: ActivityForm, before: ActivityContent | undefined, version: number | undefined): SaveActivity {
-  const whole = (value: string) => (value.trim() ? Number(value) : undefined);
-  const duration = (whole(form.hours) ?? 0) * 60 + (whole(form.minutes) ?? 0);
+  const typed = (value: string) => (value.trim() ? Number(value) : undefined);
+  const duration = (typed(form.hours) ?? 0) * 60 + (typed(form.minutes) ?? 0);
   return {
     version,
     categoryId: form.categoryId,
     destinationId: form.destinationId,
     durationMinutes: duration || undefined,
-    minParticipants: whole(form.minParticipants),
-    maxParticipants: whole(form.maxParticipants),
+    minParticipants: typed(form.minParticipants),
+    maxParticipants: typed(form.maxParticipants),
     priceAmount: parseDinars(form.price) || undefined,
-    latitude: before?.latitude,
-    longitude: before?.longitude,
+    latitude: typed(form.latitude),
+    longitude: typed(form.longitude),
     tags: before?.tags,
     cancellationPolicy: (form.cancellationPolicy || undefined) as SaveActivity['cancellationPolicy'],
     languages: form.languages as SaveActivity['languages'],

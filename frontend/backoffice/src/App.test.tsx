@@ -98,7 +98,7 @@ const activity: ActivityWork = {
 };
 const choices = {
   'GET /categories': [{ id: 'c1', nameFr: 'Mer', nameAr: 'بحر', nameEn: 'Sea' }],
-  'GET /destinations': [{ id: 'd1', nameFr: 'Haouaria', nameAr: 'الهوارية', nameEn: 'Haouaria' }],
+  'GET /destinations': [{ id: 'd1', slug: 'el-haouaria', nameFr: 'Haouaria', nameAr: 'الهوارية', nameEn: 'Haouaria' }],
 };
 
 it('saves the version that was opened, then sends the saved one', async () => {
@@ -113,6 +113,19 @@ it('saves the version that was opened, then sends the saved one', async () => {
   const [saved, sent] = bodies.map((body) => JSON.parse(String(body)) as { version: number; texts?: typeof content.texts });
   expect(saved).toMatchObject({ version: 4, priceAmount: 45000, texts: { EN: { title: 'New title' } } });
   expect(sent).toEqual({ version: 5 });
+});
+
+it('takes the position from the chart, and lets people type it', async () => {
+  open('/en/activities/k1', ['PROVIDER'], { ...choices, 'GET /provider/activities/k1': activity });
+  const chart = (await screen.findByText('Kerkouane')).parentElement!;
+  chart.getBoundingClientRect = () => new DOMRect(0, 0, 1000, 710);
+  fireEvent.click(chart, { clientX: 500, clientY: 355 });
+  expect(screen.getByLabelText('Latitude')).toHaveValue(37.055);
+  expect(screen.getByLabelText('Longitude')).toHaveValue(10.945);
+  fireEvent.change(screen.getByLabelText('Latitude'), { target: { value: '36' } });
+  expect(screen.getByText(/outside the chart/)).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: 'Remove the position' }));
+  expect(screen.getByLabelText('Longitude')).toHaveValue(null);
 });
 
 it('keeps the text when saving fails, and does not send it', async () => {

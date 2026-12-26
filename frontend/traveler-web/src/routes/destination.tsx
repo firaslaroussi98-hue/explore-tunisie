@@ -1,15 +1,20 @@
 import { useTranslation } from 'react-i18next';
-import { useRevalidator } from 'react-router';
-import { ActivityList } from '@/components/ActivityList';
-import { Coast } from '@/components/Coast';
-import { Notice } from '@shared/components/Notice';
-import { defaultLanguage, isLanguage } from '@shared/languages';
+import { Link, useRevalidator } from 'react-router';
+import { ActivityChart } from '@/components/ActivityChart';
+import { ActivityGrid } from '@/components/ActivityTile';
+import { Hero, heroPhoto, heroSizes, overPhoto } from '@/components/Hero';
+import { PlacePhoto } from '@/components/PlacePhoto';
+import { pageMeta } from '@/lib/pageMeta';
 import { loadOrFail, loadOrNull } from '@shared/api/client';
 import type { ActivitySummary, Destination as DestinationData, Page } from '@shared/api/types';
-import { pageMeta } from '@/lib/pageMeta';
-import { useLanguage } from '@shared/useLanguage';
+import { Notice } from '@shared/components/Notice';
+import { defaultLanguage, isLanguage } from '@shared/languages';
 import { nameOf, summaryOf } from '@shared/names';
+import { placeOf } from '@shared/places';
+import { useLanguage } from '@shared/useLanguage';
 import type { Route } from './+types/destination';
+
+export const handle = overPhoto;
 
 export async function loader({ params }: Route.LoaderArgs) {
   const destination = await loadOrFail<DestinationData>(`/destinations/${encodeURIComponent(params.slug)}`);
@@ -20,9 +25,20 @@ export async function loader({ params }: Route.LoaderArgs) {
 export function meta({ loaderData, params, matches, location }: Route.MetaArgs) {
   if (!loaderData) return [];
   const language = isLanguage(params.lang) ? params.lang : defaultLanguage;
+  const { destination } = loaderData;
+  const place = placeOf(destination.slug);
+  const { latitude, longitude, countryCode, region } = destination;
   return pageMeta({
-    title: nameOf(loaderData.destination, language),
-    description: summaryOf(loaderData.destination, language),
+    title: nameOf(destination, language),
+    description: summaryOf(destination, language),
+    image: place?.picture(place.photos.cover).src,
+    data: {
+      '@type': 'TouristDestination',
+      name: nameOf(destination, language),
+      description: summaryOf(destination, language),
+      address: { '@type': 'PostalAddress', addressRegion: region, addressCountry: countryCode },
+      ...(latitude != null && longitude != null && { geo: { '@type': 'GeoCoordinates', latitude, longitude } }),
+    },
     pathname: location.pathname,
     site: matches[0].loaderData,
   });
@@ -32,33 +48,33 @@ export default function Destination({ loaderData: { destination, activities } }:
   const { t } = useTranslation();
   const language = useLanguage();
   const { revalidate } = useRevalidator();
-  const { latitude, longitude, region } = destination;
+  const place = placeOf(destination.slug);
   return (
     <>
-      <section className="grid bg-deep text-white md:grid-cols-2">
-        <div className="flex flex-col justify-end gap-5 px-5 py-12 md:py-24 md:ps-[max(1.25rem,calc((100vw-64rem)/2+1.25rem))] md:pe-10">
-          <h1 className="text-5xl lg:text-6xl">{nameOf(destination, language)}</h1>
-          <p className="max-w-md text-lg text-white/90">{summaryOf(destination, language)}</p>
-          <dl className="flex flex-wrap gap-x-10 gap-y-3 text-sm">
-            {region && <div><dt className="text-white/75">{t('destination.region')}</dt><dd>{region}</dd></div>}
-            {latitude != null && longitude != null && (
-              <div>
-                <dt className="text-white/75">{t('destination.position')}</dt>
-                <dd><bdi dir="ltr">{latitude.toFixed(3)}° N, {longitude.toFixed(3)}° E</bdi></dd>
-              </div>
-            )}
-          </dl>
-        </div>
-        <Coast className="h-64 w-full md:h-full" />
+      <Hero photo={place && <PlacePhoto picture={place.picture(place.photos.cover)} sizes={heroSizes(74)} className={heroPhoto} first />}>
+        <h1 className="display text-[clamp(2.75rem,9vw,6.5rem)]">{nameOf(destination, language)}</h1>
+        <p className="mt-5 max-w-xl text-lg">{summaryOf(destination, language)}</p>
+        {destination.region && <p className="mt-3 text-sm">{t('destination.region')} <bdi className="font-medium">{destination.region}</bdi></p>}
+      </Hero>
+      <section className="page py-14 sm:py-24">
+        <h2 className="display mb-8 text-3xl sm:text-5xl">{t('destination.activities')}</h2>
+        {activities === null && <Notice onRetry={() => void revalidate()}>{t('error.unavailable')}</Notice>}
+        {activities?.items.length === 0 && <Notice>{t('destination.noActivities')}</Notice>}
+        {activities && place && <div className="my-10 max-w-4xl"><ActivityChart place={place} activities={activities.items} /></div>}
+        {activities && activities.items.length > 0 && <ActivityGrid activities={activities.items} numbered={!!place} />}
+        {activities && activities.totalPages > 1 && (
+          <p className="mt-12"><Link className="button min-h-12" to={`/${language}/activities?destination=${destination.slug}`}>{t('activities.showAll')}</Link></p>
+        )}
       </section>
-      <section className="page py-12">
-        <h2 className="mb-6 text-2xl">{t('destination.activities')}</h2>
-        {activities === null
-          ? <Notice onRetry={() => void revalidate()}>{t('error.unavailable')}</Notice>
-          : activities.items.length === 0
-            ? <Notice>{t('destination.noActivities')}</Notice>
-            : <ActivityList activities={activities.items} />}
-      </section>
+      {place && (
+        <section className="bg-deep">
+          <ul className="grid sm:grid-cols-2">
+            {place.photos.more.map((name) => (
+              <li key={name}><PlacePhoto picture={place.picture(name)} sizes="(min-width: 40rem) 50vw, 100vw" className="aspect-3/2 h-full w-full object-cover" /></li>
+            ))}
+          </ul>
+        </section>
+      )}
     </>
   );
 }

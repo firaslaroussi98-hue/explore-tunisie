@@ -250,7 +250,9 @@
       "cancellationPolicy": "Si le voyageur annule",
       "tags": "Mots-clés",
       "position": "Position sur la carte",
-      "originalLanguage": "Langue du texte original"
+      "originalLanguage": "Langue du texte original",
+      "latitude": "Latitude",
+      "longitude": "Longitude"
     },
     "priceFormat": "Un montant comme 45 ou 45,500",
     "policy": {
@@ -280,6 +282,10 @@
       "SUSPENDED": "Suspendue",
       "REINSTATED": "Suspension levée",
       "ARCHIVED": "Archivée"
-    }
+    },
+    "positionHint": "Cliquez sur la carte à l’endroit du rendez-vous, ou écrivez la position en degrés. Facultatif.",
+    "positionHintNoChart": "Écrivez la position en degrés. Facultatif.",
+    "positionOutside": "Cette position est en dehors de la carte de la destination.",
+    "positionRemove": "Retirer la position"
   }
 }

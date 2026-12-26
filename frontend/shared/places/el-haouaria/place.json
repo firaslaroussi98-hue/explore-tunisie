@@ -1,0 +1,54 @@
+{
+  "bounds": { "west": 10.76, "south": 36.95, "east": 11.13, "north": 37.16 },
+  "names": [
+    { "fr": "El Haouaria", "ar": "الهوارية", "en": "El Haouaria", "longitude": 11.008, "latitude": 37.035, "kind": "land", "always": true },
+    { "fr": "Zembra", "ar": "زمبرة", "en": "Zembra", "longitude": 10.806, "latitude": 37.104, "kind": "sea", "always": true },
+    { "fr": "Cap Bon", "ar": "الرأس الطيب", "en": "Cap Bon", "longitude": 11.085, "latitude": 37.108, "kind": "sea" },
+    { "fr": "Sidi Daoud", "ar": "سيدي داود", "en": "Sidi Daoud", "longitude": 10.95, "latitude": 37.014, "kind": "land" },
+    { "fr": "Kerkouane", "ar": "كركوان", "en": "Kerkouane", "longitude": 11.06, "latitude": 36.96, "kind": "land" },
+    { "fr": "Golfe de Tunis", "ar": "خليج تونس", "en": "Gulf of Tunis", "longitude": 10.85, "latitude": 37.055, "kind": "sea" }
+  ],
+  "photos": {
+    "home": "arch",
+    "cover": "cape",
+    "wide": "zembra",
+    "more": ["quarry", "beach"]
+  },
+  "credits": {
+    "arch": {
+      "width": 1600, "height": 1200,
+      "alt": { "fr": "Voûte de pierre ouverte sur la mer, dans les grottes de Ghar el Kébir", "ar": "قوس صخري يطل على البحر في مغاور غار الكبير", "en": "Stone arch open to the sea, in the caves of Ghar el Kebir" },
+      "title": "Les grottes romaines de Ghar el Kébir (10)", "author": "Sinda BF", "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Les_grottes_romaines_de_Ghar_el_K%C3%A9bir_(10).jpg"
+    },
+    "cape": {
+      "width": 1600, "height": 1051,
+      "alt": { "fr": "Falaise ocre et eau claire au cap Bon", "ar": "جرف بلون المغرة ومياه صافية عند الرأس الطيب", "en": "Ochre cliff and clear water at Cap Bon" },
+      "title": "Rass Adar the good cap El Haouaria", "author": "Smailtn", "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Rass_Adar_the_good_cap_El_Haouaria.jpg"
+    },
+    "zembra": {
+      "width": 1600, "height": 1194,
+      "alt": { "fr": "L’île de Zembra au coucher du soleil", "ar": "جزيرة زمبرة عند الغروب", "en": "Zembra island at sunset" },
+      "title": "Zembra island in el Haouaria, Tunisia at 7 Pm", "author": "Mouawia kinene", "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Zembra_island_in_el_Haouaria,_Tunisia_at_7_Pm.jpg"
+    },
+    "quarry": {
+      "width": 1600, "height": 1064,
+      "alt": { "fr": "Ouverture dans la roche des carrières antiques", "ar": "فتحة في صخر المقاطع الأثرية", "en": "Opening in the rock of the ancient quarries" },
+      "title": "Majdi abid photography", "author": "Majdi abid", "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Majdi_abid_photography.JPG"
+    },
+    "beach": {
+      "width": 1600, "height": 1068,
+      "alt": { "fr": "Plage d’El Haouaria", "ar": "شاطئ الهوارية", "en": "Beach at El Haouaria" },
+      "title": "Plage de haouaria 2", "author": "Noomen9", "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Plage_de_haouaria_2.jpg"
+    }
+  }
+}
