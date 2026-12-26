@@ -19,7 +19,9 @@
     "finance/refunds": "المبالغ المعادة",
     "earnings": "مداخيلي",
     "finance/earnings": "مستحقات مقدمي الخدمات",
-    "support/bookings": "المساعدة في الحجوزات"
+    "support/bookings": "المساعدة في الحجوزات",
+    "notifications": "الإشعارات",
+    "unread": "الإشعارات ({{unread}})"
   },
   "common": {
     "loading": "جارٍ التحميل…",
@@ -446,5 +448,27 @@
     "dateHint": "الحجوزات المدفوعة لهذا الموعد: {{number}}",
     "cancelDate": "إلغاء الموعد كاملا",
     "dateWarning": "تُلغى كل حجوزات هذا الموعد. يستعيد كل من دفع ماله كاملا. لا يمكن التراجع عن ذلك."
+  },
+  "notifications": {
+    "empty": "لا توجد إشعارات.",
+    "markRead": "وضع علامة مقروء",
+    "new": "جديد",
+    "received": "وصل في {{date}}",
+    "people": "عدد الأشخاص: {{people}}",
+    "refund": "المبلغ المعاد: {{amount}}",
+    "amount": "المبلغ: {{amount}}",
+    "types": {
+      "PROVIDER_BOOKING_CONFIRMED": "حجز جديد",
+      "PROVIDER_BOOKING_CANCELLED": "ألغي حجز",
+      "PROVIDER_APPROVED": "تم قبول طلبك",
+      "PROVIDER_REJECTED": "تم رفض طلبك",
+      "PROVIDER_CHANGES_REQUESTED": "طلبك يحتاج إلى تعديل",
+      "PROVIDER_SUSPENDED": "تم تعليق حسابك كمقدم أنشطة",
+      "PROVIDER_REACTIVATED": "أعيد تفعيل حسابك كمقدم أنشطة",
+      "ACTIVITY_APPROVED": "نشاطك منشور",
+      "ACTIVITY_REJECTED": "نشاطك يحتاج إلى تصحيح",
+      "ACTIVITY_SUSPENDED": "تم تعليق نشاطك",
+      "ACTIVITY_REINSTATED": "نشاطك منشور من جديد"
+    }
   }
 }

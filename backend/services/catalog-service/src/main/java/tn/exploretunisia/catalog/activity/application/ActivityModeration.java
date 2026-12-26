@@ -14,6 +14,7 @@ import tn.exploretunisia.catalog.activity.domain.ActivityContent;
 import tn.exploretunisia.catalog.activity.domain.ActivityDomainException;
 import tn.exploretunisia.catalog.activity.domain.ActivityRevision;
 import tn.exploretunisia.catalog.activity.domain.ActivityStatus;
+import tn.exploretunisia.catalog.activity.domain.ActivityText;
 import tn.exploretunisia.catalog.category.adapter.out.persistence.CategoryRepository;
 import tn.exploretunisia.catalog.category.domain.Category;
 import tn.exploretunisia.catalog.destination.adapter.out.persistence.DestinationRepository;
@@ -97,6 +98,8 @@ public class ActivityModeration {
         open.reject(reason, now);
         activity.rejected(now);
         decided(activity, ActivityAction.REJECTED, before, reason, now, open.getId().toString());
+        ActivityText text = open.getContent().texts().get(open.getContent().originalLanguage());
+        events.rejected(activity, text == null ? null : text.title());
         return work.show(activity);
     }
 

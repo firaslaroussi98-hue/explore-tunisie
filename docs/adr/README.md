@@ -27,6 +27,7 @@ the decision, and its consequences.
 | [0020](0020-booking-rules.md) | booking-service knows the activities itself, and who is named in a booking | Accepted |
 | [0021](0021-payment-attempts.md) | A payment has several attempts; only the payment company says whether one succeeded | Accepted |
 | [0022](0022-cancellation-and-earnings.md) | A cancellation gives back what was agreed, once, and the rest is shared with the provider | Accepted |
+| [0023](0023-notifications.md) | An email waits until it can be sent, and the address of a person stays in Keycloak | Accepted |
 
 ## Adding an ADR
 

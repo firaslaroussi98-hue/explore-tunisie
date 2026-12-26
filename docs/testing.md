@@ -22,6 +22,8 @@
 - `EarningsIT`: what the provider is owed, a repeated event, a part that the company cannot return, payouts and their reversal.
 - `PaymentHttpIT`: the same through HTTP, with roles, and finance without the name of who paid.
 - `AttemptMigrationIT`: payments from before the attempts keep what was paid.
+- `NotificationServiceIT`: a mail server that is down, then up; two servers sending at once; an event delivered twice; one reminder, and
+  none for a cancelled booking. `KeycloakContactsIT`: only a verified address, from a real Keycloak.
 - `ProviderApplicationIT`: a document of another size, another type or another person is refused.
 - `ActivityReviewIT`: an edit stays invisible until it is approved, and only the version that was read can be.
 - `ActivityPhotoIT`: a public copy has no place and no name, and an unsigned address is refused.

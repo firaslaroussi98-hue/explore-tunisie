@@ -264,6 +264,10 @@ services:
       NOTIFICATION_DB_PASSWORD: ${NOTIFICATION_DB_PASSWORD:-notification_pw}
       EMAIL_ENABLED: "true"
       SMTP_HOST: mailpit
+      PUBLIC_URL: http://localhost:8080
+      SITE_NAME: ${SITE_NAME:-Explore Tunisia}
+      IDENTITY_SERVICE_URL: http://identity-service:8084
+      KEYCLOAK_TOKEN_URL: http://keycloak:8080/realms/explore-tunisia/protocol/openid-connect/token
 
   api-gateway:
     <<: *service

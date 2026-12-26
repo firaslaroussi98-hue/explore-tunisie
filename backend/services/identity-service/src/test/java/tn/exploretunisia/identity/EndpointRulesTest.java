@@ -14,6 +14,15 @@ class EndpointRulesTest extends EndpointRulesContract {
         super(SecurityConfig.class, "tn.exploretunisia.identity");
     }
 
+    /** Not even an administrator, and not the general service account. */
+    @Test
+    void onlyNotificationServiceReadsAddresses() {
+        assertThat(allowed("CONTACT_READER", "GET", "/internal/contacts/x")).isTrue();
+        assertThat(allowed("CONTACT_READER", "POST", "/internal/contacts/x")).isFalse();
+        assertThat(List.of("ADMIN", "MODERATOR", "SUPPORT", "FINANCE", "PROVIDER", "TRAVELER", "SERVICE"))
+                .noneMatch(role -> allowed(role, "GET", "/internal/contacts/x"));
+    }
+
     @Test
     void onlyTheResponsibleStaffDecides() {
         assertThat(allowed("MODERATOR", "POST", "/api/v1/admin/provider-applications/x/approve")).isTrue();

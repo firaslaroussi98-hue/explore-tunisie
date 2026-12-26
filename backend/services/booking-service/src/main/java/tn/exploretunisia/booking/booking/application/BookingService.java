@@ -120,7 +120,7 @@ public class BookingService {
         ActivityCopy activity = activities.find(session.getActivityId()).filter(ActivityCopy::isBookable)
                 .orElseThrow(() -> new ActivityNotAvailableException(session.getActivityId()));
         Booking hold = Booking.createHold(customerId, session, activity,
-                policies.of(activity.cancellationPolicy()), request.travelers(), now, now.plus(holdDuration),
+                policies.of(activity.cancellationPolicy()), request.travelers(), request.language(), now, now.plus(holdDuration),
                 idempotencyKey);
         if (hold.getTotalAmount() != request.totalAmount()) {
             throw BookingDomainException.priceChanged(hold.getTotalAmount(), hold.getTotalCurrency());

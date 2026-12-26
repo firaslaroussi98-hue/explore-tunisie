@@ -8,6 +8,7 @@ import { ApplicationPage } from './pages/ApplicationPage';
 import { BookingsPage } from './pages/BookingsPage';
 import { EarningsPage } from './pages/EarningsPage';
 import { NewSessionPage } from './pages/NewSessionPage';
+import { NotificationsPage } from './pages/NotificationsPage';
 import { PaymentsPage } from './pages/PaymentsPage';
 import { PayoutPage } from './pages/PayoutPage';
 import { PayoutsPage } from './pages/PayoutsPage';
@@ -36,6 +37,8 @@ export const routes: RouteObject[] = [
     children: [
       { index: true, element: <Start /> },
       { path: 'application', element: <ApplicationPage /> },
+      // Also for applicants and suspended providers, who have no role.
+      { path: 'notifications', element: <NotificationsPage /> },
       {
         element: <Allowed roles={PROVIDER} />,
         children: [

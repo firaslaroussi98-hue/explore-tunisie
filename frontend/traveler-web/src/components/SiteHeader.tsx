@@ -3,12 +3,14 @@ import { Link, NavLink, useLocation } from 'react-router';
 import { languageNames, languages, translatedPath } from '@shared/languages';
 import { SignOut } from '@shared/components/SignOut';
 import { useLanguage } from '@shared/useLanguage';
+import { useUnread } from '@shared/useNotifications';
 import { useSession } from '@shared/useSession';
 
 export function SiteHeader({ siteName, overPhoto }: { siteName: string; overPhoto: boolean }) {
   const { t } = useTranslation();
   const language = useLanguage();
   const { data: session } = useSession();
+  const unread = useUnread('TRAVELER', session?.authenticated === true);
   const { pathname, search } = useLocation();
   const link = 'inline-flex min-h-11 items-center hover:underline aria-[current=page]:underline underline-offset-8 decoration-sun decoration-2';
 
@@ -32,7 +34,7 @@ export function SiteHeader({ siteName, overPhoto }: { siteName: string; overPhot
           {session?.authenticated && (
             <>
               <NavLink className={link} to={`/${language}/bookings`}>{t('nav.bookings')}</NavLink>
-              <NavLink className={link} to={`/${language}/notifications`}>{t('nav.notifications')}</NavLink>
+              <NavLink className={link} to={`/${language}/notifications`}>{unread > 0 ? t('nav.unread', { unread }) : t('nav.notifications')}</NavLink>
             </>
           )}
           <span className="ms-auto flex min-h-11 items-center gap-4">

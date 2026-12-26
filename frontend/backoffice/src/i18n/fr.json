@@ -19,7 +19,9 @@
     "finance/refunds": "Remboursements",
     "earnings": "Mes revenus",
     "finance/earnings": "Prestataires à payer",
-    "support/bookings": "Aide aux réservations"
+    "support/bookings": "Aide aux réservations",
+    "notifications": "Notifications",
+    "unread": "Notifications ({{unread}})"
   },
   "common": {
     "loading": "Chargement…",
@@ -446,5 +448,27 @@
     "dateHint": "Réservations payées pour cette date : {{number}}",
     "cancelDate": "Annuler toute la date",
     "dateWarning": "Toutes les réservations de cette date sont annulées. Tous ceux qui ont payé sont remboursés en totalité. Ce choix est définitif."
+  },
+  "notifications": {
+    "empty": "Aucune notification.",
+    "markRead": "Marquer comme lue",
+    "new": "Nouvelle",
+    "received": "Reçue le {{date}}",
+    "people": "Nombre de personnes : {{people}}",
+    "refund": "Remboursement : {{amount}}",
+    "amount": "Montant : {{amount}}",
+    "types": {
+      "PROVIDER_BOOKING_CONFIRMED": "Nouvelle réservation",
+      "PROVIDER_BOOKING_CANCELLED": "Une réservation est annulée",
+      "PROVIDER_APPROVED": "Votre demande est acceptée",
+      "PROVIDER_REJECTED": "Votre demande est refusée",
+      "PROVIDER_CHANGES_REQUESTED": "Votre demande est à compléter",
+      "PROVIDER_SUSPENDED": "Votre compte prestataire est suspendu",
+      "PROVIDER_REACTIVATED": "Votre compte prestataire est rétabli",
+      "ACTIVITY_APPROVED": "Votre activité est en ligne",
+      "ACTIVITY_REJECTED": "Votre activité est à corriger",
+      "ACTIVITY_SUSPENDED": "Votre activité est suspendue",
+      "ACTIVITY_REINSTATED": "Votre activité est de nouveau en ligne"
+    }
   }
 }

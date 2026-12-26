@@ -34,7 +34,7 @@ public abstract class EndpointRulesContract {
 
     private static final Authentication EVERY_ROLE = new TestingAuthenticationToken("user", "n/a",
             "ROLE_TRAVELER", "ROLE_PROVIDER", "ROLE_ADMIN", "ROLE_MODERATOR", "ROLE_SUPPORT", "ROLE_FINANCE",
-            "ROLE_SERVICE");
+            "ROLE_SERVICE", "ROLE_CONTACT_READER");
 
     private final Class<?> securityConfig;
     private final String basePackage;

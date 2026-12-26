@@ -142,6 +142,7 @@
 | Method | Path | Role | Description |
 | --- | --- | --- | --- |
 | POST | `/api/v1/users/register` | authenticated | Idempotently create a local profile; subject and verified email come from the JWT, never the body. |
+| GET | `/internal/contacts/{userId}` | `CONTACT_READER` (notification-service) | Verified address and language. Never routed by the gateway. |
 | GET | `/api/v1/me` | any | Current user's profile. |
 | PATCH | `/api/v1/me` | any | Update display name/language. |
 | GET, PATCH | `/api/v1/provider/profile` | PROVIDER | Business profile of an approved provider. |
@@ -206,7 +207,8 @@ The simulator signs `X-Sandbox-Signature: t=<seconds>,v1=<hex HMAC-SHA256 of "se
 
 | Method | Path | Role | Description |
 | --- | --- | --- | --- |
-| GET | `/api/v1/notifications` | authenticated | List in-app notifications for the caller (paged). |
+| GET | `/api/v1/notifications?audience=` | authenticated | The caller's messages (paged): `TRAVELER` (default) for the public site, `PROVIDER` for the back office. Facts, not sentences. |
+| GET | `/api/v1/notifications/unread-count?audience=` | authenticated | `{unread}`. |
 | GET | `/api/v1/notifications/{id}` | owner | One notification. |
 | POST | `/api/v1/notifications/{id}/read` | owner | Mark as read. |
 

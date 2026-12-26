@@ -10,7 +10,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 import java.util.UUID;
 
-/** Every event of these topics carries the whole state, so its type does not matter here. */
+/** Every event of these topics carries the whole state, so its type does not matter here, except for a rejection. */
 @Component
 public class CatalogEventConsumer {
 
@@ -27,6 +27,9 @@ public class CatalogEventConsumer {
     public void onActivityChanged(String message) {
         EventEnvelope<Activity> event = json.readValue(message, new TypeReference<>() {
         });
+        if ("activity.rejected.v1".equals(event.eventType())) {
+            return; // what can be booked stays as it is
+        }
         Activity activity = event.payload();
         if (event.eventId() == null || event.aggregateVersion() == null || activity == null
                 || activity.activityId() == null || activity.providerId() == null || activity.status() == null

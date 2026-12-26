@@ -1040,6 +1040,11 @@
             "description": "The cancellation policy the traveler saw. Another one answers 409 POLICY_CHANGED.",
             "maxLength": 16,
             "minLength": 0
+          },
+          "language": {
+            "type": "string",
+            "description": "The language the traveler reads the site in. Messages about the booking use it.",
+            "pattern": "fr|ar|en"
           }
         },
         "required": [

@@ -9,12 +9,13 @@
 | identity-service **impl** | Application user profiles, provider applications and their private documents, provider profiles | `identity_db` | `identity.provider.v1` | — |
 | payment-service **impl** | Payment attempts, verified webhooks, refunds, reconciliation, what the site owes each provider | `payment_db` | `payment.payment.v1` | `booking.booking.v1`, `identity.provider.v1` |
 | review-service **impl** | Reviews, eligibility, moderation, content reports | `review_db` | `review.submitted.v1` | `booking.booking.v1` |
-| notification-service **impl** | Emails and in-app notifications with delivery tracking | `notification_db` | — | booking/payment/refund events |
+| notification-service **impl** | Emails and in-app notifications with delivery tracking | `notification_db` | — | `booking.booking.v1`, `payment.payment.v1`, `identity.provider.v1`, `catalog.activity.v1` |
 | api-gateway **impl** | Login session, CSRF, routing, rate limiting, correlation IDs | — | — | — |
 
 ## Implemented dependencies
 
-No service calls another one over HTTP. booking-service keeps a copy of the public activities and of the
+One service calls another over HTTP: notification-service asks identity-service for the verified address of a person each time it
+sends an email ([ADR-0023](adr/0023-notifications.md)). Emails wait while it is down. booking-service keeps a copy of the public activities and of the
 state of their providers, so it can decide alone whether something can be booked
 ([ADR-0020](adr/0020-booking-rules.md)).
 

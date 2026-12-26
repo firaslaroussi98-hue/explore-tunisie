@@ -464,6 +464,8 @@ export interface components {
             totalAmount: number;
             /** @description The cancellation policy the traveler saw. Another one answers 409 POLICY_CHANGED. */
             cancellationPolicy?: string;
+            /** @description The language the traveler reads the site in. Messages about the booking use it. */
+            language?: string;
         };
         BookingResponse: {
             /** Format: uuid */

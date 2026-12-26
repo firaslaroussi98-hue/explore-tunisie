@@ -59,7 +59,7 @@ public class BookingSamples {
     }
 
     public static CreateBookingRequest people(UUID session, int people) {
-        return new CreateBookingRequest(session, people, 0, "Amel Test", "+216 20 000 000", people * PRICE, "FLEXIBLE");
+        return new CreateBookingRequest(session, people, 0, "Amel Test", "+216 20 000 000", people * PRICE, "FLEXIBLE", "ar");
     }
 
     public static String key() {

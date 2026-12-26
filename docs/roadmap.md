@@ -11,7 +11,8 @@ The milestones are defined in section 8 of [the brief](BRIEF.md). One at a time.
 | 5 | Booking | Done, approved on 2026-12-26 |
 | 6 | Payment | Done, approved on 2026-12-26 |
 | 7 | Cancellation | Done, approved on 2026-12-26 |
-| 8 to 12 | Notifications, reviews, back office, hardening, production | Not started |
+| 8 | Notifications | Built, waiting for approval |
+| 9 to 12 | Reviews, back office, hardening, production | Not started |
 
 Parts of later milestones already exist in the backend, from before the brief. They are tested but
 incomplete, and no screen uses most of them.
@@ -20,29 +21,30 @@ incomplete, and no screen uses most of them.
 
 **2. Providers.** Nobody decided how long to keep the documents of a draft that is never submitted.
 A provider can change the public business name after approval without a new check. Uploaded files are
-not scanned for viruses. Providers get no email about a decision.
+not scanned for viruses.
 
-**3. Activities.** Photos are not scanned for viruses. Providers get no email about a decision. No video.
+**3. Activities.** Photos are not scanned for viruses. No video.
 
 **4. Discovery.** No street map to find a meeting point: the owner decides whether to add one. The photos of El Haouaria are
 free ones from Wikimedia Commons until we have our own.
 
-**5. Booking.** Bookings of an activity that is suspended later stay, and nobody is told. Providers get no message about
-a new booking. Support has to cancel the dates of a suspended activity one by one, and there is no list of them.
+**5. Booking.** Bookings of an activity that is suspended later stay: the provider is told, the travelers are not. Support has to cancel the dates of a suspended activity one by one, and there is no list of them.
 
 **6. Payment.** Only the simulator exists, so nothing can be paid on a real site: the page says so. Finance gets no message
 when something needs a decision, only a list. Signed messages are kept without a time limit.
 
 **7. Cancellation.** Flouci documents no partial refund, which two of the three policies need: until the owner has an
 answer, finance would return such an amount by hand. Transfers to providers are made by hand and their bank details are not
-stored. No email about a cancellation or a refund yet.
+stored.
 
-**8. Notifications.** No booking email is sent yet: nothing gives the service the address of a user, so
-emails are retried and then marked as failed. In-app messages work, in English only. No reminders.
+**8. Notifications.** Emails only reach the test mailbox: a real email company comes with milestone 12. An email that failed
+for 48 hours is marked, but no page shows it (milestone 10). Finance gets no message (milestone 11), and nobody is invited to write
+a review (milestone 9).
 
 **Events.** Reviews still have one topic per event type, so their order is not guaranteed.
 
 **11. Hardening.** One account can hold all places of three sessions without paying, again and again. All requests from the site's server share one rate-limit bucket.
+When a login ends while a page is loading, the gateway can answer 500 ("Session was invalidated") instead of 401.
 
 ## Before milestone 12, the owner confirms
 

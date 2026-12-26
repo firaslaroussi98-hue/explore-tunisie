@@ -12,6 +12,8 @@ public class SecurityConfig {
     @Bean
     EndpointRules endpointRules() {
         return requests -> requests
+                // The address of anybody: for the account of notification-service only, not for staff.
+                .requestMatchers(HttpMethod.GET, "/internal/contacts/*").hasRole("CONTACT_READER")
                 .requestMatchers(HttpMethod.GET, "/api/v1/providers/*").permitAll()
                 .requestMatchers("/api/v1/me", "/api/v1/users/register",
                         "/api/v1/me/provider-application", "/api/v1/me/provider-application/**").authenticated()

@@ -1,15 +1,18 @@
 import { expect, test, type Page } from '@playwright/test';
-import { expectAccessible, newPerson, openSession, publishActivity, send, setUpSecondFactor, signIn } from './people';
+import { expectAccessible, mailTo, newPerson, newProvider, openSession, publishActivity, send, setUpSecondFactor, signIn } from './people';
 
 const day = new Date(Date.now() + 9 * 86_400_000).toISOString().slice(0, 10);
 
-/** A provider and a staff member of the given role, both signed in, and a published activity with one date. */
+/** provider1 signed in, with a published activity that has one date. */
 async function prepare(page: Page, another: () => Promise<Page>, title: string, places: number, policy = 'FLEXIBLE') {
   await page.goto('/backoffice/fr/sessions');
   await page.getByRole('main').getByRole('link', { name: 'Se connecter' }).click();
   await signIn(page, 'provider1', 'dev-password');
   await expect(page.getByRole('heading', { level: 1, name: 'Calendrier' })).toBeVisible();
-  const moderator = await staff(await another(), 'MODERATOR', '/backoffice/fr/staff/activities');
+  return publish(page, await staff(await another(), 'MODERATOR', '/backoffice/fr/staff/activities'), title, places, policy);
+}
+
+async function publish(page: Page, moderator: Page, title: string, places: number, policy = 'FLEXIBLE') {
   const activity = await publishActivity(page, moderator, title, policy);
   const session = await openSession(page, activity, day, places);
   return { activity, session };
@@ -25,17 +28,20 @@ async function staff(page: Page, role: string, path: string): Promise<Page> {
 }
 
 const words = {
-  fr: { signIn: 'Se connecter', name: 'Nom et prénom', phone: 'Téléphone', book: 'Réserver ces places', pay: /^Payer .*45[.,]500/, failed: 'Le paiement n’a pas abouti', confirmed: 'Confirmée', paid: 'Votre réservation est payée', cancel: 'Annuler la réservation', all: /tout vous est remboursé : .*45[.,]500/, cancelled: 'Vous avez annulé cette réservation.', back: /45[.,]500.* (vous sont remboursés en totalité|ont été remboursés le)/ },
-  ar: { signIn: 'تسجيل الدخول', name: 'الاسم الكامل', phone: 'الهاتف', book: 'حجز هذه الأماكن', pay: /^دفع .*45[.,]500/, failed: 'لم ينجح الدفع', confirmed: 'مؤكد', paid: 'حجزك مدفوع', cancel: 'إلغاء الحجز', all: /نعيد إليك المبلغ كاملا: .*45[.,]500/, cancelled: 'لقد ألغيت هذا الحجز.', back: /(نعيد إليك .*45[.,]500.* كاملة|تمت إعادة .*45[.,]500)/ },
+  fr: { signIn: 'Se connecter', name: 'Nom et prénom', phone: 'Téléphone', book: 'Réserver ces places', pay: /^Payer .*45[.,]500/, failed: 'Le paiement n’a pas abouti', confirmed: 'Confirmée', paid: 'Votre réservation est payée', cancel: 'Annuler la réservation', all: /tout vous est remboursé : .*45[.,]500/, cancelled: 'Vous avez annulé cette réservation.', mail: 'Votre réservation est confirmée', mailRefunded: 'Votre remboursement est fait', cancelledMessage: 'Vous avez annulé votre réservation', unread: /^Notifications \(\d+\)$/, newBooking: 'Nouvelle réservation', back: /45[.,]500.* (vous sont remboursés en totalité|ont été remboursés le)/ },
+  ar: { signIn: 'تسجيل الدخول', name: 'الاسم الكامل', phone: 'الهاتف', book: 'حجز هذه الأماكن', pay: /^دفع .*45[.,]500/, failed: 'لم ينجح الدفع', confirmed: 'مؤكد', paid: 'حجزك مدفوع', cancel: 'إلغاء الحجز', all: /نعيد إليك المبلغ كاملا: .*45[.,]500/, cancelled: 'لقد ألغيت هذا الحجز.', mail: 'حجزك مؤكد', mailRefunded: 'تم إرجاع المبلغ', cancelledMessage: 'لقد ألغيت حجزك', unread: /^الإشعارات \(\d+\)$/, newBooking: 'حجز جديد', back: /(نعيد إليك .*45[.,]500.* كاملة|تمت إعادة .*45[.,]500)/ },
 };
 
 test('travelers search, book, pay and cancel in French and in Arabic', async ({ page, browser }) => {
-  test.setTimeout(150_000);
+  test.setTimeout(200_000);
   const title = `Voile ${Date.now()}`;
   const another = async () => (await browser.newContext({ viewport: page.viewportSize() })).newPage();
-  const { session } = await prepare(page, another, title, 5);
+  const moderator = await staff(await another(), 'MODERATOR', '/backoffice/fr/staff/activities');
+  const provider = await newProvider(page, moderator);
+  await mailTo(provider, 'Votre demande est acceptée');
+  const { session } = await publish(page, moderator, title, 5);
 
-  const travelers: [Page, 'fr' | 'ar'][] = [];
+  const travelers: [Page, 'fr' | 'ar', string][] = [];
   for (const language of ['fr', 'ar'] as const) {
     const text = words[language];
     const traveler = await another();
@@ -46,7 +52,8 @@ test('travelers search, book, pay and cancel in French and in Arabic', async ({ 
     await traveler.getByRole('link', { name: title }).click();
     await traveler.locator('#dates').getByRole('link').first().click();
     await traveler.getByRole('main').getByRole('link', { name: text.signIn }).click();
-    await signIn(traveler, await newPerson());
+    const address = await newPerson();
+    await signIn(traveler, address);
     await traveler.getByLabel(text.name).fill('Amel Test');
     await traveler.getByLabel(text.phone).fill('20 000 000');
     await traveler.getByRole('button', { name: text.book }).click();
@@ -69,16 +76,19 @@ test('travelers search, book, pay and cancel in French and in Arabic', async ({ 
     await expect(traveler.getByText(text.paid)).toBeVisible();
     await expect(traveler.getByRole('timer')).toHaveCount(0);
     await expectAccessible(traveler);
-    travelers.push([traveler, language]);
+    travelers.push([traveler, language, address]);
+    const confirmation = await mailTo(address, text.mail);
+    expect(confirmation).toContain(title);
+    expect(confirmation).toContain(new URL(traveler.url()).pathname);
   }
 
   // Only now does the provider see who comes.
   await page.goto(`/backoffice/fr/sessions/${session}`);
   await expect(page.getByText('2 sur 5 places prises')).toBeVisible();
-  await expect(page.getByText('Amel Test')).toHaveCount(2);
+  await expect(page.getByRole('main').getByText('Amel Test')).toHaveCount(2); // the header names the provider
 
   // The exact refund is shown before anything is cancelled.
-  for (const [traveler, language] of travelers) {
+  for (const [traveler, language, address] of travelers) {
     const text = words[language];
     await expect(traveler.getByText(text.all).first()).toBeVisible();
     await traveler.getByRole('button', { name: text.cancel }).click();
@@ -88,9 +98,30 @@ test('travelers search, book, pay and cancel in French and in Arabic', async ({ 
     await expect(traveler.getByText(text.back)).toBeVisible({ timeout: 20_000 });
     await expect(traveler.getByRole('button', { name: text.cancel })).toHaveCount(0);
     await expectAccessible(traveler);
+    await mailTo(address, text.mailRefunded);
+
+    // The same on the site, in the language of the page. Opening a message marks it as read.
+    await traveler.goto(`/${language}/notifications`);
+    await expect(traveler.getByRole('link', { name: text.cancelledMessage })).toBeVisible();
+    await expect(traveler.getByRole('navigation').getByRole('link', { name: text.unread })).toBeVisible();
+    await expectAccessible(traveler);
+    await traveler.getByRole('link', { name: text.cancelledMessage }).click();
+    await expect(traveler).toHaveURL(new RegExp(`/${language}/bookings/[0-9a-f-]{36}$`));
   }
   await page.reload();
   await expect(page.getByText('0 sur 5 places prises')).toBeVisible();
+
+  // The provider was told as well, without a name.
+  const booked = await mailTo(provider, words.fr.newBooking, 2);
+  expect(booked).toContain(title);
+  expect(booked).not.toContain('Amel');
+  for (const language of ['fr', 'ar'] as const) {
+    await page.goto(`/backoffice/${language}/notifications`);
+    const told = page.getByRole('listitem').filter({ hasText: title });
+    await expect(told.filter({ hasText: words[language].newBooking }).first()).toBeVisible();
+    await expect(page.getByRole('main').getByText('Amel Test')).toHaveCount(0);
+    await expectAccessible(page);
+  }
 });
 
 test('a part comes back, support and the provider give everything back, and finance pays the provider', async ({ page, browser }) => {

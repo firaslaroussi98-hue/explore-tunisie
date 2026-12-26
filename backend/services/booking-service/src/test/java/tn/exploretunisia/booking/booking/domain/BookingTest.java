@@ -19,7 +19,7 @@ class BookingTest {
 
     private Booking hold(int adults) {
         ActivitySchedule session = ActivitySchedule.open(activity, NOW.plusSeconds(7200), NOW.plusSeconds(3600), 10, null, NOW);
-        return Booking.createHold(UUID.randomUUID(), session, activity, CancellationTerms.parse("24h:100"), new Travelers("Amel", "20000000", adults, 0), NOW,
+        return Booking.createHold(UUID.randomUUID(), session, activity, CancellationTerms.parse("24h:100"), new Travelers("Amel", "20000000", adults, 0), "ar", NOW,
                 NOW.plusSeconds(900), "key");
     }
 
