@@ -1,0 +1,33 @@
+package tn.exploretunisia.catalog.session.adapter.out.persistence;
+
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.UUID;
+
+@Repository
+public class SessionCopies {
+
+    private final JdbcClient jdbc;
+
+    public SessionCopies(JdbcClient jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    /** Does nothing when a newer version is already here. */
+    public void saveUnlessOlder(UUID sessionId, long version, UUID activityId, Instant startAt, String status,
+                                int remaining) {
+        jdbc.sql("""
+                        INSERT INTO session_copy (session_id, activity_id, start_at, status, remaining, version)
+                        VALUES (?, ?, ?, ?, ?, ?)
+                        ON CONFLICT (session_id) DO UPDATE
+                           SET activity_id = EXCLUDED.activity_id, start_at = EXCLUDED.start_at,
+                               status = EXCLUDED.status, remaining = EXCLUDED.remaining, version = EXCLUDED.version
+                         WHERE session_copy.version <= EXCLUDED.version
+                        """)
+                .params(sessionId, activityId, startAt.atOffset(ZoneOffset.UTC), status, remaining, version)
+                .update();
+    }
+}

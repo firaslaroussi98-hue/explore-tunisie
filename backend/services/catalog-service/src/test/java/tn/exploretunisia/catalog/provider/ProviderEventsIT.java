@@ -6,7 +6,6 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -124,8 +123,7 @@ class ProviderEventsIT {
     }
 
     private boolean visible() {
-        return activities.searchPublic(new ActivitySearchFilter(null, null, null, null, null, null, null),
-                PageRequest.of(0, 100)).items().stream().map(ActivitySummaryResponse::id).anyMatch(activity::equals);
+        return activities.searchPublic(ActivitySearchFilter.ALL, 0, 100).items().stream().map(ActivitySummaryResponse::id).anyMatch(activity::equals);
     }
 
     private String event(UUID id, long version, String status, String name) {

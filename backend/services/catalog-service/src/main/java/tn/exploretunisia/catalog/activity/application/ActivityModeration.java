@@ -10,9 +10,14 @@ import tn.exploretunisia.catalog.activity.adapter.out.persistence.ActivityReposi
 import tn.exploretunisia.catalog.activity.adapter.out.persistence.ActivityRevisionRepository;
 import tn.exploretunisia.catalog.activity.domain.Activity;
 import tn.exploretunisia.catalog.activity.domain.ActivityAction;
+import tn.exploretunisia.catalog.activity.domain.ActivityContent;
 import tn.exploretunisia.catalog.activity.domain.ActivityDomainException;
 import tn.exploretunisia.catalog.activity.domain.ActivityRevision;
 import tn.exploretunisia.catalog.activity.domain.ActivityStatus;
+import tn.exploretunisia.catalog.category.adapter.out.persistence.CategoryRepository;
+import tn.exploretunisia.catalog.category.domain.Category;
+import tn.exploretunisia.catalog.destination.adapter.out.persistence.DestinationRepository;
+import tn.exploretunisia.catalog.destination.domain.Destination;
 import tn.exploretunisia.commons.audit.AuditRecorder;
 import tn.exploretunisia.commons.error.ResourceNotFoundException;
 import tn.exploretunisia.commons.security.CurrentPrincipal;
@@ -20,6 +25,7 @@ import tn.exploretunisia.commons.web.PageResponse;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 /** Decisions of the staff. Each one is in the audit log and tells the other services. */
@@ -30,17 +36,22 @@ public class ActivityModeration {
 
     private final ActivityRepository activities;
     private final ActivityRevisionRepository revisions;
+    private final CategoryRepository categories;
+    private final DestinationRepository destinations;
     private final ActivityWork work;
     private final ActivityEvents events;
     private final AuditRecorder audit;
     private final CurrentPrincipal currentPrincipal;
     private final Clock clock;
 
-    public ActivityModeration(ActivityRepository activities, ActivityRevisionRepository revisions, ActivityWork work,
+    public ActivityModeration(ActivityRepository activities, ActivityRevisionRepository revisions,
+                              CategoryRepository categories, DestinationRepository destinations, ActivityWork work,
                               ActivityEvents events, AuditRecorder audit, CurrentPrincipal currentPrincipal,
                               Clock clock) {
         this.activities = activities;
         this.revisions = revisions;
+        this.categories = categories;
+        this.destinations = destinations;
         this.work = work;
         this.events = events;
         this.audit = audit;
@@ -69,7 +80,7 @@ public class ActivityModeration {
         ActivityStatus before = activity.getStatus();
         ActivityRevision open = requireWaiting(id);
         open.approve(now);
-        activity.publish(open, now);
+        activity.publish(open, placesOf(open.getContent()), now);
         decided(activity, ActivityAction.APPROVED, before, null, now, open.getId().toString());
         events.publish(before == ActivityStatus.PUBLISHED ? "activity.updated.v1" : "activity.published.v1", activity);
         return work.show(activity);
@@ -108,6 +119,13 @@ public class ActivityModeration {
         decided(activity, ActivityAction.REINSTATED, ActivityStatus.SUSPENDED, null, now, null);
         events.publish("activity.reinstated.v1", activity);
         return work.show(activity);
+    }
+
+    private List<String> placesOf(ActivityContent content) {
+        Category category = categories.findById(content.categoryId()).orElseThrow();
+        Destination destination = destinations.findById(content.destinationId()).orElseThrow();
+        return List.of(category.getNameFr(), category.getNameAr(), category.getNameEn(),
+                destination.getNameFr(), destination.getNameAr(), destination.getNameEn());
     }
 
     private Activity lock(UUID id) {

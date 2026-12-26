@@ -1,0 +1,118 @@
+package tn.exploretunisia.catalog.activity.adapter.out.persistence;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+import tn.exploretunisia.catalog.activity.application.ActivitySearchFilter;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+
+/**
+ * Finds public activities. Every word must be found, in any of the three languages. Only when nothing has
+ * them all are words accepted that are merely spelled alike: a search without mistakes stays exact.
+ */
+@Repository
+public class ActivitySearch {
+
+    private static final ZoneId TUNISIA = ZoneId.of("Africa/Tunis");
+    private static final int MAX_WORDS = 8;
+    /** From 0 to 1. Finds "kayk" and "plonjee", but not "plate" for "plage"; ActivitySearchIT holds it in place. */
+    private static final String SPELLED_ALIKE = "0.36";
+    private static final Pattern BETWEEN_WORDS = Pattern.compile("[^\\p{L}\\p{M}\\p{N}]+");
+
+    private final JdbcClient jdbc;
+    private final Clock clock;
+
+    public ActivitySearch(JdbcClient jdbc, Clock clock) {
+        this.jdbc = jdbc;
+        this.clock = clock;
+    }
+
+    /** In a transaction, because the tolerance is set for the current one only. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Page<UUID> find(ActivitySearchFilter filter, Pageable page) {
+        List<String> words = wordsOf(filter.text());
+        Page<UUID> exact = run(filter, words, false, page);
+        if (exact.getTotalElements() > 0 || words.isEmpty()) {
+            return exact;
+        }
+        jdbc.sql("SELECT set_config('pg_trgm.strict_word_similarity_threshold', ?, true)").param(SPELLED_ALIKE)
+                .query(String.class).single();
+        return run(filter, words, true, page);
+    }
+
+    private Page<UUID> run(ActivitySearchFilter filter, List<String> words, boolean tolerant, Pageable page) {
+        List<String> conditions = new ArrayList<>(List.of("a.status = 'PUBLISHED'", """
+                NOT EXISTS (SELECT 1 FROM provider_copy p
+                             WHERE p.provider_id = a.provider_id AND p.status = 'SUSPENDED')"""));
+        Map<String, Object> values = new HashMap<>();
+        add(conditions, values, "a.category_id = :category", "category", filter.categoryId());
+        add(conditions, values, "a.destination_id = :destination", "destination", filter.destinationId());
+        add(conditions, values, "a.provider_id = :provider", "provider", filter.providerId());
+        add(conditions, values, "a.price_amount >= :minPrice", "minPrice", filter.minPrice());
+        add(conditions, values, "a.price_amount <= :maxPrice", "maxPrice", filter.maxPrice());
+        add(conditions, values, "a.duration_minutes >= :minDuration", "minDuration", filter.minDuration());
+        add(conditions, values, "a.duration_minutes <= :maxDuration", "maxDuration", filter.maxDuration());
+        add(conditions, values, "a.max_participants >= :people", "people", filter.people());
+        add(conditions, values, """
+                EXISTS (SELECT 1 FROM activity_language l WHERE l.activity_id = a.id AND l.language = :language)""",
+                "language", filter.language() == null ? null : filter.language().name());
+        if (filter.date() != null) {
+            Instant dayStart = filter.date().atStartOfDay(TUNISIA).toInstant();
+            Instant now = clock.instant();
+            values.put("from", (dayStart.isAfter(now) ? dayStart : now).atOffset(ZoneOffset.UTC));
+            values.put("until", filter.date().plusDays(1).atStartOfDay(TUNISIA).toInstant().atOffset(ZoneOffset.UTC));
+            values.put("places", filter.people() == null ? 1 : filter.people());
+            conditions.add("""
+                    EXISTS (SELECT 1 FROM session_copy s WHERE s.activity_id = a.id AND s.status = 'OPEN'
+                               AND s.start_at >= :from AND s.start_at < :until AND s.remaining >= :places)""");
+        }
+        for (int i = 0; i < words.size(); i++) {
+            values.put("word" + i, words.get(i));
+            conditions.add("(search_ignores(:word%1$d) OR a.search_stems @@ search_word(:word%1$d)%2$s)".formatted(i,
+                    tolerant ? " OR search_normal(:word%d) <<%% a.search_words".formatted(i) : ""));
+        }
+        String found = " FROM activity a WHERE " + String.join(" AND ", conditions);
+        long total = jdbc.sql("SELECT count(*)" + found).params(values).query(Long.class).single();
+        if (total <= page.getOffset()) {
+            return new PageImpl<>(List.of(), page, total);
+        }
+        String best = words.isEmpty() ? "" : IntStream.range(0, words.size()).mapToObj(i -> tolerant
+                        ? "strict_word_similarity(search_normal(:word" + i + "), a.search_words)"
+                        : "ts_rank(a.search_stems, search_word(:word" + i + "))")
+                .collect(Collectors.joining(" + ", "", " DESC, "));
+        List<UUID> ids = jdbc.sql("SELECT a.id" + found + " ORDER BY " + best
+                        + "a.published_at DESC, a.id LIMIT :size OFFSET :offset")
+                .params(values).param("size", page.getPageSize()).param("offset", page.getOffset())
+                .query(UUID.class).list();
+        return new PageImpl<>(ids, page, total);
+    }
+
+    private static void add(List<String> conditions, Map<String, Object> values, String condition, String name,
+                            Object value) {
+        if (value != null) {
+            conditions.add(condition);
+            values.put(name, value);
+        }
+    }
+
+    private static List<String> wordsOf(String text) {
+        return text == null ? List.of() : BETWEEN_WORDS.splitAsStream(text).filter(word -> !word.isEmpty())
+                .distinct().limit(MAX_WORDS).toList();
+    }
+}
