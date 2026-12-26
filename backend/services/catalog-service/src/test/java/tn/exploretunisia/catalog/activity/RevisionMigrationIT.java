@@ -60,7 +60,9 @@ class RevisionMigrationIT {
                 .param(live).query(String.class).single()).as("public before the search existed")
                 .startsWith("Sortie en mer | sortie en mer").contains("sorties en bateau", "el haouaria");
 
+        jdbc.sql("UPDATE before_v5.activity SET cancellation_policy_code = 'Free until the evening before' WHERE id = ?").param(live).update();
         flyway.target("7").load().migrate();
+        assertThat(jdbc.sql("SELECT count(cancellation_policy_code) FROM before_v5.activity").query(Long.class).single()).isZero();
         assertThat(jdbc.sql("""
                 SELECT concat_ws(' ', aggregate_id, topic, payload::jsonb #>> '{payload,status}', payload::jsonb #>> '{payload,priceAmount}')
                   FROM before_v5.outbox_event""").query(String.class).list())

@@ -82,7 +82,8 @@ public class ActivitySearch {
             conditions.add("""
                     EXISTS (SELECT 1 FROM session_copy s WHERE s.activity_id = a.id AND s.status = 'OPEN'
                                AND s.booking_closes_at > :now
-                               AND s.start_at >= :from AND s.start_at < :until AND s.remaining >= :places)""");
+                               AND s.start_at >= :from AND s.start_at < :until AND s.remaining >= :places
+                               AND a.max_participants - s.reserved >= :places)""");
         }
         for (int i = 0; i < words.size(); i++) {
             values.put("word" + i, words.get(i));

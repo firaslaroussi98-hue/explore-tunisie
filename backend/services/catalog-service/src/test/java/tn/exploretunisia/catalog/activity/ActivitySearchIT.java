@@ -209,6 +209,17 @@ class ActivitySearchIT {
     }
 
     @Test
+    void aSessionWithMorePlacesThanTheApprovedGroupIsNotOverfilled() {
+        LocalDate day = LocalDate.now(TUNISIA).plusDays(4);
+        int largest = jdbc.sql("SELECT max_participants FROM activity WHERE id = ?").param(kayak).query(Integer.class).single();
+        // The session was opened with twice as many places, before staff approved a smaller group.
+        String full = event(UUID.randomUUID(), 1, kayak, day.atTime(9, 0).atZone(TUNISIA).toInstant(), "OPEN", largest)
+                .replace("\"capacity\":8", "\"capacity\":" + 2 * largest);
+        sessions.onAvailabilityChanged(full);
+        assertThat(onDay(day, null)).isEmpty();
+    }
+
+    @Test
     void aDayIsNotFreeOnceBookingHasClosed() {
         LocalDate day = LocalDate.now(TUNISIA).plusDays(2);
         Instant start = day.atTime(9, 0).atZone(TUNISIA).toInstant();

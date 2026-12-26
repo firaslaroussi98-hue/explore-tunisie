@@ -8,6 +8,7 @@ import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
 /** Every event of this topic carries the whole state, so its type does not matter here. */
@@ -35,12 +36,13 @@ public class SessionEventConsumer {
         }
         directory.availabilityChanged(event.eventId(), session.sessionId(), event.aggregateVersion(),
                 session.activityId(), session.startAt(),
-                session.bookingClosesAt() == null ? session.startAt() : session.bookingClosesAt(),
-                session.status(), session.remaining());
+                session.bookingClosesAt() == null ? session.startAt().minus(12, ChronoUnit.HOURS) : session.bookingClosesAt(),
+                session.status(), session.remaining(),
+                session.capacity() == null ? 0 : session.capacity() - session.remaining());
     }
 
-    /** @param bookingClosesAt missing in events written before booking closed early */
+    /** @param bookingClosesAt missing in events from before it existed; it was always 12 hours */
     private record Payload(UUID sessionId, UUID activityId, Instant startAt, Instant bookingClosesAt, String status,
-                           Integer remaining) {
+                           Integer capacity, Integer remaining) {
     }
 }
