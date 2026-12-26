@@ -56,7 +56,7 @@ may leak into the domain. See [ADR-0007](adr/0007-hexagonal-backend-frontend-spl
 - **Kafka** for asynchronous propagation of facts and for workflows spanning services.
 - Kafka is never used as a database nor for every synchronous read.
 - Every service enforces its own authorization; the gateway is not a security boundary.
-- Cross-service synchronous calls use explicit timeouts (see booking → catalog client) and
+- No service calls another one over HTTP: each keeps a copy of what it needs from events. A future call needs an explicit timeout, and must
   avoid indiscriminate retries on non-idempotent operations.
 
 ## Data ownership
@@ -72,8 +72,8 @@ See [03-service-map.md](03-service-map.md).
 | Losing events on crash between commit and publish | Transactional Outbox (written in the same transaction) |
 | Duplicate delivery | Idempotent consumers and idempotent state transitions |
 | Oversell under concurrency | Atomic conditional SQL update + DB row locks (ADR-0006) |
-| Duplicate booking requests | `Idempotency-Key` header + unique constraint |
-| Expired payment holds | Booking expiry job releases capacity; payment expiry job expires the payment; both are idempotent |
+| Duplicate booking requests | Required `Idempotency-Key` header + unique constraint |
+| Expired payment holds | Booking expiry job releases capacity, one booking per transaction, session locked first; payment expiry job expires the payment; both are idempotent |
 | Poison messages | Bounded retries + `<topic>.DLT` dead-letter topics |
 | Tracing across services | Correlation ID (MDC) propagated via `X-Correlation-Id` |
 | Slow dependency | Explicit connect/read timeouts, no DB transaction held during external call |

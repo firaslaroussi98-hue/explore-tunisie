@@ -29,20 +29,21 @@ Category 1───* Activity *───1 Destination
 ActivitySchedule (capacity owner)
         │ 1
         │
-        * Booking ──* BookingParticipant
-             ├──* BookingStatusHistory
+        * Booking ──* BookingStatusHistory
              └──1 BookingCancellation
+
+ActivityCopy, ProviderCopy (from events)
 ```
 
-- **ActivitySchedule**: id, activityId, providerId, activityTitle (snapshot), startAt, endAt,
-  capacity, reserved, priceAmount + priceCurrency, status. `reserved` is only mutated through
-  atomic SQL (`reserveCapacity` / `releaseCapacity`). Constraints: `0 ≤ reserved ≤ capacity`,
+- **ActivitySchedule**: one session. activityId, providerId, startAt, endAt, bookingClosesAt (12 h before the
+  start), capacity, reserved, an optional lower price, status `OPEN`, `CLOSED` or `CANCELLED`. `reserved` is only
+  mutated through atomic SQL (`reserveCapacity` / `releaseCapacity`). Constraints: `0 ≤ reserved ≤ capacity`,
   `capacity > 0`, `end_at > start_at`.
-- **Booking** (aggregate root): id, scheduleId, activityId, providerId, customerId,
-  activityTitle snapshot, unitPrice snapshot + currency, participantsCount, totalAmount +
-  currency, status, holdExpiresAt, idempotencyKey (unique per customer), createdAt/updatedAt,
-  version. **Snapshots** guarantee commercial history is immutable.
-- **BookingParticipant**: fullName, ageGroup (ADULT/CHILD/INFANT).
+- **Booking** (aggregate root): scheduleId, activityId, providerId, customerId, adults, children, contact name
+  and phone of the person who books, status, holdExpiresAt, idempotencyKey (unique per customer), version, and
+  **snapshots** of title, time, unit price, total and cancellation policy, which never change.
+- **ActivityCopy**, **ProviderCopy**: what catalog-service and identity-service last announced, with the version
+  of the event. An activity can be booked only while it is published and its provider active.
 - **BookingStatusHistory**: from/to status, changedBy, reason, changedAt.
 - **BookingCancellation**: requestedBy, reason, cancelledAt (one per booking).
 
@@ -87,5 +88,5 @@ ActivitySchedule (capacity owner)
 - Refund status is independent of booking status; cancellation or a late
   `booking.refund-required.v1` requests a refund, it does not complete one.
 - A payment expires no later than the booking hold (`holdExpiresAt`). If a verified success
-  still arrives after the hold, booking-service never resurrects the booking; it requests a
-  refund instead.
+  still arrives after the hold, booking-service confirms the booking when its places can be taken
+  again, and requests a refund otherwise.

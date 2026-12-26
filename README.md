@@ -3,9 +3,8 @@
 A marketplace where travelers find and book experiences from local providers, starting with
 El Haouaria. The name is temporary and lives in configuration (`SITE_NAME`).
 
-**State: milestone 1 of 12, the foundation.** You can open a destination page in French, Arabic and
-English and sign in. Booking, payment and review services exist with their rules and tests, but no
-traveler can book from the site yet. See [the roadmap](docs/roadmap.md).
+**State: milestone 5 of 12, booking.** Providers are checked, publish activities and open dates. Travelers search
+in French, Arabic and English, and hold places for 15 minutes. Nobody can pay yet. See [the roadmap](docs/roadmap.md).
 
 ## Start it
 

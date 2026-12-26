@@ -11,7 +11,10 @@
 | Whole system in a browser | `frontend/e2e` | `npm run e2e` | System running |
 
 - `BookingConcurrencyIT`: 50 requests for the last place, exactly one succeeds; the same request sent
-  20 times creates one booking.
+  20 times creates one booking; the end of the hold, a payment and a cancellation at the same moment leave the
+  places right.
+- `BookingRulesIT`, `SessionRulesIT`: every rule of ADR-0020. `BookingHttpIT`: the same through HTTP, with roles.
+- `BookingRulesMigrationIT`: bookings from before the rules keep their people.
 - `ProviderApplicationIT`: a document of another size, another type or another person is refused.
 - `ActivityReviewIT`: an edit stays invisible until it is approved, and only the version that was read can be.
 - `ActivityPhotoIT`: a public copy has no place and no name, and an unsigned address is refused.
