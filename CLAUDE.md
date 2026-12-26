@@ -8,8 +8,8 @@ frontend is React, not Angular). Decisions: [docs/adr/](docs/adr/). State of wor
 
 - `backend/`: Maven, package `tn.exploretunisia`. `libs/etx-commons` (errors, security, outbox: never
   domain classes), `libs/etx-test-support`, `services/*` (six services and `api-gateway`).
-- `frontend/`: npm workspace. `traveler-web` (public, server-rendered), `provider-portal`,
-  `admin-portal`, `shared` (API client, generated types, session), `e2e` (Playwright).
+- `frontend/`: npm workspace. `traveler-web` (public, server-rendered), `backoffice` (providers
+  and staff), `shared` (API client, generated types, session), `e2e` (Playwright).
 - `infra/docker-compose`, `infra/keycloak` (realm, demo users).
 
 ## Commands
@@ -31,18 +31,18 @@ mvn -pl services/catalog-service -am package    # then: java -jar services/.../t
 # Frontend (from frontend)
 npm ci
 npm run dev                                     # public site on 3000; open it through 8080
-npm run dev -w provider-portal                  # 3001, at http://localhost:8080/provider/
-npm run dev -w admin-portal                     # 3002, at http://localhost:8080/admin/
+npm run dev -w backoffice                       # 3001, at http://localhost:8080/backoffice/
 npm run lint && npm run typecheck && npm test && npm run build
 npm run e2e                                     # against a running system
 npm run api:types -- --fetch                    # after an API change, with the services running
 ```
 
 Without Docker, `*IT` can use existing servers: `ETX_TEST_PG=localhost:5432`
-`ETX_TEST_KAFKA=localhost:9092`. Stop running services first: they share the consumer groups.
+`ETX_TEST_KAFKA=localhost:9092` `ETX_TEST_S3=localhost:8333`
+`ETX_TEST_KEYCLOAK=localhost:8081`. Stop running services first: they share the consumer groups.
 
-Demo users (development realm): `traveler1`, `provider1`, `admin1`, password `dev-password`.
-`admin1` must set up two-factor authentication at first login.
+Demo users (development realm): `traveler1`, `provider1`, `moderator1`, `finance1`, `admin1`, password
+`dev-password`. Staff must set up two-factor authentication at their first login.
 
 ## Working rules
 
@@ -66,6 +66,7 @@ Demo users (development realm): `traveler1`, `provider1`, `admin1`, password `de
 - Every endpoint is denied until it is listed in the service's `EndpointRules`; a test checks it.
 - Someone else's object returns 404. Errors are RFC 9457 with a stable `code`.
 - Tokens stay in the gateway session. Nothing goes in browser storage; ESLint refuses it.
+- A staff decision calls `AuditRecorder.record` in its transaction. The service needs an `audit_log` table.
 - Events are published only through the outbox. Never call an external system inside a transaction.
 - Never edit `frontend/shared/api/schema`: it is generated from `frontend/api/*.json`.
 - All traveler texts exist in `fr`, `ar` and `en`. Use CSS logical properties (`ms-`, `text-start`).

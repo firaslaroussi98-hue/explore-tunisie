@@ -10,7 +10,7 @@ while every service remains independently buildable and deployable.
 ```
                     ┌──────────────────────────┐
   browser ─────────▶│     API Gateway          │  (Spring Cloud Gateway)
- (site and portals, │  login session, CSRF,    │
+ (site, back office,│  login session, CSRF,    │
   same origin)      │  rate limits, routing    │
                     └───────────┬──────────────┘
                                 │  REST (JWT)
@@ -26,7 +26,7 @@ while every service remains independently buildable and deployable.
 ```
 
 All seven services exist. What each one still misses is in [roadmap.md](roadmap.md). The gateway also
-serves the public site and the portals, so login and the API share one origin.
+serves the public site and the back office, so login and the API share one origin.
 
 ## Internal layering (hexagonal)
 

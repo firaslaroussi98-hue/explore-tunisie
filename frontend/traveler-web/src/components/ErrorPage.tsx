@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { useLanguage } from '@/lib/useLanguage';
+import { useLanguage } from '@shared/useLanguage';
 
 export function ErrorPage({ kind }: { kind: 'notFound' | 'unavailable' }) {
   const { t } = useTranslation();

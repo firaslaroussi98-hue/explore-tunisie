@@ -11,7 +11,10 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.transaction.PlatformTransactionManager;
+import tn.exploretunisia.commons.audit.AuditRecorder;
 import tn.exploretunisia.identity.user.application.UserService;
+import tn.exploretunisia.testsupport.AuditLogContract;
 import tn.exploretunisia.testsupport.TestInfrastructure;
 
 import java.util.UUID;
@@ -25,7 +28,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @SpringBootTest
 @ActiveProfiles("test")
 @Tag("integration")
-class IdentityStartupIT {
+class IdentityStartupIT implements AuditLogContract {
 
     @DynamicPropertySource
     static void infrastructure(DynamicPropertyRegistry registry) {
@@ -64,5 +67,15 @@ class IdentityStartupIT {
                 assertThat(first.get()).isEqualTo(second.get());
             }
         }
+    }
+
+    @Autowired
+    private AuditRecorder audit;
+    @Autowired
+    private PlatformTransactionManager transactions;
+
+    @Override
+    public Tools auditTools() {
+        return new Tools(audit, jdbc, transactions);
     }
 }

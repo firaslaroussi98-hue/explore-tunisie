@@ -1,5 +1,6 @@
 package tn.exploretunisia.commons.security;
 
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -16,10 +17,13 @@ public class CurrentPrincipal {
         return UUID.fromString(subject());
     }
 
-    /** The provider the caller acts for: the {@code provider_id} claim, or the user itself. */
+    /** The provider the caller acts for. Keycloak gets it when staff approve the application. */
     public UUID providerId() {
         String claim = token().getClaimAsString("provider_id");
-        return claim != null ? UUID.fromString(claim) : userId();
+        if (claim == null) {
+            throw new AccessDeniedException("The token names no provider");
+        }
+        return UUID.fromString(claim);
     }
 
     /** The caller's address, only when Keycloak verified it. */

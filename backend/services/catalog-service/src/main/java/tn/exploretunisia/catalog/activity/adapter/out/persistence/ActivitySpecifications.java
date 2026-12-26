@@ -9,6 +9,7 @@ import tn.exploretunisia.catalog.activity.application.ActivitySearchFilter;
 import tn.exploretunisia.catalog.activity.domain.Activity;
 import tn.exploretunisia.catalog.activity.domain.ActivityStatus;
 import tn.exploretunisia.catalog.activity.domain.LanguageCode;
+import tn.exploretunisia.catalog.provider.domain.ProviderCopy;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -26,6 +27,7 @@ public final class ActivitySpecifications {
         return (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
             predicates.add(cb.equal(root.get("status"), ActivityStatus.PUBLISHED));
+            predicates.add(cb.not(providerSuspended(query, root, cb)));
 
             if (filter.categoryId() != null) {
                 predicates.add(cb.equal(root.get("categoryId"), filter.categoryId()));
@@ -54,6 +56,16 @@ public final class ActivitySpecifications {
             }
             return cb.and(predicates.toArray(Predicate[]::new));
         };
+    }
+
+    private static Predicate providerSuspended(jakarta.persistence.criteria.CriteriaQuery<?> query,
+                                               Root<Activity> root,
+                                               jakarta.persistence.criteria.CriteriaBuilder cb) {
+        Subquery<Integer> subquery = query.subquery(Integer.class);
+        Root<ProviderCopy> provider = subquery.from(ProviderCopy.class);
+        subquery.select(cb.literal(1)).where(cb.equal(provider.get("providerId"), root.get("providerId")),
+                cb.equal(provider.get("status"), ProviderCopy.SUSPENDED));
+        return cb.exists(subquery);
     }
 
     private static Predicate languageExists(jakarta.persistence.criteria.CriteriaQuery<?> query,

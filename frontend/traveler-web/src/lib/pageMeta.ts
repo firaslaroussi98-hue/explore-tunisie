@@ -1,4 +1,4 @@
-import { isLanguage, languages, translatedPath } from '@/i18n/languages';
+import { isLanguage, languages, translatedPath } from '@shared/languages';
 
 interface PageMeta {
   title: string;

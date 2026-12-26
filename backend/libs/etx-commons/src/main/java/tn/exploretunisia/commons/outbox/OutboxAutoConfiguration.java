@@ -11,6 +11,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.scheduling.annotation.EnableScheduling;
+import tn.exploretunisia.commons.event.ProcessedEvents;
 import tools.jackson.databind.json.JsonMapper;
 
 import javax.sql.DataSource;
@@ -25,6 +26,11 @@ public class OutboxAutoConfiguration {
     @Bean
     OutboxRecorder outboxRecorder(JdbcClient jdbc, JsonMapper json) {
         return new OutboxRecorder(jdbc, json);
+    }
+
+    @Bean
+    ProcessedEvents processedEvents(JdbcClient jdbc) {
+        return new ProcessedEvents(jdbc);
     }
 
     @Configuration(proxyBeanMethods = false)

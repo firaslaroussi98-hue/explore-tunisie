@@ -17,6 +17,7 @@ It works without a `.env` file. Copy `.env.example` to `.env` to change a port o
 | PostgreSQL 18 | `localhost:5433` | One database and one user per service |
 | Kafka 4.4 | `localhost:29092` | `kafka:9092` between containers |
 | Valkey | `localhost:6379` | Sessions and rate limits |
+| SeaweedFS | `localhost:8333` | Private documents; keys in `init/storage/s3.json` |
 | Keycloak | http://localhost:8081 | Imports `infra/keycloak/realm-export.json` at the first start |
 | Mailpit | http://localhost:8025 | Catches every email |
 
@@ -52,6 +53,6 @@ Open http://localhost:8080, not port 3000: login and the API only exist on the g
 | --- | --- |
 | `traveler1` | `TRAVELER` |
 | `provider1` | `PROVIDER`, with a `provider_id` |
-| `admin1` | `ADMIN`; sets up two-factor authentication at the first login |
+| `moderator1`, `finance1`, `admin1` | `MODERATOR`, `FINANCE`, `ADMIN`; each sets up two-factor authentication at the first login |
 
 The password is `dev-password`. They exist only in the development realm.

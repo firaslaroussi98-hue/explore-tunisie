@@ -36,7 +36,7 @@
 | 404 | Resource not found (or not visible to the caller) |
 | 409 | Conflict: capacity unavailable, illegal state transition, duplicate idempotency key |
 | 422 | Semantically invalid but well-formed request |
-| 503 | Payment provider not configured / unavailable |
+| 503 | Payment provider or document storage unavailable |
 | 500 | Unexpected server error |
 
 ## catalog-service (port 8082)
@@ -63,7 +63,7 @@
 | POST | `/{id}/archive` | Archive the activity. |
 | POST | `/{id}/media` | Attach a previously uploaded media object by `objectKey`. `201`. |
 
-The provider identity is derived from the `provider_id` JWT claim (or the user ID when the claim is absent).
+The provider identity is derived from the `provider_id` JWT claim; without it the answer is `403`.
 A provider can only see/modify activities whose `providerId` matches.
 
 ### Admin — `/api/v1/admin/activities` (role `ADMIN`)
@@ -116,16 +116,24 @@ A provider can only see/modify activities whose `providerId` matches.
 | POST | `/api/v1/users/register` | authenticated | Idempotently create a local profile; subject and verified email come from the JWT, never the body. |
 | GET | `/api/v1/me` | any | Current user's profile. |
 | PATCH | `/api/v1/me` | any | Update display name/language. |
-| GET | `/api/v1/provider/profile` | PROVIDER | Provider profile. |
-| POST | `/api/v1/provider/profile` | PROVIDER | Create provider profile. |
-| PATCH | `/api/v1/provider/profile` | PROVIDER | Update provider profile. |
-| POST | `/api/v1/provider/verifications` | PROVIDER | Submit verification with private document object keys under the caller's prefix. |
-| GET | `/api/v1/provider/verifications` | PROVIDER | List own verification submissions. |
-| GET | `/api/v1/providers/{id}` | public | Public verified provider summary. |
-| GET | `/api/v1/admin/provider-verifications` | ADMIN | List pending verifications. |
-| GET | `/api/v1/admin/provider-verifications/{id}` | ADMIN | Verification detail. |
-| POST | `/api/v1/admin/provider-verifications/{id}/approve` | ADMIN | Approve and publish `provider.verified.v1`. |
-| POST | `/api/v1/admin/provider-verifications/{id}/reject` | ADMIN | Reject with reason, publish `provider.verification.rejected.v1`. |
+| GET, PATCH | `/api/v1/provider/profile` | PROVIDER | Business profile of an approved provider. |
+| GET | `/api/v1/providers/{id}` | public | Name and description of an approved provider. `404` for an applicant or a suspended one. |
+| GET | `/api/v1/me/provider-application` | authenticated | My latest application with its documents. |
+| PUT | `/api/v1/me/provider-application` | authenticated | Create or change my draft. A new one starts after a rejection. |
+| POST | `/api/v1/me/provider-application/documents` | authenticated | Announce `{ type, contentType, sizeBytes }`; returns an upload link for five minutes. |
+| POST | `/api/v1/me/provider-application/documents/{id}/complete` | authenticated | Check the uploaded file. |
+| DELETE | `/api/v1/me/provider-application/documents/{id}` | authenticated | Remove a document from my draft. |
+| POST | `/api/v1/me/provider-application/submit` | authenticated | Send it to the staff. |
+| GET | `/api/v1/admin/provider-applications?status=SUBMITTED` | MODERATOR, ADMIN | List, oldest first. |
+| GET | `/api/v1/admin/provider-applications/{id}` | MODERATOR, ADMIN | One application. |
+| POST | `/api/v1/admin/provider-applications/{id}/documents/{documentId}/link` | MODERATOR, ADMIN | Download link for one minute. Logged. |
+| POST | `/api/v1/admin/provider-applications/{id}/approve` | MODERATOR, ADMIN | Approve, body `{ "version": 3 }`. |
+| POST | `/api/v1/admin/provider-applications/{id}/reject` | MODERATOR, ADMIN | Reject, body `{ "version": 3, "reason": "..." }`. |
+| POST | `/api/v1/admin/provider-applications/{id}/request-changes` | MODERATOR, ADMIN | Send back, body `{ "version": 3, "reason": "..." }`. |
+| POST | `/api/v1/admin/providers/{id}/suspend` | MODERATOR, ADMIN | Suspend, body `{ "reason": "..." }`. |
+| POST | `/api/v1/admin/providers/{id}/reactivate` | MODERATOR, ADMIN | End a suspension. |
+
+`version` is the one from the application that was read. If it changed since, the answer is `409 CONCURRENT_MODIFICATION`.
 
 ## payment-service (port 8085)
 

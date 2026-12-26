@@ -1,0 +1,159 @@
+{
+  "nav": {
+    "title": "Back office",
+    "main": "Main navigation",
+    "skip": "Skip to content",
+    "language": "Language",
+    "site": "View the site",
+    "signIn": "Sign in",
+    "signOut": "Sign out",
+    "application": "My application",
+    "activities": "My activities",
+    "bookings": "Bookings",
+    "profile": "My business",
+    "staff/applications": "Provider applications",
+    "staff/reviews": "Reviews to check"
+  },
+  "common": {
+    "loading": "Loading…",
+    "retry": "Try again",
+    "signInFirst": "Sign in to continue.",
+    "sessionEnded": "Your session has ended. Sign in again in the new tab, then come back here: what you typed is still here.",
+    "noAccess": "Your account has no access to this page.",
+    "previous": "Previous",
+    "next": "Next",
+    "page": "Page {{page}} of {{pages}}",
+    "save": "Save",
+    "saved": "Saved.",
+    "cancel": "Cancel",
+    "yes": "Yes",
+    "no": "No"
+  },
+  "business": {
+    "businessName": "Business name",
+    "contactEmail": "Contact email",
+    "phone": "Phone",
+    "address": "Address",
+    "registrationNumber": "Business registration number",
+    "description": "About the business",
+    "descriptionHint": "The name and this text are public. The rest is not."
+  },
+  "application": {
+    "title": "Become a provider",
+    "intro": "Tell us about your business, add your documents, then send your application. Our team checks it before anything is published.",
+    "business": "Your business",
+    "sea": "Do you offer activities at sea?",
+    "continue": "Save and continue",
+    "send": "Send the application",
+    "missing": "Documents still needed: {{documents}}",
+    "ready": "Everything is ready. Once sent, nothing can be changed until we answer.",
+    "waiting": "Your application is sent. Our team is checking it; the answer will appear on this page.",
+    "changesRequested": "Something needs to be corrected",
+    "rejected": "Your application was rejected",
+    "again": "Start a new application",
+    "approved": "Your application is approved. Welcome!",
+    "approvedSignIn": "Your application is approved. Sign out, then sign in again to open your provider pages.",
+    "suspended": "Your provider account is suspended. Please contact our team."
+  },
+  "documents": {
+    "title": "Documents",
+    "privacy": "Only the team that checks applications can open them, and every opening is recorded. If the application is rejected, they are deleted after 90 days.",
+    "IDENTITY": "Identity document",
+    "BUSINESS_REGISTRATION": "Proof of business registration",
+    "SEA_PERMIT": "Permit for activities at sea",
+    "formats": "PDF, JPEG or PNG, up to 10 MB",
+    "add": "Choose a file",
+    "remove": "Remove",
+    "uploading": "Sending and checking the file…"
+  },
+  "activities": {
+    "empty": "You have no activities yet.",
+    "editorLater": "Creating activities is not available here yet."
+  },
+  "bookings": {
+    "empty": "You have no bookings yet.",
+    "participants": "Participants: {{participants}}",
+    "bookedOn": "Booked on {{date}}"
+  },
+  "profile": {
+    "public": "View my public page"
+  },
+  "reviews": {
+    "empty": "No review to check.",
+    "rating": "Rating: {{rating}} out of 5",
+    "activity": "View the activity"
+  },
+  "staff": {
+    "filter": "Filter by status",
+    "empty": "No application in this status.",
+    "submitted": "Sent on {{date}}",
+    "back": "All applications",
+    "logged": "Every opening of a document is recorded under your name.",
+    "noDocuments": "No documents. Those of a rejected application are deleted after 90 days.",
+    "download": "Download",
+    "approve": "Approve",
+    "reject": "Reject",
+    "requestChanges": "Ask for changes",
+    "suspend": "Suspend the provider",
+    "reactivate": "End the suspension",
+    "reasonShown": "Reason, shown to the applicant",
+    "reasonLogged": "Reason, kept in the internal log",
+    "reasonInternal": "Reason, for the team only"
+  },
+  "status": {
+    "application": {
+      "DRAFT": "Draft",
+      "SUBMITTED": "To check",
+      "CHANGES_REQUESTED": "Changes requested",
+      "APPROVED": "Approved",
+      "REJECTED": "Rejected"
+    },
+    "provider": {
+      "SUSPENDED": "Provider suspended"
+    },
+    "document": {
+      "AWAITING_UPLOAD": "Upload not finished",
+      "CHECKING": "Being checked",
+      "READY": "Received"
+    },
+    "activity": {
+      "DRAFT": "Draft",
+      "PENDING_REVIEW": "Being reviewed",
+      "PUBLISHED": "Published",
+      "REJECTED": "Rejected",
+      "SUSPENDED": "Suspended",
+      "ARCHIVED": "Archived"
+    },
+    "booking": {
+      "PENDING_PAYMENT": "Waiting for payment",
+      "CONFIRMED": "Confirmed",
+      "COMPLETED": "Completed",
+      "CANCELLED": "Cancelled",
+      "EXPIRED": "Expired",
+      "PAYMENT_FAILED": "Payment failed"
+    }
+  },
+  "problem": {
+    "other": "Something went wrong. Please try again in a moment.",
+    "UNREACHABLE": "The service does not answer. Check your connection.",
+    "UNAUTHENTICATED": "Your session has ended. Sign in again, then retry.",
+    "ACCESS_DENIED": "You are not allowed to do this.",
+    "VALIDATION_ERROR": "Check the fields: one of them is not valid.",
+    "CONCURRENT_MODIFICATION": "Somebody changed this at the same time. Check it, then try again.",
+    "EMAIL_NOT_VERIFIED": "Confirm your email address first.",
+    "PROVIDER_APPLICATION_NOT_FOUND": "This application does not exist.",
+    "PROVIDER_NOT_FOUND": "This account has no provider profile yet.",
+    "APPLICATION_NOT_EDITABLE": "This application can no longer be changed.",
+    "APPLICATION_NOT_WAITING": "A decision was already made.",
+    "PROVIDER_STATE_CONFLICT": "The status of this provider changed in the meantime.",
+    "OWN_APPLICATION": "Another team member must decide about your own business.",
+    "DOCUMENTS_MISSING": "A required document is missing.",
+    "INVALID_DOCUMENT": "This file is not accepted. Choose a PDF, JPEG or PNG of up to 10 MB.",
+    "TOO_MANY_DOCUMENTS": "There are too many documents. Remove one first.",
+    "DOCUMENT_STATE_CONFLICT": "This document is being checked.",
+    "UPLOAD_MISSING": "The file did not arrive. Please try again.",
+    "UPLOAD_FAILED": "The file could not be sent. Please try again.",
+    "STORAGE_UNAVAILABLE": "Documents are not available right now. Please try later.",
+    "EMAIL_CONFLICT": "This email address is already used by another account."
+  }
+}

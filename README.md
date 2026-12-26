@@ -19,13 +19,12 @@ docker compose --profile apps up -d --build --wait
 | Address | What |
 | --- | --- |
 | http://localhost:8080 | Public site |
-| http://localhost:8080/provider/ | Provider portal |
-| http://localhost:8080/admin/ | Admin portal |
+| http://localhost:8080/backoffice/ | Back office, for providers and staff |
 | http://localhost:8081 | Keycloak (`admin` / `admin`) |
 | http://localhost:8025 | Every email the system sends |
 
-Demo users: `traveler1`, `provider1` and `admin1`, all with the password `dev-password`.
-`admin1` sets up two-factor authentication at the first login.
+Demo users: `traveler1`, `provider1`, `moderator1`, `finance1` and `admin1`, password `dev-password`.
+Staff set up two-factor authentication at their first login.
 
 To work on the code, start only the infrastructure and follow
 [local development](docs/local-development.md).
@@ -34,7 +33,7 @@ To work on the code, start only the infrastructure and follow
 
 ```
 browser ── api-gateway ──┬── traveler-web (React, rendered on the server)
-           login session │── provider-portal, admin-portal (React, static)
+           login session │── backoffice (React, static)
            CSRF, limits  └── identity, catalog, booking, payment, review, notification
                                  each with its own PostgreSQL database, linked by Kafka events
 ```

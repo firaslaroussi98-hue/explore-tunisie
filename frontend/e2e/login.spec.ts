@@ -23,3 +23,15 @@ test('sign in, use a personal page, sign out', async ({ page, context }) => {
   await page.goto('/fr/bookings');
   await expect(page.getByRole('main').getByRole('link', { name: 'Se connecter' })).toBeVisible();
 });
+
+test('staff cannot sign in with a password alone', async ({ page }) => {
+  await page.goto('/login?returnTo=/backoffice/');
+  await page.locator('#username').fill('moderator1');
+  await page.locator('#password').fill('dev-password');
+  await page.locator('#kc-login, button[type=submit]').first().click();
+
+  // Keycloak asks to set up the second factor; the site is not reached.
+  await expect(page.locator('#totp')).toBeVisible();
+  const session = await page.request.get('/api/v1/session');
+  expect(await session.json()).toMatchObject({ authenticated: false });
+});

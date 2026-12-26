@@ -41,7 +41,7 @@ class BookingEventConsumerTest {
         var envelope = EventEnvelope.of("booking.completed.v1", 1, bookingId.toString(), "corr-123", payload);
         // Manually set eventId and occurredAt for test determinism
         envelope = new EventEnvelope<>(eventId, "booking.completed.v1", 1, Instant.parse("2026-11-07T14:00:00Z"),
-                bookingId.toString(), "corr-123", payload);
+                bookingId.toString(), null, "corr-123", payload);
 
         var message = objectMapper.writeValueAsString(envelope);
 
@@ -60,7 +60,7 @@ class BookingEventConsumerTest {
 
         var payload = new BookingEventConsumer.BookingCompletedPayload(bookingId, activityId, customerId, providerId);
         var envelope = new EventEnvelope<>(eventId, "booking.completed.v1", 1, Instant.parse("2026-11-07T14:00:00Z"),
-                bookingId.toString(), "corr-123", payload);
+                bookingId.toString(), null, "corr-123", payload);
 
         var message = objectMapper.writeValueAsString(envelope);
 

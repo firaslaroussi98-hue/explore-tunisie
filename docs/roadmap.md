@@ -5,19 +5,19 @@ The milestones are defined in section 8 of [the brief](BRIEF.md). One at a time.
 | # | Milestone | State |
 | --- | --- | --- |
 | 1 | Foundation | Done, approved on 2026-12-25 |
-| 2 to 12 | Providers, activities, discovery, booking, payment, cancellation, notifications, reviews, back office, hardening, production | Not started |
+| 2 | Providers | Done, approved on 2026-12-26 |
+| 3 to 12 | Activities, discovery, booking, payment, cancellation, notifications, reviews, back office, hardening, production | Not started |
 
 Parts of later milestones already exist in the backend, from before the brief. They are tested but
 incomplete, and no screen uses most of them.
 
 ## Known gaps, by the milestone that closes them
 
-**2. Providers.** File storage (SeaweedFS) and presigned uploads. Staff roles `MODERATOR`, `SUPPORT`
-and `FINANCE` exist in Keycloak, but the services only check `ADMIN`. Two-factor authentication is
-required on the demo admin, not enforced for every staff account. No audit log. No path from
-"provider approved" to the `provider_id` claim. Merge both portals into `backoffice`.
+**2. Providers.** Nobody decided how long to keep the documents of a draft that is never submitted.
+A provider can change the public business name after approval without a new check. Uploaded files are
+not scanned for viruses. Providers get no email about a decision.
 
-**3. Activities.** One text per activity, not one per language. No list of activities waiting for
+**3. Activities.** The back office lists a provider's activities but cannot create or edit them. One text per activity, not one per language. No list of activities waiting for
 review. Editing changes the published version directly.
 
 **4. Discovery.** Two visual directions to choose from. Search uses `LIKE`, without `unaccent`. No date
@@ -25,7 +25,8 @@ filter, sitemap or structured data.
 
 **5. Booking.** `Idempotency-Key` is optional. A failed payment ends the booking instead of allowing a
 retry. No check of the total the traveler saw. Booking does not close 12 hours before the start. No
-`NO_SHOW`, no automatic completion. **A suspended or archived activity can still be booked** through the
+`NO_SHOW`, no automatic completion. **A suspended or archived activity, or one of a suspended
+provider, can still be booked** through the
 API: booking-service only looks at its own schedules and does not listen to `activity.suspended.v1`.
 
 **6. Payment.** The states `REDIRECTED` and `UNKNOWN`, the reconciliation job and the provider ledger do
@@ -43,9 +44,9 @@ not exist. Must be solved before a real payment provider is connected:
 **8. Notifications.** No booking email is sent yet: nothing gives the service the address of a user, so
 emails are retried and then marked as failed. In-app messages work, in English only. No reminders.
 
-**Events (needed before milestone 5).** One topic per event type instead of one per aggregate, so order
-between two events of a booking is not guaranteed. No `aggregateVersion`. Consumers rely on status
-checks and do not store processed event IDs.
+**Events (needed before milestone 5).** Only providers have one ordered topic, a version and stored event
+IDs. The others still have one topic per event type, so order between two events of a booking is not
+guaranteed.
 
 **11. Hardening.** All requests from the site's server share one rate-limit bucket.
 

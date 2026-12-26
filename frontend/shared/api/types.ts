@@ -1,5 +1,6 @@
 import type { components as Booking } from './schema/booking';
 import type { components as Catalog } from './schema/catalog';
+import type { components as Identity } from './schema/identity';
 import type { components as Notification } from './schema/notification';
 import type { components as Review } from './schema/review';
 
@@ -23,6 +24,17 @@ export type PublicReview = With<Review['schemas']['PublicReviewResponse'], 'id' 
 export type ModeratedReview = With<Review['schemas']['ReviewResponse'], 'id' | 'activityId' | 'rating' | 'createdAt'>;
 export type NotificationSummary = With<Notification['schemas']['NotificationSummaryResponse'],
   'id' | 'subject' | 'createdAt'>;
+
+export type PublicProvider = With<Identity['schemas']['ProviderPublicResponse'], 'id' | 'businessName' | 'memberSince'>;
+export type ProviderProfile = With<Identity['schemas']['ProviderProfileResponse'],
+  'id' | 'businessName' | 'contactEmail' | 'status'>;
+export type ProviderDocument = With<Identity['schemas']['DocumentResponse'],
+  'id' | 'type' | 'status' | 'sizeBytes' | 'createdAt'>;
+export type ProviderApplication =
+  Omit<With<Identity['schemas']['ApplicationResponse'], 'id' | 'version' | 'status' | 'offersSeaActivities' | 'requiredDocuments'>,
+    'provider' | 'documents'> & { provider: ProviderProfile; documents: ProviderDocument[] };
+export type SaveApplication = Identity['schemas']['SaveApplicationRequest'];
+export type DocumentUpload = Required<Identity['schemas']['UploadResponse']> & { document: ProviderDocument };
 
 export interface Page<T> {
   items: T[];

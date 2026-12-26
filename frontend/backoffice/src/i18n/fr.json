@@ -1,0 +1,159 @@
+{
+  "nav": {
+    "title": "Espace professionnel",
+    "main": "Navigation principale",
+    "skip": "Aller au contenu",
+    "language": "Langue",
+    "site": "Voir le site",
+    "signIn": "Se connecter",
+    "signOut": "Se déconnecter",
+    "application": "Ma demande",
+    "activities": "Mes activités",
+    "bookings": "Réservations",
+    "profile": "Mon entreprise",
+    "staff/applications": "Demandes de prestataires",
+    "staff/reviews": "Avis à vérifier"
+  },
+  "common": {
+    "loading": "Chargement…",
+    "retry": "Réessayer",
+    "signInFirst": "Connectez-vous pour continuer.",
+    "sessionEnded": "Votre session est terminée. Reconnectez-vous dans le nouvel onglet, puis revenez ici : ce que vous avez écrit est toujours là.",
+    "noAccess": "Votre compte n’a pas accès à cette page.",
+    "previous": "Précédent",
+    "next": "Suivant",
+    "page": "Page {{page}} sur {{pages}}",
+    "save": "Enregistrer",
+    "saved": "Enregistré.",
+    "cancel": "Annuler",
+    "yes": "Oui",
+    "no": "Non"
+  },
+  "business": {
+    "businessName": "Nom de l’entreprise",
+    "contactEmail": "E-mail de contact",
+    "phone": "Téléphone",
+    "address": "Adresse",
+    "registrationNumber": "Numéro au registre national des entreprises",
+    "description": "Présentation",
+    "descriptionHint": "Le nom et la présentation sont publics. Le reste ne l’est pas."
+  },
+  "application": {
+    "title": "Devenir prestataire",
+    "intro": "Présentez votre entreprise, ajoutez vos documents, puis envoyez votre demande. Notre équipe la vérifie avant toute publication.",
+    "business": "Votre entreprise",
+    "sea": "Proposez-vous des activités en mer ?",
+    "continue": "Enregistrer et continuer",
+    "send": "Envoyer la demande",
+    "missing": "Documents encore nécessaires : {{documents}}",
+    "ready": "Tout est prêt. Après l’envoi, vous ne pourrez plus rien modifier jusqu’à notre réponse.",
+    "waiting": "Votre demande est envoyée. Notre équipe la vérifie ; la réponse apparaîtra sur cette page.",
+    "changesRequested": "Il reste quelque chose à corriger",
+    "rejected": "Votre demande a été refusée",
+    "again": "Faire une nouvelle demande",
+    "approved": "Votre demande est acceptée. Bienvenue !",
+    "approvedSignIn": "Votre demande est acceptée. Déconnectez-vous puis reconnectez-vous pour ouvrir votre espace prestataire.",
+    "suspended": "Votre compte de prestataire est suspendu. Contactez notre équipe."
+  },
+  "documents": {
+    "title": "Documents",
+    "privacy": "Seule l’équipe chargée de la vérification peut les ouvrir, et chaque ouverture est enregistrée. Si la demande est refusée, ils sont supprimés après 90 jours.",
+    "IDENTITY": "Pièce d’identité",
+    "BUSINESS_REGISTRATION": "Extrait du registre des entreprises",
+    "SEA_PERMIT": "Autorisation pour les activités en mer",
+    "formats": "PDF, JPEG ou PNG, 10 Mo au plus",
+    "add": "Choisir un fichier",
+    "remove": "Supprimer",
+    "uploading": "Envoi et vérification du fichier…"
+  },
+  "activities": {
+    "empty": "Vous n’avez pas encore d’activité.",
+    "editorLater": "La création d’activités n’est pas encore disponible ici."
+  },
+  "bookings": {
+    "empty": "Vous n’avez pas encore de réservation.",
+    "participants": "Participants : {{participants}}",
+    "bookedOn": "Réservé le {{date}}"
+  },
+  "profile": {
+    "public": "Voir ma page publique"
+  },
+  "reviews": {
+    "empty": "Aucun avis à vérifier.",
+    "rating": "Note : {{rating}} sur 5",
+    "activity": "Voir l’activité"
+  },
+  "staff": {
+    "filter": "Filtrer par état",
+    "empty": "Aucune demande dans cet état.",
+    "submitted": "Envoyée le {{date}}",
+    "back": "Toutes les demandes",
+    "logged": "Chaque ouverture d’un document est enregistrée avec votre nom.",
+    "noDocuments": "Aucun document. Ceux d’une demande refusée sont supprimés après 90 jours.",
+    "download": "Télécharger",
+    "approve": "Accepter",
+    "reject": "Refuser",
+    "requestChanges": "Demander une correction",
+    "suspend": "Suspendre le prestataire",
+    "reactivate": "Lever la suspension",
+    "reasonShown": "Motif, visible par le prestataire",
+    "reasonLogged": "Motif, gardé dans le journal interne",
+    "reasonInternal": "Motif, visible par l’équipe seulement"
+  },
+  "status": {
+    "application": {
+      "DRAFT": "Brouillon",
+      "SUBMITTED": "À vérifier",
+      "CHANGES_REQUESTED": "Correction demandée",
+      "APPROVED": "Acceptée",
+      "REJECTED": "Refusée"
+    },
+    "provider": {
+      "SUSPENDED": "Prestataire suspendu"
+    },
+    "document": {
+      "AWAITING_UPLOAD": "Envoi non terminé",
+      "CHECKING": "Vérification en cours",
+      "READY": "Reçu"
+    },
+    "activity": {
+      "DRAFT": "Brouillon",
+      "PENDING_REVIEW": "En vérification",
+      "PUBLISHED": "Publiée",
+      "REJECTED": "Refusée",
+      "SUSPENDED": "Suspendue",
+      "ARCHIVED": "Archivée"
+    },
+    "booking": {
+      "PENDING_PAYMENT": "En attente de paiement",
+      "CONFIRMED": "Confirmée",
+      "COMPLETED": "Terminée",
+      "CANCELLED": "Annulée",
+      "EXPIRED": "Expirée",
+      "PAYMENT_FAILED": "Paiement refusé"
+    }
+  },
+  "problem": {
+    "other": "Une erreur est survenue. Réessayez dans un instant.",
+    "UNREACHABLE": "Le service ne répond pas. Vérifiez votre connexion.",
+    "UNAUTHENTICATED": "Votre session est terminée. Reconnectez-vous, puis réessayez.",
+    "ACCESS_DENIED": "Vous n’avez pas le droit de faire cela.",
+    "VALIDATION_ERROR": "Vérifiez les champs : l’un d’eux n’est pas valide.",
+    "CONCURRENT_MODIFICATION": "Quelqu’un a modifié ces informations en même temps. Vérifiez, puis réessayez.",
+    "EMAIL_NOT_VERIFIED": "Confirmez d’abord votre adresse e-mail.",
+    "PROVIDER_APPLICATION_NOT_FOUND": "Cette demande n’existe pas.",
+    "PROVIDER_NOT_FOUND": "Ce compte n’a pas encore de profil de prestataire.",
+    "APPLICATION_NOT_EDITABLE": "Cette demande ne peut plus être modifiée.",
+    "APPLICATION_NOT_WAITING": "Une décision a déjà été prise.",
+    "PROVIDER_STATE_CONFLICT": "L’état de ce prestataire a changé entre-temps.",
+    "OWN_APPLICATION": "Une autre personne de l’équipe doit décider pour votre propre entreprise.",
+    "DOCUMENTS_MISSING": "Il manque un document obligatoire.",
+    "INVALID_DOCUMENT": "Ce fichier n’est pas accepté. Choisissez un PDF, un JPEG ou un PNG de 10 Mo au plus.",
+    "TOO_MANY_DOCUMENTS": "Il y a trop de documents. Supprimez-en un d’abord.",
+    "DOCUMENT_STATE_CONFLICT": "Ce document est en cours de vérification.",
+    "UPLOAD_MISSING": "Le fichier n’est pas arrivé. Réessayez.",
+    "UPLOAD_FAILED": "Le fichier n’a pas pu être envoyé. Réessayez.",
+    "STORAGE_UNAVAILABLE": "Les documents ne sont pas disponibles pour le moment. Réessayez plus tard.",
+    "EMAIL_CONFLICT": "Cette adresse e-mail est déjà utilisée par un autre compte."
+  }
+}

@@ -1,11 +1,12 @@
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { Coast } from '@/components/Coast';
-import { Notice } from '@/components/Notice';
+import { Notice } from '@shared/components/Notice';
 import { loadOrFail, loadOrNull } from '@shared/api/client';
 import type { Category, Destination } from '@shared/api/types';
 import { pageMeta } from '@/lib/pageMeta';
-import { nameOf, summaryOf, useLanguage } from '@/lib/useLanguage';
+import { useLanguage } from '@shared/useLanguage';
+import { nameOf, summaryOf } from '@/lib/names';
 import type { Route } from './+types/home';
 
 export async function loader() {

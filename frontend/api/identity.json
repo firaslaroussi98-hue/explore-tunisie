@@ -11,23 +11,77 @@
   ],
   "tags": [
     {
+      "name": "Provider application",
+      "description": "How a signed-in person asks to become a provider"
+    },
+    {
       "name": "Public providers",
       "description": "Public provider profile data"
     },
     {
-      "name": "Users",
-      "description": "Application profile management for the authenticated identity"
-    },
-    {
-      "name": "Admin provider verification",
-      "description": "Provider verification queue (ADMIN role)"
+      "name": "Provider review",
+      "description": "Staff decisions about providers (MODERATOR or ADMIN)"
     },
     {
       "name": "Provider",
-      "description": "Provider business profile and verification (PROVIDER role)"
+      "description": "Business profile of an approved provider"
+    },
+    {
+      "name": "Users",
+      "description": "Application profile management for the authenticated identity"
     }
   ],
   "paths": {
+    "/api/v1/me/provider-application": {
+      "get": {
+        "tags": [
+          "Provider application"
+        ],
+        "summary": "Get my latest application",
+        "operationId": "get",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Provider application"
+        ],
+        "summary": "Create or change my draft",
+        "operationId": "save",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveApplicationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/users/register": {
       "post": {
         "tags": [
@@ -60,41 +114,113 @@
         }
       }
     },
-    "/api/v1/provider/verifications": {
-      "get": {
+    "/api/v1/me/provider-application/submit": {
+      "post": {
         "tags": [
-          "Provider"
+          "Provider application"
         ],
-        "summary": "List the current provider's verification submissions",
-        "operationId": "listVerifications",
+        "summary": "Send my application to the staff",
+        "operationId": "submit",
         "responses": {
           "200": {
             "description": "OK",
             "content": {
               "*/*": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/VerificationResponse"
-                  }
+                  "$ref": "#/components/schemas/ApplicationResponse"
                 }
               }
             }
           }
         }
-      },
+      }
+    },
+    "/api/v1/me/provider-application/documents": {
       "post": {
         "tags": [
-          "Provider"
+          "Provider application"
         ],
-        "summary": "Submit verification document metadata",
-        "description": "The document must already be uploaded to the provider's private MinIO prefix.",
-        "operationId": "submitVerification",
+        "summary": "Announce a document and get an upload link valid for five minutes",
+        "operationId": "announce",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SubmitVerificationRequest"
+                "$ref": "#/components/schemas/AnnounceDocumentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/provider-application/documents/{documentId}/complete": {
+      "post": {
+        "tags": [
+          "Provider application"
+        ],
+        "summary": "Check an uploaded document",
+        "operationId": "complete",
+        "parameters": [
+          {
+            "name": "documentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/providers/{id}/suspend": {
+      "post": {
+        "tags": [
+          "Provider review"
+        ],
+        "summary": "Suspend an approved provider",
+        "operationId": "suspend",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReasonRequest"
               }
             }
           },
@@ -106,7 +232,206 @@
             "content": {
               "*/*": {
                 "schema": {
-                  "$ref": "#/components/schemas/VerificationResponse"
+                  "$ref": "#/components/schemas/ProviderProfileResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/providers/{id}/reactivate": {
+      "post": {
+        "tags": [
+          "Provider review"
+        ],
+        "summary": "End a suspension",
+        "operationId": "reactivate",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderProfileResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/provider-applications/{id}/request-changes": {
+      "post": {
+        "tags": [
+          "Provider review"
+        ],
+        "summary": "Send an application back to the applicant",
+        "operationId": "requestChanges",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/provider-applications/{id}/reject": {
+      "post": {
+        "tags": [
+          "Provider review"
+        ],
+        "summary": "Reject an application",
+        "operationId": "reject",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/provider-applications/{id}/documents/{documentId}/link": {
+      "post": {
+        "tags": [
+          "Provider review"
+        ],
+        "summary": "Get a download link valid for one minute; the opening is logged",
+        "operationId": "open",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "documentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentLink"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/provider-applications/{id}/approve": {
+      "post": {
+        "tags": [
+          "Provider review"
+        ],
+        "summary": "Approve an application",
+        "operationId": "approve",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApprovalRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationResponse"
                 }
               }
             }
@@ -121,35 +446,6 @@
         ],
         "summary": "Get the current provider profile",
         "operationId": "getProfile",
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProviderProfileResponse"
-                }
-              }
-            }
-          }
-        }
-      },
-      "post": {
-        "tags": [
-          "Provider"
-        ],
-        "summary": "Create the provider profile for the authenticated user",
-        "operationId": "createProfile",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateProviderRequest"
-              }
-            }
-          },
-          "required": true
-        },
         "responses": {
           "200": {
             "description": "OK",
@@ -186,88 +482,6 @@
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/ProviderProfileResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/admin/provider-verifications/{id}/reject": {
-      "post": {
-        "tags": [
-          "Admin provider verification"
-        ],
-        "summary": "Reject a provider verification and publish provider.verification.rejected.v1",
-        "operationId": "reject",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/VerificationDecisionRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/VerificationResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/admin/provider-verifications/{id}/approve": {
-      "post": {
-        "tags": [
-          "Admin provider verification"
-        ],
-        "summary": "Approve a provider verification and publish provider.verified.v1",
-        "operationId": "approve",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/VerificationDecisionRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/VerificationResponse"
                 }
               }
             }
@@ -330,7 +544,7 @@
         "tags": [
           "Public providers"
         ],
-        "summary": "Get the public profile of a provider",
+        "summary": "Get the public profile of an approved provider",
         "operationId": "getPublicProfile",
         "parameters": [
           {
@@ -357,23 +571,58 @@
         }
       }
     },
-    "/api/v1/admin/provider-verifications": {
+    "/api/v1/admin/provider-applications": {
       "get": {
         "tags": [
-          "Admin provider verification"
+          "Provider review"
         ],
-        "summary": "List pending provider verification submissions",
-        "operationId": "listPending",
+        "summary": "List applications in one status, oldest first",
+        "operationId": "list",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "SUBMITTED",
+              "enum": [
+                "DRAFT",
+                "SUBMITTED",
+                "CHANGES_REQUESTED",
+                "APPROVED",
+                "REJECTED"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
             "content": {
               "*/*": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/VerificationResponse"
-                  }
+                  "$ref": "#/components/schemas/PageResponseApplicationResponse"
                 }
               }
             }
@@ -381,13 +630,13 @@
         }
       }
     },
-    "/api/v1/admin/provider-verifications/{id}": {
+    "/api/v1/admin/provider-applications/{id}": {
       "get": {
         "tags": [
-          "Admin provider verification"
+          "Provider review"
         ],
-        "summary": "Get a provider verification submission",
-        "operationId": "get",
+        "summary": "Get one application",
+        "operationId": "get_1",
         "parameters": [
           {
             "name": "id",
@@ -405,10 +654,35 @@
             "content": {
               "*/*": {
                 "schema": {
-                  "$ref": "#/components/schemas/VerificationResponse"
+                  "$ref": "#/components/schemas/ApplicationResponse"
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/v1/me/provider-application/documents/{documentId}": {
+      "delete": {
+        "tags": [
+          "Provider application"
+        ],
+        "summary": "Remove a document from my draft",
+        "operationId": "delete",
+        "parameters": [
+          {
+            "name": "documentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
           }
         }
       }
@@ -416,6 +690,191 @@
   },
   "components": {
     "schemas": {
+      "SaveApplicationRequest": {
+        "type": "object",
+        "properties": {
+          "businessName": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 0
+          },
+          "contactEmail": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 255,
+            "minLength": 0
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 0
+          },
+          "address": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 0
+          },
+          "registrationNumber": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 0
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 0
+          },
+          "offersSeaActivities": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "address",
+          "businessName",
+          "contactEmail",
+          "offersSeaActivities",
+          "phone",
+          "registrationNumber"
+        ]
+      },
+      "ApplicationResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "SUBMITTED",
+              "CHANGES_REQUESTED",
+              "APPROVED",
+              "REJECTED"
+            ]
+          },
+          "offersSeaActivities": {
+            "type": "boolean"
+          },
+          "submittedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decisionReason": {
+            "type": "string"
+          },
+          "provider": {
+            "$ref": "#/components/schemas/ProviderProfileResponse"
+          },
+          "requiredDocuments": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "IDENTITY",
+                "BUSINESS_REGISTRATION",
+                "SEA_PERMIT"
+              ]
+            },
+            "uniqueItems": true
+          },
+          "documents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DocumentResponse"
+            }
+          }
+        }
+      },
+      "DocumentResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "IDENTITY",
+              "BUSINESS_REGISTRATION",
+              "SEA_PERMIT"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "AWAITING_UPLOAD",
+              "CHECKING",
+              "READY",
+              "DELETING"
+            ]
+          },
+          "contentType": {
+            "type": "string"
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ProviderProfileResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "businessName": {
+            "type": "string"
+          },
+          "contactEmail": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          },
+          "registrationNumber": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "APPLICANT",
+              "ACTIVE",
+              "SUSPENDED"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "RegisterUserRequest": {
         "type": "object",
         "properties": {
@@ -464,149 +923,109 @@
           }
         }
       },
-      "SubmitVerificationRequest": {
+      "AnnounceDocumentRequest": {
         "type": "object",
         "properties": {
-          "documentObjectKey": {
+          "type": {
             "type": "string",
-            "maxLength": 500,
-            "minLength": 0
+            "enum": [
+              "IDENTITY",
+              "BUSINESS_REGISTRATION",
+              "SEA_PERMIT"
+            ]
           },
-          "documentMimeType": {
+          "contentType": {
             "type": "string",
-            "maxLength": 100,
-            "minLength": 0
-          },
-          "documentSizeBytes": {
-            "type": "integer",
-            "format": "int64",
-            "exclusiveMinimum": 0
-          }
-        },
-        "required": [
-          "documentMimeType",
-          "documentObjectKey"
-        ]
-      },
-      "VerificationResponse": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "providerProfileId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "status": {
-            "type": "string"
-          },
-          "documentMimeType": {
-            "type": "string"
-          },
-          "documentSizeBytes": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "submittedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "reviewedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "reviewerComment": {
-            "type": "string"
-          }
-        }
-      },
-      "CreateProviderRequest": {
-        "type": "object",
-        "properties": {
-          "businessName": {
-            "type": "string",
-            "maxLength": 255,
-            "minLength": 0
-          },
-          "contactEmail": {
-            "type": "string",
-            "format": "email",
             "minLength": 1
           },
-          "phone": {
-            "type": "string",
-            "maxLength": 20,
-            "minLength": 0
-          },
-          "address": {
-            "type": "string",
-            "maxLength": 500,
-            "minLength": 0
-          },
-          "sirenNumber": {
-            "type": "string",
-            "maxLength": 20,
-            "minLength": 0
+          "sizeBytes": {
+            "type": "integer",
+            "format": "int64"
           }
         },
         "required": [
-          "businessName",
-          "contactEmail"
+          "contentType",
+          "sizeBytes",
+          "type"
         ]
       },
-      "ProviderProfileResponse": {
+      "UploadResponse": {
         "type": "object",
         "properties": {
-          "id": {
+          "document": {
+            "$ref": "#/components/schemas/DocumentResponse"
+          },
+          "url": {
             "type": "string",
-            "format": "uuid"
+            "format": "uri"
           },
-          "userId": {
-            "type": "string",
-            "format": "uuid"
+          "headers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
           },
-          "businessName": {
-            "type": "string"
-          },
-          "contactEmail": {
-            "type": "string"
-          },
-          "phone": {
-            "type": "string"
-          },
-          "address": {
-            "type": "string"
-          },
-          "sirenNumber": {
-            "type": "string"
-          },
-          "description": {
-            "type": "string"
-          },
-          "verified": {
-            "type": "boolean"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "updatedAt": {
+          "expiresAt": {
             "type": "string",
             "format": "date-time"
           }
         }
       },
-      "VerificationDecisionRequest": {
+      "ReasonRequest": {
         "type": "object",
         "properties": {
-          "reviewerComment": {
+          "reason": {
             "type": "string",
             "maxLength": 2000,
             "minLength": 0
           }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "DecisionRequest": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "reason",
+          "version"
+        ]
+      },
+      "DocumentLink": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
         }
+      },
+      "ApprovalRequest": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "version"
+        ]
       },
       "UpdateProviderRequest": {
         "type": "object",
@@ -669,10 +1088,38 @@
           "description": {
             "type": "string"
           },
-          "address": {
-            "type": "string"
+          "memberSince": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "PageResponseApplicationResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApplicationResponse"
+            }
           },
-          "verified": {
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hasNext": {
             "type": "boolean"
           }
         }

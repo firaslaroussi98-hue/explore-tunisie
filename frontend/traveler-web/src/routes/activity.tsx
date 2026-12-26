@@ -1,11 +1,11 @@
 import { useTranslation } from 'react-i18next';
-import { useRevalidator } from 'react-router';
-import { Notice } from '@/components/Notice';
+import { Link, useRevalidator } from 'react-router';
+import { Notice } from '@shared/components/Notice';
 import { loadOrFail, loadOrNull } from '@shared/api/client';
 import type { ActivityDetail, Page, PublicReview, Schedule } from '@shared/api/types';
-import { formatDate, formatDateTime, formatDuration, formatMoney } from '@/lib/format';
+import { formatDate, formatDateTime, formatDuration, formatMoney } from '@shared/format';
 import { pageMeta } from '@/lib/pageMeta';
-import { useLanguage } from '@/lib/useLanguage';
+import { useLanguage } from '@shared/useLanguage';
 import type { Route } from './+types/activity';
 
 export async function loader({ params }: Route.LoaderArgs) {
@@ -44,6 +44,9 @@ export default function Activity({ loaderData: { activity, schedules, reviews } 
     <div className="page grid gap-12 py-10 md:grid-cols-[1fr_20rem]">
       <article>
         <h1 className="text-4xl" dir="auto">{activity.title}</h1>
+        {activity.providerName && (
+          <p className="mt-3">{t('activity.by')} <Link className="text-sea underline" to={`/${language}/providers/${activity.providerId}`}><bdi>{activity.providerName}</bdi></Link></p>
+        )}
         <dl className="my-8 flex flex-wrap gap-x-10 gap-y-4 border-y border-line py-5">
           {facts.map(([label, value]) => value && <div key={label}><dt className="text-sm text-muted">{label}</dt><dd>{value}</dd></div>)}
         </dl>

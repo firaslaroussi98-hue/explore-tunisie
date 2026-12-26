@@ -256,6 +256,7 @@ export interface components {
             id?: string;
             /** Format: uuid */
             providerId?: string;
+            providerName?: string;
             slug?: string;
             title?: string;
             summary?: string;

@@ -8,6 +8,9 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.transaction.PlatformTransactionManager;
+import tn.exploretunisia.commons.audit.AuditRecorder;
+import tn.exploretunisia.testsupport.AuditLogContract;
 import tn.exploretunisia.testsupport.TestInfrastructure;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -16,7 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @SpringBootTest
 @ActiveProfiles("test")
 @Tag("integration")
-class PaymentStartupIT {
+class PaymentStartupIT implements AuditLogContract {
 
     @DynamicPropertySource
     static void infrastructure(DynamicPropertyRegistry registry) {
@@ -31,5 +34,15 @@ class PaymentStartupIT {
     void migrationsRunAndMatchTheEntities() {
         assertThat(jdbc.sql("SELECT count(*) FROM flyway_schema_history WHERE success").query(Long.class).single())
                 .isPositive();
+    }
+
+    @Autowired
+    private AuditRecorder audit;
+    @Autowired
+    private PlatformTransactionManager transactions;
+
+    @Override
+    public Tools auditTools() {
+        return new Tools(audit, jdbc, transactions);
     }
 }

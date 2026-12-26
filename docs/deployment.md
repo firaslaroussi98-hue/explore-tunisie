@@ -13,8 +13,15 @@ tested backups and a tested rollback. This page lists what is already known.
 | `VALKEY_PASSWORD` | gateway | Required: Valkey holds the login tokens |
 | `KEYCLOAK_PUBLIC_URL`, `KEYCLOAK_ISSUER_URI` | gateway, services | Public HTTPS address |
 | `FORWARD_HEADERS_STRATEGY` | gateway | `framework`, only behind Caddy |
+| `KEYCLOAK_IDENTITY_SECRET` | identity | New secret, also set in Keycloak. It can change every user: protect it like an administrator password |
+| `KEYCLOAK_ADMIN_URL` | identity | Keycloak's address inside the server, never through the public proxy |
+| `STORAGE_ACCESS_KEY`, `STORAGE_SECRET_KEY` | identity | New keys, limited to the document bucket |
+| `STORAGE_ENDPOINT`, `STORAGE_PUBLIC_ENDPOINT` | identity | The storage, and its HTTPS address for browsers |
 | `PUBLIC_URL`, `SITE_NAME` | web | Public address and final name |
 | `PAYMENT_PROVIDER` | payment | `none` until a real provider is integrated |
+
+With the profile `prod`, identity-service does not start with the development secrets of Keycloak and the
+storage. The other services do not check theirs yet.
 
 Also needed: a production realm without the demo users, Keycloak in production mode, HTTPS, and only the
 proxy's ports open.
@@ -22,7 +29,7 @@ proxy's ports open.
 ## Images
 
 `backend/Dockerfile` builds any service (`--build-arg MODULE=catalog-service`). `frontend/Dockerfile`
-builds the public site (`--target web`) and both portals (`--target portals`).
+builds the public site (`--target web`) and the back office (`--target backoffice`).
 
 ## Monitoring
 

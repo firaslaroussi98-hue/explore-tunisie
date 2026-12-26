@@ -2,12 +2,13 @@ import { useTranslation } from 'react-i18next';
 import { useRevalidator } from 'react-router';
 import { ActivityList } from '@/components/ActivityList';
 import { Coast } from '@/components/Coast';
-import { Notice } from '@/components/Notice';
-import { defaultLanguage, isLanguage } from '@/i18n/languages';
+import { Notice } from '@shared/components/Notice';
+import { defaultLanguage, isLanguage } from '@shared/languages';
 import { loadOrFail, loadOrNull } from '@shared/api/client';
 import type { ActivitySummary, Destination as DestinationData, Page } from '@shared/api/types';
 import { pageMeta } from '@/lib/pageMeta';
-import { nameOf, summaryOf, useLanguage } from '@/lib/useLanguage';
+import { useLanguage } from '@shared/useLanguage';
+import { nameOf, summaryOf } from '@/lib/names';
 import type { Route } from './+types/destination';
 
 export async function loader({ params }: Route.LoaderArgs) {

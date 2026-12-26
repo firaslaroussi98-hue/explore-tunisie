@@ -5,8 +5,8 @@ import { isRouteErrorResponse, Outlet, useRouteLoaderData } from 'react-router';
 import { ErrorPage } from '@/components/ErrorPage';
 import { I18n } from '@/components/I18n';
 import { SiteHeader } from '@/components/SiteHeader';
-import { isLanguage } from '@/i18n/languages';
-import { useLanguage } from '@/lib/useLanguage';
+import { isLanguage } from '@shared/languages';
+import { useLanguage } from '@shared/useLanguage';
 import type { loader as rootLoader } from '@/root';
 import type { ReactNode } from 'react';
 import type { Route } from './+types/language-layout';
@@ -34,7 +34,15 @@ function Frame({ children }: { children: ReactNode }) {
 
 function Footer() {
   const { t } = useTranslation();
-  return <footer className="mt-16 border-t border-line py-6 text-sm text-muted"><p className="page">{t('footer.note')}</p></footer>;
+  const language = useLanguage();
+  return (
+    <footer className="mt-16 border-t border-line py-6 text-sm text-muted">
+      <div className="page on-light flex flex-wrap items-center justify-between gap-x-8">
+        <p>{t('footer.note')}</p>
+        <a className="inline-flex min-h-11 items-center text-sea underline" href={`/backoffice/${language}/application`}>{t('footer.provider')}</a>
+      </div>
+    </footer>
+  );
 }
 
 export default function LanguageLayout() {

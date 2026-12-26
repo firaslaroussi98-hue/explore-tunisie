@@ -1,5 +1,8 @@
 # Tests publish the outbox themselves when they need it; no telemetry is exported.
 etx:
+  keycloak:
+    # Tests start the synchronisation themselves.
+    sync-interval: PT24H
   outbox:
     publisher:
       enabled: false

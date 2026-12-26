@@ -52,10 +52,10 @@ class GatewaySecurityTest {
     static void routes(DynamicPropertyRegistry registry) {
         String url = "http://localhost:" + DOWNSTREAM.getAddress().getPort();
         for (String name : List.of("catalog", "booking", "identity", "payment", "review", "notification",
-                "provider-portal", "web")) {
+                "web")) {
             registry.add("etx.routes." + name, () -> url);
         }
-        registry.add("etx.routes.admin-portal", () -> "http://localhost:1"); // nothing listens there
+        registry.add("etx.routes.backoffice", () -> "http://localhost:1"); // nothing listens there
     }
 
     @Autowired
@@ -93,7 +93,7 @@ class GatewaySecurityTest {
 
     @Test
     void anUnreachableServiceIsA503ProblemWithoutInternalDetails() {
-        client.get().uri("/admin/").exchange()
+        client.get().uri("/backoffice/").exchange()
                 .expectStatus().isEqualTo(503)
                 .expectHeader().contentType("application/problem+json")
                 .expectBody().json("{\"status\":503,\"code\":\"SERVICE_UNAVAILABLE\"}")

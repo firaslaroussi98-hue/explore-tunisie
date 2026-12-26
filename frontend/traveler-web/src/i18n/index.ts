@@ -3,7 +3,7 @@ import { initReactI18next } from 'react-i18next';
 import ar from './ar.json';
 import en from './en.json';
 import fr from './fr.json';
-import type { Language } from './languages';
+import type { Language } from '@shared/languages';
 
 /** One instance per render: a shared one would mix languages between server requests. */
 export function createI18n(language: Language, siteName: string): i18n {

@@ -27,7 +27,10 @@ import tn.exploretunisia.catalog.activity.domain.MediaVisibility;
 import tn.exploretunisia.catalog.category.adapter.out.persistence.CategoryRepository;
 import tn.exploretunisia.catalog.category.domain.Category;
 import tn.exploretunisia.catalog.destination.adapter.out.persistence.DestinationRepository;
+import tn.exploretunisia.catalog.provider.adapter.out.persistence.ProviderCopyRepository;
+import tn.exploretunisia.catalog.provider.domain.ProviderCopy;
 import tn.exploretunisia.commons.error.ResourceNotFoundException;
+import tn.exploretunisia.commons.audit.AuditRecorder;
 import tn.exploretunisia.commons.outbox.OutboxRecorder;
 import tn.exploretunisia.commons.event.EventEnvelope;
 import tn.exploretunisia.commons.web.CorrelationIdFilter;
@@ -52,7 +55,9 @@ public class ActivityService {
     private final ActivityStatusHistoryRepository history;
     private final CategoryRepository categories;
     private final DestinationRepository destinations;
+    private final ProviderCopyRepository providers;
     private final OutboxRecorder outbox;
+    private final AuditRecorder audit;
     private final Clock clock;
 
     public ActivityService(ActivityRepository activities,
@@ -60,14 +65,18 @@ public class ActivityService {
                            ActivityStatusHistoryRepository history,
                            CategoryRepository categories,
                            DestinationRepository destinations,
+                           ProviderCopyRepository providers,
                            OutboxRecorder outbox,
+                           AuditRecorder audit,
                            Clock clock) {
         this.activities = activities;
         this.media = media;
         this.history = history;
         this.categories = categories;
         this.destinations = destinations;
+        this.providers = providers;
         this.outbox = outbox;
+        this.audit = audit;
         this.clock = clock;
     }
 
@@ -125,6 +134,7 @@ public class ActivityService {
     public ActivityDetailResponse getPublic(UUID activityId) {
         Activity activity = activities.findById(activityId)
                 .filter(a -> a.getStatus().isPubliclyVisible())
+                .filter(a -> providers.findById(a.getProviderId()).filter(ProviderCopy::isSuspended).isEmpty())
                 .orElseThrow(() -> new ResourceNotFoundException("Activity", activityId));
         return detail(activity, false);
     }
@@ -166,6 +176,7 @@ public class ActivityService {
         activity.publish(now());
         activities.save(activity);
         recordHistory(activity, from, activity.getStatus(), actor, "published");
+        audit.record("ACTIVITY_PUBLISHED", AGGREGATE_TYPE, activityId, null);
         ActivityPublishedPayload payload = new ActivityPublishedPayload(activity.getId(), activity.getProviderId(),
                 activity.getSlug(), activity.getTitle(), activity.getCategoryId(), activity.getDestinationId(),
                 activity.getPriceAmount(), activity.getPriceCurrency(), activity.getPublishedAt());
@@ -182,6 +193,7 @@ public class ActivityService {
         ActivityStatus from = activity.getStatus();
         activity.reject(now());
         activities.save(activity);
+        audit.record("ACTIVITY_REJECTED", AGGREGATE_TYPE, activityId, null);
         recordHistory(activity, from, activity.getStatus(), actor, reason);
         return detail(activity, true);
     }
@@ -193,6 +205,7 @@ public class ActivityService {
         ActivityStatus from = activity.getStatus();
         activity.suspend(now());
         activities.save(activity);
+        audit.record("ACTIVITY_SUSPENDED", AGGREGATE_TYPE, activityId, null);
         recordHistory(activity, from, activity.getStatus(), actor, reason);
         outbox.record(AGGREGATE_TYPE, activity.getId().toString(),
                 EventEnvelope.of(ActivityEventTypes.ACTIVITY_SUSPENDED, 1, activity.getId().toString(),
@@ -246,7 +259,9 @@ public class ActivityService {
                 ? history.findByActivityIdOrderByChangedAtAsc(activity.getId())
                 .stream().map(ActivityStatusHistoryResponse::from).toList()
                 : null;
-        return ActivityDetailResponse.from(activity, mediaResponses, statusHistory);
+        String providerName = providers.findById(activity.getProviderId())
+                .map(ProviderCopy::getBusinessName).orElse(null);
+        return ActivityDetailResponse.from(activity, providerName, mediaResponses, statusHistory);
     }
 
     private void recordHistory(Activity activity, ActivityStatus from, ActivityStatus to, String actor, String reason) {

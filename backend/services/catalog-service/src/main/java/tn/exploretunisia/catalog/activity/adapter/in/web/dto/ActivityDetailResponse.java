@@ -19,6 +19,7 @@ import java.util.UUID;
 public record ActivityDetailResponse(
         UUID id,
         UUID providerId,
+        String providerName,
         String slug,
         String title,
         String summary,
@@ -45,10 +46,10 @@ public record ActivityDetailResponse(
         List<ActivityStatusHistoryResponse> statusHistory
 ) {
 
-    public static ActivityDetailResponse from(Activity a, List<ActivityMediaResponse> media,
+    public static ActivityDetailResponse from(Activity a, String providerName, List<ActivityMediaResponse> media,
                                               List<ActivityStatusHistoryResponse> statusHistory) {
         return new ActivityDetailResponse(
-                a.getId(), a.getProviderId(), a.getSlug(), a.getTitle(), a.getSummary(), a.getDescription(),
+                a.getId(), a.getProviderId(), providerName, a.getSlug(), a.getTitle(), a.getSummary(), a.getDescription(),
                 a.getStatus(), a.getCategoryId(), a.getDestinationId(), a.getDurationMinutes(),
                 a.getMinParticipants(), a.getMaxParticipants(), a.getPriceAmount(), a.getPriceCurrency(),
                 a.getMeetingPoint(), a.getLatitude(), a.getLongitude(), a.getCancellationPolicyCode(),

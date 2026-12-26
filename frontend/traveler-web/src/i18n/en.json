@@ -10,7 +10,8 @@
     "signOut": "Sign out"
   },
   "footer": {
-    "note": "This site is still being built."
+    "note": "This site is still being built.",
+    "provider": "Offer your activities"
   },
   "home": {
     "title": "Tunisia with the people who live there",
@@ -49,7 +50,13 @@
     "bookingSoon": "Online booking is not open yet.",
     "reviews": "Reviews",
     "noReviews": "No reviews yet.",
-    "rating": "Rating: {{rating}} out of 5"
+    "rating": "Rating: {{rating}} out of 5",
+    "by": "Offered by"
+  },
+  "provider": {
+    "since": "Provider since {{date}}",
+    "verified": "Documents checked by our team.",
+    "noText": "This provider has not written an introduction yet."
   },
   "bookings": {
     "title": "My bookings",

@@ -7,7 +7,6 @@ name: explore-tunisia
 #                                                        adds Grafana on http://localhost:3300
 #
 # Works without a .env file; copy .env.example to .env to change ports or passwords.
-# Object storage (SeaweedFS) arrives with the first upload feature, in milestone 2.
 
 x-service: &service
   profiles: ["apps"]
@@ -121,6 +120,28 @@ services:
       timeout: 5s
       retries: 30
 
+  # Private documents, with the S3 interface. Browsers upload to it directly with short-lived links.
+  # Development only: "mini" runs everything in one process. Only the S3 port, which needs a key, is published.
+  storage:
+    image: chrislusf/seaweedfs:4.59
+    command:
+      - mini
+      - -dir=/data
+      - -s3.port=8333
+      - -s3.config=/etc/seaweedfs/s3.json
+      - -s3.allowedOrigins=http://localhost:8080
+      - -bucket=provider-documents
+    ports:
+      - "127.0.0.1:${STORAGE_PORT:-8333}:8333"
+    volumes:
+      - storage-data:/data
+      - ./init/storage/s3.json:/etc/seaweedfs/s3.json:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8333/healthz"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+
   # Catches every email. Open http://localhost:8025
   mailpit:
     image: axllent/mailpit:v1.35.1
@@ -159,11 +180,19 @@ services:
   identity-service:
     <<: *service
     build: { context: ../../backend, args: { MODULE: identity-service } }
+    depends_on:
+      postgres: { condition: service_healthy }
+      kafka: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
+      storage: { condition: service_healthy }
     environment:
       <<: *service-env
       SERVER_PORT: 8084
       IDENTITY_DB_URL: jdbc:postgresql://postgres:5432/identity_db
       IDENTITY_DB_USER: identity
+      KEYCLOAK_ADMIN_URL: http://keycloak:8080
+      STORAGE_ENDPOINT: http://storage:8333
+      STORAGE_PUBLIC_ENDPOINT: http://localhost:${STORAGE_PORT:-8333}
       IDENTITY_DB_PASSWORD: ${IDENTITY_DB_PASSWORD:-identity_pw}
 
   payment-service:
@@ -208,7 +237,7 @@ services:
       valkey: { condition: service_healthy }
       keycloak: { condition: service_healthy }
       web: { condition: service_started }
-      portals: { condition: service_started }
+      backoffice: { condition: service_started }
     environment:
       SERVER_PORT: 8080
       VALKEY_HOST: valkey
@@ -224,8 +253,7 @@ services:
       REVIEW_SERVICE_URL: http://review-service:8086
       NOTIFICATION_SERVICE_URL: http://notification-service:8087
       WEB_URL: http://web:3000
-      PROVIDER_PORTAL_URL: http://portals:8080
-      ADMIN_PORTAL_URL: http://portals:8080
+      BACKOFFICE_URL: http://backoffice:8080
     ports:
       # Keycloak only accepts http://localhost:8080 as the login return address.
       - "127.0.0.1:8080:8080"
@@ -239,11 +267,12 @@ services:
       PUBLIC_URL: http://localhost:8080
       SITE_NAME: ${SITE_NAME:-Explore Tunisia}
 
-  # Provider and admin portals: static files.
-  portals:
+  # For providers and staff: static files.
+  backoffice:
     profiles: ["apps"]
-    build: { context: ../../frontend, target: portals }
+    build: { context: ../../frontend, target: backoffice }
 
 volumes:
   postgres18-data:
   kafka4-data:
+  storage-data:

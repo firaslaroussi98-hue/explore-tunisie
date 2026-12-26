@@ -666,6 +666,9 @@
             "type": "string",
             "format": "uuid"
           },
+          "providerName": {
+            "type": "string"
+          },
           "slug": {
             "type": "string"
           },

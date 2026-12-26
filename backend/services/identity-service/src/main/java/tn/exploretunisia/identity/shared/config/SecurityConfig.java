@@ -13,9 +13,11 @@ public class SecurityConfig {
     EndpointRules endpointRules() {
         return requests -> requests
                 .requestMatchers(HttpMethod.GET, "/api/v1/providers/*").permitAll()
-                .requestMatchers("/api/v1/me", "/api/v1/users/register").authenticated()
-                .requestMatchers("/api/v1/provider/profile", "/api/v1/provider/verifications").hasRole("PROVIDER")
-                .requestMatchers("/api/v1/admin/provider-verifications",
-                        "/api/v1/admin/provider-verifications/**").hasRole("ADMIN");
+                .requestMatchers("/api/v1/me", "/api/v1/users/register",
+                        "/api/v1/me/provider-application", "/api/v1/me/provider-application/**").authenticated()
+                .requestMatchers("/api/v1/provider/profile").hasRole("PROVIDER")
+                .requestMatchers("/api/v1/admin/provider-applications",
+                        "/api/v1/admin/provider-applications/**", "/api/v1/admin/providers/*/suspend",
+                        "/api/v1/admin/providers/*/reactivate").hasAnyRole("MODERATOR", "ADMIN");
     }
 }

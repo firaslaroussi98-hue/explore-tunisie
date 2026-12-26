@@ -10,7 +10,8 @@
     "signOut": "Se déconnecter"
   },
   "footer": {
-    "note": "Projet en cours de développement."
+    "note": "Projet en cours de développement.",
+    "provider": "Proposer vos activités"
   },
   "home": {
     "title": "La Tunisie avec ceux qui y vivent",
@@ -49,7 +50,13 @@
     "bookingSoon": "La réservation en ligne n’est pas encore ouverte.",
     "reviews": "Avis",
     "noReviews": "Pas encore d’avis.",
-    "rating": "Note : {{rating}} sur 5"
+    "rating": "Note : {{rating}} sur 5",
+    "by": "Proposé par"
+  },
+  "provider": {
+    "since": "Prestataire depuis {{date}}",
+    "verified": "Documents vérifiés par notre équipe.",
+    "noText": "Ce prestataire n’a pas encore écrit de présentation."
   },
   "bookings": {
     "title": "Mes réservations",

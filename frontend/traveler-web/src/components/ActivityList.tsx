@@ -1,8 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import type { ActivitySummary } from '@shared/api/types';
-import { formatDuration, formatMoney } from '@/lib/format';
-import { useLanguage } from '@/lib/useLanguage';
+import { formatDuration, formatMoney } from '@shared/format';
+import { useLanguage } from '@shared/useLanguage';
 
 export function ActivityList({ activities }: { activities: ActivitySummary[] }) {
   const { t } = useTranslation();
