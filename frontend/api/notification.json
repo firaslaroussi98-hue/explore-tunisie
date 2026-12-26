@@ -35,8 +35,8 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": "OK"
+          "204": {
+            "description": "No Content"
           }
         }
       }
@@ -49,6 +49,19 @@
         "summary": "List my in-app notifications",
         "operationId": "listMine",
         "parameters": [
+          {
+            "name": "audience",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "TRAVELER",
+              "enum": [
+                "TRAVELER",
+                "PROVIDER"
+              ]
+            }
+          },
           {
             "name": "page",
             "in": "query",
@@ -76,7 +89,7 @@
             "content": {
               "*/*": {
                 "schema": {
-                  "$ref": "#/components/schemas/PageResponseNotificationSummaryResponse"
+                  "$ref": "#/components/schemas/PageResponseNotificationResponse"
                 }
               }
             }
@@ -115,12 +128,87 @@
           }
         }
       }
+    },
+    "/api/v1/notifications/unread-count": {
+      "get": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "Count my unread in-app notifications",
+        "operationId": "countUnread",
+        "parameters": [
+          {
+            "name": "audience",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "TRAVELER",
+              "enum": [
+                "TRAVELER",
+                "PROVIDER"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnreadResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
-      "NotificationSummaryResponse": {
+      "NotificationDetails": {
         "type": "object",
+        "properties": {
+          "bookingId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "scheduleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "activityId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "activityTitle": {
+            "type": "string"
+          },
+          "startAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "participants": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "cancelledBy": {
+            "type": "string"
+          }
+        }
+      },
+      "NotificationResponse": {
+        "type": "object",
+        "description": "What happened. The page writes the text in its own language.",
         "properties": {
           "id": {
             "type": "string",
@@ -134,20 +222,23 @@
               "PAYMENT_FAILED",
               "BOOKING_CANCELLED",
               "REFUND_COMPLETED",
-              "REVIEW_REMINDER"
+              "BOOKING_REMINDER",
+              "REVIEW_REMINDER",
+              "PROVIDER_BOOKING_CONFIRMED",
+              "PROVIDER_BOOKING_CANCELLED",
+              "PROVIDER_APPROVED",
+              "PROVIDER_REJECTED",
+              "PROVIDER_CHANGES_REQUESTED",
+              "PROVIDER_SUSPENDED",
+              "PROVIDER_REACTIVATED",
+              "ACTIVITY_APPROVED",
+              "ACTIVITY_REJECTED",
+              "ACTIVITY_SUSPENDED",
+              "ACTIVITY_REINSTATED"
             ]
           },
-          "subject": {
-            "type": "string"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "PENDING",
-              "SENT",
-              "FAILED",
-              "RETRYING"
-            ]
+          "details": {
+            "$ref": "#/components/schemas/NotificationDetails"
           },
           "isRead": {
             "type": "boolean"
@@ -158,13 +249,13 @@
           }
         }
       },
-      "PageResponseNotificationSummaryResponse": {
+      "PageResponseNotificationResponse": {
         "type": "object",
         "properties": {
           "items": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/NotificationSummaryResponse"
+              "$ref": "#/components/schemas/NotificationResponse"
             }
           },
           "page": {
@@ -188,60 +279,12 @@
           }
         }
       },
-      "NotificationResponse": {
+      "UnreadResponse": {
         "type": "object",
         "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "type": {
-            "type": "string",
-            "enum": [
-              "BOOKING_CONFIRMED",
-              "PAYMENT_SUCCEEDED",
-              "PAYMENT_FAILED",
-              "BOOKING_CANCELLED",
-              "REFUND_COMPLETED",
-              "REVIEW_REMINDER"
-            ]
-          },
-          "channel": {
-            "type": "string",
-            "enum": [
-              "EMAIL",
-              "IN_APP"
-            ]
-          },
-          "subject": {
-            "type": "string"
-          },
-          "body": {
-            "type": "string"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "PENDING",
-              "SENT",
-              "FAILED",
-              "RETRYING"
-            ]
-          },
-          "sentAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "failureReason": {
-            "type": "string"
-          },
-          "readAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
+          "unread": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       }

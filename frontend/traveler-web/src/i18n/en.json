@@ -7,7 +7,8 @@
     "notifications": "Notifications",
     "language": "Language",
     "signIn": "Sign in",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "unread": "Notifications ({{unread}})"
   },
   "footer": {
     "note": "This site is still being built.",
@@ -129,7 +130,25 @@
     "title": "Notifications",
     "empty": "No notifications.",
     "markRead": "Mark as read",
-    "original": "Message shown in English"
+    "new": "New",
+    "received": "Received {{date}}",
+    "people": "Number of people: {{people}}",
+    "refund": "Refund: {{amount}}",
+    "amount": "Amount: {{amount}}",
+    "types": {
+      "BOOKING_CONFIRMED": "Your booking is confirmed",
+      "PAYMENT_SUCCEEDED": "We received your payment",
+      "PAYMENT_FAILED": "Your payment did not go through",
+      "BOOKING_CANCELLED": {
+        "TRAVELER": "You cancelled your booking",
+        "PROVIDER": "The provider cancelled your booking",
+        "SUPPORT": "Our team cancelled your booking",
+        "UNKNOWN": "Your booking is cancelled"
+      },
+      "REFUND_COMPLETED": "Your refund is done",
+      "BOOKING_REMINDER": "Reminder: your activity is coming up",
+      "REVIEW_REMINDER": "Leave a review"
+    }
   },
   "common": {
     "loading": "Loading…",

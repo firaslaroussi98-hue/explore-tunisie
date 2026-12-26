@@ -19,7 +19,9 @@
     "finance/refunds": "Refunds",
     "earnings": "My earnings",
     "finance/earnings": "Providers to pay",
-    "support/bookings": "Booking support"
+    "support/bookings": "Booking support",
+    "notifications": "Notifications",
+    "unread": "Notifications ({{unread}})"
   },
   "common": {
     "loading": "Loading…",
@@ -446,5 +448,27 @@
     "dateHint": "Paid bookings for this date: {{number}}",
     "cancelDate": "Cancel the whole date",
     "dateWarning": "All bookings of this date are cancelled. Everyone who paid gets everything back. This cannot be undone."
+  },
+  "notifications": {
+    "empty": "No notifications.",
+    "markRead": "Mark as read",
+    "new": "New",
+    "received": "Received {{date}}",
+    "people": "Number of people: {{people}}",
+    "refund": "Refund: {{amount}}",
+    "amount": "Amount: {{amount}}",
+    "types": {
+      "PROVIDER_BOOKING_CONFIRMED": "New booking",
+      "PROVIDER_BOOKING_CANCELLED": "A booking is cancelled",
+      "PROVIDER_APPROVED": "Your application is accepted",
+      "PROVIDER_REJECTED": "Your application is refused",
+      "PROVIDER_CHANGES_REQUESTED": "Your application needs changes",
+      "PROVIDER_SUSPENDED": "Your provider account is suspended",
+      "PROVIDER_REACTIVATED": "Your provider account is active again",
+      "ACTIVITY_APPROVED": "Your activity is online",
+      "ACTIVITY_REJECTED": "Your activity needs corrections",
+      "ACTIVITY_SUSPENDED": "Your activity is suspended",
+      "ACTIVITY_REINSTATED": "Your activity is online again"
+    }
   }
 }

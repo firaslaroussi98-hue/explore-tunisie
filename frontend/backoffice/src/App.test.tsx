@@ -308,11 +308,29 @@ it('lets support cancel with the refund that was shown, or a full one', async ()
 it('shows staff pages to moderators only', async () => {
   open('/en/staff/applications', ['PROVIDER']);
   expect(await screen.findByText('Your account has no access to this page.')).toBeVisible();
-  expect(requests).toEqual(['GET /session']);
+  // Only their own unread count: nothing that belongs to the staff.
+  await waitFor(() => expect(requests).toEqual(['GET /session', 'GET /notifications/unread-count']));
 });
 
 it('reads from right to left in Arabic', async () => {
   open('/ar', []);
   expect(await screen.findByLabelText('اسم المؤسسة')).toBeVisible();
   expect(document.documentElement).toHaveAttribute('dir', 'rtl');
+});
+
+it('shows a provider what happened, and counts it as read once opened', async () => {
+  open('/en/notifications', ['PROVIDER'], {
+    'GET /notifications/unread-count': { unread: 1 },
+    'GET /notifications': { page: 0, size: 20, totalItems: 1, totalPages: 1, items: [{
+      id: 'n1', type: 'PROVIDER_BOOKING_CONFIRMED', isRead: false, createdAt: '2026-12-26T10:00:00Z',
+      details: { bookingId: 'b1', scheduleId: 's1', activityTitle: 'Kayak', startAt: '2027-01-10T08:30:00Z', participants: 2 },
+    }] },
+    'POST /notifications/n1/read': {},
+  });
+  expect(await screen.findByRole('link', { name: 'Notifications (1)' })).toBeVisible();
+  const link = await screen.findByRole('link', { name: 'New booking' });
+  expect(link).toHaveAttribute('href', '/en/sessions/s1');
+  expect(screen.getByText('Kayak')).toBeVisible();
+  fireEvent.click(link);
+  await waitFor(() => expect(requests).toContain('POST /notifications/n1/read'));
 });

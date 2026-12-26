@@ -7,7 +7,8 @@
     "notifications": "Notifications",
     "language": "Langue",
     "signIn": "Se connecter",
-    "signOut": "Se déconnecter"
+    "signOut": "Se déconnecter",
+    "unread": "Notifications ({{unread}})"
   },
   "footer": {
     "note": "Projet en cours de développement.",
@@ -129,7 +130,25 @@
     "title": "Notifications",
     "empty": "Aucune notification.",
     "markRead": "Marquer comme lue",
-    "original": "Message affiché en anglais"
+    "new": "Nouvelle",
+    "received": "Reçue le {{date}}",
+    "people": "Nombre de personnes : {{people}}",
+    "refund": "Remboursement : {{amount}}",
+    "amount": "Montant : {{amount}}",
+    "types": {
+      "BOOKING_CONFIRMED": "Votre réservation est confirmée",
+      "PAYMENT_SUCCEEDED": "Votre paiement est reçu",
+      "PAYMENT_FAILED": "Votre paiement n’a pas abouti",
+      "BOOKING_CANCELLED": {
+        "TRAVELER": "Vous avez annulé votre réservation",
+        "PROVIDER": "Le prestataire a annulé votre réservation",
+        "SUPPORT": "Notre équipe a annulé votre réservation",
+        "UNKNOWN": "Votre réservation est annulée"
+      },
+      "REFUND_COMPLETED": "Votre remboursement est fait",
+      "BOOKING_REMINDER": "Rappel : votre activité approche",
+      "REVIEW_REMINDER": "Donnez votre avis"
+    }
   },
   "common": {
     "loading": "Chargement…",

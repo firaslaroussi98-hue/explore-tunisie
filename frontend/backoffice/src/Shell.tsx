@@ -5,6 +5,7 @@ import { Notice } from '@shared/components/Notice';
 import { SignOut } from '@shared/components/SignOut';
 import { directionOf, isLanguage, languageNames, languages, translatedPath } from '@shared/languages';
 import { useLanguage } from '@shared/useLanguage';
+import { useUnread } from '@shared/useNotifications';
 import { useSession } from '@shared/useSession';
 import { Loaded } from './components/Loaded';
 import { createI18n } from './i18n';
@@ -43,9 +44,10 @@ function Frame() {
     ...(moderates ? ['staff/applications', 'staff/activities', 'staff/reviews'] : []),
     ...(handlesMoney ? ['finance/payments', 'finance/refunds', 'finance/earnings'] : []),
     ...(helps ? ['support/bookings'] : []),
-    ...(roles.includes('PROVIDER') ? ['activities', 'sessions', 'bookings', 'earnings', 'profile'] : []),
-    ...(session.data?.authenticated && !moderates && !handlesMoney && !helps && !roles.includes('PROVIDER') ? ['application'] : []),
+    ...(roles.includes('PROVIDER') ? ['activities', 'sessions', 'bookings', 'earnings', 'profile', 'notifications'] : []),
+    ...(session.data?.authenticated && !moderates && !handlesMoney && !helps && !roles.includes('PROVIDER') ? ['application', 'notifications'] : []),
   ];
+  const unread = useUnread('PROVIDER', session.data?.authenticated === true && pages.includes('notifications'));
   const link = 'inline-flex min-h-11 items-center underline-offset-8 decoration-sun decoration-2 hover:underline aria-[current=page]:underline aria-[current=true]:underline';
 
   return (
@@ -63,7 +65,7 @@ function Frame() {
             ))}
           </nav>
           <nav aria-label={t('nav.main')} className="flex w-full flex-wrap items-center gap-x-5 text-sm">
-            {pages.map((page) => <NavLink key={page} className={link} to={`/${language}/${page}`}>{t(`nav.${page}`)}</NavLink>)}
+            {pages.map((page) => <NavLink key={page} className={link} to={`/${language}/${page}`}>{page === 'notifications' && unread > 0 ? t('nav.unread', { unread }) : t(`nav.${page}`)}</NavLink>)}
             <span className="ms-auto flex min-h-11 items-center gap-4">
               <a className={link} href={`/${language}`}>{t('nav.site')}</a>
               {session.data?.authenticated && (

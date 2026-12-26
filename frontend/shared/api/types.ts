@@ -61,8 +61,10 @@ export type SupportBooking = With<Booking['schemas']['SupportBookingResponse'],
 export type PublicReview = With<Review['schemas']['PublicReviewResponse'], 'id' | 'rating' | 'createdAt'>;
 /** Staff only: includes the author and the moderation fields. */
 export type ModeratedReview = With<Review['schemas']['ReviewResponse'], 'id' | 'activityId' | 'rating' | 'createdAt'>;
-export type NotificationSummary = With<Notification['schemas']['NotificationSummaryResponse'],
-  'id' | 'subject' | 'createdAt'>;
+export type AppNotification = With<Notification['schemas']['NotificationResponse'],
+  'id' | 'type' | 'details' | 'isRead' | 'createdAt'>;
+/** Where a message is read: the public site or the back office. */
+export type Audience = 'TRAVELER' | 'PROVIDER';
 
 export type PublicProvider = With<Identity['schemas']['ProviderPublicResponse'], 'id' | 'businessName' | 'memberSince'>;
 export type ProviderProfile = With<Identity['schemas']['ProviderProfileResponse'],

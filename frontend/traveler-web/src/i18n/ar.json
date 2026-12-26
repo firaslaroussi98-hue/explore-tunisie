@@ -7,7 +7,8 @@
     "notifications": "الإشعارات",
     "language": "اللغة",
     "signIn": "تسجيل الدخول",
-    "signOut": "تسجيل الخروج"
+    "signOut": "تسجيل الخروج",
+    "unread": "الإشعارات ({{unread}})"
   },
   "footer": {
     "note": "مشروع قيد التطوير.",
@@ -129,7 +130,25 @@
     "title": "الإشعارات",
     "empty": "لا توجد إشعارات.",
     "markRead": "وضع علامة مقروء",
-    "original": "الرسالة معروضة بالإنجليزية"
+    "new": "جديد",
+    "received": "وصل في {{date}}",
+    "people": "عدد الأشخاص: {{people}}",
+    "refund": "المبلغ المعاد: {{amount}}",
+    "amount": "المبلغ: {{amount}}",
+    "types": {
+      "BOOKING_CONFIRMED": "حجزك مؤكد",
+      "PAYMENT_SUCCEEDED": "استلمنا دفعك",
+      "PAYMENT_FAILED": "لم ينجح الدفع",
+      "BOOKING_CANCELLED": {
+        "TRAVELER": "لقد ألغيت حجزك",
+        "PROVIDER": "ألغى مقدم النشاط حجزك",
+        "SUPPORT": "ألغى فريقنا حجزك",
+        "UNKNOWN": "ألغي حجزك"
+      },
+      "REFUND_COMPLETED": "تم إرجاع المبلغ",
+      "BOOKING_REMINDER": "تذكير: اقترب موعد نشاطك",
+      "REVIEW_REMINDER": "شاركنا رأيك"
+    }
   },
   "common": {
     "loading": "جارٍ التحميل…",

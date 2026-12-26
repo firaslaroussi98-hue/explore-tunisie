@@ -51,24 +51,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/notifications/unread-count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Count my unread in-app notifications */
+        get: operations["countUnread"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        NotificationSummaryResponse: {
+        NotificationDetails: {
+            /** Format: uuid */
+            bookingId?: string;
+            /** Format: uuid */
+            scheduleId?: string;
+            /** Format: uuid */
+            activityId?: string;
+            activityTitle?: string;
+            /** Format: date-time */
+            startAt?: string;
+            /** Format: int32 */
+            participants?: number;
+            /** Format: int64 */
+            amount?: number;
+            currency?: string;
+            cancelledBy?: string;
+        };
+        /** @description What happened. The page writes the text in its own language. */
+        NotificationResponse: {
             /** Format: uuid */
             id?: string;
             /** @enum {string} */
-            type?: "BOOKING_CONFIRMED" | "PAYMENT_SUCCEEDED" | "PAYMENT_FAILED" | "BOOKING_CANCELLED" | "REFUND_COMPLETED" | "REVIEW_REMINDER";
-            subject?: string;
-            /** @enum {string} */
-            status?: "PENDING" | "SENT" | "FAILED" | "RETRYING";
+            type?: "BOOKING_CONFIRMED" | "PAYMENT_SUCCEEDED" | "PAYMENT_FAILED" | "BOOKING_CANCELLED" | "REFUND_COMPLETED" | "BOOKING_REMINDER" | "REVIEW_REMINDER" | "PROVIDER_BOOKING_CONFIRMED" | "PROVIDER_BOOKING_CANCELLED" | "PROVIDER_APPROVED" | "PROVIDER_REJECTED" | "PROVIDER_CHANGES_REQUESTED" | "PROVIDER_SUSPENDED" | "PROVIDER_REACTIVATED" | "ACTIVITY_APPROVED" | "ACTIVITY_REJECTED" | "ACTIVITY_SUSPENDED" | "ACTIVITY_REINSTATED";
+            details?: components["schemas"]["NotificationDetails"];
             isRead?: boolean;
             /** Format: date-time */
             createdAt?: string;
         };
-        PageResponseNotificationSummaryResponse: {
-            items?: components["schemas"]["NotificationSummaryResponse"][];
+        PageResponseNotificationResponse: {
+            items?: components["schemas"]["NotificationResponse"][];
             /** Format: int32 */
             page?: number;
             /** Format: int32 */
@@ -79,24 +112,9 @@ export interface components {
             totalPages?: number;
             hasNext?: boolean;
         };
-        NotificationResponse: {
-            /** Format: uuid */
-            id?: string;
-            /** @enum {string} */
-            type?: "BOOKING_CONFIRMED" | "PAYMENT_SUCCEEDED" | "PAYMENT_FAILED" | "BOOKING_CANCELLED" | "REFUND_COMPLETED" | "REVIEW_REMINDER";
-            /** @enum {string} */
-            channel?: "EMAIL" | "IN_APP";
-            subject?: string;
-            body?: string;
-            /** @enum {string} */
-            status?: "PENDING" | "SENT" | "FAILED" | "RETRYING";
-            /** Format: date-time */
-            sentAt?: string;
-            failureReason?: string;
-            /** Format: date-time */
-            readAt?: string;
-            /** Format: date-time */
-            createdAt?: string;
+        UnreadResponse: {
+            /** Format: int64 */
+            unread?: number;
         };
     };
     responses: never;
@@ -118,8 +136,8 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
-            200: {
+            /** @description No Content */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -130,6 +148,7 @@ export interface operations {
     listMine: {
         parameters: {
             query?: {
+                audience?: "TRAVELER" | "PROVIDER";
                 page?: number;
                 size?: number;
             };
@@ -145,7 +164,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["PageResponseNotificationSummaryResponse"];
+                    "*/*": components["schemas"]["PageResponseNotificationResponse"];
                 };
             };
         };
@@ -168,6 +187,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["NotificationResponse"];
+                };
+            };
+        };
+    };
+    countUnread: {
+        parameters: {
+            query?: {
+                audience?: "TRAVELER" | "PROVIDER";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["UnreadResponse"];
                 };
             };
         };

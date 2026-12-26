@@ -66,6 +66,19 @@ function oneTimeCode(base32: string): string {
   return String(number % 1_000_000).padStart(6, '0');
 }
 
+/** Waits for an email in Mailpit, which catches them all, and gives its text. */
+export async function mailTo(address: string, subject: string): Promise<string> {
+  const mailpit = process.env.E2E_MAILPIT_URL ?? 'http://localhost:8025';
+  let id = '';
+  await expect.poll(async () => {
+    const found = await (await fetch(`${mailpit}/api/v1/search?query=${encodeURIComponent(`to:"${address}"`)}`)).json() as { messages: { ID: string; Subject: string }[] };
+    const mails = found.messages.filter((message) => message.Subject.startsWith(subject));
+    id = mails[0]?.ID ?? '';
+    return mails.length;
+  }, { message: `"${subject}" by email, once`, timeout: 30_000 }).toBe(1);
+  return (await (await fetch(`${mailpit}/api/v1/message/${id}`)).json() as { Text: string }).Text;
+}
+
 /** A real photo, drawn by the browser. */
 export async function photo(page: Page, color: string) {
   const data = await page.evaluate((fill) => {
