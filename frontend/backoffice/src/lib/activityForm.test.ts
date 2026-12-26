@@ -16,7 +16,7 @@ it('sends back what it received, with the values that have no field', () => {
 
 it('can move and remove the position', () => {
   const form = toForm(content, 'fr');
-  expect(toRequest({ ...form, latitude: '37.06' }, content, 1)).toMatchObject({ latitude: 37.06, longitude: 11.01 });
+  expect(toRequest({ ...form, latitude: '37.0612345678' }, content, 1)).toMatchObject({ latitude: 37.061235, longitude: 11.01 });
   const removed = toRequest({ ...form, latitude: '', longitude: '' }, content, 1);
   expect([removed.latitude, removed.longitude]).toEqual([undefined, undefined]);
 });

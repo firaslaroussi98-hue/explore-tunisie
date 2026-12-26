@@ -61,6 +61,8 @@ export function toForm(content: ActivityContent | undefined, language: Language)
 /** Tags have no field here, so they are sent back as they were. */
 export function toRequest(form: ActivityForm, before: ActivityContent | undefined, version: number | undefined): SaveActivity {
   const typed = (value: string) => (value.trim() ? Number(value) : undefined);
+  // Six decimals are ten centimetres, and all that the service accepts.
+  const degrees = (value: string) => (value.trim() ? Number(Number(value).toFixed(6)) : undefined);
   const duration = (typed(form.hours) ?? 0) * 60 + (typed(form.minutes) ?? 0);
   return {
     version,
@@ -70,8 +72,8 @@ export function toRequest(form: ActivityForm, before: ActivityContent | undefine
     minParticipants: typed(form.minParticipants),
     maxParticipants: typed(form.maxParticipants),
     priceAmount: parseDinars(form.price) || undefined,
-    latitude: typed(form.latitude),
-    longitude: typed(form.longitude),
+    latitude: degrees(form.latitude),
+    longitude: degrees(form.longitude),
     tags: before?.tags,
     cancellationPolicy: (form.cancellationPolicy || undefined) as SaveActivity['cancellationPolicy'],
     languages: form.languages as SaveActivity['languages'],
