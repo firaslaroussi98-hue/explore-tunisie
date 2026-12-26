@@ -93,7 +93,7 @@ class ProviderApplicationIT {
         assertThat(provider.isActive()).isTrue();
         assertThat(provider.isAccessPending()).as("Keycloak must still be told").isTrue();
         assertThat(providers.getPublic(provider.getId()).getBusinessName()).isEqualTo("Djerba Kayak");
-        assertThat(ProviderPublicResponse.from(provider).memberSince()).as("not the date of the draft")
+        assertThat(ProviderPublicResponse.from(providers.getPublic(provider.getId())).memberSince()).as("not the date of the draft")
                 .isEqualTo(applications.get(application).application().getDecidedAt());
         assertThat(auditedBy(moderator, "PROVIDER_APPLICATION_APPROVED", application)).isOne();
         assertThat(events("provider.approved.v1", provider.getId())).isOne();
