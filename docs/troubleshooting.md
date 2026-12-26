@@ -5,6 +5,10 @@
 **`Could not find a valid Docker environment` during `mvn verify`**: start Docker, or use existing
 servers ([testing](testing.md)).
 
+**The Backend job on GitHub fails after about 30 seconds, before any test**: Maven Central limited the
+downloads. This can happen on the first build of a branch, `main` included, after a library changed: caches
+are not shared between branches. `backend/.mvn/maven.config` makes Maven retry for longer. Run the job again.
+
 **Docker Desktop does not start on Windows**: enable the Virtual Machine Platform. In an administrator
 terminal run `wsl.exe --install --no-distribution`, then restart the computer.
 
