@@ -35,7 +35,9 @@ public class RouteConfig {
         Api api = new Api(tokenRelay, limiter, callerKeyResolver);
         RouteLocatorBuilder.Builder routes = builder.routes();
         api.route(routes, "payment", to.payment(), "/api/v1/payments/**", "/api/v1/webhooks/payments/*",
-                "/api/v1/admin/payments/**", "/api/v1/admin/refunds", "/api/v1/admin/refunds/**");
+                "/api/v1/admin/payments/**", "/api/v1/admin/refunds", "/api/v1/admin/refunds/**",
+                "/api/v1/provider/earnings", "/api/v1/provider/earnings/entries", "/api/v1/admin/earnings",
+                "/api/v1/admin/earnings/**");
         api.route(routes, "review", to.review(), "/api/v1/activities/*/reviews",
                 "/api/v1/activities/*/reviews/summary", "/api/v1/reviews", "/api/v1/reviews/**",
                 "/api/v1/me/reviews", "/api/v1/bookings/*/review", "/api/v1/admin/reviews/**");
@@ -43,7 +45,8 @@ public class RouteConfig {
         api.route(routes, "booking", to.booking(), "/api/v1/activities/*/schedules", "/api/v1/activities/*/schedules/*",
                 "/api/v1/provider/activities/*/schedules", "/api/v1/provider/schedules",
                 "/api/v1/provider/schedules/**", "/api/v1/provider/bookings",
-                "/api/v1/provider/bookings/**", "/api/v1/me/bookings", "/api/v1/bookings", "/api/v1/bookings/**");
+                "/api/v1/provider/bookings/**", "/api/v1/me/bookings", "/api/v1/bookings", "/api/v1/bookings/**",
+                "/api/v1/admin/bookings/**", "/api/v1/admin/schedules/**");
         api.route(routes, "catalog", to.catalog(), "/api/v1/activities", "/api/v1/activities/*",
                 "/api/v1/categories", "/api/v1/destinations", "/api/v1/destinations/*",
                 "/api/v1/provider/activities", "/api/v1/provider/activities/**", "/api/v1/admin/activities",

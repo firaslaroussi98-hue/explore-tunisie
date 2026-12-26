@@ -36,15 +36,24 @@ public class BookingEventConsumer {
             case "booking.cancelled.v1" -> notifications.createNotification(event.eventId(), booking.customerId(),
                     NotificationType.BOOKING_CANCELLED, Map.of(
                             "bookingId", booking.bookingId().toString(),
-                            "reason", Objects.toString(booking.reason(), "Booking was cancelled")));
+                            "reason", Objects.toString(booking.reason(), "Booking was cancelled"),
+                            "refund", refund(booking)));
             default -> {
                 // The traveler sees the other changes on the site.
             }
         }
     }
 
+    private static String refund(BookingPayload booking) {
+        if (booking.refundAmount() == null) {
+            return "Nothing was charged. If a payment still arrives, you get all of it back.";
+        }
+        return booking.refundAmount() == 0 ? "Under the cancellation terms of this booking, nothing is returned."
+                : "You are getting %s %s back.".formatted(Amounts.format(booking.refundAmount(), booking.currency()), booking.currency());
+    }
+
     private record BookingPayload(UUID bookingId, UUID activityId, UUID customerId, Long totalAmount,
-                                  String currency, String reason) {
+                                  String currency, Long refundAmount, String reason) {
         private BookingPayload {
             Objects.requireNonNull(bookingId, "bookingId");
             Objects.requireNonNull(customerId, "customerId");
