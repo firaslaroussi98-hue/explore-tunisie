@@ -14,30 +14,72 @@
     "provider": "Offer your activities"
   },
   "home": {
-    "title": "Tunisia with the people who live there",
-    "intro": "Activities run by verified local providers. We are starting at the tip of Cap Bon.",
-    "destinations": "Destinations",
-    "categories": "Things to do",
+    "title": "El Haouaria, from the sea",
+    "intro": "Outings led by the people who live here, at the tip of Cap Bon.",
+    "description": "Boat trips, walks and visits in El Haouaria, with local providers whose documents we check.",
+    "activities": "Things to do near the water",
+    "noActivities": "No activity is published yet.",
+    "discover": "Discover {{name}}",
+    "categories": "What do you feel like?",
     "noDestinations": "No destination is published yet."
   },
   "destination": {
-    "region": "Region",
-    "position": "Position",
+    "region": "Region:",
     "activities": "Activities here",
     "noActivities": "No activity is published here yet."
   },
+  "category": {
+    "description": "{{name}}: every activity offered by verified local providers.",
+    "empty": "No activity is published in this category yet.",
+    "filter": "Refine this search"
+  },
+  "chart": {
+    "title": "Sea chart",
+    "approximate": "Choose a number. Marks that are too close are moved slightly apart.",
+    "nothing": "None of these activities has a position on the chart yet."
+  },
+  "credits": {
+    "title": "Photo and chart credits",
+    "changes": "These photos come from Wikimedia Commons. We made them smaller, and some are cropped on screen. They stay under the licence shown.",
+    "coast": "Simplified coastline:"
+  },
   "activities": {
     "title": "Activities",
-    "search": "Search for an activity",
+    "description": "Search for an activity by date, price, duration, group size or spoken language.",
+    "search": "What would you like to do?",
     "submit": "Search",
     "empty": "No activity matches.",
-    "showAll": "Show all activities"
+    "emptyDate": "No activity has a free place on that day. Try another date.",
+    "showAll": "Show all activities",
+    "results": "Results: {{total}}",
+    "showMap": "Show the map",
+    "hideMap": "Hide the map",
+    "upTo": "Up to {{price}}",
+    "filter": {
+      "date": "Date",
+      "category": "Category",
+      "destination": "Place",
+      "price": "Price per person",
+      "duration": "Duration",
+      "people": "Participants",
+      "language": "Spoken language"
+    },
+    "any": {
+      "category": "All",
+      "destination": "All",
+      "price": "Any price",
+      "duration": "Any",
+      "people": "Any",
+      "language": "Any"
+    },
+    "duration": {
+      "short": "2 h or less",
+      "half": "2 to 4 h",
+      "long": "4 h or more"
+    }
   },
   "activity": {
-    "from": "From",
     "perPerson": "per person",
-    "duration": "Duration",
-    "group": "Group size",
     "people": "{{min}} to {{max}} people",
     "languages": "Spoken languages",
     "meetingPoint": "Meeting point",
@@ -58,12 +100,15 @@
       "MODERATE": "Full refund until 72 h before, then half until 24 h before",
       "STRICT": "Half refunded until 7 days before"
     },
-    "photo": "Photo {{number}}: {{title}}"
+    "photo": "Photo {{number}}: {{title}}",
+    "verified": "Documents checked",
+    "price": "Price",
+    "seeDates": "See the dates"
   },
   "provider": {
     "since": "Provider since {{date}}",
-    "verified": "Documents checked by our team.",
-    "noText": "This provider has not written an introduction yet."
+    "noText": "This provider has not written an introduction yet.",
+    "noActivities": "This provider has not published an activity yet."
   },
   "bookings": {
     "title": "My bookings",

@@ -14,30 +14,72 @@
     "provider": "Proposer vos activités"
   },
   "home": {
-    "title": "La Tunisie avec ceux qui y vivent",
-    "intro": "Des activités proposées par des prestataires locaux vérifiés. Nous commençons par la pointe du Cap Bon.",
-    "destinations": "Destinations",
-    "categories": "Que faire",
+    "title": "El Haouaria, côté mer",
+    "intro": "Des sorties menées par ceux qui vivent ici, à la pointe du Cap Bon.",
+    "description": "Sorties en mer, randonnées et visites à El Haouaria, avec des prestataires locaux dont nous vérifions les documents.",
+    "activities": "À faire près de l’eau",
+    "noActivities": "Aucune activité n’est encore publiée.",
+    "discover": "Découvrir {{name}}",
+    "categories": "Par envie",
     "noDestinations": "Aucune destination n’est encore publiée."
   },
   "destination": {
-    "region": "Région",
-    "position": "Position",
+    "region": "Région :",
     "activities": "Activités sur place",
     "noActivities": "Aucune activité n’est encore publiée ici."
   },
+  "category": {
+    "description": "{{name}} : toutes les activités proposées par des prestataires locaux vérifiés.",
+    "empty": "Aucune activité n’est encore publiée dans cette catégorie.",
+    "filter": "Affiner cette recherche"
+  },
+  "chart": {
+    "title": "Carte marine",
+    "approximate": "Choisissez un numéro. Les repères trop proches sont légèrement écartés.",
+    "nothing": "Aucune de ces activités n’a encore de position sur la carte."
+  },
+  "credits": {
+    "title": "Crédits photos et carte",
+    "changes": "Ces photos viennent de Wikimedia Commons. Nous en avons réduit la taille, et certaines sont recadrées à l’écran. Elles restent sous la licence indiquée.",
+    "coast": "Trait de côte simplifié :"
+  },
   "activities": {
     "title": "Activités",
-    "search": "Rechercher une activité",
+    "description": "Cherchez une activité par date, prix, durée, taille du groupe ou langue parlée.",
+    "search": "Que voulez-vous faire ?",
     "submit": "Rechercher",
     "empty": "Aucune activité ne correspond.",
-    "showAll": "Voir toutes les activités"
+    "emptyDate": "Aucune activité n’a de place libre ce jour-là. Essayez une autre date.",
+    "showAll": "Voir toutes les activités",
+    "results": "Résultats : {{total}}",
+    "showMap": "Afficher la carte",
+    "hideMap": "Masquer la carte",
+    "upTo": "Jusqu’à {{price}}",
+    "filter": {
+      "date": "Date",
+      "category": "Catégorie",
+      "destination": "Lieu",
+      "price": "Prix par personne",
+      "duration": "Durée",
+      "people": "Participants",
+      "language": "Langue parlée"
+    },
+    "any": {
+      "category": "Toutes",
+      "destination": "Tous",
+      "price": "Tous les prix",
+      "duration": "Toutes",
+      "people": "Peu importe",
+      "language": "Toutes"
+    },
+    "duration": {
+      "short": "2 h au plus",
+      "half": "De 2 à 4 h",
+      "long": "4 h et plus"
+    }
   },
   "activity": {
-    "from": "À partir de",
     "perPerson": "par personne",
-    "duration": "Durée",
-    "group": "Groupe",
     "people": "{{min}} à {{max}} personnes",
     "languages": "Langues parlées",
     "meetingPoint": "Point de rencontre",
@@ -58,12 +100,15 @@
       "MODERATE": "Remboursement complet jusqu’à 72 h avant, puis de moitié jusqu’à 24 h avant",
       "STRICT": "Remboursement de moitié jusqu’à 7 jours avant"
     },
-    "photo": "Photo {{number}} : {{title}}"
+    "photo": "Photo {{number}} : {{title}}",
+    "verified": "Documents vérifiés",
+    "price": "Prix",
+    "seeDates": "Voir les dates"
   },
   "provider": {
     "since": "Prestataire depuis {{date}}",
-    "verified": "Documents vérifiés par notre équipe.",
-    "noText": "Ce prestataire n’a pas encore écrit de présentation."
+    "noText": "Ce prestataire n’a pas encore écrit de présentation.",
+    "noActivities": "Ce prestataire n’a pas encore publié d’activité."
   },
   "bookings": {
     "title": "Mes réservations",

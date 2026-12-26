@@ -27,6 +27,7 @@ import tn.exploretunisia.booking.booking.domain.BookingStatus;
 import tn.exploretunisia.booking.booking.domain.BookingStatusHistory;
 import tn.exploretunisia.booking.booking.domain.SoldOutException;
 import tn.exploretunisia.booking.schedule.adapter.out.persistence.ActivityScheduleRepository;
+import tn.exploretunisia.booking.schedule.application.SessionEvents;
 import tn.exploretunisia.booking.schedule.domain.ActivitySchedule;
 import tn.exploretunisia.booking.schedule.domain.ScheduleStatus;
 import tn.exploretunisia.commons.error.ResourceNotFoundException;
@@ -58,6 +59,7 @@ public class BookingService {
     private final BookingStatusHistoryRepository history;
     private final BookingCancellationRepository cancellations;
     private final ActivityScheduleRepository schedules;
+    private final SessionEvents sessionEvents;
     private final OutboxRecorder outbox;
     private final Clock clock;
     private final Duration holdDuration;
@@ -67,6 +69,7 @@ public class BookingService {
                           BookingStatusHistoryRepository history,
                           BookingCancellationRepository cancellations,
                           ActivityScheduleRepository schedules,
+                          SessionEvents sessionEvents,
                           OutboxRecorder outbox,
                           Clock clock,
                           @Value("${etx.booking.hold-duration:PT15M}") Duration holdDuration) {
@@ -75,6 +78,7 @@ public class BookingService {
         this.history = history;
         this.cancellations = cancellations;
         this.schedules = schedules;
+        this.sessionEvents = sessionEvents;
         this.outbox = outbox;
         this.clock = clock;
         this.holdDuration = holdDuration;
@@ -106,6 +110,7 @@ public class BookingService {
         if (reserved == 0) {
             throw new SoldOutException(schedule.getId());
         }
+        sessionEvents.changed(schedule.getId());
 
         Booking booking = Booking.createHold(customerId, schedule, count, now, now.plus(holdDuration),
                 blank(idempotencyKey));
@@ -264,6 +269,7 @@ public class BookingService {
 
     private void releaseCapacity(Booking booking) {
         schedules.releaseCapacity(booking.getScheduleId(), booking.getParticipantsCount(), Instant.now(clock));
+        sessionEvents.changed(booking.getScheduleId());
     }
 
     private void requireSameRequest(Booking existing, CreateBookingRequest request) {

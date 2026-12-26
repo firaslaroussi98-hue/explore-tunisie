@@ -1074,10 +1074,15 @@ export interface operations {
             query?: {
                 categoryId?: string;
                 destinationId?: string;
+                providerId?: string;
                 minPrice?: number;
                 maxPrice?: number;
-                minParticipants?: number;
+                minDuration?: number;
+                maxDuration?: number;
+                people?: number;
                 language?: "EN" | "FR" | "AR" | "DE" | "IT" | "ES";
+                /** @description A day in Tunisia with a free session */
+                date?: string;
                 q?: string;
                 page?: number;
                 size?: number;

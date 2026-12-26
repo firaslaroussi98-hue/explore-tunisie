@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -37,7 +38,7 @@ class ActivityTest {
         assertThat(activity.getStatus()).isEqualTo(ActivityStatus.PENDING_REVIEW);
         assertThat(activity.getSlug()).as("the slug is public, and nobody approved the title").doesNotContain("boat");
         assertThat(activity.getTitle()).as("nothing is copied before the approval").isNull();
-        activity.publish(revision, NOW);
+        activity.publish(revision, List.of("Kayak"), NOW);
         assertThat(activity.getStatus()).isEqualTo(ActivityStatus.PUBLISHED);
         assertThat(activity.getTitle()).isEqualTo("Boat trip");
         assertThat(activity.getSlug()).startsWith("boat-trip-");
@@ -47,24 +48,24 @@ class ActivityTest {
     @Test
     void aVersionThatWasNotApprovedCannotBePublished() {
         ActivityRevision revision = ActivityRevision.start(activity.getId(), content("Boat trip", PHOTO), NOW);
-        assertThatThrownBy(() -> activity.publish(revision, NOW)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> activity.publish(revision, List.of("Kayak"), NOW)).isInstanceOf(IllegalArgumentException.class);
         revision.submit(NOW);
         activity.submitted(NOW);
-        assertThatThrownBy(() -> activity.publish(revision, NOW)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> activity.publish(revision, List.of("Kayak"), NOW)).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> revision.edit(content("Changed while staff read it", PHOTO)))
                 .isInstanceOf(ActivityDomainException.class);
     }
 
     @Test
     void aChangeOfAPublishedActivityDoesNotTouchItsStatusOrItsFirstDate() {
-        activity.publish(approved("Boat trip", NOW), NOW);
+        activity.publish(approved("Boat trip", NOW), List.of(), NOW);
         activity.edited(LATER);
         activity.submitted(LATER);
         activity.rejected(LATER);
         assertThat(activity.getStatus()).isEqualTo(ActivityStatus.PUBLISHED);
         assertThat(activity.getTitle()).isEqualTo("Boat trip");
         String slug = activity.getSlug();
-        activity.publish(approved("Better boat trip", LATER), LATER);
+        activity.publish(approved("Better boat trip", LATER), List.of(), LATER);
         assertThat(activity.getSlug()).as("links keep working").isEqualTo(slug);
         assertThat(activity.getTitle()).isEqualTo("Better boat trip");
         assertThat(activity.getPublishedAt()).isEqualTo(NOW);

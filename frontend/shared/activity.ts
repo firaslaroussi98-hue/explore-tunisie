@@ -1,3 +1,4 @@
+import type { Photo } from './api/types';
 import { languages, type Language } from './languages';
 
 /** The API writes languages in capitals. */
@@ -18,3 +19,6 @@ export function textFor<T>(texts: Partial<Record<TextLanguage, T>> | undefined, 
 export function spokenLanguage(code: string, language: Language): string {
   return new Intl.DisplayNames([language], { type: 'language' }).of(code.toLowerCase()) ?? code;
 }
+
+/** The copies of a photo with the widths the API makes, for the browser to choose from. */
+export const photoWidths = (photo: Photo) => `${photo.small} 480w, ${photo.medium} 800w, ${photo.large} 1600w`;

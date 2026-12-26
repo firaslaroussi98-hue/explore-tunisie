@@ -1,0 +1,42 @@
+package tn.exploretunisia.catalog.session.adapter.in.messaging;
+
+import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.stereotype.Component;
+import tn.exploretunisia.catalog.session.application.SessionDirectory;
+import tn.exploretunisia.commons.event.EventEnvelope;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.json.JsonMapper;
+
+import java.time.Instant;
+import java.util.UUID;
+
+/** Every event of this topic carries the whole state, so its type does not matter here. */
+@Component
+public class SessionEventConsumer {
+
+    private final SessionDirectory directory;
+    private final JsonMapper json;
+
+    public SessionEventConsumer(SessionDirectory directory, JsonMapper json) {
+        this.directory = directory;
+        this.json = json;
+    }
+
+    /** An unreadable event fails, so it ends in the dead-letter topic instead of being lost. */
+    @KafkaListener(topics = "booking.availability.v1")
+    public void onAvailabilityChanged(String message) {
+        EventEnvelope<Payload> event = json.readValue(message, new TypeReference<>() {
+        });
+        Payload session = event.payload();
+        if (event.eventId() == null || event.aggregateVersion() == null || session == null
+                || session.sessionId() == null || session.activityId() == null || session.startAt() == null
+                || session.status() == null || session.remaining() == null) {
+            throw new IllegalArgumentException("Incomplete availability event " + event.eventId());
+        }
+        directory.availabilityChanged(event.eventId(), session.sessionId(), event.aggregateVersion(),
+                session.activityId(), session.startAt(), session.status(), session.remaining());
+    }
+
+    private record Payload(UUID sessionId, UUID activityId, Instant startAt, String status, Integer remaining) {
+    }
+}

@@ -10,6 +10,10 @@
   --color-sea: #0b6272;
   --color-deep: #07323c;
   --color-sun: #f4b740;
+  /* The sea chart. */
+  --font-chart: 'Markazi Text Variable', Georgia, serif;
+  --color-water: #cde5f1;
+  --color-mark: #a8175f;
 }
 
 @layer base {
@@ -17,6 +21,7 @@
   h1, h2, h3 { @apply font-medium leading-tight text-balance; }
   :focus-visible { @apply outline-3 outline-offset-2 outline-sun; }
   .on-light :focus-visible { @apply outline-sea; }
+  .on-dark :focus-visible { @apply outline-sun; }
 }
 
 @layer components {

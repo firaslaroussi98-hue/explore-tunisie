@@ -85,6 +85,11 @@ public record ActivityContent(UUID categoryId, UUID destinationId, Integer durat
         }
     }
 
+    String titles() {
+        return texts.values().stream().map(ActivityText::title).filter(Objects::nonNull)
+                .collect(Collectors.joining("\n"));
+    }
+
     String searchText() {
         return texts.values().stream()
                 .flatMap(text -> Stream.of(text.title(), text.summary(), text.description()))

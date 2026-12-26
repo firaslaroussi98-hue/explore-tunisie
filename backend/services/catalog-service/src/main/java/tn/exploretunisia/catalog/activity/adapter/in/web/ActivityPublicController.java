@@ -1,15 +1,19 @@
 package tn.exploretunisia.catalog.activity.adapter.in.web;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.Size;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 import tn.exploretunisia.catalog.activity.adapter.in.web.dto.ActivityDetailResponse;
 import tn.exploretunisia.catalog.activity.adapter.in.web.dto.ActivitySummaryResponse;
 import tn.exploretunisia.catalog.activity.application.ActivitySearchFilter;
@@ -17,6 +21,7 @@ import tn.exploretunisia.catalog.activity.application.ActivityService;
 import tn.exploretunisia.catalog.activity.domain.LanguageCode;
 import tn.exploretunisia.commons.web.PageResponse;
 
+import java.time.LocalDate;
 import java.util.UUID;
 
 @RestController
@@ -37,18 +42,24 @@ public class ActivityPublicController {
     public PageResponse<ActivitySummaryResponse> search(
             @RequestParam(required = false) UUID categoryId,
             @RequestParam(required = false) UUID destinationId,
-            @RequestParam(required = false) Long minPrice,
-            @RequestParam(required = false) Long maxPrice,
-            @RequestParam(required = false) Integer minParticipants,
+            @RequestParam(required = false) UUID providerId,
+            @RequestParam(required = false) @PositiveOrZero Long minPrice,
+            @RequestParam(required = false) @PositiveOrZero Long maxPrice,
+            @RequestParam(required = false) @PositiveOrZero Integer minDuration,
+            @RequestParam(required = false) @PositiveOrZero Integer maxDuration,
+            @RequestParam(required = false) @Positive Integer people,
             @RequestParam(required = false) LanguageCode language,
-            @RequestParam(name = "q", required = false) String text,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+            @Parameter(description = "A day in Tunisia with a free session") LocalDate date,
+            @RequestParam(name = "q", required = false) @Size(max = 100) String text,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        Pageable pageable = PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), MAX_PAGE_SIZE),
-                Sort.by(Sort.Direction.DESC, "publishedAt"));
-        ActivitySearchFilter filter = new ActivitySearchFilter(categoryId, destinationId, minPrice, maxPrice,
-                minParticipants, language, text);
-        return activityService.searchPublic(filter, pageable);
+        if (date != null && (date.getYear() < 2000 || date.getYear() > 2100)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The date must be between 2000 and 2100");
+        }
+        return activityService.searchPublic(new ActivitySearchFilter(categoryId, destinationId, providerId, minPrice,
+                        maxPrice, minDuration, maxDuration, people, language, date, text),
+                Math.max(page, 0), Math.min(Math.max(size, 1), MAX_PAGE_SIZE));
     }
 
     @GetMapping("/{id}")

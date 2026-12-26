@@ -10,6 +10,8 @@ const destination = {
 async function expectSoundLayout(page: Page) {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow, 'horizontal scrolling').toBeLessThanOrEqual(0);
+  const covered = await page.evaluate(() => document.querySelector('header')!.getBoundingClientRect().bottom - document.querySelector('h1')!.getBoundingClientRect().top);
+  expect(covered, 'title under the site header').toBeLessThanOrEqual(0);
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
   expect(violations.map((violation) => `${violation.id}: ${violation.nodes[0]?.html}`)).toEqual([]);
 }
@@ -38,7 +40,8 @@ for (const [language, expected] of Object.entries(destination)) {
   });
 }
 
-for (const path of ['/fr', '/ar', '/fr/activities', '/ar/activities', '/fr/bookings', '/ar/bookings']) {
+for (const path of ['/fr', '/ar', '/fr/activities', '/ar/activities', '/ar/activities?map=1&date=2099-01-01', '/fr/categories/hiking', '/ar/categories/hiking',
+  '/fr/credits', '/ar/credits', '/fr/bookings', '/ar/bookings']) {
   test(`${path} has a sound layout`, async ({ page }, info) => {
     await page.goto(path);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
@@ -55,8 +58,21 @@ test('the language switch keeps the page', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
 });
 
+test('search engines find every page', async ({ request }) => {
+  const robots = await (await request.get('/robots.txt')).text();
+  const address = new URL(/Sitemap: (.*)/.exec(robots)![1]!);
+  const sitemap = await request.get(address.pathname);
+  expect(sitemap.headers()['content-type']).toContain('xml');
+  const pages = [...(await sitemap.text()).matchAll(/<loc>([^<]*)/g)].map(([, page]) => new URL(page!).pathname);
+  expect(pages).toContain('/ar/destinations/el-haouaria');
+  for (const path of pages.slice(0, 12)) expect((await request.get(path)).status(), path).toBe(200);
+  const html = await (await request.get('/fr/destinations/el-haouaria')).text();
+  const data = JSON.parse(/<script type="application\/ld\+json">(.*?)<\/script>/s.exec(html)![1]!) as { '@type': string };
+  expect(data['@type']).toBe('TouristDestination');
+});
+
 test('unknown pages, destinations and languages are 404', async ({ request, page }) => {
-  for (const path of ['/fr/nothing', '/fr/destinations/nothing', '/de', '/fr/activities/not-an-id']) {
+  for (const path of ['/fr/nothing', '/fr/destinations/nothing', '/de', '/fr/activities/not-an-id', '/fr/categories/nothing']) {
     expect((await request.get(path)).status(), path).toBe(404);
   }
   await page.goto('/ar/nothing');

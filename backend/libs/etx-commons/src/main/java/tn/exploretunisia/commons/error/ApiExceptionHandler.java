@@ -1,6 +1,7 @@
 package tn.exploretunisia.commons.error;
 
 import jakarta.validation.ConstraintViolationException;
+import org.apache.tomcat.util.http.InvalidParameterException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.annotation.Order;
@@ -74,6 +75,12 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(AuthenticationException.class)
     ProblemDetail unauthenticated(AuthenticationException ex) {
         return Problems.of(HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED", "Authentication is required");
+    }
+
+    /** Tomcat could not read the parameters, for example because an accent is not written in UTF-8. */
+    @ExceptionHandler(InvalidParameterException.class)
+    ProblemDetail unreadableParameters(InvalidParameterException ex) {
+        return Problems.of(HttpStatus.BAD_REQUEST, "BAD_REQUEST", "The parameters cannot be read");
     }
 
     @ExceptionHandler(Exception.class)

@@ -6,6 +6,7 @@ import { api } from '@shared/api/client';
 import type { Category, Destination } from '@shared/api/types';
 import { nameOf } from '@shared/names';
 import { useLanguage } from '@shared/useLanguage';
+import { ActivityPosition } from './ActivityPosition';
 import { policies, spokenLanguages, type ActivityForm } from '../lib/activityForm';
 
 interface Props {
@@ -48,6 +49,7 @@ export function ActivityFacts({ form, onChange }: Props) {
       <h2 className="text-2xl">{t('activity.facts')}</h2>
       {select('categoryId', categories.data)}
       {select('destinationId', destinations.data)}
+      <ActivityPosition form={form} onChange={onChange} />
       <div className="flex flex-wrap gap-4">
         {field('hours', { ...whole, min: 0, max: 719 })}
         {field('minutes', { ...whole, min: 0, max: 59 })}

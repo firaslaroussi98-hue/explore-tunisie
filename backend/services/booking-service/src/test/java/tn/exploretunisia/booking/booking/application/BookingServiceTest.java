@@ -22,6 +22,7 @@ import tn.exploretunisia.booking.booking.domain.BookingStatus;
 import tn.exploretunisia.booking.booking.domain.ParticipantAgeGroup;
 import tn.exploretunisia.booking.booking.domain.SoldOutException;
 import tn.exploretunisia.booking.schedule.adapter.out.persistence.ActivityScheduleRepository;
+import tn.exploretunisia.booking.schedule.application.SessionEvents;
 import tn.exploretunisia.booking.schedule.domain.ActivitySchedule;
 import tn.exploretunisia.booking.schedule.domain.ScheduleStatus;
 import tn.exploretunisia.commons.outbox.OutboxRecorder;
@@ -55,6 +56,7 @@ class BookingServiceTest {
     @Mock private BookingStatusHistoryRepository history;
     @Mock private BookingCancellationRepository cancellations;
     @Mock private ActivityScheduleRepository schedules;
+    @Mock private SessionEvents sessionEvents;
     @Mock private OutboxRecorder outbox;
 
     private BookingService service;
@@ -63,7 +65,7 @@ class BookingServiceTest {
     @BeforeEach
     void setUp() {
         Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
-        service = new BookingService(bookings, participants, history, cancellations, schedules, outbox, clock,
+        service = new BookingService(bookings, participants, history, cancellations, schedules, sessionEvents, outbox, clock,
                 Duration.ofMinutes(15));
         lenient().when(participants.findByBookingId(any())).thenReturn(List.of());
         lenient().when(history.findByBookingIdOrderByChangedAtAsc(any())).thenReturn(List.of());

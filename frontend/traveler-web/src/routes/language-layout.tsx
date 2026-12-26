@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { isRouteErrorResponse, Outlet, useRouteLoaderData } from 'react-router';
+import { isRouteErrorResponse, Link, Outlet, useMatches, useRouteLoaderData } from 'react-router';
 import { ErrorPage } from '@/components/ErrorPage';
 import { I18n } from '@/components/I18n';
 import { SiteHeader } from '@/components/SiteHeader';
@@ -16,14 +16,14 @@ export function loader({ params }: Route.LoaderArgs) {
   return null;
 }
 
-function Frame({ children }: { children: ReactNode }) {
+function Frame({ children, overPhoto = false }: { children: ReactNode; overPhoto?: boolean }) {
   const siteName = useRouteLoaderData<typeof rootLoader>('root')?.siteName ?? '';
   const [queries] = useState(() => new QueryClient());
   return (
     <I18n language={useLanguage()} siteName={siteName}>
       <QueryClientProvider client={queries}>
-        <div className="flex min-h-dvh flex-col">
-          <SiteHeader siteName={siteName} />
+        <div className="relative flex min-h-dvh flex-col">
+          <SiteHeader siteName={siteName} overPhoto={overPhoto} />
           <main id="content" className="on-light flex-1">{children}</main>
           <Footer />
         </div>
@@ -36,17 +36,19 @@ function Footer() {
   const { t } = useTranslation();
   const language = useLanguage();
   return (
-    <footer className="mt-16 border-t border-line py-6 text-sm text-muted">
-      <div className="page on-light flex flex-wrap items-center justify-between gap-x-8">
-        <p>{t('footer.note')}</p>
-        <a className="inline-flex min-h-11 items-center text-sea underline" href={`/backoffice/${language}/application`}>{t('footer.provider')}</a>
+    <footer className="on-dark bg-deep py-8 text-sm text-white/80">
+      <div className="page flex flex-wrap items-center gap-x-8">
+        <p className="me-auto">{t('footer.note')}</p>
+        <Link className="inline-flex min-h-11 items-center underline underline-offset-4" to={`/${language}/credits`}>{t('credits.title')}</Link>
+        <a className="inline-flex min-h-11 items-center underline underline-offset-4" href={`/backoffice/${language}/application`}>{t('footer.provider')}</a>
       </div>
     </footer>
   );
 }
 
 export default function LanguageLayout() {
-  return <Frame><Outlet /></Frame>;
+  const overPhoto = useMatches().some(({ handle }) => (handle as { overPhoto?: boolean } | undefined)?.overPhoto);
+  return <Frame overPhoto={overPhoto}><Outlet /></Frame>;
 }
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {

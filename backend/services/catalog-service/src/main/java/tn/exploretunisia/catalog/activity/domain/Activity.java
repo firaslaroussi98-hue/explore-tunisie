@@ -18,6 +18,7 @@ import java.math.BigDecimal;
 import java.text.Normalizer;
 import java.time.Instant;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
@@ -129,6 +130,10 @@ public class Activity {
     @Column(name = "live_revision_id")
     private UUID liveRevisionId;
 
+    @Column(name = "search_titles", nullable = false)
+    private String searchTitles = "";
+
+    /** Every text in every language, and the names of its category and place. */
     @Column(name = "search_text", nullable = false)
     private String searchText = "";
 
@@ -174,8 +179,12 @@ public class Activity {
         moveFirstVersionTo(ActivityStatus.REJECTED, now);
     }
 
-    /** The only way a revision reaches travelers. It also ends a suspension. */
-    public void publish(ActivityRevision approved, Instant now) {
+    /**
+     * The only way a revision reaches travelers. It also ends a suspension.
+     *
+     * @param places names of its category and destination, so that the search finds them
+     */
+    public void publish(ActivityRevision approved, List<String> places, Instant now) {
         if (approved.getStatus() != RevisionStatus.APPROVED || !approved.getActivityId().equals(id)) {
             throw new IllegalArgumentException("Only an approved revision of this activity can be published");
         }
@@ -203,7 +212,8 @@ public class Activity {
         this.cancellationPolicyCode = content.cancellationPolicy().name();
         this.languages = new LinkedHashSet<>(content.languages());
         this.tags = new LinkedHashSet<>(content.tags());
-        this.searchText = content.searchText();
+        this.searchTitles = content.titles();
+        this.searchText = content.searchText() + "\n" + String.join("\n", places);
         this.liveRevisionId = approved.getId();
         // The first date stays: a small correction must not move an activity to the top of the list.
         if (publishedAt == null) {

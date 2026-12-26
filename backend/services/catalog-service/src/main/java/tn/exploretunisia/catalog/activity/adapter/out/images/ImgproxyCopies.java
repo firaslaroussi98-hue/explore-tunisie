@@ -22,7 +22,7 @@ import java.util.HexFormat;
 class ImgproxyCopies implements PhotoCopies {
 
     private static final int SMALL = 480;
-    private static final int MEDIUM = 960;
+    private static final int MEDIUM = 800;
     private static final int LARGE = 1600;
     private static final Base64.Encoder BASE64 = Base64.getUrlEncoder().withoutPadding();
 
@@ -71,7 +71,7 @@ class ImgproxyCopies implements PhotoCopies {
     private String signed(String objectKey, int width) {
         String source = BASE64.encodeToString(("s3://" + bucket + "/" + objectKey).getBytes(StandardCharsets.UTF_8));
         // kcr:0, because imgproxy otherwise keeps the name of the photographer.
-        String path = "/rs:fit:" + width + ":0/q:80/kcr:0/" + source + ".webp";
+        String path = "/rs:fit:" + width + ":0/q:65/kcr:0/" + source + ".webp";
         try {
             Mac mac = Mac.getInstance("HmacSHA256");
             mac.init(new SecretKeySpec(key, "HmacSHA256"));

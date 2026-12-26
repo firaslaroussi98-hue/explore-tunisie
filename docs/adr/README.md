@@ -22,6 +22,8 @@ the decision, and its consequences.
 | [0015](0015-provider-access-in-keycloak.md) | identity-service gives the provider role in Keycloak | Accepted |
 | [0016](0016-activity-versions.md) | A published activity changes only when staff approve a new version | Accepted |
 | [0017](0017-activity-photos.md) | Visitors get resized copies of photos, never the original | Accepted |
+| [0018](0018-look-of-the-public-site.md) | The public site shows large photos, and its map is our own sea chart | Accepted |
+| [0019](0019-search-and-free-dates.md) | PostgreSQL does the search, with a copy of the free places | Accepted |
 
 ## Adding an ADR
 

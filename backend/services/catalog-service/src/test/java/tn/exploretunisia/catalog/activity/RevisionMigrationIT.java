@@ -14,7 +14,7 @@ import java.util.function.Supplier;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Activities written before version 5 keep their texts and their place on the site. */
+/** Activities written before version 5 keep their texts and their place on the site, and are found by the search. */
 @Tag("integration")
 class RevisionMigrationIT {
 
@@ -54,6 +54,11 @@ class RevisionMigrationIT {
                 .param(refused).query(String.class).single()).isEqualTo("Trop court");
         assertThat(jdbc.sql("SELECT content -> 'latitude' IS NULL FROM before_v5.activity_revision WHERE activity_id = ?")
                 .param(live).query(Boolean.class).single()).as("half a position is no position").isTrue();
+
+        flyway.target("6").load().migrate();
+        assertThat(jdbc.sql("SELECT concat_ws(' | ', search_titles, search_words) FROM before_v5.activity WHERE id = ?")
+                .param(live).query(String.class).single()).as("public before the search existed")
+                .startsWith("Sortie en mer | sortie en mer").contains("sorties en bateau", "el haouaria");
     }
 
     private static UUID insert(JdbcClient jdbc, String status, String title) {

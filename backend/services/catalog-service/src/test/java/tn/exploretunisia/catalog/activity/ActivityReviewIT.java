@@ -289,8 +289,7 @@ class ActivityReviewIT {
     }
 
     private List<UUID> found(String words) {
-        return site.searchPublic(new ActivitySearchFilter(null, null, null, null, null, null, words),
-                PageRequest.of(0, 100)).items().stream().map(item -> item.id()).toList();
+        return site.searchPublic(ActivitySearchFilter.ofText(words), 0, 100).items().stream().map(item -> item.id()).toList();
     }
 
     private long audited(String action, UUID id) {

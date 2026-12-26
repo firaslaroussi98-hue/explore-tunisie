@@ -43,6 +43,10 @@ test('an activity is written, approved, translated and changed without leaving t
   await page.getByLabel('Prix par personne, en dinars').fill('45,5');
   await page.getByLabel('français').check();
   await page.getByLabel(/^Souple/).check();
+  await page.getByRole('group', { name: 'Position sur la carte' }).locator('div[dir=ltr]').first().click();
+  await expect(page.getByLabel('Latitude')).not.toHaveValue('');
+  await page.getByLabel('Latitude').fill('37.05');
+  await page.getByLabel('Longitude').fill('11.02');
   // A web page renamed to .jpg is refused by the service.
   const photos = page.getByLabel('Ajouter des photos');
   await photos.setInputFiles({ name: 'photo.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('<script>alert(1)</script>') });
@@ -89,6 +93,23 @@ test('an activity is written, approved, translated and changed without leaving t
   await expect(visitor.getByText('Texte original')).toHaveCount(0);
   await expect.poll(() => visitor.getByRole('img').first().evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
   await expectAccessible(visitor);
+  await expect(visitor.getByRole('img', { name: title, exact: true })).toBeVisible(); // its mark on the chart
+
+  // It can be found with a mistake in it, with filters and on the map.
+  const word = title.replace('Kayak', 'kayac');
+  await visitor.goto(`/fr/activities?q=${encodeURIComponent(word)}&price=60&duration=short&people=8&language=FR`);
+  await expect(visitor.getByRole('heading', { level: 2, name: title })).toBeVisible();
+  await visitor.getByRole('link', { name: 'Afficher la carte' }).click();
+  await expect(visitor.getByRole('link', { name: `1. ${title}` })).toBeVisible();
+  await expectAccessible(visitor);
+  await visitor.getByLabel('Prix par personne').selectOption('30');
+  await expect(visitor).toHaveURL(/price=30/);
+  await expect(visitor.getByText('Aucune activité ne correspond.')).toBeVisible();
+  await visitor.getByRole('link', { name: 'Voir toutes les activités' }).click();
+  await expect(visitor.getByLabel('Prix par personne')).toHaveValue('');
+  await expect(visitor.getByRole('link', { name: title })).toBeVisible();
+  expect(await (await visitor.request.get('/sitemap.xml')).text()).toContain(`/en/activities/${id}`);
+
   await visitor.goto(`/ar/activities/${id}`);
   await expect(visitor.getByText('النص الأصلي')).toBeVisible();
   await expectAccessible(visitor);
@@ -104,7 +125,7 @@ test('an activity is written, approved, translated and changed without leaving t
   await expect(page.getByText('Vos modifications sont envoyées.')).toBeVisible();
   await visitor.reload();
   await expect(visitor.getByText('النص الأصلي')).toBeVisible();
-  await expect(visitor.getByText(/45[.,]500/)).toBeVisible();
+  await expect(visitor.getByText(/45[.,]500/).filter({ visible: true }).first()).toBeVisible();
   await staff.reload();
   await expect(staff.getByText('النسخة المقترحة').first()).toBeVisible();
   await expectAccessible(staff);
@@ -112,7 +133,7 @@ test('an activity is written, approved, translated and changed without leaving t
   await expect(staff.getByRole('button', { name: 'قبول' })).toHaveCount(0);
   await visitor.reload();
   await expect(visitor.getByRole('heading', { level: 1, name: 'جولة بالكاياك' })).toBeVisible();
-  await expect(visitor.getByText(/60[.,]000/)).toBeVisible();
+  await expect(visitor.getByText(/60[.,]000/).filter({ visible: true }).first()).toBeVisible();
   await expectAccessible(visitor);
 
   await staff.getByRole('button', { name: 'تعليق النشاط' }).click();

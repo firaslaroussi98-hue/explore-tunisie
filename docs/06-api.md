@@ -45,7 +45,7 @@
 
 | Method | Path | Description |
 | --- | --- | --- |
-| GET | `/activities` | Search **published** activities. Query: `categoryId`, `destinationId`, `minPrice`, `maxPrice`, `minParticipants`, `language`, `q`, `page`, `size`. Ordered by `publishedAt` desc. |
+| GET | `/activities` | Search **published** activities. Query: `categoryId`, `destinationId`, `providerId`, `minPrice`, `maxPrice` (millimes), `minDuration`, `maxDuration` (minutes), `people`, `language`, `date` (a day in Tunisia with enough free places), `q` (at most 100 characters), `page`, `size`. With `q` the best match first, otherwise the newest. See [ADR-0019](adr/0019-search-and-free-dates.md). |
 | GET | `/activities/{id}` | Published activity detail with its texts per language and photos. |
 | GET | `/categories` | Active categories (localized names). |
 | GET | `/destinations` | Active destinations. |
