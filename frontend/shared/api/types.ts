@@ -33,9 +33,17 @@ export type ActivityWork = Omit<With<Catalog['schemas']['ActivityWorkResponse'],
   };
 export type ActivityLine = Omit<With<Catalog['schemas']['ActivityWorkSummary'], 'id' | 'status' | 'priceCurrency'>, 'photo'> & { photo?: Photo };
 export type PhotoUpload = Required<Catalog['schemas']['PhotoUploadResponse']>;
-export type Schedule = With<Booking['schemas']['ScheduleResponse'], 'id' | 'startAt' | 'remainingCapacity'>;
-export type BookingSummary = With<Booking['schemas']['BookingResponse'],
-  'id' | 'activityTitle' | 'status' | 'participantsCount' | 'totalAmount' | 'totalCurrency'>;
+export type Schedule = With<Booking['schemas']['ScheduleResponse'], 'id' | 'startAt' | 'remainingCapacity' | 'priceAmount' | 'priceCurrency'>;
+export type MyBooking = With<Booking['schemas']['BookingResponse'],
+  'id' | 'activityId' | 'activityTitle' | 'status' | 'sessionStartAt' | 'adults' | 'children' | 'participantsCount' | 'totalAmount' | 'totalCurrency'>;
+export type CreateBooking = Booking['schemas']['CreateBookingRequest'];
+export type ProviderSession = With<Booking['schemas']['ProviderScheduleResponse'],
+  'id' | 'activityId' | 'activityTitle' | 'startAt' | 'endAt' | 'bookingClosesAt' | 'status' | 'capacity' | 'reserved' | 'priceAmount'
+  | 'priceCurrency' | 'maxParticipants' | 'activityAvailable'>;
+export type CreateSession = Booking['schemas']['CreateScheduleRequest'];
+export type ProviderBooking = With<Booking['schemas']['ProviderBookingResponse'],
+  'id' | 'scheduleId' | 'activityTitle' | 'status' | 'sessionStartAt' | 'sessionEndAt' | 'adults' | 'children' | 'participantsCount'
+  | 'totalAmount' | 'totalCurrency' | 'createdAt'>;
 export type PublicReview = With<Review['schemas']['PublicReviewResponse'], 'id' | 'rating' | 'createdAt'>;
 /** Staff only: includes the author and the moderation fields. */
 export type ModeratedReview = With<Review['schemas']['ReviewResponse'], 'id' | 'activityId' | 'rating' | 'createdAt'>;

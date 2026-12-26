@@ -39,7 +39,7 @@ function Frame() {
   const moderates = roles.includes('MODERATOR') || roles.includes('ADMIN');
   const pages = [
     ...(moderates ? ['staff/applications', 'staff/activities', 'staff/reviews'] : []),
-    ...(roles.includes('PROVIDER') ? ['activities', 'bookings', 'profile'] : []),
+    ...(roles.includes('PROVIDER') ? ['activities', 'sessions', 'bookings', 'profile'] : []),
     ...(session.data?.authenticated && !moderates && !roles.includes('PROVIDER') ? ['application'] : []),
   ];
   const link = 'inline-flex min-h-11 items-center underline-offset-8 decoration-sun decoration-2 hover:underline aria-[current=page]:underline aria-[current=true]:underline';

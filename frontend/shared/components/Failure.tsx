@@ -1,4 +1,4 @@
-import { useProblem } from '../lib/useProblem';
+import { useProblem } from '@shared/useProblem';
 
 /** Next to the button that failed. */
 export function Failure({ error }: { error: unknown }) {

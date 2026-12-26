@@ -9,6 +9,7 @@
     "signOut": "Se déconnecter",
     "application": "Ma demande",
     "activities": "Mes activités",
+    "sessions": "Calendrier",
     "bookings": "Réservations",
     "profile": "Mon entreprise",
     "staff/applications": "Demandes de prestataires",
@@ -75,7 +76,13 @@
   "bookings": {
     "empty": "Vous n’avez pas encore de réservation.",
     "participants": "Participants : {{participants}}",
-    "bookedOn": "Réservé le {{date}}"
+    "bookedOn": "Réservé le {{date}}",
+    "adults": "Adultes : {{number}}",
+    "children": "Enfants : {{number}}",
+    "notPaid": "Pas encore confirmée",
+    "came": "Venu",
+    "noShow": "Absent",
+    "noShowHint": "Cette réservation sera notée comme absence. Ce choix est définitif."
   },
   "profile": {
     "public": "Voir ma page publique"
@@ -138,12 +145,17 @@
       "COMPLETED": "Terminée",
       "CANCELLED": "Annulée",
       "EXPIRED": "Expirée",
-      "PAYMENT_FAILED": "Paiement refusé"
+      "NO_SHOW": "Absent"
     },
     "change": {
       "DRAFT": "Modification non envoyée",
       "PENDING_REVIEW": "Modification en vérification",
       "REJECTED": "Modification refusée"
+    },
+    "session": {
+      "OPEN": "Ouverte",
+      "CLOSED": "Fermée aux réservations",
+      "CANCELLED": "Annulée"
     }
   },
   "problem": {
@@ -186,7 +198,19 @@
     "PHOTO_STATE_CONFLICT": "Cette photo est en cours de vérification.",
     "TOO_MANY_PHOTOS": "Une activité a 10 photos au plus.",
     "TOO_MANY_UPLOADS": "Trop de photos envoyées. Réessayez demain.",
-    "OWN_ACTIVITY": "Une autre personne de l’équipe doit décider pour votre propre activité."
+    "OWN_ACTIVITY": "Une autre personne de l’équipe doit décider pour votre propre activité.",
+    "SESSION_TOO_SOON": "Choisissez un départ dans plus de 12 heures.",
+    "SESSION_PRICE_TOO_HIGH": "Le prix ne peut pas dépasser celui de l’activité approuvée.",
+    "SESSION_TOO_LARGE": "Il y a plus de places que le maximum prévu par l’activité.",
+    "SESSION_PLACES_TAKEN": "Des places sont déjà prises : vous ne pouvez pas descendre en dessous.",
+    "SESSION_OVER": "Cette date est annulée ou déjà passée.",
+    "SESSION_EXISTS": "Il y a déjà une date pour cette activité à la même heure. Rien n’a été créé.",
+    "SESSION_HAS_BOOKINGS": "Des voyageurs ont déjà payé. L’annulation avec remboursement n’est pas encore disponible.",
+    "SESSION_NOT_ENDED": "La sortie n’est pas encore terminée.",
+    "SCHEDULE_NOT_FOUND": "Cette date n’existe pas.",
+    "ACTIVITY_NOT_AVAILABLE": "Cette activité n’est pas publiée en ce moment.",
+    "BOOKING_INVALID_STATE": "L’état de cette réservation a changé entre-temps.",
+    "BOOKING_NOT_FOUND": "Cette réservation n’existe pas."
   },
   "activity": {
     "new": "Nouvelle activité",
@@ -287,5 +311,35 @@
     "positionHintNoChart": "Écrivez la position en degrés. Facultatif.",
     "positionOutside": "Cette position est en dehors de la carte de la destination.",
     "positionRemove": "Retirer la position"
+  },
+  "sessions": {
+    "new": "Ouvrir des dates",
+    "month": "Mois affiché",
+    "empty": "Aucune date ce mois-ci.",
+    "add": "Ajouter",
+    "addOn": "Ajouter une date le {{day}}",
+    "taken": "{{reserved}} sur {{capacity}} places prises",
+    "noActivity": "Seule une activité publiée peut recevoir des dates. Vous n’en avez pas encore.",
+    "activity": "Activité",
+    "day": "Jour",
+    "time": "Heure de départ, en Tunisie",
+    "closes": "Les réservations se ferment 12 heures avant le départ.",
+    "capacity": "Nombre de places",
+    "price": "Prix réduit par personne, en dinars",
+    "priceHint": "Laissez vide pour le prix habituel : {{price}}. Il ne peut pas être plus élevé.",
+    "priceHintAny": "Laissez vide pour le prix habituel de l’activité.",
+    "weeks": "Nombre de semaines, le même jour à la même heure",
+    "once": "Une seule date.",
+    "until": "{{times}} dates, jusqu’au {{day}}.",
+    "create": "Ouvrir",
+    "noBookings": "Aucune réservation pour cette date.",
+    "unavailable": "L’activité n’est pas publiée en ce moment : personne ne peut réserver.",
+    "places": "Places",
+    "closesAt": "Fin des réservations",
+    "close": "Fermer aux réservations",
+    "closeHint": "Personne ne pourra plus réserver. Les réservations existantes restent. Vous pourrez rouvrir cette date.",
+    "reopen": "Rouvrir aux réservations",
+    "cancel": "Annuler cette date",
+    "cancelHint": "La date disparaît du site et les réservations non payées sont annulées. Ce choix est définitif."
   }
 }

@@ -10,7 +10,7 @@ import { useLanguage } from '@shared/useLanguage';
 import { useSession } from '@shared/useSession';
 import { BusinessFields } from '../components/BusinessFields';
 import { Documents } from '../components/Documents';
-import { Failure } from '../components/Failure';
+import { Failure } from '@shared/components/Failure';
 import { Loaded } from '../components/Loaded';
 
 const path = '/me/provider-application';

@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Link, useRevalidator } from 'react-router';
+import { ActivityDates } from '@/components/ActivityDates';
 import { Hero, heroPhoto, heroSizes, overPhoto } from '@/components/Hero';
 import { absolute, pageMeta, shorten } from '@/lib/pageMeta';
 import { pageLanguage, photoWidths, spokenLanguage, textFor } from '@shared/activity';
@@ -7,7 +8,7 @@ import { loadOrFail, loadOrNull } from '@shared/api/client';
 import type { ActivityDetail, Destination, Page, PublicReview, Schedule } from '@shared/api/types';
 import { Notice } from '@shared/components/Notice';
 import { SeaChart } from '@shared/components/SeaChart';
-import { formatDate, formatDateTime, formatDuration, formatMoney, toDinars } from '@shared/format';
+import { formatDate, formatDuration, formatMoney, toDinars } from '@shared/format';
 import { directionOf, isLanguage, languageNames } from '@shared/languages';
 import { nameOf } from '@shared/names';
 import { isOnChart, placeOf } from '@shared/places';
@@ -125,14 +126,7 @@ export default function Activity({ loaderData: { activity, destination, schedule
             <h2 className="display mb-4 text-3xl">{t('activity.dates')}</h2>
             {schedules === null && <Notice onRetry={retry}>{t('error.unavailable')}</Notice>}
             {schedules?.length === 0 && <Notice>{t('activity.noDates')}</Notice>}
-            <ul>
-              {schedules?.map((schedule) => (
-                <li key={schedule.id} className="flex flex-wrap justify-between gap-x-6 border-t border-line py-4">
-                  <span>{formatDateTime(schedule.startAt, language)}</span>
-                  <span className="text-muted">{t('activity.places', { places: schedule.remainingCapacity })}</span>
-                </li>
-              ))}
-            </ul>
+            {schedules && schedules.length > 0 && <ActivityDates activityId={activity.id} price={activity.priceAmount} schedules={schedules} />}
           </section>
           <section className="mt-14">
             <h2 className="display mb-4 text-3xl">{t('activity.reviews')}</h2>
@@ -153,7 +147,6 @@ export default function Activity({ loaderData: { activity, destination, schedule
           <div className="sticky top-8 bg-surf p-7">
             <p><strong className="text-3xl font-semibold">{price}</strong> {t('activity.perPerson')}</p>
             <a href="#dates" className="button mt-6 min-h-12 w-full">{t('activity.seeDates')}</a>
-            <p className="mt-4 text-sm">{t('activity.bookingSoon')}</p>
             {cancellation && <p className="mt-3 text-sm">{cancellation}</p>}
           </div>
         </aside>

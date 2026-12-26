@@ -5,7 +5,7 @@ import { api } from '@shared/api/client';
 import type { ProviderApplication, ProviderDocument } from '@shared/api/types';
 import { formatDateTime, formatSize } from '@shared/format';
 import { useLanguage } from '@shared/useLanguage';
-import { Failure } from '../components/Failure';
+import { Failure } from '@shared/components/Failure';
 import { Loaded } from '../components/Loaded';
 import { ReasonDialog } from '../components/ReasonDialog';
 import { Status } from '../components/Status';

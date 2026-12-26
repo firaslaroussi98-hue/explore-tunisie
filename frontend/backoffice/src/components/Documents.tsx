@@ -6,7 +6,7 @@ import type { ProviderApplication, ProviderDocument } from '@shared/api/types';
 import { formatSize } from '@shared/format';
 import { useLanguage } from '@shared/useLanguage';
 import { acceptedTypes, uploadDocument } from '../lib/upload';
-import { Failure } from './Failure';
+import { Failure } from '@shared/components/Failure';
 import { Status } from './Status';
 
 export function Documents({ application }: { application: ProviderApplication }) {

@@ -9,7 +9,7 @@ import { formatDateTime } from '@shared/format';
 import { useLanguage } from '@shared/useLanguage';
 import { ActivityStatus } from '../components/ActivityLines';
 import { ActivityVersion } from '../components/ActivityVersion';
-import { Failure } from '../components/Failure';
+import { Failure } from '@shared/components/Failure';
 import { Loaded } from '../components/Loaded';
 import { ReasonDialog } from '../components/ReasonDialog';
 

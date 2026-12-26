@@ -89,7 +89,6 @@
     "dates": "Prochaines dates",
     "places": "Places libres : {{places}}",
     "noDates": "Aucune date n’est ouverte pour le moment.",
-    "bookingSoon": "La réservation en ligne n’est pas encore ouverte.",
     "reviews": "Avis",
     "noReviews": "Pas encore d’avis.",
     "rating": "Note : {{rating}} sur 5",
@@ -103,7 +102,9 @@
     "photo": "Photo {{number}} : {{title}}",
     "verified": "Documents vérifiés",
     "price": "Prix",
-    "seeDates": "Voir les dates"
+    "seeDates": "Voir les dates",
+    "full": "Complet",
+    "moreDates": "Voir d’autres dates"
   },
   "provider": {
     "since": "Prestataire depuis {{date}}",
@@ -114,14 +115,14 @@
     "title": "Mes réservations",
     "empty": "Vous n’avez pas encore de réservation.",
     "participants": "Participants : {{participants}}",
-    "payBefore": "À payer avant {{date}}",
+    "payBefore": "À payer avant {{time}}",
     "status": {
       "PENDING_PAYMENT": "En attente de paiement",
       "CONFIRMED": "Confirmée",
       "COMPLETED": "Terminée",
       "CANCELLED": "Annulée",
       "EXPIRED": "Expirée",
-      "PAYMENT_FAILED": "Paiement refusé"
+      "NO_SHOW": "Absent"
     }
   },
   "notifications": {
@@ -138,12 +139,64 @@
     "previous": "Précédent",
     "next": "Suivant",
     "page": "Page {{page}} sur {{pages}}",
-    "original": "Texte original"
+    "original": "Texte original",
+    "cancel": "Retour"
   },
   "error": {
     "notFound": "Cette page n’existe pas",
     "notFoundHint": "L’adresse a peut-être changé.",
     "unavailable": "Les informations ne sont pas disponibles pour le moment",
     "unavailableHint": "Réessayez dans un instant."
+  },
+  "book": {
+    "title": "Réserver",
+    "gone": "Cette date n’est plus disponible. Choisissez-en une autre.",
+    "otherDate": "Choisir une autre date",
+    "people": "Participants",
+    "adults": "Adultes",
+    "children": "Enfants",
+    "samePrice": "Le prix est le même pour tous.",
+    "most": "Au plus {{people}} pour cette date.",
+    "contact": "Personne à contacter",
+    "name": "Nom et prénom",
+    "phone": "Téléphone",
+    "phoneFormat": "Un numéro comme +216 20 000 000",
+    "privacy": "Le prestataire ne voit votre nom et votre téléphone qu’une fois la réservation confirmée.",
+    "summary": "Récapitulatif",
+    "sum": "{{people}} × {{price}}",
+    "total": "Total",
+    "submit": "Réserver ces places",
+    "hold": "Vos places sont ensuite gardées pendant 15 minutes. Rien n’est débité à cette étape."
+  },
+  "booking": {
+    "title": "Votre réservation",
+    "all": "Toutes mes réservations",
+    "missing": "Cette réservation n’existe pas.",
+    "date": "Date",
+    "held": "Vos places sont gardées jusqu’à {{time}}.",
+    "over": "Le délai est passé. Vos places sont en train d’être libérées.",
+    "payment": "Paiement",
+    "noPayment": "Le paiement en ligne n’est pas encore disponible sur ce site. Cette réservation ne peut donc pas être confirmée : sans paiement, vos places seront libérées à la fin du délai, et rien n’est débité.",
+    "cancel": "Annuler la réservation",
+    "cancelHint": "Vos places seront tout de suite proposées à d’autres.",
+    "expired": "Le délai de paiement est passé et vos places ont été libérées. Vous pouvez choisir une nouvelle date.",
+    "confirmed": "Une réservation payée ne peut pas encore être annulée en ligne.",
+    "adults": "Adultes : {{number}}",
+    "children": "Enfants : {{number}}"
+  },
+  "problem": {
+    "other": "Une erreur est survenue. Réessayez dans un instant.",
+    "UNREACHABLE": "Le service ne répond pas. Vérifiez votre connexion, puis réessayez : vous ne réserverez pas deux fois.",
+    "UNAUTHENTICATED": "Votre session est terminée. Reconnectez-vous, puis réessayez.",
+    "VALIDATION_ERROR": "Vérifiez les champs : l’un d’eux n’est pas valide.",
+    "PRICE_CHANGED": "Le prix a changé entre-temps. Vérifiez le nouveau total, puis réservez de nouveau.",
+    "SCHEDULE_SOLD_OUT": "Il ne reste plus assez de places pour cette date.",
+    "SESSION_CLOSED": "Cette date n’accepte plus de réservation.",
+    "SCHEDULE_NOT_FOUND": "Cette date n’existe plus.",
+    "ACTIVITY_NOT_AVAILABLE": "Cette activité n’est plus disponible.",
+    "TOO_MANY_UNPAID_BOOKINGS": "Vous avez déjà trois réservations en attente de paiement. Annulez-en une ou attendez la fin de son délai.",
+    "BOOKING_INVALID_STATE": "L’état de cette réservation a changé entre-temps.",
+    "CANCELLATION_NOT_AVAILABLE": "Une réservation payée ne peut pas encore être annulée en ligne.",
+    "CONCURRENT_MODIFICATION": "Cette réservation a changé en même temps. Vérifiez, puis réessayez."
   }
 }

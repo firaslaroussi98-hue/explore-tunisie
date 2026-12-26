@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, expect, it, vi } from 'vitest';
-import type { ActivityContent, ActivityWork, ProviderApplication } from '@shared/api/types';
+import type { ActivityContent, ActivityWork, ProviderApplication, ProviderBooking, ProviderSession } from '@shared/api/types';
 import { routes } from './routes';
 
 const draft: ProviderApplication = {
@@ -183,6 +183,48 @@ it('does not show staff a change that was not sent', async () => {
   expect(await screen.findByText(/45\.000/)).toBeVisible();
   expect(screen.queryByText(/90\.000/)).toBeNull();
   expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull();
+});
+
+const session: ProviderSession = {
+  id: 's1', activityId: 'k1', activityTitle: 'Kayak', startAt: '2027-01-31T23:30:00Z', endAt: '2027-02-01T01:30:00Z', bookingClosesAt: '2027-01-31T11:30:00Z',
+  status: 'OPEN', capacity: 8, reserved: 3, priceAmount: 45000, priceCurrency: 'TND', maxParticipants: 10, activityAvailable: true,
+};
+
+it('puts a session on its day in Tunisia', async () => {
+  open('/en/sessions?month=2027-02', ['PROVIDER'], { 'GET /provider/schedules': [session] });
+  const link = await screen.findByRole('link', { name: /^00:30 Kayak/ });
+  expect(link).toHaveAttribute('href', '/en/sessions/s1');
+  expect(link.closest('ol > li')).toHaveTextContent(/1 February/);
+});
+
+it('opens a session at the price and time that were typed', async () => {
+  open('/en/sessions/new?day=2999-01-31', ['PROVIDER'], {
+    'GET /provider/activities': { items: [{ id: 'k1', status: 'PUBLISHED', title: 'Kayak', priceAmount: 45000, priceCurrency: 'TND' }, { id: 'k2', status: 'DRAFT', title: 'Draft' }] },
+    'POST /provider/activities/k1/schedules': [session],
+  });
+  fireEvent.change(await screen.findByLabelText(/^Departure time/), { target: { value: '09:30' } });
+  expect(screen.queryByRole('option', { name: 'Draft' })).toBeNull();
+  fireEvent.change(screen.getByLabelText('Number of places'), { target: { value: '8' } });
+  fireEvent.change(screen.getByLabelText(/^Reduced price/), { target: { value: '40,5' } });
+  fireEvent.change(screen.getByLabelText(/^Number of weeks/), { target: { value: '3' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Open' }));
+  await waitFor(() => expect(bodies).toHaveLength(1));
+  expect(JSON.parse(bodies[0] as string)).toEqual({ startAt: '2999-01-31T09:30:00', capacity: 8, priceAmount: 40500, repeatWeeks: 2 });
+});
+
+it('asks who came only after the outing', async () => {
+  const booking: ProviderBooking = {
+    id: 'b1', scheduleId: 's1', activityTitle: 'Kayak', status: 'CONFIRMED', sessionStartAt: '2020-01-01T08:00:00Z', sessionEndAt: '2020-01-01T10:00:00Z',
+    adults: 2, children: 1, participantsCount: 3, totalAmount: 135000, totalCurrency: 'TND', createdAt: '2019-12-01T08:00:00Z', contactName: 'Amel', contactPhone: '+216 20 000 000',
+  };
+  open('/en/sessions/s1', ['PROVIDER'], {
+    'GET /provider/schedules/s1': session, 'POST /provider/bookings/b1/completion': booking,
+    'GET /provider/schedules/s1/bookings': [booking, { ...booking, id: 'b2', sessionEndAt: '2999-01-01T10:00:00Z' }, { ...booking, id: 'b3', status: 'PENDING_PAYMENT', contactName: undefined, contactPhone: undefined }],
+  });
+  fireEvent.click(await screen.findByRole('button', { name: 'Came' }));
+  await waitFor(() => expect(requests).toContain('POST /provider/bookings/b1/completion'));
+  expect(screen.getByText('Not confirmed yet')).toBeVisible();
+  expect(screen.getAllByRole('link', { name: '+216 20 000 000' })[0]).toHaveAttribute('href', 'tel:+21620000000');
 });
 
 it('shows staff pages to moderators only', async () => {

@@ -4,7 +4,7 @@ import { api } from '@shared/api/client';
 import type { ModeratedReview } from '@shared/api/types';
 import { formatDate } from '@shared/format';
 import { useLanguage } from '@shared/useLanguage';
-import { Failure } from '../components/Failure';
+import { Failure } from '@shared/components/Failure';
 import { List } from '../components/List';
 import { ReasonDialog } from '../components/ReasonDialog';
 import { useList } from '../lib/useList';

@@ -9,6 +9,7 @@
     "signOut": "Sign out",
     "application": "My application",
     "activities": "My activities",
+    "sessions": "Calendar",
     "bookings": "Bookings",
     "profile": "My business",
     "staff/applications": "Provider applications",
@@ -75,7 +76,13 @@
   "bookings": {
     "empty": "You have no bookings yet.",
     "participants": "Participants: {{participants}}",
-    "bookedOn": "Booked on {{date}}"
+    "bookedOn": "Booked on {{date}}",
+    "adults": "Adults: {{number}}",
+    "children": "Children: {{number}}",
+    "notPaid": "Not confirmed yet",
+    "came": "Came",
+    "noShow": "Did not come",
+    "noShowHint": "This booking will be marked as a no-show. This cannot be undone."
   },
   "profile": {
     "public": "View my public page"
@@ -138,12 +145,17 @@
       "COMPLETED": "Completed",
       "CANCELLED": "Cancelled",
       "EXPIRED": "Expired",
-      "PAYMENT_FAILED": "Payment failed"
+      "NO_SHOW": "Did not come"
     },
     "change": {
       "DRAFT": "Change not sent",
       "PENDING_REVIEW": "Change under review",
       "REJECTED": "Change rejected"
+    },
+    "session": {
+      "OPEN": "Open",
+      "CLOSED": "Closed for bookings",
+      "CANCELLED": "Cancelled"
     }
   },
   "problem": {
@@ -186,7 +198,19 @@
     "PHOTO_STATE_CONFLICT": "This photo is being checked.",
     "TOO_MANY_PHOTOS": "An activity has at most 10 photos.",
     "TOO_MANY_UPLOADS": "Too many photos were sent. Try again tomorrow.",
-    "OWN_ACTIVITY": "Another member of the team must decide about your own activity."
+    "OWN_ACTIVITY": "Another member of the team must decide about your own activity.",
+    "SESSION_TOO_SOON": "Choose a departure more than 12 hours from now.",
+    "SESSION_PRICE_TOO_HIGH": "The price cannot be higher than that of the approved activity.",
+    "SESSION_TOO_LARGE": "There are more places than the activity’s maximum.",
+    "SESSION_PLACES_TAKEN": "Some places are already taken: you cannot go below that number.",
+    "SESSION_OVER": "This date is cancelled or already over.",
+    "SESSION_EXISTS": "This activity already has a date at the same time. Nothing was created.",
+    "SESSION_HAS_BOOKINGS": "Travelers have already paid. Cancelling with a refund is not available yet.",
+    "SESSION_NOT_ENDED": "The outing is not over yet.",
+    "SCHEDULE_NOT_FOUND": "This date does not exist.",
+    "ACTIVITY_NOT_AVAILABLE": "This activity is not published at the moment.",
+    "BOOKING_INVALID_STATE": "This booking has changed in the meantime.",
+    "BOOKING_NOT_FOUND": "This booking does not exist."
   },
   "activity": {
     "new": "New activity",
@@ -287,5 +311,35 @@
     "positionHintNoChart": "Type the position in degrees. Optional.",
     "positionOutside": "This position is outside the chart of the destination.",
     "positionRemove": "Remove the position"
+  },
+  "sessions": {
+    "new": "Open dates",
+    "month": "Month shown",
+    "empty": "No dates this month.",
+    "add": "Add",
+    "addOn": "Add a date on {{day}}",
+    "taken": "{{reserved}} of {{capacity}} places taken",
+    "noActivity": "Only a published activity can have dates. You do not have one yet.",
+    "activity": "Activity",
+    "day": "Day",
+    "time": "Departure time, in Tunisia",
+    "closes": "Bookings close 12 hours before departure.",
+    "capacity": "Number of places",
+    "price": "Reduced price per person, in dinars",
+    "priceHint": "Leave empty for the usual price: {{price}}. It cannot be higher.",
+    "priceHintAny": "Leave empty for the usual price of the activity.",
+    "weeks": "Number of weeks, same day and time",
+    "once": "One date only.",
+    "until": "{{times}} dates, until {{day}}.",
+    "create": "Open",
+    "noBookings": "No bookings for this date.",
+    "unavailable": "The activity is not published at the moment: nobody can book.",
+    "places": "Places",
+    "closesAt": "Bookings close",
+    "close": "Close for bookings",
+    "closeHint": "Nobody can book any more. Existing bookings stay. You can reopen this date.",
+    "reopen": "Reopen for bookings",
+    "cancel": "Cancel this date",
+    "cancelHint": "The date disappears from the site and unpaid bookings are cancelled. This cannot be undone."
   }
 }
