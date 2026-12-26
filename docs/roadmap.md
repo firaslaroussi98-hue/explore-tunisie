@@ -28,7 +28,8 @@ filter, sitemap or structured data.
 retry. No check of the total the traveler saw. Booking does not close 12 hours before the start. No
 `NO_SHOW`, no automatic completion. **A suspended or archived activity, or one of a suspended
 provider, can still be booked** through the
-API: booking-service only looks at its own schedules and does not listen to `catalog.activity.v1`.
+API: booking-service only looks at its own schedules and does not listen to `catalog.activity.v1`. **A session has its own price, which nobody compares with the approved price of the
+activity.** The owner must decide whether a session may cost more than what staff approved.
 
 **6. Payment.** The states `REDIRECTED` and `UNKNOWN`, the reconciliation job and the provider ledger do
 not exist. Must be solved before a real payment provider is connected:

@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useBlocker, useNavigate, useParams } from 'react-router';
@@ -10,7 +10,7 @@ import { languageNames } from '@shared/languages';
 import { useLanguage } from '@shared/useLanguage';
 import { ActivityFacts } from '../components/ActivityFacts';
 import { ActivityStatus } from '../components/ActivityLines';
-import { ActivityPhotos } from '../components/ActivityPhotos';
+import { ActivityPhotos, photoUpload } from '../components/ActivityPhotos';
 import { ActivityTexts } from '../components/ActivityTexts';
 import { ActivityVersion } from '../components/ActivityVersion';
 import { ConfirmDialog } from '../components/ConfirmDialog';
@@ -43,11 +43,14 @@ function Activity({ activity }: { activity: ActivityWork }) {
   const queries = useQueryClient();
   // A new number forgets what was typed and starts from the version of the server.
   const [start, setStart] = useState(0);
+  // Text that is not saved stays on the screen, even when another tab has sent the activity meanwhile.
+  const [unsaved, setUnsaved] = useState(false);
   const act = useMutation({
     mutationFn: ({ action, version }: { action: string; version: number }) =>
       api<ActivityWork>(`${list}/${activity.id}/${action}`, { method: 'POST', body: JSON.stringify({ version }) }),
     onSuccess: (changed) => {
       queries.setQueryData([`${list}/${activity.id}`], changed);
+      setUnsaved(false);
       setStart((before) => before + 1);
     },
   });
@@ -70,9 +73,9 @@ function Activity({ activity }: { activity: ActivityWork }) {
         {!waiting && !archived && activity.live && <Notice>{t('activity.liveHint')}</Notice>}
       </div>
       {waiting && <button type="button" className="button-quiet" disabled={act.isPending} onClick={() => run('withdraw')}>{t('activity.withdraw')}</button>}
-      {waiting || archived
+      {(waiting || archived) && !unsaved
         ? shown && <ActivityVersion content={shown} photos={activity.photos} />
-        : <Editor key={start} activity={activity} />}
+        : <Editor key={start} activity={activity} onUnsaved={setUnsaved} />}
       {!archived && (
         <section className="space-y-4 border-t border-line pt-8">
           <div className="flex flex-wrap gap-3">
@@ -114,7 +117,7 @@ function useUnsaved(unsaved: boolean) {
   }, [unsaved]);
 }
 
-function Editor({ activity }: { activity: ActivityWork | undefined }) {
+function Editor({ activity, onUnsaved }: { activity: ActivityWork | undefined; onUnsaved?: (unsaved: boolean) => void }) {
   const { t } = useTranslation();
   const language = useLanguage();
   const navigate = useNavigate();
@@ -128,6 +131,7 @@ function Editor({ activity }: { activity: ActivityWork | undefined }) {
   const [stored, setStored] = useState(form);
   const unsaved = form !== stored;
   const change = (update: Partial<ActivityForm> | ((old: ActivityForm) => Partial<ActivityForm>)) => {
+    onUnsaved?.(true);
     setForm((old) => ({ ...old, ...(typeof update === 'function' ? update(old) : update) }));
   };
   useUnsaved(unsaved);
@@ -138,6 +142,7 @@ function Editor({ activity }: { activity: ActivityWork | undefined }) {
     });
     setVersion(saved.version);
     setStored(form);
+    onUnsaved?.(false);
     return saved;
   };
   const save = useMutation({ mutationFn: store });
@@ -154,7 +159,8 @@ function Editor({ activity }: { activity: ActivityWork | undefined }) {
     if (created) void navigate(`/${language}/activities/${created}`, { replace: true });
   }, [created, navigate, language]);
 
-  const busy = save.isPending || send.isPending;
+  const saving = save.isPending || send.isPending;
+  const busy = useIsMutating({ mutationKey: photoUpload }) > 0 || saving;
   const onSave = (event: FormEvent) => {
     event.preventDefault();
     send.reset();
@@ -171,7 +177,9 @@ function Editor({ activity }: { activity: ActivityWork | undefined }) {
   ];
 
   return (
-    <form ref={element} onSubmit={onSave} className="space-y-12">
+    <form ref={element} onSubmit={onSave} >
+      {/* Nothing can be typed that this save would leave out. */}
+      <fieldset disabled={saving} className="min-w-0 space-y-12">
       <ActivityTexts form={form} onChange={change} />
       <ActivityFacts form={form} onChange={change} />
       {activity && (
@@ -192,6 +200,7 @@ function Editor({ activity }: { activity: ActivityWork | undefined }) {
         {save.isSuccess && !unsaved && <p role="status" className="text-muted">{t('common.saved')}</p>}
         <Failure error={save.error ?? send.error} />
       </section>
+      </fieldset>
     </form>
   );
 }

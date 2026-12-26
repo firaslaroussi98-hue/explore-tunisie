@@ -247,7 +247,10 @@
       "group": "Taille du groupe",
       "price": "Prix par personne, en dinars",
       "languages": "Langues parlées pendant l’activité",
-      "cancellationPolicy": "Si le voyageur annule"
+      "cancellationPolicy": "Si le voyageur annule",
+      "tags": "Mots-clés",
+      "position": "Position sur la carte",
+      "originalLanguage": "Langue du texte original"
     },
     "priceFormat": "Un montant comme 45 ou 45,500",
     "policy": {

@@ -35,6 +35,10 @@ export function ActivityVersion({ content, photos, before }: Props) {
       ? t('activity.people', { min: version.minParticipants, max: version.maxParticipants }) : undefined],
     ['price', (version) => version.priceAmount ? formatMoney(version.priceAmount, 'TND', language) : undefined],
     ['languages', (version) => version.languages.map((code) => spokenLanguage(code, language)).sort().join(', ') || undefined],
+    // Not in the editor yet, but the API accepts them and they become public.
+    ['tags', (version) => [...version.tags ?? []].sort().join(', ') || undefined],
+    ['position', (version) => version.latitude === undefined ? undefined : `${version.latitude}, ${version.longitude}`],
+    ['originalLanguage', (version) => languageNames[pageLanguage(version.originalLanguage)]],
     ['cancellationPolicy', (version) => version.cancellationPolicy && t(`activity.policy.${version.cancellationPolicy}`)],
   ];
   const gallery = (version: ActivityContent) => version.photos.length === 0 ? undefined : (

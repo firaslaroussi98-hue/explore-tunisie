@@ -13,12 +13,16 @@ interface Props {
   onChange: (update: (chosen: string[]) => string[]) => void;
 }
 
+/** Saving waits for these, or a photo would be left out. */
+export const photoUpload = ['photo-upload'];
+
 /** Buttons instead of dragging: they work with a keyboard and a thumb. */
 export function ActivityPhotos({ activityId, stored, chosen, onChange }: Props) {
   const { t } = useTranslation();
   // Shown at once, before the activity is loaded again.
   const [added, setAdded] = useState<Photo[]>([]);
   const upload = useMutation({
+    mutationKey: photoUpload,
     mutationFn: async (files: File[]) => {
       for (const file of files) {
         const photo = await uploadPhoto(activityId, file);

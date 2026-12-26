@@ -137,6 +137,32 @@ it('shows staff what changes, and approves exactly that version', async () => {
   await waitFor(() => expect(bodies).toEqual(['{"version":4}']));
 });
 
+it('shows staff values that the editor has no field for', async () => {
+  const proposed = { ...content, tags: ['call 98 123 456'], latitude: 37.05, longitude: 11.01 };
+  open('/en/staff/activities/k1', ['MODERATOR'], {
+    ...choices, 'GET /admin/activities/k1': { ...activity, open: { status: 'PENDING_REVIEW', content: proposed } },
+  });
+  expect(await screen.findByText('call 98 123 456')).toBeVisible();
+  expect(screen.getByText('37.05, 11.01')).toBeVisible();
+  expect(screen.getAllByText('Changed')).toHaveLength(2);
+});
+
+it('keeps unsaved text when another tab sent the activity', async () => {
+  const answers: Record<string, unknown> = { ...choices, 'GET /provider/activities/k1': activity };
+  const queries = open('/en/activities/k1', ['PROVIDER'], answers);
+  fireEvent.change(await screen.findByLabelText('Title'), { target: { value: 'Long text' } });
+  answers['GET /provider/activities/k1'] = { ...activity, version: 9, open: { status: 'PENDING_REVIEW', content } };
+  await queries.invalidateQueries();
+  expect(await screen.findByText(/Your changes are sent/)).toBeVisible();
+  expect(screen.getByLabelText('Title')).toHaveValue('Long text');
+});
+
+it('can be sent before the lists of categories and destinations arrive', async () => {
+  open('/en/activities/k1', ['PROVIDER'], { 'GET /provider/activities/k1': activity });
+  await screen.findByLabelText('Title');
+  expect(screen.getByLabelText('Category')).toBeValid();
+});
+
 it('does not show staff a change that was not sent', async () => {
   open('/en/staff/activities/k1', ['MODERATOR'], {
     ...choices, 'GET /admin/activities/k1': { ...activity, open: { status: 'DRAFT', content: { ...content, priceAmount: 90000 } } },

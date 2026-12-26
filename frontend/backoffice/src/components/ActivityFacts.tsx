@@ -36,6 +36,8 @@ export function ActivityFacts({ form, onChange }: Props) {
       <span className="mb-1 block">{t(`activity.fact.${name}`)}</span>
       <select name={name} required value={form[name]} onChange={(event) => onChange({ [name]: event.target.value })} className="input">
         <option value="" disabled>{t('common.choose')}</option>
+        {/* Without it the field counts as empty until the list arrives, and nothing can be sent. */}
+        {!choices && form[name] && <option value={form[name]}>{t('common.loading')}</option>}
         {choices?.map((choice) => <option key={choice.id} value={choice.id}>{nameOf(choice, language)}</option>)}
       </select>
     </label>
