@@ -10,6 +10,8 @@ const destination = {
 async function expectSoundLayout(page: Page) {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow, 'horizontal scrolling').toBeLessThanOrEqual(0);
+  const covered = await page.evaluate(() => document.querySelector('header')!.getBoundingClientRect().bottom - document.querySelector('h1')!.getBoundingClientRect().top);
+  expect(covered, 'title under the site header').toBeLessThanOrEqual(0);
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
   expect(violations.map((violation) => `${violation.id}: ${violation.nodes[0]?.html}`)).toEqual([]);
 }

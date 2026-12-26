@@ -7,6 +7,7 @@ One npm workspace. Run everything from this folder; commands are in [CLAUDE.md](
 | `traveler-web` | Public site, rendered on the server, in French, Arabic and English | `/` |
 | `backoffice` | Providers and staff, in the same three languages | `/backoffice/` |
 | `shared` | API client, types generated from OpenAPI, session, texts and parts used by both sites | |
+| `shared/places` | Photos, chart and credits of each destination ([ADR-0018](../docs/adr/0018-look-of-the-public-site.md)) | |
 | `api` | OpenAPI documents the types are generated from | |
 | `e2e` | Browser tests against a running system | |
 

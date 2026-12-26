@@ -2,9 +2,9 @@ import { useTranslation } from 'react-i18next';
 import { Link, useRevalidator } from 'react-router';
 import { Hero, heroPhoto, heroSizes, overPhoto } from '@/components/Hero';
 import { absolute, pageMeta, shorten } from '@/lib/pageMeta';
-import { pageLanguage, spokenLanguage, textFor } from '@shared/activity';
+import { pageLanguage, photoWidths, spokenLanguage, textFor } from '@shared/activity';
 import { loadOrFail, loadOrNull } from '@shared/api/client';
-import type { ActivityDetail, Destination, Page, Photo, PublicReview, Schedule } from '@shared/api/types';
+import type { ActivityDetail, Destination, Page, PublicReview, Schedule } from '@shared/api/types';
 import { Notice } from '@shared/components/Notice';
 import { SeaChart } from '@shared/components/SeaChart';
 import { formatDate, formatDateTime, formatDuration, formatMoney, toDinars } from '@shared/format';
@@ -53,7 +53,6 @@ export function meta({ loaderData, params, matches, location }: Route.MetaArgs) 
   });
 }
 
-const srcSet = (photo: Photo) => `${photo.small} 480w, ${photo.medium} 960w, ${photo.large} 1600w`;
 
 export default function Activity({ loaderData: { activity, destination, schedules, reviews } }: Route.ComponentProps) {
   const { t } = useTranslation();
@@ -78,7 +77,7 @@ export default function Activity({ loaderData: { activity, destination, schedule
   return (
     <>
       <Hero photo={cover && (
-        <img src={cover.medium} srcSet={srcSet(cover)} sizes={heroSizes(74)} alt={t('activity.photo', { number: 1, title })} fetchPriority="high" className={heroPhoto} />
+        <img src={cover.medium} srcSet={photoWidths(cover)} sizes={heroSizes(74)} alt={t('activity.photo', { number: 1, title })} fetchPriority="high" className={heroPhoto} />
       )}>
         <h1 className="display max-w-4xl text-[clamp(2.25rem,7vw,5rem)]" {...inWritten}>{title}</h1>
         <p className="mt-4 text-lg">
@@ -102,7 +101,7 @@ export default function Activity({ loaderData: { activity, destination, schedule
               {photos.map((photo, index) => (
                 <li key={photo.id} className={photos.length % 2 === 1 && index === 0 ? 'col-span-2' : undefined}>
                   <a href={photo.large}>
-                    <img src={photo.small} srcSet={srcSet(photo)} sizes="(min-width: 64rem) 25rem, 50vw" loading="lazy"
+                    <img src={photo.small} srcSet={photoWidths(photo)} sizes="(min-width: 64rem) 25rem, 50vw" loading="lazy"
                          alt={t('activity.photo', { number: index + 2, title })}
                          className={`w-full rounded-sm object-cover ${photos.length % 2 === 1 && index === 0 ? 'aspect-3/2' : 'aspect-4/5'}`} />
                   </a>

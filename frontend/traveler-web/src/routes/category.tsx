@@ -40,7 +40,7 @@ export default function Category({ loaderData: { category, activities } }: Route
       <Hero><h1 className="display text-[clamp(2.25rem,8vw,5.5rem)]">{nameOf(category, language)}</h1></Hero>
       <section className="page py-12 sm:py-16">
         <h2 className="sr-only">{t('activities.title')}</h2>
-        {activities.items.length === 0 ? <Notice>{t('category.empty')}</Notice> : <ActivityGrid activities={activities.items} />}
+        {activities.items.length === 0 ? <Notice>{t('category.empty')}</Notice> : <ActivityGrid activities={activities.items} atTop />}
         <Pager page={activities.page} totalPages={activities.totalPages} />
         <p className="mt-12">
           <Link className="button-quiet" to={`/${language}/activities?category=${category.code}`}>{t('category.filter')}</Link>

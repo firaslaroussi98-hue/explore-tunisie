@@ -69,7 +69,7 @@ export default function Activities({ loaderData }: Route.ComponentProps) {
             <Notice>{t(filters.date ? 'activities.emptyDate' : 'activities.empty')}</Notice>
             {isFiltered(filters) && <Link className="button-quiet mt-6" to={`/${language}/activities`}>{t('activities.showAll')}</Link>}
           </>
-        ) : <ActivityGrid activities={activities.items} numbered={showsMap} heading="h2" />}
+        ) : <ActivityGrid activities={activities.items} numbered={showsMap} atTop={!showsMap} heading="h2" />}
         <Pager page={activities.page} totalPages={activities.totalPages} />
       </div>
     </>

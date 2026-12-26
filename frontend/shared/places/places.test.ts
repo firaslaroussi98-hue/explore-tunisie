@@ -10,6 +10,7 @@ it.each(places.map((place) => [place.slug, place] as const))('%s has every photo
     expect(picture.author && picture.licenceUrl && picture.source).toBeTruthy();
     expect(picture.alt.fr && picture.alt.ar && picture.alt.en).toBeTruthy();
   }
+  expect(place.picture(home).tall && place.picture(cover).tall, 'upright photos for phones').toBeTruthy();
   expect(place.names.every((name) => isOnChart(place, name.latitude, name.longitude))).toBe(true);
 });
 
@@ -29,4 +30,11 @@ it('moves marks of the same place apart, and only those', () => {
       expect(Math.hypot(one.x - other.x, (one.y - other.y) * 0.7)).toBeGreaterThanOrEqual(7.9);
     }
   }
+});
+
+it('never lets two marks overlap on a phone', () => {
+  const chartWidth = 320, markWidth = 28, ratio = 0.7;
+  const marks = apart([{ x: 50, y: 50 }, { x: 50, y: 50 }, { x: 53, y: 48 }, { x: 45, y: 52 }, { x: 50, y: 50 }], ratio);
+  const distances = marks.flatMap((a, i) => marks.slice(i + 1).map((b) => (Math.hypot(a.x - b.x, (a.y - b.y) * ratio) / 100) * chartWidth));
+  expect(Math.min(...distances)).toBeGreaterThanOrEqual(markWidth);
 });

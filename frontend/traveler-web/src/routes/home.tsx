@@ -51,10 +51,10 @@ export function meta({ loaderData, params, matches, location }: Route.MetaArgs) 
 
 /** Four photos of different sizes, so that the page does not look like a catalogue. */
 const layout = [
-  { span: 'sm:col-span-7', shape: 'aspect-4/5 sm:aspect-square', sizes: '(min-width: 80rem) 44rem, (min-width: 40rem) 58vw, 100vw' },
-  { span: 'sm:col-span-5 sm:self-end', shape: 'aspect-4/3 sm:aspect-4/5', sizes: '(min-width: 80rem) 31rem, (min-width: 40rem) 42vw, 100vw' },
-  { span: 'sm:col-span-5', shape: 'aspect-4/3 sm:aspect-4/5', sizes: '(min-width: 80rem) 31rem, (min-width: 40rem) 42vw, 100vw' },
-  { span: 'sm:col-span-7 sm:self-end', shape: 'aspect-4/5 sm:aspect-4/3', sizes: '(min-width: 80rem) 44rem, (min-width: 40rem) 58vw, 100vw' },
+  { span: 'sm:col-span-7', shape: 'aspect-4/5 sm:aspect-square', sizes: '(min-width: 80rem) 44rem, (min-width: 40rem) 58vw, 75vw' },
+  { span: 'sm:col-span-5 sm:self-end', shape: 'aspect-4/3 sm:aspect-4/5', sizes: '(min-width: 80rem) 31rem, (min-width: 40rem) 42vw, 75vw' },
+  { span: 'sm:col-span-5', shape: 'aspect-4/3 sm:aspect-4/5', sizes: '(min-width: 80rem) 31rem, (min-width: 40rem) 42vw, 75vw' },
+  { span: 'sm:col-span-7 sm:self-end', shape: 'aspect-4/5 sm:aspect-4/3', sizes: '(min-width: 80rem) 44rem, (min-width: 40rem) 58vw, 75vw' },
 ];
 
 export default function Home({ loaderData: { destinations, categories, activities, today } }: Route.ComponentProps) {

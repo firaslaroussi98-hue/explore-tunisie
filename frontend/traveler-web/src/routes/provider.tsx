@@ -49,7 +49,7 @@ export default function Provider({ loaderData: { provider, activities } }: Route
         <h2 className="display mb-8 mt-14 text-3xl sm:text-5xl">{t('activities.title')}</h2>
         {activities === null && <Notice onRetry={() => void revalidate()}>{t('error.unavailable')}</Notice>}
         {activities?.items.length === 0 && <Notice>{t('provider.noActivities')}</Notice>}
-        {activities && activities.items.length > 0 && <ActivityGrid activities={activities.items} />}
+        {activities && activities.items.length > 0 && <ActivityGrid activities={activities.items} atTop />}
         {activities && <Pager page={activities.page} totalPages={activities.totalPages} />}
       </div>
     </>

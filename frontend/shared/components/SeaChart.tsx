@@ -16,8 +16,8 @@ export interface Mark {
 
 interface Point { x: number; y: number }
 
-/** Smallest distance between two marks, in percent of the width: on a phone they still fit a finger. */
-const gap = 8;
+/** Smallest distance between two marks, in percent of the width: 28 px marks do not overlap on a chart of 320 px. */
+const gap = 9;
 
 /** Several activities often start at the same port. Later marks move aside until none covers another. */
 export function apart(points: Point[], ratio: number): Point[] {

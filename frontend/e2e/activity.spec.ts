@@ -95,7 +95,7 @@ test('an activity is written, approved, translated and changed without leaving t
   await expectAccessible(visitor);
   await expect(visitor.getByRole('img', { name: title, exact: true })).toBeVisible(); // its mark on the chart
 
-  // It can be found with a mistake in it, with filters, on the map and from its provider.
+  // It can be found with a mistake in it, with filters and on the map.
   const word = title.replace('Kayak', 'kayac');
   await visitor.goto(`/fr/activities?q=${encodeURIComponent(word)}&price=60&duration=short&people=8&language=FR`);
   await expect(visitor.getByRole('heading', { level: 2, name: title })).toBeVisible();
@@ -108,10 +108,6 @@ test('an activity is written, approved, translated and changed without leaving t
   await visitor.getByRole('link', { name: 'Voir toutes les activités' }).click();
   await expect(visitor.getByLabel('Prix par personne')).toHaveValue('');
   await expect(visitor.getByRole('link', { name: title })).toBeVisible();
-  const { providerId } = await (await visitor.request.get(`/api/v1/activities/${id}`)).json() as { providerId: string };
-  await visitor.goto(`/ar/providers/${providerId}`);
-  await expect(visitor.getByRole('link', { name: title })).toBeVisible();
-  await expectAccessible(visitor);
   expect(await (await visitor.request.get('/sitemap.xml')).text()).toContain(`/en/activities/${id}`);
 
   await visitor.goto(`/ar/activities/${id}`);

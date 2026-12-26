@@ -30,6 +30,8 @@ export interface Picture extends PlacePhoto {
   name: string;
   src: string;
   srcSet: string;
+  /** Upright, for the top of a page on a phone: sharper and lighter than cutting a wide one. */
+  tall?: string;
 }
 
 export interface Place extends PlaceFile {
@@ -56,6 +58,7 @@ function open(slug: string, file: PlaceFile): Place {
       ...file.credits[name]!,
       name,
       src: address(`${name}-1080.webp`),
+      tall: addresses[`./${slug}/${name}-tall.webp`],
       srcSet: widths.map((width) => `${address(`${name}-${width}.webp`)} ${width}w`).join(', '),
     }),
   };

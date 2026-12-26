@@ -21,7 +21,8 @@ export function SiteHeader({ siteName, overPhoto }: { siteName: string; overPhot
           {languages.map((other) => (
             <a key={other} lang={other} hrefLang={other} href={translatedPath(pathname, other) + search}
                aria-current={other === language ? 'true' : undefined}
-               className="inline-flex min-h-11 items-center underline-offset-8 hover:underline aria-[current=true]:underline aria-[current=true]:decoration-sun aria-[current=true]:decoration-2">
+               // Otherwise every page would load a second font for one word.
+               className="inline-flex min-h-11 items-center font-[system-ui] underline-offset-8 hover:underline aria-[current=true]:underline aria-[current=true]:decoration-sun aria-[current=true]:decoration-2">
               {languageNames[other]}
             </a>
           ))}
