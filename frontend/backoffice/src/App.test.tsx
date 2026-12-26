@@ -227,6 +227,27 @@ it('asks who came only after the outing', async () => {
   expect(screen.getAllByRole('link', { name: '+216 20 000 000' })[0]).toHaveAttribute('href', 'tel:+21620000000');
 });
 
+it('lets finance clear a payment and a refund, with a note', async () => {
+  const money = { id: 'm1', bookingId: 'b1', amount: 100000, currency: 'TND', provider: 'sandbox', providerReference: 'sbx_1' };
+  const list = (item: object) => ({ items: [item], page: 0, totalPages: 1, totalElements: 1 });
+  open('/en/finance/payments', ['FINANCE'], {
+    'GET /admin/payments/to-check': list({ ...money, problem: 'NO_ANSWER', createdAt: '2026-12-26T10:00:00Z' }), 'POST /admin/payments/to-check/m1/check': {},
+  });
+  fireEvent.click(await screen.findByRole('button', { name: 'Ask again' }));
+  await waitFor(() => expect(requests).toContain('POST /admin/payments/to-check/m1/check'));
+  expect(screen.queryByRole('link', { name: 'Provider applications' })).toBeNull();
+  cleanup();
+  open('/en/finance/refunds', ['FINANCE'], {
+    'GET /admin/refunds': list({ ...money, status: 'MANUAL_REQUIRED', reason: 'PAID_TWICE', requestedAt: '2026-12-26T10:00:00Z' }), 'POST /admin/refunds/m1/complete': {},
+  });
+  expect(await screen.findByText('Result unknown')).toBeVisible();
+  HTMLDialogElement.prototype.close = vi.fn(); // jsdom has none
+  const note = screen.getByLabelText(/^What you checked/);
+  fireEvent.change(note, { target: { value: 'Bank transfer' } });
+  fireEvent.submit(note.closest('form')!);
+  await waitFor(() => expect(bodies).toEqual(['{"note":"Bank transfer"}']));
+});
+
 it('shows staff pages to moderators only', async () => {
   open('/en/staff/applications', ['PROVIDER']);
   expect(await screen.findByText('Your account has no access to this page.')).toBeVisible();

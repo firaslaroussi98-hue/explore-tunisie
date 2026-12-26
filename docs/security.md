@@ -40,9 +40,11 @@ checks are only a first filter.
 
 ## Payment notifications
 
-Webhooks have no login, so the payment adapter checks a signature on the raw body before anything
-changes, then the amount and the currency. A repeated notification has no second effect. A browser
-redirect proves nothing. The development sandbox refuses to start in the `prod` profile.
+Messages of the payment company have no login: the signature is checked on the raw bytes before anything is stored. Even
+then a message is only a reason to ask the company, whose answer must have the same amount, currency and reference. A
+repeated message has no second effect, and the return of the browser proves nothing. Card details never reach
+us. The simulator refuses to start with the `prod` profile and for any site address other than this computer.
+Finance staff do not see who paid. What they do is in the audit log.
 
 ## Private documents
 

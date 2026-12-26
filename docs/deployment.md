@@ -7,7 +7,7 @@ tested backups and a tested rollback. This page lists what is already known.
 
 | Setting | Service | Production value |
 | --- | --- | --- |
-| `SPRING_PROFILES_ACTIVE` | all | `prod` (the payment sandbox then refuses to start) |
+| `SPRING_PROFILES_ACTIVE` | all | `prod` (the payment simulator then refuses to start) |
 | `*_DB_PASSWORD`, `KEYCLOAK_ADMIN_PASSWORD` | all | Secrets, not in Git |
 | `GATEWAY_CLIENT_SECRET` | gateway | New secret, also set in Keycloak |
 | `VALKEY_PASSWORD` | gateway | Required: Valkey holds the login tokens |
@@ -19,8 +19,9 @@ tested backups and a tested rollback. This page lists what is already known.
 | `STORAGE_ENDPOINT`, `STORAGE_PUBLIC_ENDPOINT` | identity, catalog | The storage, and its HTTPS address for browsers |
 | `IMAGES_KEY`, `IMAGES_SALT` | catalog, imgproxy | New random values in hexadecimal, the same in both |
 | `IMAGES_URL` | catalog, gateway | Address of imgproxy inside the server. Its storage key may only read the photo bucket |
-| `PUBLIC_URL`, `SITE_NAME` | web | Public address and final name |
-| `PAYMENT_PROVIDER` | payment | `none` until a real provider is integrated |
+| `PUBLIC_URL` | web, payment | Public address. Travelers come back to it after paying |
+| `SITE_NAME` | web | Final name |
+| `PAYMENT_PROVIDER` | payment | `none` until a real payment company is connected: the site then says that nothing can be paid |
 
 With the profile `prod`, identity-service and catalog-service do not start with the development
 secrets of Keycloak, the storage and imgproxy. The other services do not check theirs yet.

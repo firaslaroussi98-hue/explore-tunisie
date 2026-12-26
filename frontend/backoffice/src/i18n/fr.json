@@ -14,7 +14,9 @@
     "profile": "Mon entreprise",
     "staff/applications": "Demandes de prestataires",
     "staff/reviews": "Avis à vérifier",
-    "staff/activities": "Activités à vérifier"
+    "staff/activities": "Activités à vérifier",
+    "finance/payments": "Paiements à vérifier",
+    "finance/refunds": "Remboursements"
   },
   "common": {
     "loading": "Chargement…",
@@ -156,6 +158,18 @@
       "OPEN": "Ouverte",
       "CLOSED": "Fermée aux réservations",
       "CANCELLED": "Annulée"
+    },
+    "refunds": {
+      "TO_HANDLE": "À traiter",
+      "ON_THE_WAY": "En cours",
+      "COMPLETED": "Terminés"
+    },
+    "refund": {
+      "REQUESTED": "Bientôt envoyé",
+      "PROCESSING": "Envoyé",
+      "COMPLETED": "Remboursé",
+      "FAILED": "Refusé",
+      "MANUAL_REQUIRED": "Résultat inconnu"
     }
   },
   "problem": {
@@ -210,7 +224,10 @@
     "SCHEDULE_NOT_FOUND": "Cette date n’existe pas.",
     "ACTIVITY_NOT_AVAILABLE": "Cette activité n’est pas publiée en ce moment.",
     "BOOKING_INVALID_STATE": "L’état de cette réservation a changé entre-temps.",
-    "BOOKING_NOT_FOUND": "Cette réservation n’existe pas."
+    "BOOKING_NOT_FOUND": "Cette réservation n’existe pas.",
+    "ATTEMPT_ALREADY_CLEAR": "Le résultat de ce paiement est déjà connu.",
+    "REFUND_STATE_CONFLICT": "L’état de ce remboursement a changé entre-temps.",
+    "PAYMENT_PROVIDER_UNAVAILABLE": "Aucun partenaire de paiement n’est disponible."
   },
   "activity": {
     "new": "Nouvelle activité",
@@ -341,5 +358,33 @@
     "reopen": "Rouvrir aux réservations",
     "cancel": "Annuler cette date",
     "cancelHint": "La date disparaît du site et les réservations non payées sont annulées. Ce choix est définitif."
+  },
+  "finance": {
+    "paymentsHint": "Le partenaire de paiement n’a pas donné de réponse claire. Le système a déjà posé la question plusieurs fois.",
+    "noPayments": "Aucun paiement à vérifier.",
+    "noRefunds": "Aucun remboursement dans cet état.",
+    "refundsHint": "Les paiements en retard ou en double sont remboursés automatiquement. Seuls ceux qui n’ont pas marché demandent une décision.",
+    "booking": "Réservation",
+    "reference": "Référence chez {{provider}}",
+    "none": "aucune",
+    "started": "Commencé le {{date}}",
+    "asked": "Dernière question le {{date}}",
+    "requested": "Demandé le {{date}}",
+    "completed": "Terminé le {{date}}",
+    "problem": {
+      "NO_ANSWER": "Pas de réponse claire",
+      "DOES_NOT_MATCH": "Le montant ou la référence ne correspond pas"
+    },
+    "reason": {
+      "LATE_PAYMENT": "Paiement arrivé trop tard",
+      "PAID_TWICE": "Payé deux fois",
+      "BOOKING_CANCELLED": "Réservation annulée"
+    },
+    "ask": "Demander de nouveau",
+    "close": "Fermer sans paiement",
+    "note": "Ce que vous avez vérifié, sans nom ni téléphone. Gardé dans le journal interne.",
+    "sendAgain": "Envoyer de nouveau",
+    "sendAgainHint": "Vérifiez d’abord chez le partenaire que l’argent n’est pas déjà parti : sinon, il partirait deux fois.",
+    "done": "Marquer comme remboursé"
   }
 }

@@ -12,7 +12,7 @@ the decision, and its consequences.
 | [0005](0005-security-and-dev-fallback.md) | OIDC resource servers with an explicit dev fallback | Dev fallback replaced by 0011 |
 | [0006](0006-capacity-control.md) | Oversell-proof capacity control | Accepted |
 | [0007](0007-hexagonal-backend-frontend-split.md) | Hexagonal services and backend/frontend split | Accepted |
-| [0008](0008-payment-provider-sandbox.md) | Payment provider port and dev-only sandbox | Accepted |
+| [0008](0008-payment-provider-sandbox.md) | Payment provider port and dev-only sandbox | Replaced by 0021 |
 | [0009](0009-react-frontend.md) | React frontend with a server-rendered public site | Accepted |
 | [0010](0010-gateway-sessions.md) | The gateway holds the login session | Accepted |
 | [0011](0011-no-security-switch.md) | No switch that turns security off | Accepted |
@@ -25,6 +25,7 @@ the decision, and its consequences.
 | [0018](0018-look-of-the-public-site.md) | The public site shows large photos, and its map is our own sea chart | Accepted |
 | [0019](0019-search-and-free-dates.md) | PostgreSQL does the search, with a copy of the free places | Accepted |
 | [0020](0020-booking-rules.md) | booking-service knows the activities itself, and who is named in a booking | Accepted |
+| [0021](0021-payment-attempts.md) | A payment has several attempts; only the payment company says whether one succeeded | Accepted |
 
 ## Adding an ADR
 

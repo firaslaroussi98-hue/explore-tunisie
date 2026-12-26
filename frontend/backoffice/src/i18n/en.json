@@ -14,7 +14,9 @@
     "profile": "My business",
     "staff/applications": "Provider applications",
     "staff/reviews": "Reviews to check",
-    "staff/activities": "Activities to review"
+    "staff/activities": "Activities to review",
+    "finance/payments": "Payments to check",
+    "finance/refunds": "Refunds"
   },
   "common": {
     "loading": "Loading…",
@@ -156,6 +158,18 @@
       "OPEN": "Open",
       "CLOSED": "Closed for bookings",
       "CANCELLED": "Cancelled"
+    },
+    "refunds": {
+      "TO_HANDLE": "To handle",
+      "ON_THE_WAY": "On the way",
+      "COMPLETED": "Completed"
+    },
+    "refund": {
+      "REQUESTED": "Will be sent",
+      "PROCESSING": "Sent",
+      "COMPLETED": "Returned",
+      "FAILED": "Refused",
+      "MANUAL_REQUIRED": "Result unknown"
     }
   },
   "problem": {
@@ -210,7 +224,10 @@
     "SCHEDULE_NOT_FOUND": "This date does not exist.",
     "ACTIVITY_NOT_AVAILABLE": "This activity is not published at the moment.",
     "BOOKING_INVALID_STATE": "This booking has changed in the meantime.",
-    "BOOKING_NOT_FOUND": "This booking does not exist."
+    "BOOKING_NOT_FOUND": "This booking does not exist.",
+    "ATTEMPT_ALREADY_CLEAR": "The result of this payment is already known.",
+    "REFUND_STATE_CONFLICT": "This refund changed in the meantime.",
+    "PAYMENT_PROVIDER_UNAVAILABLE": "No payment partner is available."
   },
   "activity": {
     "new": "New activity",
@@ -341,5 +358,33 @@
     "reopen": "Reopen for bookings",
     "cancel": "Cancel this date",
     "cancelHint": "The date disappears from the site and unpaid bookings are cancelled. This cannot be undone."
+  },
+  "finance": {
+    "paymentsHint": "The payment partner gave no clear answer. The system has already asked several times.",
+    "noPayments": "No payment to check.",
+    "noRefunds": "No refund in this state.",
+    "refundsHint": "Late and double payments are returned automatically. Only those that did not work need a decision.",
+    "booking": "Booking",
+    "reference": "Reference at {{provider}}",
+    "none": "none",
+    "started": "Started on {{date}}",
+    "asked": "Last asked on {{date}}",
+    "requested": "Requested on {{date}}",
+    "completed": "Completed on {{date}}",
+    "problem": {
+      "NO_ANSWER": "No clear answer",
+      "DOES_NOT_MATCH": "The amount or reference does not match"
+    },
+    "reason": {
+      "LATE_PAYMENT": "Payment came too late",
+      "PAID_TWICE": "Paid twice",
+      "BOOKING_CANCELLED": "Booking cancelled"
+    },
+    "ask": "Ask again",
+    "close": "Close without payment",
+    "note": "What you checked, without a name or phone. Kept in the internal log.",
+    "sendAgain": "Send again",
+    "sendAgainHint": "First check with the partner that the money has not left already: otherwise it would leave twice.",
+    "done": "Mark as returned"
   }
 }

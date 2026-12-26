@@ -14,7 +14,9 @@
     "profile": "مؤسستي",
     "staff/applications": "طلبات مقدمي الخدمات",
     "staff/reviews": "تقييمات للمراجعة",
-    "staff/activities": "الأنشطة للمراجعة"
+    "staff/activities": "الأنشطة للمراجعة",
+    "finance/payments": "مدفوعات للتحقق",
+    "finance/refunds": "المبالغ المعادة"
   },
   "common": {
     "loading": "جارٍ التحميل…",
@@ -156,6 +158,18 @@
       "OPEN": "مفتوح",
       "CLOSED": "مغلق أمام الحجز",
       "CANCELLED": "ملغى"
+    },
+    "refunds": {
+      "TO_HANDLE": "للمعالجة",
+      "ON_THE_WAY": "جارية",
+      "COMPLETED": "منتهية"
+    },
+    "refund": {
+      "REQUESTED": "سيرسل قريبا",
+      "PROCESSING": "أُرسل",
+      "COMPLETED": "أُعيد المبلغ",
+      "FAILED": "مرفوض",
+      "MANUAL_REQUIRED": "نتيجة غير معروفة"
     }
   },
   "problem": {
@@ -210,7 +224,10 @@
     "SCHEDULE_NOT_FOUND": "هذا الموعد غير موجود.",
     "ACTIVITY_NOT_AVAILABLE": "هذا النشاط غير منشور حاليًا.",
     "BOOKING_INVALID_STATE": "تغيّرت حالة هذا الحجز في هذه الأثناء.",
-    "BOOKING_NOT_FOUND": "هذا الحجز غير موجود."
+    "BOOKING_NOT_FOUND": "هذا الحجز غير موجود.",
+    "ATTEMPT_ALREADY_CLEAR": "نتيجة هذا الدفع معروفة من قبل.",
+    "REFUND_STATE_CONFLICT": "تغيرت حالة هذا المبلغ في الأثناء.",
+    "PAYMENT_PROVIDER_UNAVAILABLE": "لا يوجد شريك دفع متاح."
   },
   "activity": {
     "new": "نشاط جديد",
@@ -341,5 +358,33 @@
     "reopen": "إعادة فتح الحجز",
     "cancel": "إلغاء هذا الموعد",
     "cancelHint": "يختفي الموعد من الموقع وتُلغى الحجوزات غير المدفوعة. لا يمكن التراجع عن ذلك."
+  },
+  "finance": {
+    "paymentsHint": "لم يعط شريك الدفع ردا واضحا. لقد سأله النظام عدة مرات.",
+    "noPayments": "لا توجد مدفوعات للتحقق.",
+    "noRefunds": "لا توجد مبالغ معادة في هذه الحالة.",
+    "refundsHint": "تُعاد المدفوعات المتأخرة أو المكررة تلقائيا. لا يحتاج إلى قرار إلا ما لم ينجح منها.",
+    "booking": "الحجز",
+    "reference": "المرجع لدى {{provider}}",
+    "none": "لا يوجد",
+    "started": "بدأ في {{date}}",
+    "asked": "آخر سؤال في {{date}}",
+    "requested": "طُلب في {{date}}",
+    "completed": "انتهى في {{date}}",
+    "problem": {
+      "NO_ANSWER": "لا رد واضح",
+      "DOES_NOT_MATCH": "المبلغ أو المرجع غير مطابق"
+    },
+    "reason": {
+      "LATE_PAYMENT": "دفع وصل متأخرا",
+      "PAID_TWICE": "دُفع مرتين",
+      "BOOKING_CANCELLED": "حجز ملغى"
+    },
+    "ask": "السؤال من جديد",
+    "close": "إغلاق بلا دفع",
+    "note": "ما الذي تحققت منه، دون اسم أو هاتف. يُحفظ في السجل الداخلي.",
+    "sendAgain": "إرسال من جديد",
+    "sendAgainHint": "تأكد أولا لدى الشريك أن المبلغ لم يُرسل بعد، وإلا فسيُرسل مرتين.",
+    "done": "تسجيله كمبلغ معاد"
   }
 }

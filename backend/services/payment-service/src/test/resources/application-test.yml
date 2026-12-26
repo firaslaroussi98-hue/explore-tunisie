@@ -1,7 +1,10 @@
-# Tests publish the outbox themselves when they need it; no telemetry is exported.
+# Tests publish the outbox and run the jobs themselves when they need them; no telemetry is exported.
 etx:
   outbox:
     publisher:
+      enabled: false
+  payment:
+    jobs:
       enabled: false
 management:
   tracing:

@@ -35,7 +35,7 @@ public class RouteConfig {
         Api api = new Api(tokenRelay, limiter, callerKeyResolver);
         RouteLocatorBuilder.Builder routes = builder.routes();
         api.route(routes, "payment", to.payment(), "/api/v1/payments/**", "/api/v1/webhooks/payments/*",
-                "/api/v1/admin/refunds", "/api/v1/admin/refunds/**");
+                "/api/v1/admin/payments/**", "/api/v1/admin/refunds", "/api/v1/admin/refunds/**");
         api.route(routes, "review", to.review(), "/api/v1/activities/*/reviews",
                 "/api/v1/activities/*/reviews/summary", "/api/v1/reviews", "/api/v1/reviews/**",
                 "/api/v1/me/reviews", "/api/v1/bookings/*/review", "/api/v1/admin/reviews/**");

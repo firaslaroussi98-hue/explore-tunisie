@@ -37,18 +37,17 @@ public class BookingEventConsumer {
                         || booking.holdExpiresAt() == null) {
                     throw new IllegalArgumentException("Incomplete booking event " + event.eventId());
                 }
-                payments.onBookingCreated(booking.bookingId(), booking.customerId(), booking.totalAmount(),
+                payments.bookingCreated(booking.bookingId(), booking.customerId(), booking.totalAmount(),
                         booking.currency(), booking.holdExpiresAt());
             }
-            case "booking.cancelled.v1" -> payments.onBookingCancelled(booking.bookingId(), booking.reason());
-            case "booking.refund-required.v1" -> payments.onBookingRefundRequired(booking.bookingId(), booking.reason());
+            case "booking.cancelled.v1" -> payments.bookingCancelled(booking.bookingId());
+            case "booking.refund-required.v1" -> payments.bookingCannotBeHonoured(booking.bookingId());
             default -> {
                 // Nothing to pay or to give back.
             }
         }
     }
 
-    private record Booking(UUID bookingId, UUID customerId, Long totalAmount, String currency, Instant holdExpiresAt,
-                           String reason) {
+    private record Booking(UUID bookingId, UUID customerId, Long totalAmount, String currency, Instant holdExpiresAt) {
     }
 }

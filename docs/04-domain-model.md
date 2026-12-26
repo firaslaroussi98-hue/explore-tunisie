@@ -68,11 +68,10 @@ ActivityCopy, ProviderCopy (from events)
 
 ## payment-service (`payment_db`) - implemented
 
-- `Payment`: booking id, customer id, amount/currency, status, provider reference,
-  checkout URL, idempotency key, expiry, optimistic version.
-- `PaymentAttempt`: audit row per checkout attempt (initiated/failed).
-- `Refund`: payment id, amount/currency, status, reason, provider refund id, idempotency.
-- `PaymentWebhookEvent`: unique `(provider, eventId)`, raw payload, processing status.
+- `Payment`: booking id, customer id, amount/currency, status, time limit, and the attempt that paid it.
+- `PaymentAttempt`: company, its reference and link, status, when to ask again, and since when finance must look.
+- `Refund`: the attempt whose money goes back (one refund at most), amount/currency, reason, status.
+- `PaymentWebhookEvent`: signed messages, unique by `(provider, eventId)`.
 - `OutboxEvent`: transactional outbox.
 
 ## Other services
@@ -82,11 +81,8 @@ ActivityCopy, ProviderCopy (from events)
 
 ## Payment invariants
 
-- Only a verified provider webhook may reach `SUCCEEDED`/`FAILED`.
-- Amount and currency in the webhook must match the payment.
-- Duplicate webhooks are recorded as duplicates and never re-applied.
-- Refund status is independent of booking status; cancellation or a late
-  `booking.refund-required.v1` requests a refund, it does not complete one.
-- A payment expires no later than the booking hold (`holdExpiresAt`). If a verified success
-  still arrives after the hold, booking-service confirms the booking when its places can be taken
-  again, and requests a refund otherwise.
+- Only the company's answer to our question makes an attempt `SUCCEEDED`, with the same amount, currency and reference.
+- A repeated message has no second effect.
+- A payment ends with the hold of the booking (`holdExpiresAt`). If money still arrives, booking-service confirms the
+  booking when its places can be taken again, and asks for a refund otherwise.
+- The money of one attempt goes back once at most.

@@ -5,5 +5,6 @@ import { useSession } from '@shared/useSession';
 export function Start() {
   const roles = useSession().data?.roles ?? [];
   if (roles.includes('MODERATOR') || roles.includes('ADMIN')) return <Navigate to="staff/applications" replace />;
+  if (roles.includes('FINANCE')) return <Navigate to="finance/payments" replace />;
   return <Navigate to={roles.includes('PROVIDER') ? 'activities' : 'application'} replace />;
 }

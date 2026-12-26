@@ -9,32 +9,39 @@ import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 
 import java.time.Instant;
-import java.util.Objects;
 import java.util.UUID;
 
-/**
- * Refund aggregate, independent from both booking cancellation and payment status.
- */
+/** The money of one successful attempt goes back. There is never a second refund for the same attempt. */
 @Entity
 @Table(name = "refund")
 public class Refund {
 
     public enum RefundStatus {
         REQUESTED,
+        /** Sent to the company; its answer is awaited. */
         PROCESSING,
         COMPLETED,
-        FAILED;
+        /** The company refused. */
+        FAILED,
+        /** The outcome is unknown: sending it again could pay twice, so a person looks first. */
+        MANUAL_REQUIRED;
 
-        public boolean canTransitionTo(RefundStatus target) {
+        boolean canBecome(RefundStatus next) {
             return switch (this) {
-                case REQUESTED -> target == PROCESSING || target == COMPLETED || target == FAILED;
-                case PROCESSING -> target == COMPLETED || target == FAILED;
-                case COMPLETED, FAILED -> false;
+                case REQUESTED -> next == PROCESSING;
+                case PROCESSING -> next == COMPLETED || next == FAILED || next == MANUAL_REQUIRED;
+                case FAILED, MANUAL_REQUIRED -> next == REQUESTED || next == COMPLETED;
+                case COMPLETED -> false;
             };
         }
     }
 
-    private static final int MAX_REASON = 500;
+    public enum Reason {
+        /** It came when the places were gone. */
+        LATE_PAYMENT,
+        PAID_TWICE,
+        BOOKING_CANCELLED
+    }
 
     @Id
     @Column(name = "id", nullable = false, updatable = false)
@@ -42,6 +49,9 @@ public class Refund {
 
     @Column(name = "payment_id", nullable = false, updatable = false)
     private UUID paymentId;
+
+    @Column(name = "attempt_id", nullable = false, updatable = false)
+    private UUID attemptId;
 
     @Column(name = "amount", nullable = false, updatable = false)
     private long amount;
@@ -53,17 +63,12 @@ public class Refund {
     @Column(name = "status", nullable = false, length = 32)
     private RefundStatus status;
 
-    @Column(name = "reason", length = 500)
-    private String reason;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "reason", nullable = false, length = 500, updatable = false)
+    private Reason reason;
 
     @Column(name = "provider_refund_id", length = 255)
     private String providerRefundId;
-
-    @Column(name = "requested_by", length = 128)
-    private String requestedBy;
-
-    @Column(name = "idempotency_key", nullable = false, unique = true, length = 128, updatable = false)
-    private String idempotencyKey;
 
     @Column(name = "requested_at", nullable = false, updatable = false)
     private Instant requestedAt;
@@ -82,50 +87,33 @@ public class Refund {
         // for JPA
     }
 
-    public static Refund request(UUID paymentId, long amount, String currency, String reason,
-                                 String requestedBy, String idempotencyKey, Instant now) {
-        Objects.requireNonNull(paymentId);
-        if (amount <= 0) {
-            throw new PaymentDomainException("Refund amount must be positive");
-        }
+    /** Everything that was paid with this attempt. */
+    public static Refund of(Payment payment, UUID attemptId, Reason reason, Instant now) {
         Refund refund = new Refund();
         refund.id = UUID.randomUUID();
-        refund.paymentId = paymentId;
-        refund.amount = amount;
-        refund.currency = currency;
+        refund.paymentId = payment.getId();
+        refund.attemptId = attemptId;
+        refund.amount = payment.getAmount();
+        refund.currency = payment.getCurrency();
         refund.status = RefundStatus.REQUESTED;
-        refund.reason = reason != null && reason.length() > MAX_REASON ? reason.substring(0, MAX_REASON) : reason;
-        refund.requestedBy = requestedBy;
-        refund.idempotencyKey = idempotencyKey;
+        refund.reason = reason;
         refund.requestedAt = now;
         refund.updatedAt = now;
         return refund;
     }
 
-    public void startProcessing(Instant now) {
-        transitionTo(RefundStatus.PROCESSING, now);
-    }
-
-    public void complete(String providerRefundId, Instant now) {
-        transitionTo(RefundStatus.COMPLETED, now);
-        this.providerRefundId = providerRefundId;
-        this.completedAt = now;
-    }
-
-    public void fail(Instant now) {
-        transitionTo(RefundStatus.FAILED, now);
-        this.completedAt = now;
-    }
-
-    private void transitionTo(RefundStatus target, Instant now) {
-        if (status == target) {
-            return;
+    public void become(RefundStatus next, Instant now) {
+        if (!status.canBecome(next)) {
+            throw PaymentDomainException.refund(status, next);
         }
-        if (!status.canTransitionTo(target)) {
-            throw new PaymentDomainException("Cannot move refund from " + status + " to " + target);
-        }
-        this.status = target;
-        this.updatedAt = now;
+        status = next;
+        updatedAt = now;
+    }
+
+    public void complete(String reference, Instant now) {
+        become(RefundStatus.COMPLETED, now);
+        providerRefundId = reference;
+        completedAt = now;
     }
 
     public UUID getId() {
@@ -134,6 +122,10 @@ public class Refund {
 
     public UUID getPaymentId() {
         return paymentId;
+    }
+
+    public UUID getAttemptId() {
+        return attemptId;
     }
 
     public long getAmount() {
@@ -148,28 +140,12 @@ public class Refund {
         return status;
     }
 
-    public String getReason() {
+    public Reason getReason() {
         return reason;
-    }
-
-    public String getProviderRefundId() {
-        return providerRefundId;
-    }
-
-    public String getRequestedBy() {
-        return requestedBy;
-    }
-
-    public String getIdempotencyKey() {
-        return idempotencyKey;
     }
 
     public Instant getRequestedAt() {
         return requestedAt;
-    }
-
-    public Instant getUpdatedAt() {
-        return updatedAt;
     }
 
     public Instant getCompletedAt() {

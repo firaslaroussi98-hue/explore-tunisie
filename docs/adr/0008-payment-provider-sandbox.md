@@ -1,6 +1,6 @@
 # ADR-0008: Payment provider port and development-only sandbox
 
-- **Status:** Accepted
+- **Status:** Replaced by [ADR-0021](0021-payment-attempts.md)
 - **Date:** 2026-10-20
 
 ## Context

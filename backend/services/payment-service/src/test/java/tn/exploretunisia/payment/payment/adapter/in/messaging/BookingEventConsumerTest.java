@@ -27,16 +27,16 @@ class BookingEventConsumerTest {
         consumer.onBookingChanged(event("booking.created.v1", """
                 , "customerId": "%s", "totalAmount": 120500, "currency": "TND", "holdExpiresAt": "2026-10-20T10:12:00Z\""""
                 .formatted(customer)));
-        verify(payments).onBookingCreated(booking, customer, 120_500L, "TND", Instant.parse("2026-10-20T10:12:00Z"));
+        verify(payments).bookingCreated(booking, customer, 120_500L, "TND", Instant.parse("2026-10-20T10:12:00Z"));
         verifyNoMoreInteractions(payments);
     }
 
     @Test
     void aCancelledOrLateBookingGetsItsMoneyBack() {
         consumer.onBookingChanged(event("booking.cancelled.v1", ", \"reason\": \"customer request\""));
-        verify(payments).onBookingCancelled(booking, "customer request");
+        verify(payments).bookingCancelled(booking);
         consumer.onBookingChanged(event("booking.refund-required.v1", ", \"reason\": \"late payment\""));
-        verify(payments).onBookingRefundRequired(booking, "late payment");
+        verify(payments).bookingCannotBeHonoured(booking);
         verifyNoMoreInteractions(payments);
     }
 

@@ -81,11 +81,12 @@ export async function photo(page: Page, color: string) {
 }
 
 /** A write through the gateway with the login of this page. */
-export async function send<T>(page: Page, method: 'POST' | 'PUT', path: string, data?: unknown): Promise<T> {
+export async function send<T>(page: Page, method: 'POST' | 'PUT', path: string, data?: unknown, headers: Record<string, string> = {}): Promise<T> {
   const csrf = (await page.context().cookies()).find((cookie) => cookie.name === 'XSRF-TOKEN')!.value;
-  const response = await page.request.fetch(`/api/v1${path}`, { method, data, headers: { 'X-XSRF-TOKEN': csrf } });
+  const response = await page.request.fetch(`/api/v1${path}`, { method, data, headers: { ...headers, 'X-XSRF-TOKEN': csrf } });
   expect(response.ok(), `${method} ${path}: ${response.status()} ${await response.text()}`).toBe(true);
-  return await response.json() as T;
+  const text = await response.text();
+  return (text ? JSON.parse(text) : undefined) as T;
 }
 
 /** An activity of the provider signed in on `provider`, approved by the moderator signed in on `staff`. activity.spec.ts tests the screens for this. */
@@ -107,6 +108,15 @@ export async function publishActivity(provider: Page, staff: Page, title: string
   const sent = await send<{ version: number }>(provider, 'POST', `${path}/submit-review`, { version: saved.version });
   await send(staff, 'POST', `/admin/activities/${draft.id}/publish`, { version: sent.version });
   return draft.id;
+}
+
+/** One date of an activity that was just published: booking-service hears of it a moment later. */
+export async function openSession(provider: Page, activity: string, day: string, capacity: number): Promise<string> {
+  let id = '';
+  await expect(async () => {
+    [{ id }] = await send<[{ id: string }]>(provider, 'POST', `/provider/activities/${activity}/schedules`, { startAt: `${day}T09:30:00`, capacity, repeatWeeks: 0 });
+  }).toPass({ timeout: 30_000 });
+  return id;
 }
 
 export async function expectAccessible(page: Page) {

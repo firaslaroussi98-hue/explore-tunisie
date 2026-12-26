@@ -16,9 +16,11 @@ class EndpointRulesTest extends EndpointRulesContract {
 
     @Test
     void onlyTheResponsibleStaffDecides() {
-        assertThat(allowed("FINANCE", "POST", "/api/v1/admin/refunds/x/process")).isTrue();
-        assertThat(allowed("ADMIN", "POST", "/api/v1/admin/refunds/x/process")).isTrue();
-        assertThat(List.of("SUPPORT", "MODERATOR", "PROVIDER", "TRAVELER"))
-                .noneMatch(role -> allowed(role, "POST", "/api/v1/admin/refunds/x/process"));
+        for (String path : List.of("/api/v1/admin/refunds/x/send-again", "/api/v1/admin/refunds/x/complete",
+                "/api/v1/admin/payments/to-check/x/close")) {
+            assertThat(allowed("FINANCE", "POST", path)).isTrue();
+            assertThat(allowed("ADMIN", "POST", path)).isTrue();
+            assertThat(List.of("SUPPORT", "MODERATOR", "PROVIDER", "TRAVELER")).noneMatch(role -> allowed(role, "POST", path));
+        }
     }
 }

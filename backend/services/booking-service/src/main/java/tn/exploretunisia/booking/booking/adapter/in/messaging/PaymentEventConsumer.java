@@ -24,24 +24,26 @@ public class PaymentEventConsumer {
         this.json = json;
     }
 
-    @KafkaListener(topics = "payment.succeeded.v1")
-    public void onPaymentSucceeded(String message) {
+    /** A payment's events arrive in order on one topic. An unreadable one ends in the dead-letter topic. */
+    @KafkaListener(topics = "payment.payment.v1")
+    public void onPaymentChanged(String message) {
         EventEnvelope<PaymentPayload> event = read(message);
-        bookings.paymentSucceeded(event.eventId(), event.payload().bookingId(),
-                "payment succeeded: " + event.payload().paymentId());
-    }
-
-    @KafkaListener(topics = "payment.failed.v1")
-    public void onPaymentFailed(String message) {
-        EventEnvelope<PaymentPayload> event = read(message);
-        bookings.paymentFailed(event.eventId(), event.payload().bookingId(),
-                "payment failed: " + event.payload().paymentId());
+        PaymentPayload payment = event.payload();
+        switch (event.eventType()) {
+            case "payment.succeeded.v1" -> bookings.paymentSucceeded(event.eventId(), payment.bookingId(),
+                    "payment succeeded: " + payment.paymentId());
+            case "payment.failed.v1" -> bookings.paymentFailed(event.eventId(), payment.bookingId(),
+                    "payment failed: " + payment.paymentId());
+            default -> {
+                // Refunds and the end of the time do not change a booking.
+            }
+        }
     }
 
     private EventEnvelope<PaymentPayload> read(String message) {
         EventEnvelope<PaymentPayload> event = json.readValue(message, new TypeReference<>() {
         });
-        if (event.eventId() == null || event.payload() == null || event.payload().paymentId() == null
+        if (event.eventId() == null || event.eventType() == null || event.payload() == null || event.payload().paymentId() == null
                 || event.payload().bookingId() == null) {
             throw new IllegalArgumentException("Incomplete payment event " + event.eventId());
         }
