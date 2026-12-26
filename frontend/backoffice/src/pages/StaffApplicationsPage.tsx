@@ -5,6 +5,7 @@ import { formatDateTime } from '@shared/format';
 import { useLanguage } from '@shared/useLanguage';
 import { List } from '../components/List';
 import { Status } from '../components/Status';
+import { StatusFilter } from '../components/StatusFilter';
 import { useList } from '../lib/useList';
 
 const statuses = ['SUBMITTED', 'CHANGES_REQUESTED', 'APPROVED', 'REJECTED'];
@@ -19,14 +20,7 @@ export function StaffApplicationsPage() {
   return (
     <>
       <h1 className="mb-6 text-4xl">{t('nav.staff/applications')}</h1>
-      <nav aria-label={t('staff.filter')} className="mb-6 flex flex-wrap gap-x-6">
-        {statuses.map((value) => (
-          <Link key={value} to={`?status=${value}`} aria-current={value === status ? 'true' : undefined}
-                className="inline-flex min-h-11 items-center text-sea underline-offset-8 hover:underline aria-[current=true]:font-medium aria-[current=true]:underline">
-            {t(`status.application.${value}`)}
-          </Link>
-        ))}
-      </nav>
+      <StatusFilter of="application" statuses={statuses} current={status} />
       <List query={query} empty={t('staff.empty')}>
         {(application) => (
           <div className="relative flex flex-wrap items-center justify-between gap-x-6 gap-y-1">

@@ -11,3 +11,18 @@ spring:
     url: ${CATALOG_DB_URL:jdbc:postgresql://localhost:5433/catalog_db}
     username: ${CATALOG_DB_USER:catalog}
     password: ${CATALOG_DB_PASSWORD:catalog_pw}
+
+etx:
+  storage:
+    endpoint: ${STORAGE_ENDPOINT:http://localhost:8333}
+    # What browsers can reach. Links are signed for this address.
+    public-endpoint: ${STORAGE_PUBLIC_ENDPOINT:http://localhost:8333}
+    access-key: ${STORAGE_ACCESS_KEY:etx-catalog}
+    secret-key: ${STORAGE_SECRET_KEY:dev-only-catalog-storage-secret}
+    bucket: ${STORAGE_BUCKET:activity-photos}
+  images:
+    public-path: /images # the gateway sends it to imgproxy
+    internal-url: ${IMAGES_URL:http://localhost:8088}
+    # Hexadecimal, the same as in imgproxy. "dev-only-image-key" and "dev-only-image-salt".
+    key: ${IMAGES_KEY:6465762d6f6e6c792d696d6167652d6b6579}
+    salt: ${IMAGES_SALT:6465762d6f6e6c792d696d6167652d73616c74}

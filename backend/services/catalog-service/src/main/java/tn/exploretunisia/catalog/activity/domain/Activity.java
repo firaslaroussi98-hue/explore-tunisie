@@ -15,14 +15,19 @@ import org.hibernate.annotations.Fetch;
 import org.hibernate.annotations.FetchMode;
 
 import java.math.BigDecimal;
+import java.text.Normalizer;
 import java.time.Instant;
 import java.util.LinkedHashSet;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
 /**
  * Activity aggregate root.
+ *
+ * <p>Its columns hold the approved version, for the search and for other services. What a provider is still
+ * writing is in an {@link ActivityRevision} and reaches this object only through {@link #publish}.</p>
  *
  * <p>This is intentionally a rich domain model: lifecycle rules and value validation
  * live here, not in controllers. It is also the JPA persistence model (see
@@ -120,6 +125,14 @@ public class Activity {
     @Column(name = "published_at")
     private Instant publishedAt;
 
+    /** The approved version, which travelers see. Null until the first approval. */
+    @Column(name = "live_revision_id")
+    private UUID liveRevisionId;
+
+    @Column(name = "search_text", nullable = false)
+    private String searchText = "";
+
+    /** Grows with every change, also of the open revision: people decide about what they have read. */
     @Version
     @Column(name = "version", nullable = false)
     private long version;
@@ -128,128 +141,134 @@ public class Activity {
         // for JPA
     }
 
-    private Activity(UUID id, UUID providerId, String slug, UUID categoryId, UUID destinationId, Instant now) {
-        this.id = Objects.requireNonNull(id);
-        this.providerId = Objects.requireNonNull(providerId);
-        this.slug = requireSlug(slug);
-        this.categoryId = Objects.requireNonNull(categoryId);
-        this.destinationId = Objects.requireNonNull(destinationId);
-        this.status = ActivityStatus.DRAFT;
-        this.createdAt = now;
+    public static Activity createDraft(UUID providerId, UUID categoryId, UUID destinationId, Instant now) {
+        Activity activity = new Activity();
+        activity.id = UUID.randomUUID();
+        activity.providerId = Objects.requireNonNull(providerId);
+        // Nobody has approved a title yet, and the slug is public.
+        activity.slug = "draft-" + activity.id;
+        activity.categoryId = Objects.requireNonNull(categoryId);
+        activity.destinationId = Objects.requireNonNull(destinationId);
+        activity.status = ActivityStatus.DRAFT;
+        activity.createdAt = now;
+        activity.updatedAt = now;
+        return activity;
+    }
+
+    /** The open revision was changed. After a refusal the first version becomes a draft again. */
+    public void edited(Instant now) {
+        requireOpen();
+        moveFirstVersionTo(ActivityStatus.DRAFT, now);
+    }
+
+    public void submitted(Instant now) {
+        requireOpen();
+        moveFirstVersionTo(ActivityStatus.PENDING_REVIEW, now);
+    }
+
+    public void withdrawn(Instant now) {
+        moveFirstVersionTo(ActivityStatus.DRAFT, now);
+    }
+
+    public void rejected(Instant now) {
+        moveFirstVersionTo(ActivityStatus.REJECTED, now);
+    }
+
+    /** The only way a revision reaches travelers. It also ends a suspension. */
+    public void publish(ActivityRevision approved, Instant now) {
+        if (approved.getStatus() != RevisionStatus.APPROVED || !approved.getActivityId().equals(id)) {
+            throw new IllegalArgumentException("Only an approved revision of this activity can be published");
+        }
+        if (status != ActivityStatus.PUBLISHED) {
+            transitionTo(ActivityStatus.PUBLISHED);
+        }
+        ActivityContent content = approved.getContent();
+        ActivityText original = content.original();
+        this.title = original.title();
+        this.summary = original.summary();
+        this.description = original.description();
+        this.meetingPoint = original.meetingPoint();
+        this.includedItems = original.included();
+        this.excludedItems = original.excluded();
+        this.requirements = original.requirements();
+        this.categoryId = content.categoryId();
+        this.destinationId = content.destinationId();
+        this.durationMinutes = content.durationMinutes();
+        this.minParticipants = content.minParticipants();
+        this.maxParticipants = content.maxParticipants();
+        this.priceAmount = content.priceAmount();
+        this.priceCurrency = ActivityContent.CURRENCY;
+        this.latitude = content.latitude();
+        this.longitude = content.longitude();
+        this.cancellationPolicyCode = content.cancellationPolicy().name();
+        this.languages = new LinkedHashSet<>(content.languages());
+        this.tags = new LinkedHashSet<>(content.tags());
+        this.searchText = content.searchText();
+        this.liveRevisionId = approved.getId();
+        // The first date stays: a small correction must not move an activity to the top of the list.
+        if (publishedAt == null) {
+            slug = slugOf(title);
+            publishedAt = now;
+        }
         this.updatedAt = now;
-    }
-
-    public static Activity createDraft(UUID providerId, String slug, UUID categoryId, UUID destinationId, Instant now) {
-        return new Activity(UUID.randomUUID(), providerId, slug, categoryId, destinationId, now);
-    }
-
-    /** Applies editable details. Does not change lifecycle status. */
-    public void updateDetails(String title, String summary, String description, int durationMinutes,
-                              int minParticipants, int maxParticipants, long priceAmount, String priceCurrency,
-                              String meetingPoint, BigDecimal latitude, BigDecimal longitude,
-                              String cancellationPolicyCode, String includedItems, String excludedItems,
-                              String requirements, Set<LanguageCode> languages, Set<String> tags, Instant now) {
-        this.title = requireText(title, "title");
-        this.summary = summary;
-        this.description = description;
-        if (durationMinutes <= 0) {
-            throw ActivityDomainException.invalid("durationMinutes must be positive");
-        }
-        if (minParticipants <= 0) {
-            throw ActivityDomainException.invalid("minParticipants must be positive");
-        }
-        if (maxParticipants < minParticipants) {
-            throw ActivityDomainException.invalid("maxParticipants must be >= minParticipants");
-        }
-        this.durationMinutes = durationMinutes;
-        this.minParticipants = minParticipants;
-        this.maxParticipants = maxParticipants;
-        this.priceAmount = requirePrice(priceAmount);
-        this.priceCurrency = requireCurrency(priceCurrency);
-        this.meetingPoint = meetingPoint;
-        this.latitude = latitude;
-        this.longitude = longitude;
-        this.cancellationPolicyCode = cancellationPolicyCode;
-        this.includedItems = includedItems;
-        this.excludedItems = excludedItems;
-        this.requirements = requirements;
-        this.languages = languages == null ? new LinkedHashSet<>() : new LinkedHashSet<>(languages);
-        this.tags = tags == null ? new LinkedHashSet<>() : new LinkedHashSet<>(tags);
-        this.updatedAt = now;
-    }
-
-    public void submitForReview(Instant now) {
-        requireComplete();
-        transitionTo(ActivityStatus.PENDING_REVIEW, now);
-    }
-
-    public void publish(Instant now) {
-        requireComplete();
-        transitionTo(ActivityStatus.PUBLISHED, now);
-        this.publishedAt = now;
-    }
-
-    public void reject(Instant now) {
-        transitionTo(ActivityStatus.REJECTED, now);
     }
 
     public void suspend(Instant now) {
-        transitionTo(ActivityStatus.SUSPENDED, now);
-    }
-
-    public void archive(Instant now) {
-        transitionTo(ActivityStatus.ARCHIVED, now);
-    }
-
-    private void transitionTo(ActivityStatus target, Instant now) {
-        if (!this.status.canTransitionTo(target)) {
-            throw ActivityDomainException.illegalTransition(this.status, target);
-        }
-        this.status = target;
+        requireStatus(ActivityStatus.PUBLISHED, ActivityStatus.SUSPENDED);
+        transitionTo(ActivityStatus.SUSPENDED);
         this.updatedAt = now;
     }
 
-    private void requireComplete() {
-        if (title == null || priceAmount <= 0 || priceCurrency == null || languages.isEmpty()) {
-            throw ActivityDomainException.invalid("Activity needs a title, a price and a language first");
+    /** Back online as it was. */
+    public void reinstate(Instant now) {
+        requireStatus(ActivityStatus.SUSPENDED, ActivityStatus.PUBLISHED);
+        transitionTo(ActivityStatus.PUBLISHED);
+        this.updatedAt = now;
+    }
+
+    public void archive(Instant now) {
+        transitionTo(ActivityStatus.ARCHIVED);
+        this.updatedAt = now;
+    }
+
+    /** Was public at least once, so other services know it. */
+    public boolean wasPublished() {
+        return liveRevisionId != null;
+    }
+
+    public void requireOpen() {
+        if (status == ActivityStatus.ARCHIVED) {
+            throw new ActivityDomainException("ACTIVITY_ARCHIVED", "An archived activity can no longer change");
         }
     }
 
-    public void moveToCategory(UUID categoryId) {
-        this.categoryId = Objects.requireNonNull(categoryId);
-    }
-
-    public void moveToDestination(UUID destinationId) {
-        this.destinationId = Objects.requireNonNull(destinationId);
-    }
-
-    private static String requireSlug(String slug) {
-        if (slug == null || !slug.matches("[a-z0-9]+(?:-[a-z0-9]+)*")) {
-            throw ActivityDomainException.invalid(
-                    "slug must be lowercase alphanumeric words separated by hyphens");
+    /** Once an activity was public, a change under review no longer touches its own status. */
+    private void moveFirstVersionTo(ActivityStatus target, Instant now) {
+        if (!wasPublished() && status != target) {
+            transitionTo(target);
         }
-        return slug;
+        this.updatedAt = now;
     }
 
-    private static String requireText(String value, String field) {
-        if (value == null || value.isBlank()) {
-            throw ActivityDomainException.invalid(field + " is required");
+    private void requireStatus(ActivityStatus expected, ActivityStatus target) {
+        if (status != expected) {
+            throw ActivityDomainException.illegalTransition(status, target);
         }
-        return value;
     }
 
-    private static long requirePrice(long price) {
-        if (price <= 0) {
-            throw ActivityDomainException.invalid("price must be greater than zero");
+    private void transitionTo(ActivityStatus target) {
+        if (!status.canTransitionTo(target)) {
+            throw ActivityDomainException.illegalTransition(status, target);
         }
-        return price;
+        this.status = target;
     }
 
-    private static String requireCurrency(String currency) {
-        if (currency == null || !currency.matches("[A-Z]{3}")) {
-            throw ActivityDomainException.invalid("currency must be a 3-letter ISO code");
-        }
-        return currency;
+    /** Readable when the title has Latin letters; the random end keeps it unique. */
+    private static String slugOf(String title) {
+        String readable = Normalizer.normalize(title, Normalizer.Form.NFD).replaceAll("\\p{M}", "")
+                .toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", " ").strip().replace(' ', '-');
+        readable = readable.length() > 60 ? readable.substring(0, 60).replaceAll("-+$", "") : readable;
+        return (readable.isEmpty() ? "activity" : readable) + "-" + UUID.randomUUID().toString().substring(0, 8);
     }
 
     public UUID getId() {
@@ -355,6 +374,10 @@ public class Activity {
 
     public Instant getPublishedAt() {
         return publishedAt;
+    }
+
+    public UUID getLiveRevisionId() {
+        return liveRevisionId;
     }
 
     public long getVersion() {

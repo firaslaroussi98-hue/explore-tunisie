@@ -4,7 +4,7 @@ const good = ['APPROVED', 'ACTIVE', 'READY', 'PUBLISHED', 'CONFIRMED', 'COMPLETE
 const bad = ['REJECTED', 'SUSPENDED', 'CANCELLED', 'PAYMENT_FAILED', 'EXPIRED'];
 
 /** The words carry the meaning; the colour only repeats it. */
-export function Status({ of, value }: { of: 'application' | 'provider' | 'document' | 'activity' | 'booking'; value: string | undefined }) {
+export function Status({ of, value }: { of: 'application' | 'provider' | 'document' | 'activity' | 'change' | 'booking'; value: string | undefined }) {
   const { t } = useTranslation();
   if (!value) return null;
   const colour = good.includes(value) ? 'bg-emerald-100 text-emerald-900' : bad.includes(value) ? 'bg-red-100 text-red-900' : 'bg-amber-100 text-amber-900';

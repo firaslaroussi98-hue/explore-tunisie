@@ -1,3 +1,4 @@
+import type { TextLanguage } from '../activity';
 import type { components as Booking } from './schema/booking';
 import type { components as Catalog } from './schema/catalog';
 import type { components as Identity } from './schema/identity';
@@ -10,12 +11,28 @@ type With<T, Always extends keyof T> = T & Required<Pick<T, Always>>;
 export type Destination = With<Catalog['schemas']['DestinationResponse'],
   'id' | 'slug' | 'nameFr' | 'nameAr' | 'nameEn' | 'summaryFr' | 'summaryAr' | 'summaryEn'>;
 export type Category = With<Catalog['schemas']['CategoryResponse'], 'id' | 'code' | 'nameFr' | 'nameAr' | 'nameEn'>;
-export type ActivitySummary = With<Catalog['schemas']['ActivitySummaryResponse'],
-  'id' | 'title' | 'durationMinutes' | 'priceAmount' | 'priceCurrency'>;
-/** A provider also sees drafts, where the title and the price may still be missing. */
-export type ProviderActivity = With<Catalog['schemas']['ActivitySummaryResponse'], 'id' | 'slug' | 'status'>;
-export type ActivityDetail = With<Catalog['schemas']['ActivityDetailResponse'],
-  'id' | 'title' | 'durationMinutes' | 'minParticipants' | 'maxParticipants' | 'priceAmount' | 'priceCurrency'>;
+export type Photo = Required<Catalog['schemas']['PhotoResponse']>;
+export type ActivitySummary = Omit<With<Catalog['schemas']['ActivitySummaryResponse'],
+  'id' | 'originalLanguage' | 'durationMinutes' | 'priceAmount' | 'priceCurrency'>, 'texts' | 'photo'>
+  & { texts: Partial<Record<TextLanguage, { title: string; summary: string }>>; photo?: Photo };
+export type ActivityText = Catalog['schemas']['ActivityText'];
+export type ActivityDetail = Omit<With<Catalog['schemas']['ActivityDetailResponse'],
+  'id' | 'title' | 'originalLanguage' | 'durationMinutes' | 'minParticipants' | 'maxParticipants' | 'priceAmount' | 'priceCurrency'>,
+  'texts' | 'photos'> & { texts: Partial<Record<TextLanguage, ActivityText>>; photos: Photo[] };
+/** One version, as its provider writes it. In a draft anything else may still be missing. */
+export type ActivityContent = Omit<With<Catalog['schemas']['ActivityContent'],
+  'categoryId' | 'destinationId' | 'originalLanguage' | 'languages' | 'photos'>, 'texts'>
+  & { texts: Partial<Record<TextLanguage, ActivityText>> };
+export type SaveActivity = Catalog['schemas']['SaveActivityRequest'];
+export type ActivityWork = Omit<With<Catalog['schemas']['ActivityWorkResponse'], 'id' | 'providerId' | 'status' | 'version'>,
+  'live' | 'open' | 'photos' | 'history'> & {
+    live?: ActivityContent;
+    open?: Omit<With<Catalog['schemas']['Open'], 'status'>, 'content'> & { content: ActivityContent };
+    photos: Photo[];
+    history: With<Catalog['schemas']['Event'], 'action' | 'at'>[];
+  };
+export type ActivityLine = Omit<With<Catalog['schemas']['ActivityWorkSummary'], 'id' | 'status' | 'priceCurrency'>, 'photo'> & { photo?: Photo };
+export type PhotoUpload = Required<Catalog['schemas']['PhotoUploadResponse']>;
 export type Schedule = With<Booking['schemas']['ScheduleResponse'], 'id' | 'startAt' | 'remainingCapacity'>;
 export type BookingSummary = With<Booking['schemas']['BookingResponse'],
   'id' | 'activityTitle' | 'status' | 'participantsCount' | 'totalAmount' | 'totalCurrency'>;

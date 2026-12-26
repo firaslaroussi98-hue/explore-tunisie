@@ -17,7 +17,7 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import tn.exploretunisia.commons.error.ResourceNotFoundException;
 import tn.exploretunisia.identity.provider.adapter.in.web.dto.ProviderPublicResponse;
-import tn.exploretunisia.identity.provider.application.DocumentStorage;
+import tn.exploretunisia.commons.storage.PrivateStorage;
 import tn.exploretunisia.identity.provider.application.ProviderApplicationService;
 import tn.exploretunisia.identity.provider.application.ProviderApplicationService.Business;
 import tn.exploretunisia.identity.provider.application.ProviderDocumentService;
@@ -63,7 +63,7 @@ class ProviderApplicationIT {
     @Autowired
     private ProviderService providers;
     @Autowired
-    private DocumentStorage storage;
+    private PrivateStorage storage;
     @Autowired
     private JdbcClient jdbc;
 

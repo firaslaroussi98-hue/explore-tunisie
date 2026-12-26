@@ -136,6 +136,10 @@ public class SecurityConfig {
     @Order(0)
     WebFilter csrfCookieFilter() {
         return (exchange, chain) -> {
+            // Photos may be cached for everybody, so they never carry a cookie.
+            if (exchange.getRequest().getPath().value().startsWith("/images/")) {
+                return chain.filter(exchange);
+            }
             Mono<CsrfToken> token = exchange.getAttributeOrDefault(CsrfToken.class.getName(), Mono.empty());
             return token.then(chain.filter(exchange));
         };

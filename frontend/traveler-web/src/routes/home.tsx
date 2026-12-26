@@ -6,7 +6,7 @@ import { loadOrFail, loadOrNull } from '@shared/api/client';
 import type { Category, Destination } from '@shared/api/types';
 import { pageMeta } from '@/lib/pageMeta';
 import { useLanguage } from '@shared/useLanguage';
-import { nameOf, summaryOf } from '@/lib/names';
+import { nameOf, summaryOf } from '@shared/names';
 import type { Route } from './+types/home';
 
 export async function loader() {

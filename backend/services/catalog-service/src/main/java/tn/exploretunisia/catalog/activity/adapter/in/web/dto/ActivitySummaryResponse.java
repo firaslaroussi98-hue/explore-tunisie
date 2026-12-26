@@ -1,39 +1,40 @@
 package tn.exploretunisia.catalog.activity.adapter.in.web.dto;
 
-import tn.exploretunisia.catalog.activity.domain.Activity;
-import tn.exploretunisia.catalog.activity.domain.ActivityStatus;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import tn.exploretunisia.catalog.activity.domain.LanguageCode;
+import tn.exploretunisia.catalog.activity.domain.TextLanguage;
 
 import java.math.BigDecimal;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-/** Compact representation used in search results and lists. */
+/**
+ * Compact public representation used in search results and lists.
+ *
+ * @param texts only the languages the provider wrote; the page falls back to the original
+ */
+@JsonInclude(JsonInclude.Include.NON_NULL)
 public record ActivitySummaryResponse(
         UUID id,
         UUID providerId,
         String slug,
-        String title,
-        String summary,
-        ActivityStatus status,
+        TextLanguage originalLanguage,
+        Map<TextLanguage, Text> texts,
         UUID categoryId,
         UUID destinationId,
         int durationMinutes,
         int minParticipants,
         int maxParticipants,
-        Long priceAmount,
+        long priceAmount,
         String priceCurrency,
         BigDecimal latitude,
         BigDecimal longitude,
         Set<LanguageCode> languages,
-        Set<String> tags
+        Set<String> tags,
+        PhotoResponse photo
 ) {
 
-    public static ActivitySummaryResponse from(Activity a) {
-        return new ActivitySummaryResponse(
-                a.getId(), a.getProviderId(), a.getSlug(), a.getTitle(), a.getSummary(), a.getStatus(),
-                a.getCategoryId(), a.getDestinationId(), a.getDurationMinutes(), a.getMinParticipants(),
-                a.getMaxParticipants(), a.getPriceAmount(), a.getPriceCurrency(), a.getLatitude(),
-                a.getLongitude(), a.getLanguages(), a.getTags());
+    public record Text(String title, String summary) {
     }
 }

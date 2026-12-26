@@ -38,7 +38,7 @@ function Frame() {
   const signIn = `/login?returnTo=${encodeURIComponent(`/backoffice${pathname}${search}`)}`;
   const moderates = roles.includes('MODERATOR') || roles.includes('ADMIN');
   const pages = [
-    ...(moderates ? ['staff/applications', 'staff/reviews'] : []),
+    ...(moderates ? ['staff/applications', 'staff/activities', 'staff/reviews'] : []),
     ...(roles.includes('PROVIDER') ? ['activities', 'bookings', 'profile'] : []),
     ...(session.data?.authenticated && !moderates && !roles.includes('PROVIDER') ? ['application'] : []),
   ];

@@ -4,7 +4,7 @@
 
 | Service | Responsibility | Database | Publishes | Consumes |
 | --- | --- | --- | --- | --- |
-| catalog-service **impl** | Activities, categories, destinations, media metadata, moderation lifecycle, public search | `catalog_db` | `activity.published.v1`, `activity.suspended.v1` | `identity.provider.v1` |
+| catalog-service **impl** | Activities, categories, destinations, versions and their approval, photos, public search | `catalog_db` | `catalog.activity.v1` | `identity.provider.v1` |
 | booking-service **impl** | Schedules, capacity, bookings, holds, cancellations, completion | `booking_db` | `booking.created.v1`, `booking.confirmed.v1`, `booking.cancelled.v1`, `booking.expired.v1`, `booking.completed.v1`, `booking.payment-failed.v1`, `booking.refund-required.v1` | `payment.succeeded.v1`, `payment.failed.v1` |
 | identity-service **impl** | Application user profiles, provider applications and their private documents, provider profiles | `identity_db` | `identity.provider.v1` | — |
 | payment-service **impl** | Payment attempts, verified webhooks, refunds, reconciliation, idempotency, expiry | `payment_db` | `payment.succeeded.v1`, `payment.failed.v1`, `payment.expired.v1`, `payment.reconciliation.required.v1`, `refund.requested.v1`, `refund.completed.v1`, `refund.failed.v1` | `booking.created.v1`, `booking.cancelled.v1`, `booking.refund-required.v1` |
@@ -23,7 +23,7 @@
 ## Ownership rules
 
 - A service never modifies another service's tables.
-- `activity.published.v1` is owned by catalog-service; booking-service consumes catalog
+- `catalog.activity.v1` is owned by catalog-service; booking-service consumes catalog
   facts only through REST for schedule creation.
 - Financial and booking truth is owned by booking-service and payment-service respectively;
   notifications are never a source of truth.

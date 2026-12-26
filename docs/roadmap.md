@@ -6,7 +6,8 @@ The milestones are defined in section 8 of [the brief](BRIEF.md). One at a time.
 | --- | --- | --- |
 | 1 | Foundation | Done, approved on 2026-12-25 |
 | 2 | Providers | Done, approved on 2026-12-26 |
-| 3 to 12 | Activities, discovery, booking, payment, cancellation, notifications, reviews, back office, hardening, production | Not started |
+| 3 | Activities | Done, approved on 2026-12-26 |
+| 4 to 12 | Discovery, booking, payment, cancellation, notifications, reviews, back office, hardening, production | Not started |
 
 Parts of later milestones already exist in the backend, from before the brief. They are tested but
 incomplete, and no screen uses most of them.
@@ -17,8 +18,8 @@ incomplete, and no screen uses most of them.
 A provider can change the public business name after approval without a new check. Uploaded files are
 not scanned for viruses. Providers get no email about a decision.
 
-**3. Activities.** The back office lists a provider's activities but cannot create or edit them. One text per activity, not one per language. No list of activities waiting for
-review. Editing changes the published version directly.
+**3. Activities.** Photos are not scanned for viruses. The position on the map has no field in the editor
+yet; it comes with the map of milestone 4. Providers get no email about a decision. No video.
 
 **4. Discovery.** Two visual directions to choose from. Search uses `LIKE`, without `unaccent`. No date
 filter, sitemap or structured data.
@@ -27,7 +28,8 @@ filter, sitemap or structured data.
 retry. No check of the total the traveler saw. Booking does not close 12 hours before the start. No
 `NO_SHOW`, no automatic completion. **A suspended or archived activity, or one of a suspended
 provider, can still be booked** through the
-API: booking-service only looks at its own schedules and does not listen to `activity.suspended.v1`.
+API: booking-service only looks at its own schedules and does not listen to `catalog.activity.v1`. **A session has its own price, which nobody compares with the approved price of the
+activity.** The owner must decide whether a session may cost more than what staff approved.
 
 **6. Payment.** The states `REDIRECTED` and `UNKNOWN`, the reconciliation job and the provider ledger do
 not exist. Must be solved before a real payment provider is connected:
@@ -44,7 +46,7 @@ not exist. Must be solved before a real payment provider is connected:
 **8. Notifications.** No booking email is sent yet: nothing gives the service the address of a user, so
 emails are retried and then marked as failed. In-app messages work, in English only. No reminders.
 
-**Events (needed before milestone 5).** Only providers have one ordered topic, a version and stored event
+**Events (needed before milestone 5).** Only providers and activities have one ordered topic, a version and stored event
 IDs. The others still have one topic per event type, so order between two events of a booking is not
 guaranteed.
 

@@ -26,8 +26,8 @@ Every event is wrapped in `EventEnvelope<T>`
   remove them. Breaking changes get a new `*.v2` topic.
 - No unnecessary personal data in payloads; consumers re-fetch details when needed.
 
-The brief asks for one topic per aggregate. `identity.provider.v1` is the first: all events of a provider
-are on it, in order, each with the whole public state. Its consumer saves the event ID with the effect
+The brief asks for one topic per aggregate. `identity.provider.v1` and `catalog.activity.v1` work
+this way: all events of a provider or an activity in order, each with the whole public state. The consumer saves the event ID with the effect
 (`ProcessedEvents`) and ignores a version older than its own. The other aggregates move when their
 milestone comes; see [the roadmap](../roadmap.md).
 
@@ -35,8 +35,7 @@ milestone comes; see [the roadmap](../roadmap.md).
 
 | Topic (event type) | Producer | Payload highlights | Primary consumers |
 | --- | --- | --- | --- |
-| `activity.published.v1` | catalog-service | activityId, providerId, categoryId, destinationId | booking, review/search index (planned) |
-| `activity.suspended.v1` | catalog-service | activityId, reason | booking, notification |
+| `catalog.activity.v1` | catalog-service | activityId, providerId, status, title, categoryId, destinationId, duration, group size, price, cancellationPolicy. Types: `activity.published.v1`, `activity.updated.v1`, `activity.suspended.v1`, `activity.reinstated.v1`, `activity.archived.v1` (never a draft or a reason) | none yet; booking from milestone 5 |
 | `booking.created.v1` | booking-service | bookingId, scheduleId, activityId, providerId, customerId, participantsCount, totalAmount, currency, holdExpiresAt, status | payment (create payment with matching expiry), notification |
 | `booking.confirmed.v1` | booking-service | bookingId, status | notification, review (eligibility), provider |
 | `booking.cancelled.v1` | booking-service | bookingId, reason, status | payment (refund), notification |

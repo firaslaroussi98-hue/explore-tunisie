@@ -39,7 +39,7 @@ npm run api:types -- --fetch                    # after an API change, with the 
 
 Without Docker, `*IT` can use existing servers: `ETX_TEST_PG=localhost:5432`
 `ETX_TEST_KAFKA=localhost:9092` `ETX_TEST_S3=localhost:8333`
-`ETX_TEST_KEYCLOAK=localhost:8081`. Stop running services first: they share the consumer groups.
+`ETX_TEST_IMAGES=localhost:8088` `ETX_TEST_KEYCLOAK=localhost:8081`. Stop running services first: they share the consumer groups.
 
 Demo users (development realm): `traveler1`, `provider1`, `moderator1`, `finance1`, `admin1`, password
 `dev-password`. Staff must set up two-factor authentication at their first login.

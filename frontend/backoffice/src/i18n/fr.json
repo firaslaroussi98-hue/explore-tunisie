@@ -12,7 +12,8 @@
     "bookings": "Réservations",
     "profile": "Mon entreprise",
     "staff/applications": "Demandes de prestataires",
-    "staff/reviews": "Avis à vérifier"
+    "staff/reviews": "Avis à vérifier",
+    "staff/activities": "Activités à vérifier"
   },
   "common": {
     "loading": "Chargement…",
@@ -27,7 +28,9 @@
     "saved": "Enregistré.",
     "cancel": "Annuler",
     "yes": "Oui",
-    "no": "Non"
+    "no": "Non",
+    "optional": "facultatif",
+    "choose": "Choisir…"
   },
   "business": {
     "businessName": "Nom de l’entreprise",
@@ -67,8 +70,7 @@
     "uploading": "Envoi et vérification du fichier…"
   },
   "activities": {
-    "empty": "Vous n’avez pas encore d’activité.",
-    "editorLater": "La création d’activités n’est pas encore disponible ici."
+    "empty": "Vous n’avez pas encore d’activité."
   },
   "bookings": {
     "empty": "Vous n’avez pas encore de réservation.",
@@ -98,7 +100,13 @@
     "reactivate": "Lever la suspension",
     "reasonShown": "Motif, visible par le prestataire",
     "reasonLogged": "Motif, gardé dans le journal interne",
-    "reasonInternal": "Motif, visible par l’équipe seulement"
+    "reasonInternal": "Motif, visible par l’équipe seulement",
+    "noActivities": "Aucune activité dans cet état.",
+    "allActivities": "Toutes les activités",
+    "approvalEndsSuspension": "Cette activité est suspendue. Si vous acceptez cette version, elle redevient publique.",
+    "nothingSent": "Le prestataire n’a encore rien envoyé.",
+    "reasonProvider": "Motif, visible par le prestataire",
+    "suspendActivity": "Suspendre l’activité"
   },
   "status": {
     "application": {
@@ -131,6 +139,11 @@
       "CANCELLED": "Annulée",
       "EXPIRED": "Expirée",
       "PAYMENT_FAILED": "Paiement refusé"
+    },
+    "change": {
+      "DRAFT": "Modification non envoyée",
+      "PENDING_REVIEW": "Modification en vérification",
+      "REJECTED": "Modification refusée"
     }
   },
   "problem": {
@@ -153,7 +166,120 @@
     "DOCUMENT_STATE_CONFLICT": "Ce document est en cours de vérification.",
     "UPLOAD_MISSING": "Le fichier n’est pas arrivé. Réessayez.",
     "UPLOAD_FAILED": "Le fichier n’a pas pu être envoyé. Réessayez.",
-    "STORAGE_UNAVAILABLE": "Les documents ne sont pas disponibles pour le moment. Réessayez plus tard.",
-    "EMAIL_CONFLICT": "Cette adresse e-mail est déjà utilisée par un autre compte."
+    "STORAGE_UNAVAILABLE": "Les fichiers ne sont pas disponibles pour le moment. Réessayez plus tard.",
+    "EMAIL_CONFLICT": "Cette adresse e-mail est déjà utilisée par un autre compte.",
+    "ACTIVITY_NOT_FOUND": "Cette activité n’existe pas.",
+    "ACTIVITY_INCOMPLETE": "Il manque encore des informations pour l’envoi.",
+    "TRANSLATION_INCOMPLETE": "Une traduction n’est pas complète. Terminez-la ou videz tous ses champs.",
+    "ACTIVITY_UNDER_REVIEW": "Cette activité est en vérification. Reprenez-la avant de la modifier.",
+    "ACTIVITY_NOT_WAITING": "Cette version n’attend plus de décision.",
+    "ACTIVITY_ARCHIVED": "Une activité archivée ne peut plus être modifiée.",
+    "ACTIVITY_INVALID_STATE": "L’état de cette activité a changé entre-temps.",
+    "NOTHING_TO_CHANGE": "Il n’y a plus de modification à traiter.",
+    "INVALID_GROUP_SIZE": "Le nombre maximum doit être au moins égal au minimum.",
+    "INVALID_POSITION": "La position sur la carte n’est pas complète.",
+    "CATEGORY_UNAVAILABLE": "Cette catégorie n’est plus disponible.",
+    "DESTINATION_UNAVAILABLE": "Cette destination n’est plus disponible.",
+    "INVALID_PHOTO": "Cette photo n’est pas acceptée. Choisissez un JPEG, un PNG ou un WebP de 15 Mo au plus.",
+    "PHOTO_MISSING": "Une photo n’est plus disponible. Retirez-la, puis ajoutez-la de nouveau.",
+    "PHOTO_NOT_FOUND": "Cette photo n’existe plus.",
+    "PHOTO_STATE_CONFLICT": "Cette photo est en cours de vérification.",
+    "TOO_MANY_PHOTOS": "Une activité a 10 photos au plus.",
+    "TOO_MANY_UPLOADS": "Trop de photos envoyées. Réessayez demain.",
+    "OWN_ACTIVITY": "Une autre personne de l’équipe doit décider pour votre propre activité."
+  },
+  "activity": {
+    "new": "Nouvelle activité",
+    "untitled": "Sans titre",
+    "seePublic": "Voir la page publique",
+    "suspended": "Cette activité est suspendue",
+    "refused": "À corriger avant un nouvel envoi",
+    "waiting": "Votre activité est envoyée. Notre équipe la vérifie ; la réponse apparaîtra sur cette page.",
+    "changeWaiting": "Vos modifications sont envoyées. La version publique reste en ligne jusqu’à notre réponse.",
+    "archived": "Cette activité est archivée. Elle n’est plus publique et ne peut plus être modifiée.",
+    "liveHint": "Vous pouvez tout modifier, y compris le prix. Les voyageurs voient l’ancienne version jusqu’à ce que notre équipe accepte la nouvelle.",
+    "withdraw": "Reprendre pour modifier",
+    "discard": "Abandonner les modifications",
+    "discardHint": "Vos modifications seront effacées. La version publique ne change pas.",
+    "archive": "Archiver l’activité",
+    "archiveHint": "L’activité disparaîtra du site et ne pourra plus être modifiée. Ce choix est définitif.",
+    "unsaved": "Vos dernières modifications ne sont pas enregistrées. Quitter la page ?",
+    "missing": "Avant l’envoi, il manque encore :",
+    "ready": "Tout est prêt. Notre équipe vérifie l’activité avant de la publier.",
+    "send": "Enregistrer et envoyer",
+    "texts": "Textes",
+    "textsHint": "Une seule langue complète suffit. Sans traduction, les voyageurs voient le texte original.",
+    "textLanguage": "Langue du texte",
+    "translation": {
+      "original": "Original",
+      "absent": "Pas de traduction",
+      "started": "Incomplète",
+      "done": "Complète"
+    },
+    "makeOriginal": "Utiliser cette langue comme texte original",
+    "text": {
+      "title": "Titre",
+      "summary": "Résumé",
+      "description": "Description",
+      "meetingPoint": "Point de rencontre",
+      "included": "Compris dans le prix",
+      "excluded": "Non compris",
+      "requirements": "À savoir avant de venir"
+    },
+    "hint": {
+      "title": "Ce que l’on fait, et où.",
+      "summary": "Une ou deux phrases pour la liste des activités.",
+      "description": "Le déroulement, étape par étape.",
+      "meetingPoint": "Un lieu facile à trouver, sans numéro de téléphone.",
+      "included": "Par exemple : matériel, guide, repas.",
+      "excluded": "Par exemple : transport jusqu’au point de rencontre.",
+      "requirements": "Âge minimum, savoir nager, vêtements à prévoir."
+    },
+    "facts": "Informations pratiques",
+    "fact": {
+      "categoryId": "Catégorie",
+      "destinationId": "Destination",
+      "hours": "Durée : heures",
+      "minutes": "Durée : minutes",
+      "minParticipants": "Participants, minimum",
+      "maxParticipants": "Participants, maximum",
+      "duration": "Durée",
+      "group": "Taille du groupe",
+      "price": "Prix par personne, en dinars",
+      "languages": "Langues parlées pendant l’activité",
+      "cancellationPolicy": "Si le voyageur annule",
+      "tags": "Mots-clés",
+      "position": "Position sur la carte",
+      "originalLanguage": "Langue du texte original"
+    },
+    "priceFormat": "Un montant comme 45 ou 45,500",
+    "policy": {
+      "FLEXIBLE": "Souple : remboursement complet jusqu’à 24 h avant",
+      "MODERATE": "Modérée : remboursement complet jusqu’à 72 h avant, puis de moitié jusqu’à 24 h avant",
+      "STRICT": "Stricte : remboursement de moitié jusqu’à 7 jours avant"
+    },
+    "people": "{{min}} à {{max}} personnes",
+    "photos": "Photos",
+    "photosHint": "La première est la couverture. Le lieu et l’appareil enregistrés dans la photo ne sont pas publiés.",
+    "photo": "Photo {{number}}",
+    "cover": "Couverture",
+    "earlier": "Avancer",
+    "addPhotos": "Ajouter des photos",
+    "photoFormats": "JPEG, PNG ou WebP, 15 Mo au plus, {{max}} photos au plus. N’oubliez pas d’enregistrer.",
+    "changed": "Modifié",
+    "nowPublic": "Version publique",
+    "proposed": "Version proposée",
+    "history": "Historique",
+    "action": {
+      "CREATED": "Créée",
+      "SUBMITTED": "Envoyée",
+      "WITHDRAWN": "Reprise par le prestataire",
+      "APPROVED": "Acceptée",
+      "REJECTED": "Refusée",
+      "DISCARDED": "Modifications abandonnées",
+      "SUSPENDED": "Suspendue",
+      "REINSTATED": "Suspension levée",
+      "ARCHIVED": "Archivée"
+    }
   }
 }

@@ -4,26 +4,26 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-import tn.exploretunisia.catalog.activity.adapter.in.web.dto.ActivityDetailResponse;
-import tn.exploretunisia.catalog.activity.adapter.in.web.dto.ActivityMediaResponse;
-import tn.exploretunisia.catalog.activity.adapter.in.web.dto.ActivitySummaryResponse;
-import tn.exploretunisia.catalog.activity.adapter.in.web.dto.AttachMediaRequest;
-import tn.exploretunisia.catalog.activity.adapter.in.web.dto.CreateActivityRequest;
-import tn.exploretunisia.catalog.activity.adapter.in.web.dto.UpdateActivityRequest;
-import tn.exploretunisia.catalog.activity.application.ActivityService;
-import tn.exploretunisia.commons.security.CurrentPrincipal;
+import tn.exploretunisia.catalog.activity.adapter.in.web.dto.ActivityWorkResponse;
+import tn.exploretunisia.catalog.activity.adapter.in.web.dto.ActivityWorkSummary;
+import tn.exploretunisia.catalog.activity.adapter.in.web.dto.AnnouncePhotoRequest;
+import tn.exploretunisia.catalog.activity.adapter.in.web.dto.PhotoResponse;
+import tn.exploretunisia.catalog.activity.adapter.in.web.dto.PhotoUploadResponse;
+import tn.exploretunisia.catalog.activity.adapter.in.web.dto.SaveActivityRequest;
+import tn.exploretunisia.catalog.activity.adapter.in.web.dto.VersionRequest;
+import tn.exploretunisia.catalog.activity.application.ActivityEditor;
+import tn.exploretunisia.catalog.activity.application.ActivityPhotoService;
 import tn.exploretunisia.commons.web.PageResponse;
 
 import java.util.UUID;
@@ -35,58 +35,75 @@ public class ProviderActivityController {
 
     private static final int MAX_PAGE_SIZE = 100;
 
-    private final ActivityService activityService;
-    private final CurrentPrincipal currentPrincipal;
+    private final ActivityEditor editor;
+    private final ActivityPhotoService photos;
 
-    public ProviderActivityController(ActivityService activityService, CurrentPrincipal currentPrincipal) {
-        this.activityService = activityService;
-        this.currentPrincipal = currentPrincipal;
+    public ProviderActivityController(ActivityEditor editor, ActivityPhotoService photos) {
+        this.editor = editor;
+        this.photos = photos;
+    }
+
+    @GetMapping
+    @Operation(summary = "List my activities, newest first")
+    public PageResponse<ActivityWorkSummary> list(@RequestParam(defaultValue = "0") int page,
+                                                  @RequestParam(defaultValue = "20") int size) {
+        return editor.list(PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), MAX_PAGE_SIZE),
+                Sort.by(Sort.Direction.DESC, "createdAt")));
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Create a draft activity for the authenticated provider")
-    public ActivityDetailResponse create(@Valid @RequestBody CreateActivityRequest request) {
-        return activityService.createDraft(currentPrincipal.providerId(), request);
-    }
-
-    @GetMapping
-    @Operation(summary = "List the authenticated provider's activities")
-    public PageResponse<ActivitySummaryResponse> list(@RequestParam(defaultValue = "0") int page,
-                                                      @RequestParam(defaultValue = "20") int size) {
-        Pageable pageable = PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), MAX_PAGE_SIZE),
-                Sort.by(Sort.Direction.DESC, "createdAt"));
-        return activityService.listProviderActivities(currentPrincipal.providerId(), pageable);
+    @Operation(summary = "Create an activity as a draft")
+    public ActivityWorkResponse create(@Valid @RequestBody SaveActivityRequest request) {
+        return editor.create(request.toContent());
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "Get one of the provider's own activities")
-    public ActivityDetailResponse get(@PathVariable UUID id) {
-        return activityService.getForProvider(id, currentPrincipal.providerId());
+    @Operation(summary = "Get one of my activities with its public and its open version")
+    public ActivityWorkResponse get(@PathVariable UUID id) {
+        return editor.get(id);
     }
 
-    @PatchMapping("/{id}")
-    @Operation(summary = "Update an activity's editable details")
-    public ActivityDetailResponse update(@PathVariable UUID id, @Valid @RequestBody UpdateActivityRequest request) {
-        return activityService.update(id, currentPrincipal.providerId(), request);
+    @PutMapping("/{id}")
+    @Operation(summary = "Save the open version; what is public does not change")
+    public ActivityWorkResponse save(@PathVariable UUID id, @Valid @RequestBody SaveActivityRequest request) {
+        return editor.save(id, request.version(), request.toContent());
     }
 
     @PostMapping("/{id}/submit-review")
-    @Operation(summary = "Submit an activity for moderation")
-    public ActivityDetailResponse submitForReview(@PathVariable UUID id) {
-        return activityService.submitForReview(id, currentPrincipal.providerId());
+    @Operation(summary = "Send the open version to the staff")
+    public ActivityWorkResponse submit(@PathVariable UUID id, @Valid @RequestBody VersionRequest request) {
+        return editor.submit(id, request.version());
+    }
+
+    @PostMapping("/{id}/withdraw")
+    @Operation(summary = "Take the open version back from the staff")
+    public ActivityWorkResponse withdraw(@PathVariable UUID id, @Valid @RequestBody VersionRequest request) {
+        return editor.withdraw(id, request.version());
+    }
+
+    @PostMapping("/{id}/discard")
+    @Operation(summary = "Drop the open version and keep the public one")
+    public ActivityWorkResponse discard(@PathVariable UUID id, @Valid @RequestBody VersionRequest request) {
+        return editor.discard(id, request.version());
     }
 
     @PostMapping("/{id}/archive")
-    @Operation(summary = "Archive an activity")
-    public ActivityDetailResponse archive(@PathVariable UUID id) {
-        return activityService.archive(id, currentPrincipal.providerId(), currentPrincipal.subject());
+    @Operation(summary = "Take an activity offline for good")
+    public ActivityWorkResponse archive(@PathVariable UUID id, @Valid @RequestBody VersionRequest request) {
+        return editor.archive(id, request.version());
     }
 
-    @PostMapping("/{id}/media")
+    @PostMapping("/{id}/photos")
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Attach an uploaded media object (by object key) to an activity")
-    public ActivityMediaResponse attachMedia(@PathVariable UUID id, @Valid @RequestBody AttachMediaRequest request) {
-        return activityService.attachMedia(id, currentPrincipal.providerId(), request);
+    @Operation(summary = "Announce a photo and get an upload link valid for five minutes")
+    public PhotoUploadResponse announce(@PathVariable UUID id, @Valid @RequestBody AnnouncePhotoRequest request) {
+        return photos.announce(id, request.contentType(), request.sizeBytes());
+    }
+
+    @PostMapping("/{id}/photos/{photoId}/complete")
+    @Operation(summary = "Check an uploaded photo; a saved version may then use it")
+    public PhotoResponse complete(@PathVariable UUID id, @PathVariable UUID photoId) {
+        return photos.complete(id, photoId);
     }
 }

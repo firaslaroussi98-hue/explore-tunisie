@@ -5,11 +5,12 @@ interface Props {
   action: string;
   hint: string;
   disabled?: boolean;
+  maxLength?: number;
   onConfirm: (reason: string) => void;
 }
 
 /** A button that asks for a reason first. The browser's own dialog keeps the focus inside. */
-export function ReasonDialog({ action, hint, disabled, onConfirm }: Props) {
+export function ReasonDialog({ action, hint, disabled, maxLength = 2000, onConfirm }: Props) {
   const { t } = useTranslation();
   const dialog = useRef<HTMLDialogElement>(null);
   const submit = (event: FormEvent<HTMLFormElement>) => {
@@ -27,7 +28,7 @@ export function ReasonDialog({ action, hint, disabled, onConfirm }: Props) {
           <h2 className="text-xl">{action}</h2>
           <label className="block">
             <span className="mb-1 block">{hint}</span>
-            <textarea name="reason" required maxLength={2000} rows={4} dir="auto" className="input" />
+            <textarea name="reason" required maxLength={maxLength} rows={4} dir="auto" className="input" />
           </label>
           <div className="flex flex-wrap gap-3">
             <button className="button">{action}</button>

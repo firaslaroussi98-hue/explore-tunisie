@@ -4,96 +4,117 @@ import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
 import java.time.Instant;
-import java.util.Set;
+import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static tn.exploretunisia.catalog.activity.ActivitySamples.content;
+import static tn.exploretunisia.catalog.activity.ActivitySamples.emptyDraft;
+import static tn.exploretunisia.catalog.activity.ActivitySamples.text;
 
 class ActivityTest {
 
     private static final Instant NOW = Instant.parse("2026-01-01T10:00:00Z");
-    private final UUID providerId = UUID.randomUUID();
-    private final UUID categoryId = UUID.randomUUID();
-    private final UUID destinationId = UUID.randomUUID();
+    private static final Instant LATER = NOW.plusSeconds(3600);
+    private static final UUID PHOTO = UUID.randomUUID();
 
-    private Activity draft() {
-        return Activity.createDraft(providerId, "boat-trip-el-haouaria", categoryId, destinationId, NOW);
-    }
+    private final Activity activity = Activity.createDraft(UUID.randomUUID(), UUID.randomUUID(),
+            UUID.randomUUID(), NOW);
 
-    private void fillRequiredDetails(Activity activity) {
-        activity.updateDetails("Boat trip", "Summary", "Description", 120, 1, 10,
-                45000L, "TND", "Port", new BigDecimal("37.048900"),
-                new BigDecimal("11.017200"), "FLEXIBLE", "Guide", "Food", "None",
-                Set.of(LanguageCode.FR, LanguageCode.EN), Set.of("sea", "family"), NOW);
-    }
-
-    @Test
-    void newActivityStartsAsDraft() {
-        assertThat(draft().getStatus()).isEqualTo(ActivityStatus.DRAFT);
+    private ActivityRevision approved(String title, Instant when) {
+        ActivityRevision revision = ActivityRevision.start(activity.getId(), content(title, PHOTO), when);
+        revision.submit(when);
+        activity.submitted(when);
+        revision.approve(when);
+        return revision;
     }
 
     @Test
-    void cannotPublishBeforeReview() {
-        Activity activity = draft();
-        fillRequiredDetails(activity);
-        assertThatThrownBy(() -> activity.publish(NOW))
-                .isInstanceOf(ActivityDomainException.class)
-                .hasMessageContaining("DRAFT");
-    }
-
-    @Test
-    void happyPathDraftToPublished() {
-        Activity activity = draft();
-        fillRequiredDetails(activity);
-        activity.submitForReview(NOW);
+    void aFirstVersionGoesThroughReview() {
+        assertThat(activity.getStatus()).isEqualTo(ActivityStatus.DRAFT);
+        ActivityRevision revision = approved("Boat trip", NOW);
         assertThat(activity.getStatus()).isEqualTo(ActivityStatus.PENDING_REVIEW);
-        activity.publish(NOW);
+        assertThat(activity.getSlug()).as("the slug is public, and nobody approved the title").doesNotContain("boat");
+        assertThat(activity.getTitle()).as("nothing is copied before the approval").isNull();
+        activity.publish(revision, NOW);
         assertThat(activity.getStatus()).isEqualTo(ActivityStatus.PUBLISHED);
+        assertThat(activity.getTitle()).isEqualTo("Boat trip");
+        assertThat(activity.getSlug()).startsWith("boat-trip-");
+        assertThat(activity.getPriceCurrency()).isEqualTo("TND");
+    }
+
+    @Test
+    void aVersionThatWasNotApprovedCannotBePublished() {
+        ActivityRevision revision = ActivityRevision.start(activity.getId(), content("Boat trip", PHOTO), NOW);
+        assertThatThrownBy(() -> activity.publish(revision, NOW)).isInstanceOf(IllegalArgumentException.class);
+        revision.submit(NOW);
+        activity.submitted(NOW);
+        assertThatThrownBy(() -> activity.publish(revision, NOW)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> revision.edit(content("Changed while staff read it", PHOTO)))
+                .isInstanceOf(ActivityDomainException.class);
+    }
+
+    @Test
+    void aChangeOfAPublishedActivityDoesNotTouchItsStatusOrItsFirstDate() {
+        activity.publish(approved("Boat trip", NOW), NOW);
+        activity.edited(LATER);
+        activity.submitted(LATER);
+        activity.rejected(LATER);
+        assertThat(activity.getStatus()).isEqualTo(ActivityStatus.PUBLISHED);
+        assertThat(activity.getTitle()).isEqualTo("Boat trip");
+        String slug = activity.getSlug();
+        activity.publish(approved("Better boat trip", LATER), LATER);
+        assertThat(activity.getSlug()).as("links keep working").isEqualTo(slug);
+        assertThat(activity.getTitle()).isEqualTo("Better boat trip");
         assertThat(activity.getPublishedAt()).isEqualTo(NOW);
     }
 
     @Test
-    void cannotSubmitWithoutRequiredFields() {
-        Activity activity = draft();
-        assertThatThrownBy(() -> activity.submitForReview(NOW)).isInstanceOf(ActivityDomainException.class);
+    void anApprovedVersionNeverChanges() {
+        ActivityRevision revision = approved("Boat trip", NOW);
+        assertThatThrownBy(() -> revision.edit(content("Other", PHOTO))).isInstanceOf(ActivityDomainException.class);
+        assertThatThrownBy(revision::withdraw).isInstanceOf(ActivityDomainException.class);
+        assertThatThrownBy(() -> revision.reject("no", NOW)).isInstanceOf(ActivityDomainException.class);
     }
 
     @Test
-    void rejectsInconsistentParticipantRange() {
-        Activity activity = draft();
-        assertThatThrownBy(() -> activity.updateDetails("Title", null, null, 60, 5, 2,
-                10000L, "TND", null, null, null, null, null, null, null,
-                Set.of(LanguageCode.EN), Set.of(), NOW))
-                .isInstanceOf(ActivityDomainException.class)
-                .hasMessageContaining("maxParticipants");
+    void anIncompleteVersionCannotBeSent() {
+        assertThatThrownBy(() -> ActivityRevision.start(activity.getId(), emptyDraft(), NOW).submit(NOW))
+                .isInstanceOf(ActivityDomainException.class);
+        assertThatThrownBy(() -> ActivityRevision.start(activity.getId(), content("No photo"), NOW).submit(NOW))
+                .isInstanceOf(ActivityDomainException.class);
     }
 
     @Test
-    void rejectsNonPositivePrice() {
-        Activity activity = draft();
-        assertThatThrownBy(() -> activity.updateDetails("Title", null, null, 60, 1, 2,
-                -1000L, "TND", null, null, null, null, null, null, null,
-                Set.of(LanguageCode.EN), Set.of(), NOW))
-                .isInstanceOf(ActivityDomainException.class)
-                .hasMessageContaining("price");
+    void onlyNewContentIsCheckedAndOldContentStaysReadable() {
+        ActivityContent half = new ActivityContent(UUID.randomUUID(), UUID.randomUUID(), null, 5, 2, null,
+                BigDecimal.TEN, null, null, null, null, TextLanguage.FR, null, null);
+        assertThatThrownBy(() -> ActivityRevision.start(activity.getId(), half, NOW))
+                .isInstanceOf(ActivityDomainException.class);
+        ActivityRevision draft = ActivityRevision.start(activity.getId(), emptyDraft(), NOW);
+        assertThatThrownBy(() -> draft.edit(half)).isInstanceOf(ActivityDomainException.class);
     }
 
     @Test
-    void rejectsInvalidCurrency() {
-        Activity activity = draft();
-        assertThatThrownBy(() -> activity.updateDetails("Title", null, null, 60, 1, 2,
-                10000L, "tnd", null, null, null, null, null, null, null,
-                Set.of(LanguageCode.EN), Set.of(), NOW))
-                .isInstanceOf(ActivityDomainException.class)
-                .hasMessageContaining("currency");
+    void aTranslationIsWholeOrAbsent() {
+        ActivityText original = new ActivityText("Titre", "Résumé", "Description", "Le port", "Repas", null, null);
+        ActivityText partial = text("Title");
+        assertThatThrownBy(() -> ActivityRevision.start(activity.getId(),
+                content(Map.of(TextLanguage.FR, original, TextLanguage.EN, partial), 1000, PHOTO), NOW).submit(NOW))
+                .isInstanceOfSatisfying(ActivityDomainException.class,
+                        ex -> assertThat(ex.errorCode()).isEqualTo("TRANSLATION_INCOMPLETE"));
+        var blank = new ActivityText(" ", "", null, null, null, null, null);
+        ActivityContent content = content(Map.of(TextLanguage.FR, original, TextLanguage.AR, blank), 1000, PHOTO);
+        assertThat(content.texts()).containsOnlyKeys(TextLanguage.FR);
+        ActivityRevision.start(activity.getId(), content, NOW).submit(NOW);
     }
 
     @Test
-    void archivedActivityCannotTransition() {
-        Activity activity = draft();
+    void anArchivedActivityIsFinished() {
         activity.archive(NOW);
-        assertThat(activity.getStatus()).isEqualTo(ActivityStatus.ARCHIVED);
-        assertThatThrownBy(() -> activity.submitForReview(NOW)).isInstanceOf(ActivityDomainException.class);
+        assertThatThrownBy(() -> activity.edited(NOW)).isInstanceOf(ActivityDomainException.class);
+        assertThatThrownBy(() -> activity.submitted(NOW)).isInstanceOf(ActivityDomainException.class);
+        assertThatThrownBy(() -> activity.reinstate(NOW)).isInstanceOf(ActivityDomainException.class);
     }
 }

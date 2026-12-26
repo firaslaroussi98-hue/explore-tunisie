@@ -10,6 +10,18 @@ export function formatMoney(minorUnits: number, currency: string, language: Lang
   return format.format(minorUnits / 10 ** digits);
 }
 
+/** "45,5" typed by a person becomes 45500 millimes, without decimals in between. Null when it is not an amount. */
+export function parseDinars(typed: string): number | null {
+  const [, dinars, millimes = ''] = /^(\d{1,6})(?:[.,](\d{1,3}))?$/.exec(typed.trim()) ?? [];
+  return dinars === undefined ? null : Number(dinars + millimes.padEnd(3, '0'));
+}
+
+/** The other way round, for an input: 45500 becomes "45.5". */
+export function toDinars(millimes: number): string {
+  const rest = String(millimes % 1000).padStart(3, '0').replace(/0+$/, '');
+  return `${Math.floor(millimes / 1000)}${rest && `.${rest}`}`;
+}
+
 export function formatDateTime(instant: string, language: Language): string {
   return new Intl.DateTimeFormat(locales[language], { dateStyle: 'full', timeStyle: 'short', timeZone, hourCycle: 'h23' })
     .format(new Date(instant));

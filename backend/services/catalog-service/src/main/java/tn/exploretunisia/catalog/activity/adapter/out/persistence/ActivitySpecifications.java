@@ -49,10 +49,7 @@ public final class ActivitySpecifications {
             }
             if (filter.text() != null && !filter.text().isBlank()) {
                 String like = "%" + filter.text().toLowerCase(java.util.Locale.ROOT) + "%";
-                predicates.add(cb.or(
-                        cb.like(cb.lower(root.get("title")), like),
-                        cb.like(cb.lower(cb.coalesce(root.<String>get("summary"), "")), like),
-                        cb.like(cb.lower(cb.coalesce(root.<String>get("description"), "")), like)));
+                predicates.add(cb.like(cb.lower(root.get("searchText")), like));
             }
             return cb.and(predicates.toArray(Predicate[]::new));
         };

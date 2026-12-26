@@ -52,7 +52,7 @@ class GatewaySecurityTest {
     static void routes(DynamicPropertyRegistry registry) {
         String url = "http://localhost:" + DOWNSTREAM.getAddress().getPort();
         for (String name : List.of("catalog", "booking", "identity", "payment", "review", "notification",
-                "web")) {
+                "images", "web")) {
             registry.add("etx.routes." + name, () -> url);
         }
         registry.add("etx.routes.backoffice", () -> "http://localhost:1"); // nothing listens there
@@ -89,6 +89,14 @@ class GatewaySecurityTest {
     @Test
     void publicCatalogIsReadableWithoutASession() {
         client.get().uri("/api/v1/destinations/el-haouaria").exchange().expectStatus().isOk();
+    }
+
+    @Test
+    void aPhotoCanBeCachedForEverybody() {
+        client.get().uri("/images/signature/photo.webp").header("Cookie", "SESSION=secret").exchange()
+                .expectStatus().isOk().expectHeader().doesNotExist("Set-Cookie");
+        assertThat(RECEIVED).singleElement().satisfies(headers -> assertThat(headers.headerNames()).doesNotContain("Cookie"));
+        client.get().uri("/fr").exchange().expectHeader().exists("Set-Cookie");
     }
 
     @Test

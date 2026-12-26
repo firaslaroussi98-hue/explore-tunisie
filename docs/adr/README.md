@@ -20,6 +20,8 @@ the decision, and its consequences.
 | [0013](0013-money-in-millimes.md) | Money as integer minor units | Accepted |
 | [0014](0014-private-documents.md) | Private documents go straight to an S3 storage | Accepted |
 | [0015](0015-provider-access-in-keycloak.md) | identity-service gives the provider role in Keycloak | Accepted |
+| [0016](0016-activity-versions.md) | A published activity changes only when staff approve a new version | Accepted |
+| [0017](0017-activity-photos.md) | Visitors get resized copies of photos, never the original | Accepted |
 
 ## Adding an ADR
 

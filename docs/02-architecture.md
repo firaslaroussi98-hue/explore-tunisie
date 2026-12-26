@@ -90,10 +90,11 @@ personal data. See [events/README.md](events/README.md).
 Keycloak issues OIDC tokens, which stay in the gateway's session. Services act as OAuth 2.0 resource servers and enforce
 role-based access plus object-level ownership. See [security.md](security.md).
 
-## Media
+## Files
 
-Services store only metadata (object key, type, size, visibility). There is no file storage yet: it
-arrives in milestone 2, with SeaweedFS and presigned uploads.
+Browsers upload straight to a private S3 storage with a short signed link; services keep only the key, type
+and size. Documents are opened by staff only ([ADR-0014](adr/0014-private-documents.md)). Visitors see
+resized copies of photos, made by imgproxy ([ADR-0017](adr/0017-activity-photos.md)).
 
 ## Observability
 

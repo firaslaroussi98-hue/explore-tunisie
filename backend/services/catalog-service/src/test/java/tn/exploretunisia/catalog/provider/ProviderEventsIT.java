@@ -1,5 +1,6 @@
 package tn.exploretunisia.catalog.provider;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -8,11 +9,14 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import tn.exploretunisia.catalog.activity.ActivitySamples;
 import tn.exploretunisia.catalog.activity.adapter.in.web.dto.ActivitySummaryResponse;
-import tn.exploretunisia.catalog.activity.adapter.in.web.dto.CreateActivityRequest;
+import tn.exploretunisia.catalog.activity.application.ActivityEditor;
+import tn.exploretunisia.catalog.activity.application.ActivityModeration;
 import tn.exploretunisia.catalog.activity.application.ActivitySearchFilter;
 import tn.exploretunisia.catalog.activity.application.ActivityService;
 import tn.exploretunisia.catalog.provider.adapter.in.messaging.ProviderEventConsumer;
@@ -43,6 +47,10 @@ class ProviderEventsIT {
     @Autowired
     private ActivityService activities;
     @Autowired
+    private ActivityEditor editor;
+    @Autowired
+    private ActivityModeration moderation;
+    @Autowired
     private KafkaTemplate<String, String> kafka;
     @Autowired
     private JdbcClient jdbc;
@@ -52,12 +60,20 @@ class ProviderEventsIT {
 
     @BeforeEach
     void aPublishedActivity() {
-        activity = activities.createDraft(provider, new CreateActivityRequest("a-" + provider,
-                jdbc.sql("SELECT id FROM category LIMIT 1").query(UUID.class).single(),
-                jdbc.sql("SELECT id FROM destination LIMIT 1").query(UUID.class).single())).id();
-        jdbc.sql("UPDATE activity SET status = 'PUBLISHED', title = 't', price_amount = 1000, "
-                + "price_currency = 'TND', duration_minutes = 60, min_participants = 1, max_participants = 2, "
-                + "published_at = now() WHERE id = ?").param(activity).update();
+        ActivitySamples.signIn(UUID.randomUUID(), provider);
+        var draft = editor.create(ActivitySamples.emptyDraft());
+        activity = draft.id();
+        var ready = editor.save(activity, draft.version(),
+                ActivitySamples.content("Kayak", ActivitySamples.photo(jdbc, activity)));
+        var sent = editor.submit(activity, ready.version());
+        ActivitySamples.signIn(UUID.randomUUID(), null);
+        moderation.approve(activity, sent.version());
+        ActivitySamples.signIn(UUID.randomUUID(), provider);
+    }
+
+    @AfterEach
+    void signOut() {
+        SecurityContextHolder.clearContext();
     }
 
     @Test
@@ -70,7 +86,7 @@ class ProviderEventsIT {
         consumer.onProviderChanged(event(UUID.randomUUID(), 2, "SUSPENDED", "Djerba Kayak"));
         assertThat(visible()).isFalse();
         assertThatThrownBy(() -> activities.getPublic(activity)).isInstanceOf(ResourceNotFoundException.class);
-        assertThat(activities.getForProvider(activity, provider).id()).isEqualTo(activity);
+        assertThat(editor.get(activity).id()).isEqualTo(activity);
 
         consumer.onProviderChanged(event(UUID.randomUUID(), 3, "ACTIVE", "Djerba Kayak"));
         assertThat(visible()).isTrue();

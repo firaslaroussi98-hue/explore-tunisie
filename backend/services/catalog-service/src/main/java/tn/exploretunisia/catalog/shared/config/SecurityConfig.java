@@ -15,6 +15,6 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/v1/activities", "/api/v1/activities/*",
                         "/api/v1/categories", "/api/v1/destinations", "/api/v1/destinations/*").permitAll()
                 .requestMatchers("/api/v1/provider/activities", "/api/v1/provider/activities/**").hasRole("PROVIDER")
-                .requestMatchers("/api/v1/admin/activities/**").hasAnyRole("MODERATOR", "ADMIN");
+                .requestMatchers("/api/v1/admin/activities", "/api/v1/admin/activities/**").hasAnyRole("MODERATOR", "ADMIN");
     }
 }

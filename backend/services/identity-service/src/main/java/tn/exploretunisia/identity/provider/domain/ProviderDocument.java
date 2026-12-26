@@ -101,6 +101,11 @@ public class ProviderDocument {
         status = Status.DELETING;
     }
 
+    /** Unfinished for too long, also when a check never ended. */
+    public void giveUp() {
+        status = Status.DELETING;
+    }
+
     /** The checked file is not what was announced. */
     public void refuse() {
         status = Status.DELETING;

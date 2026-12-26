@@ -7,24 +7,21 @@ The main entities of each service.
 ```
 Category 1───* Activity *───1 Destination
                    │
-                   ├──* ActivityMedia        (metadata of a stored file)
-                   ├──* ActivityStatusHistory (moderation audit trail)
-                   ├──* languages  (activity_language: LanguageCode)
-                   └──* tags       (activity_tag: String)
+                   ├──* ActivityRevision      (one version, as written by the provider)
+                   ├──* ActivityPhoto         (metadata of a stored file)
+                   └──* ActivityStatusHistory (who did what, and why)
 ```
 
-- **Activity** (aggregate root): id, providerId, slug (unique), title, summary, description,
-  categoryId, destinationId, status, durationMinutes, min/maxParticipants, priceAmount +
-  priceCurrency, meetingPoint, latitude/longitude, cancellationPolicyCode, included/excluded
-  items, requirements, languages, tags, createdAt/updatedAt/publishedAt, version.
-  A draft may be incomplete; a title, a price and a language are required to submit it.
-  Business rules (transitions, price > 0, max ≥ min, currency format, publication
-  readiness) live on the entity.
+- **Activity** (aggregate root): the public state, copied from the last approved version, and the status.
+  Before the first approval it only holds the category and destination.
+- **ActivityRevision**: status (`DRAFT`, `PENDING_REVIEW`, `REJECTED`, `APPROVED`), reason of the decision, and
+  the content as JSON: texts per language with one original, category, destination, duration, group size, price,
+  position, cancellation policy, spoken languages, tags, photos in order. At most one is open per activity.
+  See [ADR-0016](adr/0016-activity-versions.md).
+- **ActivityPhoto**: status, storage keys, MIME type, size. The first photo of a version is its cover.
 - **Category**: code (unique), localized names (EN/FR/AR), sortOrder, active. Reference data.
 - **Destination**: slug (unique), localized names and summaries, countryCode, region, lat/lng, active.
-- **ActivityMedia**: objectKey (unique), mediaType (IMAGE/VIDEO), mimeType, sizeBytes,
-  sortOrder, visibility (PUBLIC/PRIVATE). The file itself is in object storage (milestone 2).
-- **ActivityStatusHistory**: from/to status, changedBy, reason, changedAt.
+- **ActivityStatusHistory**: action, from/to status, changedBy, reason, changedAt.
 
 ## booking-service (`booking_db`)
 

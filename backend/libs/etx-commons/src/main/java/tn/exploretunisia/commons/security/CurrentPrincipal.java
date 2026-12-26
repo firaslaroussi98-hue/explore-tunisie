@@ -26,6 +26,11 @@ public class CurrentPrincipal {
         return UUID.fromString(claim);
     }
 
+    /** Staff may also be a provider; they must not decide about themselves. */
+    public boolean actsFor(UUID providerId) {
+        return providerId.toString().equals(token().getClaimAsString("provider_id"));
+    }
+
     /** The caller's address, only when Keycloak verified it. */
     public Optional<String> verifiedEmail() {
         return Boolean.TRUE.equals(token().getClaimAsBoolean("email_verified"))
