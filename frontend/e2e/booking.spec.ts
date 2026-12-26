@@ -82,7 +82,7 @@ test('a provider opens dates, and travelers find, hold and give up places', asyn
   await expect(other.getByText('Cette réservation n’existe pas.')).toBeVisible();
   await page.reload();
   await expect(page.getByText('3 sur 3 places prises')).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Pas encore confirmée' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Non payée' })).toBeVisible();
   await expect(page.getByText('أمل التجربة')).toHaveCount(0);
   await expectAccessible(page);
 

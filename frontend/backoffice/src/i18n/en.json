@@ -79,7 +79,7 @@
     "bookedOn": "Booked on {{date}}",
     "adults": "Adults: {{number}}",
     "children": "Children: {{number}}",
-    "notPaid": "Not confirmed yet",
+    "notPaid": "Not paid",
     "came": "Came",
     "noShow": "Did not come",
     "noShowHint": "This booking will be marked as a no-show. This cannot be undone."

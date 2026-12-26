@@ -79,7 +79,7 @@
     "bookedOn": "Réservé le {{date}}",
     "adults": "Adultes : {{number}}",
     "children": "Enfants : {{number}}",
-    "notPaid": "Pas encore confirmée",
+    "notPaid": "Non payée",
     "came": "Venu",
     "noShow": "Absent",
     "noShowHint": "Cette réservation sera notée comme absence. Ce choix est définitif."

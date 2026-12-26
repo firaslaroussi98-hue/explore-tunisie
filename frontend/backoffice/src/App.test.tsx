@@ -223,7 +223,7 @@ it('asks who came only after the outing', async () => {
   });
   fireEvent.click(await screen.findByRole('button', { name: 'Came' }));
   await waitFor(() => expect(requests).toContain('POST /provider/bookings/b1/completion'));
-  expect(screen.getByText('Not confirmed yet')).toBeVisible();
+  expect(screen.getByText('Not paid')).toBeVisible();
   expect(screen.getAllByRole('link', { name: '+216 20 000 000' })[0]).toHaveAttribute('href', 'tel:+21620000000');
 });
 

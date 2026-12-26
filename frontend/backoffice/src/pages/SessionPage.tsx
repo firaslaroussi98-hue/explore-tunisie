@@ -66,7 +66,7 @@ function Session({ session, path }: { session: ProviderSession; path: string }) 
       <div className="space-y-3">
         <h1 className="text-4xl"><bdi>{session.activityTitle}</bdi></h1>
         <p className="text-lg first-letter:uppercase">{formatDateTime(session.startAt, language)}</p>
-        <Status of="session" value={session.status} />
+        {(coming || session.status !== 'OPEN') && <Status of="session" value={session.status} />}
         {!session.activityAvailable && <Notice>{t('sessions.unavailable')}</Notice>}
       </div>
       <dl className="grid gap-x-8 gap-y-4 sm:grid-cols-3">
