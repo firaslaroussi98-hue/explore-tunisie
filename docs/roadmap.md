@@ -6,7 +6,7 @@ The milestones are defined in section 8 of [the brief](BRIEF.md). One at a time.
 | --- | --- | --- |
 | 1 | Foundation | Done, approved on 2026-12-25 |
 | 2 | Providers | Done, approved on 2026-12-26 |
-| 3 | Activities | Built, waiting for approval |
+| 3 | Activities | Done, approved on 2026-12-26 |
 | 4 to 12 | Discovery, booking, payment, cancellation, notifications, reviews, back office, hardening, production | Not started |
 
 Parts of later milestones already exist in the backend, from before the brief. They are tested but
