@@ -21,6 +21,13 @@ it('gives full addresses to search engines', () => {
   expect(meta).toContainEqual({ 'script:ld+json': { '@context': 'https://schema.org', '@type': 'TouristTrip' } });
 });
 
+it('keeps the page number in the address for search engines, and drops the filters', () => {
+  const address = (search: string) => pageMeta({ title: 'Kayak', pathname: '/fr/activities', search, site })
+    .flatMap((tag) => ('href' in tag ? [tag.href] : []));
+  expect(address('?q=mer&page=2')).toEqual(['fr', 'fr', 'ar', 'en'].map((language) => `https://example.tn/${language}/activities?page=2`));
+  expect(address('?q=mer&page=0')[0]).toBe('https://example.tn/fr/activities');
+});
+
 it('shortens at a word', () => {
   expect(shorten('  one\n two ')).toBe('one two');
   expect(shorten('un deux trois', 9)).toBe('un deux…');

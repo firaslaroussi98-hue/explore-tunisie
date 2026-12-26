@@ -30,7 +30,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 
 export function meta({ params, matches, location }: Route.MetaArgs) {
   const { t } = createI18n(isLanguage(params.lang) ? params.lang : defaultLanguage, '');
-  return pageMeta({ title: t('activities.title'), description: t('activities.description'), pathname: location.pathname, site: matches[0].loaderData });
+  return pageMeta({ title: t('activities.title'), description: t('activities.description'), pathname: location.pathname, search: location.search, site: matches[0].loaderData });
 }
 
 export default function Activities({ loaderData }: Route.ComponentProps) {

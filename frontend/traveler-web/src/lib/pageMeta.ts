@@ -1,3 +1,4 @@
+import { pageNumber } from '@shared/components/Pager';
 import { isLanguage, languages, translatedPath } from '@shared/languages';
 
 type Site = { siteName: string; publicUrl: string } | undefined;
@@ -10,6 +11,8 @@ interface PageMeta {
   /** What the page is about, for search engines (schema.org). */
   data?: Record<string, unknown>;
   pathname: string;
+  /** Of a page with a list. Only the page number matters to search engines, not the filters. */
+  search?: string;
   site: Site;
 }
 
@@ -17,19 +20,21 @@ interface PageMeta {
 export const absolute = (address: string, site: Site) => new URL(address, site?.publicUrl ?? 'http://localhost').href;
 
 /** Title, description, canonical address and the same page in the other languages. */
-export function pageMeta({ title, description, image, data, pathname, site }: PageMeta) {
+export function pageMeta({ title, description, image, data, pathname, search, site }: PageMeta) {
   const language = pathname.split('/')[1];
+  const number = pageNumber(new URLSearchParams(search).get('page'));
+  const page = number > 0 ? `?page=${number}` : '';
   return [
     { title: site && title !== site.siteName ? `${title} · ${site.siteName}` : title },
     ...(description ? [{ name: 'description', content: description }, { property: 'og:description', content: description }] : []),
     { property: 'og:title', content: title },
     { property: 'og:type', content: 'website' },
-    { property: 'og:url', content: absolute(pathname, site) },
+    { property: 'og:url', content: absolute(pathname + page, site) },
     ...(image ? [{ property: 'og:image', content: absolute(image, site) }, { name: 'twitter:card', content: 'summary_large_image' }] : []),
     ...(isLanguage(language) ? [{ property: 'og:locale', content: language }] : []),
-    { tagName: 'link', rel: 'canonical', href: absolute(pathname, site) },
+    { tagName: 'link', rel: 'canonical', href: absolute(pathname + page, site) },
     ...languages.map((other) => ({
-      tagName: 'link', rel: 'alternate', hrefLang: other, href: absolute(translatedPath(pathname, other), site),
+      tagName: 'link', rel: 'alternate', hrefLang: other, href: absolute(translatedPath(pathname, other) + page, site),
     })),
     ...(data ? [{ 'script:ld+json': { '@context': 'https://schema.org', ...data } }] : []),
   ];

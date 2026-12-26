@@ -28,6 +28,7 @@ export function meta({ loaderData, matches, location }: Route.MetaArgs) {
     description: shorten(description),
     data: { '@type': 'Organization', name: businessName, description: shorten(description, 500), url: absolute(location.pathname, site) },
     pathname: location.pathname,
+    search: location.search,
     site,
   });
 }

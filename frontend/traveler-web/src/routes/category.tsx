@@ -28,7 +28,7 @@ export function meta({ loaderData, params, matches, location }: Route.MetaArgs) 
   const language = isLanguage(params.lang) ? params.lang : defaultLanguage;
   const name = nameOf(loaderData.category, language);
   return pageMeta({
-    title: name, description: createI18n(language, '').t('category.description', { name }), pathname: location.pathname, site: matches[0].loaderData,
+    title: name, description: createI18n(language, '').t('category.description', { name }), pathname: location.pathname, search: location.search, site: matches[0].loaderData,
   });
 }
 
