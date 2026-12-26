@@ -13,8 +13,8 @@ public enum NotificationType {
     BOOKING_CANCELLED(TRAVELER, true),
     REFUND_COMPLETED(TRAVELER, true),
     BOOKING_REMINDER(TRAVELER, true),
-    /** For milestone 9: nothing creates it yet. */
-    REVIEW_REMINDER(TRAVELER, false),
+    /** After the outing, once: how was it? */
+    REVIEW_REMINDER(TRAVELER, true),
 
     PROVIDER_BOOKING_CONFIRMED(PROVIDER, true),
     PROVIDER_BOOKING_CANCELLED(PROVIDER, true),
@@ -26,7 +26,9 @@ public enum NotificationType {
     ACTIVITY_APPROVED(PROVIDER, true),
     ACTIVITY_REJECTED(PROVIDER, true),
     ACTIVITY_SUSPENDED(PROVIDER, true),
-    ACTIVITY_REINSTATED(PROVIDER, true);
+    ACTIVITY_REINSTATED(PROVIDER, true),
+    /** On the site only: it can wait until they open their space. */
+    PROVIDER_REVIEW_PUBLISHED(PROVIDER, false);
 
     private final Audience audience;
     private final boolean emailed;

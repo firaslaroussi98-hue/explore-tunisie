@@ -44,7 +44,7 @@ public class EmailWriter {
         }
         Map<String, String> facts = facts(details, texts, LOCALES.get(language));
         String link = siteUrl + path(type, details, language);
-        String action = texts.getString("action." + (details.bookingId() == null ? type.audience() : "BOOKING"));
+        String action = texts.getString("action." + actionKey(type, details));
         String footer = texts.getString("footer").replace("{site}", siteName);
         return new Email(subject, text(message, facts, action, link, footer),
                 html(language, subject, message, facts, action, link, footer));
@@ -53,6 +53,13 @@ public class EmailWriter {
     private static String textKey(NotificationType type, NotificationDetails details) {
         boolean cancelled = type == NotificationType.BOOKING_CANCELLED && details.cancelledBy() != null;
         return type + ".text" + (cancelled ? "." + details.cancelledBy() : "");
+    }
+
+    private static String actionKey(NotificationType type, NotificationDetails details) {
+        if (type == NotificationType.REVIEW_REMINDER) {
+            return "REVIEW";
+        }
+        return details.bookingId() == null ? type.audience().name() : "BOOKING";
     }
 
     private static String refundKey(NotificationDetails details) {
@@ -97,6 +104,7 @@ public class EmailWriter {
                     "/backoffice/" + language + "/activities/" + details.activityId();
             case PROVIDER_APPROVED, PROVIDER_REJECTED, PROVIDER_CHANGES_REQUESTED, PROVIDER_SUSPENDED,
                  PROVIDER_REACTIVATED -> "/backoffice/" + language + "/application";
+            case REVIEW_REMINDER -> "/" + language + "/bookings/" + details.bookingId() + "/review";
             default -> "/" + language + "/bookings/" + details.bookingId();
         };
     }
