@@ -10,7 +10,7 @@ import { Notice } from '@shared/components/Notice';
 import { dayOf, formatDateTime, formatMoney } from '@shared/format';
 import { useLanguage } from '@shared/useLanguage';
 import { Loaded } from '../components/Loaded';
-import { ReasonDialog } from '../components/ReasonDialog';
+import { ReasonDialog } from '@shared/components/ReasonDialog';
 import { Status } from '../components/Status';
 
 export function SessionPage() {

@@ -13,13 +13,15 @@ export type Destination = With<Catalog['schemas']['DestinationResponse'],
   'id' | 'slug' | 'nameFr' | 'nameAr' | 'nameEn' | 'summaryFr' | 'summaryAr' | 'summaryEn'>;
 export type Category = With<Catalog['schemas']['CategoryResponse'], 'id' | 'code' | 'nameFr' | 'nameAr' | 'nameEn'>;
 export type Photo = Required<Catalog['schemas']['PhotoResponse']>;
+/** Missing when nobody has reviewed it yet. */
+export type Rating = Required<Catalog['schemas']['Rating']>;
 export type ActivitySummary = Omit<With<Catalog['schemas']['ActivitySummaryResponse'],
-  'id' | 'originalLanguage' | 'durationMinutes' | 'priceAmount' | 'priceCurrency'>, 'texts' | 'photo'>
-  & { texts: Partial<Record<TextLanguage, { title: string; summary: string }>>; photo?: Photo };
+  'id' | 'originalLanguage' | 'durationMinutes' | 'priceAmount' | 'priceCurrency'>, 'texts' | 'photo' | 'rating'>
+  & { texts: Partial<Record<TextLanguage, { title: string; summary: string }>>; photo?: Photo; rating?: Rating };
 export type ActivityText = Catalog['schemas']['ActivityText'];
 export type ActivityDetail = Omit<With<Catalog['schemas']['ActivityDetailResponse'],
   'id' | 'title' | 'originalLanguage' | 'durationMinutes' | 'minParticipants' | 'maxParticipants' | 'priceAmount' | 'priceCurrency'>,
-  'texts' | 'photos'> & { texts: Partial<Record<TextLanguage, ActivityText>>; photos: Photo[] };
+  'texts' | 'photos' | 'rating'> & { texts: Partial<Record<TextLanguage, ActivityText>>; photos: Photo[]; rating?: Rating };
 /** One version, as its provider writes it. In a draft anything else may still be missing. */
 export type ActivityContent = Omit<With<Catalog['schemas']['ActivityContent'],
   'categoryId' | 'destinationId' | 'originalLanguage' | 'languages' | 'photos'>, 'texts'>
@@ -58,9 +60,17 @@ export type EarningsLine = With<Pay['schemas']['LedgerEntryResponse'], 'id' | 't
 export type SupportBooking = With<Booking['schemas']['SupportBookingResponse'],
   'id' | 'scheduleId' | 'activityTitle' | 'status' | 'sessionStartAt' | 'participantsCount' | 'totalAmount' | 'totalCurrency' | 'createdAt'
   | 'sessionPaidBookings'>;
-export type PublicReview = With<Review['schemas']['PublicReviewResponse'], 'id' | 'rating' | 'createdAt'>;
-/** Staff only: includes the author and the moderation fields. */
-export type ModeratedReview = With<Review['schemas']['ReviewResponse'], 'id' | 'activityId' | 'rating' | 'createdAt'>;
+export type PublicReview = With<Review['schemas']['PublicReviewResponse'], 'id' | 'activityId' | 'rating'>;
+export type ReviewSummary = Required<Review['schemas']['ReviewSummaryResponse']>;
+export type MyReview = With<Review['schemas']['MyReviewResponse'], 'id' | 'activityId' | 'rating' | 'status' | 'createdAt'>;
+/** Of a completed booking: whether it can be reviewed, and what was written. */
+export type BookingReview = Omit<With<Review['schemas']['BookingReviewResponse'], 'activityId' | 'open'>, 'review'> & { review?: MyReview };
+type Reply = Required<Review['schemas']['ReplyResponse']>;
+export type ReportTarget = NonNullable<Review['schemas']['ReportReviewRequest']['target']>;
+export type ProviderReview = Omit<With<Review['schemas']['ProviderReviewResponse'], 'id' | 'activityId' | 'rating'>, 'reply'> & { reply?: Reply };
+/** Staff only. It does not say who wrote or reported it. */
+export type StaffReview = Omit<With<Review['schemas']['StaffReviewResponse'], 'id' | 'activityId' | 'createdAt'>, 'reply' | 'reports'>
+  & { reply?: Reply; reports: Required<Review['schemas']['Report']>[] };
 export type AppNotification = With<Notification['schemas']['NotificationResponse'],
   'id' | 'type' | 'details' | 'isRead' | 'createdAt'>;
 /** Where a message is read: the public site or the back office. */

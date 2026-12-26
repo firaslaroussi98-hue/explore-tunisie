@@ -7,7 +7,7 @@ import { formatDateTime, formatSize } from '@shared/format';
 import { useLanguage } from '@shared/useLanguage';
 import { Failure } from '@shared/components/Failure';
 import { Loaded } from '../components/Loaded';
-import { ReasonDialog } from '../components/ReasonDialog';
+import { ReasonDialog } from '@shared/components/ReasonDialog';
 import { Status } from '../components/Status';
 
 export function ReviewApplicationPage() {

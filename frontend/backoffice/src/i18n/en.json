@@ -21,7 +21,8 @@
     "finance/earnings": "Providers to pay",
     "support/bookings": "Booking support",
     "notifications": "Notifications",
-    "unread": "Notifications ({{unread}})"
+    "unread": "Notifications ({{unread}})",
+    "reviews": "My reviews"
   },
   "common": {
     "loading": "Loading…",
@@ -97,7 +98,25 @@
   "reviews": {
     "empty": "No review to check.",
     "rating": "Rating: {{rating}} out of 5",
-    "activity": "View the activity"
+    "activity": "View the activity",
+    "noComment": "No comment.",
+    "reply": "Answer from the provider",
+    "reports": "Reports: {{number}}",
+    "keep": {
+      "REVIEW": "Keep the review",
+      "REPLY": "Keep the answer"
+    },
+    "remove": {
+      "REVIEW": "Remove the review",
+      "REPLY": "Remove the answer"
+    },
+    "none": "You have not received a review yet.",
+    "providerHint": "Only published reviews are here. You can answer each of them once.",
+    "answer": "Answer",
+    "answerHint": "Your answer",
+    "answerOnce": "Everybody can read your answer once our team has checked it. You cannot change it or send another one. Do not write anything personal about the traveler.",
+    "yourReply": "Your answer",
+    "replyRefused": "Our team did not publish this answer, or took it down. Nobody can read it on the site."
   },
   "staff": {
     "filter": "Filter by status",
@@ -176,6 +195,16 @@
       "FAILED": "Refused",
       "MANUAL_REQUIRED": "Result unknown",
       "BY_HAND": "To return by hand"
+    },
+    "reviews": {
+      "PENDING": "New reviews",
+      "REPLIES": "Answers",
+      "REPORTED": "Reported"
+    },
+    "reply": {
+      "PENDING": "Being checked",
+      "APPROVED": "Published",
+      "REJECTED": "Not published"
     }
   },
   "problem": {
@@ -239,7 +268,12 @@
     "IDEMPOTENCY_KEY_REUSED": "A transfer was already recorded from this form. Check the list before you try again.",
     "PAYOUT_ALREADY_REVERSED": "This transfer is already taken back.",
     "OWN_EARNINGS": "These are your own earnings. Another member of the team must decide.",
-    "OWN_PAYMENT": "This payment is your own. Another member of the team must decide."
+    "OWN_PAYMENT": "This payment is your own. Another member of the team must decide.",
+    "REVIEW_NOT_FOUND": "This review is no longer online.",
+    "REVIEW_ALREADY_ANSWERED": "You have already answered this review.",
+    "REVIEW_OWN_DECISION": "This review is yours or about your activity. Another member of the team must decide.",
+    "REVIEW_NOTHING_REPORTED": "A decision was already made.",
+    "REVIEW_STATE_CONFLICT": "The state of this review has changed in the meantime."
   },
   "activity": {
     "new": "New activity",
@@ -468,7 +502,14 @@
       "ACTIVITY_APPROVED": "Your activity is online",
       "ACTIVITY_REJECTED": "Your activity needs corrections",
       "ACTIVITY_SUSPENDED": "Your activity is suspended",
-      "ACTIVITY_REINSTATED": "Your activity is online again"
+      "ACTIVITY_REINSTATED": "Your activity is online again",
+      "PROVIDER_REVIEW_PUBLISHED": "You received a review"
     }
+  },
+  "report": {
+    "REVIEW": "Report this review",
+    "REPLY": "Report this answer",
+    "reason": "Explain the problem to our team",
+    "sent": "Thank you. Our team will check it."
   }
 }

@@ -1638,6 +1638,9 @@
           },
           "photo": {
             "$ref": "#/components/schemas/PhotoResponse"
+          },
+          "rating": {
+            "$ref": "#/components/schemas/Rating"
           }
         }
       },
@@ -1668,6 +1671,19 @@
           },
           "hasNext": {
             "type": "boolean"
+          }
+        }
+      },
+      "Rating": {
+        "type": "object",
+        "properties": {
+          "average": {
+            "type": "number",
+            "format": "double"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },
@@ -1788,6 +1804,9 @@
             "items": {
               "$ref": "#/components/schemas/PhotoResponse"
             }
+          },
+          "rating": {
+            "$ref": "#/components/schemas/Rating"
           }
         }
       }

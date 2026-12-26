@@ -11,7 +11,7 @@ import { ActivityStatus } from '../components/ActivityLines';
 import { ActivityVersion } from '../components/ActivityVersion';
 import { Failure } from '@shared/components/Failure';
 import { Loaded } from '../components/Loaded';
-import { ReasonDialog } from '../components/ReasonDialog';
+import { ReasonDialog } from '@shared/components/ReasonDialog';
 
 export function ReviewActivityPage() {
   const { t } = useTranslation();

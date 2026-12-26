@@ -13,6 +13,7 @@ import { PaymentsPage } from './pages/PaymentsPage';
 import { PayoutPage } from './pages/PayoutPage';
 import { PayoutsPage } from './pages/PayoutsPage';
 import { ProfilePage } from './pages/ProfilePage';
+import { ProviderReviewsPage } from './pages/ProviderReviewsPage';
 import { RefundsPage } from './pages/RefundsPage';
 import { ReviewActivityPage } from './pages/ReviewActivityPage';
 import { ReviewApplicationPage } from './pages/ReviewApplicationPage';
@@ -49,6 +50,7 @@ export const routes: RouteObject[] = [
           { path: 'sessions/new', element: <NewSessionPage /> },
           { path: 'sessions/:id', element: <SessionPage /> },
           { path: 'bookings', element: <BookingsPage /> },
+          { path: 'reviews', element: <ProviderReviewsPage /> },
           { path: 'earnings', element: <EarningsPage /> },
           { path: 'profile', element: <ProfilePage /> },
         ],

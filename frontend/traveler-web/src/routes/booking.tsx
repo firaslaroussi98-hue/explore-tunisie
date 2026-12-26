@@ -119,6 +119,12 @@ function Booking({ id }: { id: string }) {
       {booking.status === 'EXPIRED' && <Notice>{t('booking.expired')}</Notice>}
       {!waiting && (step === 'late' || step === 'unclear') && <p role="status" className="bg-surf p-7">{t(`payment.${step}Ended`)}</p>}
       {booking.status === 'CONFIRMED' && <Notice>{t('booking.confirmed')}</Notice>}
+      {booking.status === 'COMPLETED' && (
+        <section className="bg-surf p-7">
+          <h3 className="text-xl">{t('review.invitation')}</h3>
+          <Link className="button mt-4" to={`/${language}/bookings/${booking.id}/review`}>{t('review.title')}</Link>
+        </section>
+      )}
       {ifCancelled && (
         <section className="space-y-3">
           <h3 className="text-xl">{t('activity.cancellation')}</h3>

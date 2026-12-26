@@ -21,7 +21,8 @@
     "finance/earnings": "Prestataires à payer",
     "support/bookings": "Aide aux réservations",
     "notifications": "Notifications",
-    "unread": "Notifications ({{unread}})"
+    "unread": "Notifications ({{unread}})",
+    "reviews": "Avis reçus"
   },
   "common": {
     "loading": "Chargement…",
@@ -97,7 +98,25 @@
   "reviews": {
     "empty": "Aucun avis à vérifier.",
     "rating": "Note : {{rating}} sur 5",
-    "activity": "Voir l’activité"
+    "activity": "Voir l’activité",
+    "noComment": "Sans commentaire.",
+    "reply": "Réponse du prestataire",
+    "reports": "Signalements : {{number}}",
+    "keep": {
+      "REVIEW": "Garder l’avis",
+      "REPLY": "Garder la réponse"
+    },
+    "remove": {
+      "REVIEW": "Retirer l’avis",
+      "REPLY": "Retirer la réponse"
+    },
+    "none": "Vous n’avez pas encore reçu d’avis.",
+    "providerHint": "Seuls les avis publiés sont ici. Vous pouvez répondre une fois à chacun.",
+    "answer": "Répondre",
+    "answerHint": "Votre réponse",
+    "answerOnce": "Tout le monde pourra lire votre réponse, dès que notre équipe l’aura vérifiée. Vous ne pourrez pas la modifier ni en envoyer une autre. N’écrivez rien de personnel sur le voyageur.",
+    "yourReply": "Votre réponse",
+    "replyRefused": "Notre équipe n’a pas publié cette réponse, ou l’a retirée. Personne ne peut la lire sur le site."
   },
   "staff": {
     "filter": "Filtrer par état",
@@ -176,6 +195,16 @@
       "FAILED": "Refusé",
       "MANUAL_REQUIRED": "Résultat inconnu",
       "BY_HAND": "À renvoyer à la main"
+    },
+    "reviews": {
+      "PENDING": "Nouveaux avis",
+      "REPLIES": "Réponses",
+      "REPORTED": "Signalés"
+    },
+    "reply": {
+      "PENDING": "En vérification",
+      "APPROVED": "Publiée",
+      "REJECTED": "Non publiée"
     }
   },
   "problem": {
@@ -239,7 +268,12 @@
     "IDEMPOTENCY_KEY_REUSED": "Un virement a déjà été enregistré depuis ce formulaire. Vérifiez la liste avant de recommencer.",
     "PAYOUT_ALREADY_REVERSED": "Ce virement est déjà annulé.",
     "OWN_EARNINGS": "Ce sont vos propres revenus. Un autre membre de l’équipe doit décider.",
-    "OWN_PAYMENT": "Ce paiement est le vôtre. Un autre membre de l’équipe doit décider."
+    "OWN_PAYMENT": "Ce paiement est le vôtre. Un autre membre de l’équipe doit décider.",
+    "REVIEW_NOT_FOUND": "Cet avis n’est plus en ligne.",
+    "REVIEW_ALREADY_ANSWERED": "Vous avez déjà répondu à cet avis.",
+    "REVIEW_OWN_DECISION": "Cet avis est le vôtre ou concerne votre activité. Un autre membre de l’équipe doit décider.",
+    "REVIEW_NOTHING_REPORTED": "Une décision a déjà été prise.",
+    "REVIEW_STATE_CONFLICT": "L’état de cet avis a changé entre-temps."
   },
   "activity": {
     "new": "Nouvelle activité",
@@ -468,7 +502,14 @@
       "ACTIVITY_APPROVED": "Votre activité est en ligne",
       "ACTIVITY_REJECTED": "Votre activité est à corriger",
       "ACTIVITY_SUSPENDED": "Votre activité est suspendue",
-      "ACTIVITY_REINSTATED": "Votre activité est de nouveau en ligne"
+      "ACTIVITY_REINSTATED": "Votre activité est de nouveau en ligne",
+      "PROVIDER_REVIEW_PUBLISHED": "Vous avez reçu un avis"
     }
+  },
+  "report": {
+    "REVIEW": "Signaler cet avis",
+    "REPLY": "Signaler cette réponse",
+    "reason": "Expliquez le problème à notre équipe",
+    "sent": "Merci. Notre équipe va vérifier."
   }
 }

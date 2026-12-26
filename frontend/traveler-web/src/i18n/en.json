@@ -237,7 +237,11 @@
     "TOO_MANY_PAYMENT_ATTEMPTS": "Too many tries for this booking. Cancel it, then book again.",
     "PAYMENT_PROVIDER_UNAVAILABLE": "The payment partner is not answering. Nothing was charged. Try again in a moment.",
     "CANCELLATION_TOO_LATE": "The outing has started: the booking can no longer be cancelled.",
-    "REFUND_CHANGED": "The refund has changed in the meantime and nothing was cancelled. Read the new amount before you confirm."
+    "REFUND_CHANGED": "The refund has changed in the meantime and nothing was cancelled. Read the new amount before you confirm.",
+    "REVIEW_ALREADY_EXISTS": "You have already reviewed this booking.",
+    "REVIEW_WINDOW_CLOSED": "The 30 days to write a review are over.",
+    "REVIEW_OWN_ACTIVITY": "You cannot review your own activity.",
+    "REVIEW_NOT_FOUND": "This review is no longer online."
   },
   "payment": {
     "preparing": "Preparing the payment…",
@@ -258,5 +262,43 @@
       "BOOKING_CANCELLED": "Your booking was cancelled."
     },
     "refundingPart": "You are getting {{amount}} back of the {{paid}} you paid. This can take a few days."
+  },
+  "review": {
+    "title": "My review",
+    "invitation": "How was your outing?",
+    "booking": "See the booking",
+    "rating": "Your rating",
+    "comment": "Your comment (optional)",
+    "commentHint": "Do not write any name, phone number or address.",
+    "rules": "Your name is never shown. Our team checks the review before it is published. You cannot change it afterwards, only delete it.",
+    "until": "You can send your review until this date: {{date}}.",
+    "send": "Send my review",
+    "words": {
+      "5": "Excellent",
+      "4": "Very good",
+      "3": "Good",
+      "2": "Disappointing",
+      "1": "Bad"
+    },
+    "status": {
+      "PENDING": "Thank you! Our team checks your review before it is published.",
+      "APPROVED": "Your review is published.",
+      "REJECTED": "Our team did not publish this review, because it does not follow the rules of the site."
+    },
+    "delete": "Delete my review",
+    "deleteHint": "Your review will be erased for good, with the provider’s answer. You cannot write another one for this booking.",
+    "deleted": "Your review is deleted.",
+    "closed": "This booking no longer takes a review: the 30 days are over, or you deleted your review.",
+    "notYet": "This booking cannot be reviewed at the moment. It is possible after the outing, once the provider has confirmed that you came.",
+    "verified": "Verified traveler",
+    "reply": "Answer from the provider",
+    "total": "Reviews: {{total}}",
+    "all": "Read all reviews"
+  },
+  "report": {
+    "REVIEW": "Report this review",
+    "REPLY": "Report this answer",
+    "reason": "Explain the problem to our team",
+    "sent": "Thank you. Our team will check it."
   }
 }

@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { photoWidths, textFor } from '@shared/activity';
+import { RatingLine } from '@/components/Reviews';
 import type { ActivitySummary } from '@shared/api/types';
 import { formatDuration, formatMoney } from '@shared/format';
 import { languageNames } from '@shared/languages';
@@ -43,6 +44,7 @@ export function ActivityTile({ activity, shape, sizes, number, heading: Heading 
         <p className="mt-1 text-muted">
           {formatDuration(activity.durationMinutes, language)} · {formatMoney(activity.priceAmount, activity.priceCurrency, language)} {t('activity.perPerson')}
         </p>
+        <RatingLine rating={activity.rating} className="mt-1" />
         {isOriginal && <p className="mt-1 text-sm text-muted">{t('common.original')} · <span lang={written}>{languageNames[written]}</span></p>}
       </div>
     </article>

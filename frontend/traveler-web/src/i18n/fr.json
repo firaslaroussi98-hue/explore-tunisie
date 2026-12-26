@@ -237,7 +237,11 @@
     "TOO_MANY_PAYMENT_ATTEMPTS": "Trop d’essais pour cette réservation. Annulez-la, puis réservez de nouveau.",
     "PAYMENT_PROVIDER_UNAVAILABLE": "Le partenaire de paiement ne répond pas. Rien n’a été débité. Réessayez dans un instant.",
     "CANCELLATION_TOO_LATE": "La sortie a déjà commencé : la réservation ne peut plus être annulée.",
-    "REFUND_CHANGED": "Le montant remboursé a changé entre-temps et rien n’a été annulé. Lisez le nouveau montant avant de confirmer."
+    "REFUND_CHANGED": "Le montant remboursé a changé entre-temps et rien n’a été annulé. Lisez le nouveau montant avant de confirmer.",
+    "REVIEW_ALREADY_EXISTS": "Vous avez déjà donné votre avis pour cette réservation.",
+    "REVIEW_WINDOW_CLOSED": "Le délai de 30 jours pour donner votre avis est passé.",
+    "REVIEW_OWN_ACTIVITY": "Vous ne pouvez pas donner un avis sur votre propre activité.",
+    "REVIEW_NOT_FOUND": "Cet avis n’est plus en ligne."
   },
   "payment": {
     "preparing": "Le paiement se prépare…",
@@ -258,5 +262,43 @@
       "BOOKING_CANCELLED": "Votre réservation a été annulée."
     },
     "refundingPart": "{{amount}} vous sont remboursés sur les {{paid}} payés. Cela peut prendre quelques jours."
+  },
+  "review": {
+    "title": "Mon avis",
+    "invitation": "Comment était votre sortie ?",
+    "booking": "Voir la réservation",
+    "rating": "Votre note",
+    "comment": "Votre commentaire (facultatif)",
+    "commentHint": "N’écrivez ni nom, ni téléphone, ni adresse.",
+    "rules": "Votre nom n’est jamais affiché. Notre équipe vérifie l’avis avant de le publier. Vous ne pourrez plus le modifier, seulement le supprimer.",
+    "until": "Vous pouvez envoyer votre avis jusqu’à cette date : {{date}}.",
+    "send": "Envoyer mon avis",
+    "words": {
+      "5": "Excellent",
+      "4": "Très bien",
+      "3": "Bien",
+      "2": "Décevant",
+      "1": "Mauvais"
+    },
+    "status": {
+      "PENDING": "Merci ! Notre équipe vérifie votre avis avant de le publier.",
+      "APPROVED": "Votre avis est publié.",
+      "REJECTED": "Notre équipe n’a pas publié cet avis, car il ne respecte pas les règles du site."
+    },
+    "delete": "Supprimer mon avis",
+    "deleteHint": "Votre avis sera effacé pour toujours, avec la réponse du prestataire. Vous ne pourrez pas en écrire un autre pour cette réservation.",
+    "deleted": "Votre avis est supprimé.",
+    "closed": "Cette réservation n’accepte plus d’avis : le délai de 30 jours est passé, ou vous avez supprimé votre avis.",
+    "notYet": "Cette réservation ne peut pas recevoir d’avis pour le moment. C’est possible après la sortie, dès que le prestataire a confirmé votre venue.",
+    "verified": "Voyageur vérifié",
+    "reply": "Réponse du prestataire",
+    "total": "Avis : {{total}}",
+    "all": "Lire tous les avis"
+  },
+  "report": {
+    "REVIEW": "Signaler cet avis",
+    "REPLY": "Signaler cette réponse",
+    "reason": "Expliquez le problème à notre équipe",
+    "sent": "Merci. Notre équipe va vérifier."
   }
 }

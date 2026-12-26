@@ -1,45 +1,89 @@
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router';
 import { api } from '@shared/api/client';
-import type { ModeratedReview } from '@shared/api/types';
+import type { ReportTarget, StaffReview } from '@shared/api/types';
+import { Failure } from '@shared/components/Failure';
+import { ReasonDialog } from '@shared/components/ReasonDialog';
 import { formatDate } from '@shared/format';
 import { useLanguage } from '@shared/useLanguage';
-import { Failure } from '@shared/components/Failure';
 import { List } from '../components/List';
-import { ReasonDialog } from '../components/ReasonDialog';
+import { StatusFilter } from '../components/StatusFilter';
 import { useList } from '../lib/useList';
 
+const queues = { PENDING: '/admin/reviews/pending', REPLIES: '/admin/reviews/replies/pending', REPORTED: '/admin/reviews/reported' };
+type Queue = keyof typeof queues;
+
+/** New reviews, new answers of providers, and what visitors reported. */
 export function ReviewsPage() {
   const { t } = useTranslation();
-  const query = useList<ModeratedReview>('/admin/reviews/pending');
+  const wanted = useSearchParams()[0].get('status') ?? '';
+  const queue = wanted in queues ? wanted as Queue : 'PENDING';
+  const query = useList<StaffReview>(queues[queue]);
   return (
     <>
       <h1 className="mb-6 text-4xl">{t('nav.staff/reviews')}</h1>
-      <List query={query} empty={t('reviews.empty')}>{(review) => <Review review={review} />}</List>
+      <StatusFilter of="reviews" statuses={Object.keys(queues)} current={queue} />
+      <List key={queue} query={query} empty={t('reviews.empty')}>{(review) => <Review review={review} queue={queue} />}</List>
     </>
   );
 }
 
-function Review({ review }: { review: ModeratedReview }) {
+function Review({ review, queue }: { review: StaffReview; queue: Queue }) {
   const { t } = useTranslation();
   const language = useLanguage();
-  const moderate = useMutation({
-    mutationFn: (decision: { status: string; moderatorNotes?: string }) =>
-      api(`/admin/reviews/${review.id}/moderation`, { method: 'POST', body: JSON.stringify(decision) }),
+  const queries = useQueryClient();
+  const decide = useMutation({
+    mutationFn: ({ path, ...decision }: { path: string; status?: string; target?: ReportTarget; decision?: string; moderatorNotes?: string }) =>
+      api(`/admin/reviews/${review.id}/${path}`, { method: 'POST', body: JSON.stringify(decision) }),
+    onSettled: () => queries.invalidateQueries({ queryKey: [queues[queue]] }),
   });
+  const moderation = (path: string) => (
+    <div className="flex flex-wrap gap-3">
+      <button type="button" className="button" disabled={decide.isPending} onClick={() => decide.mutate({ path, status: 'APPROVED' })}>{t('staff.approve')}</button>
+      <ReasonDialog action={t('staff.reject')} hint={t('staff.reasonInternal')} maxLength={500} disabled={decide.isPending}
+                    onConfirm={(moderatorNotes) => decide.mutate({ path, status: 'REJECTED', moderatorNotes })} />
+    </div>
+  );
+  /** One decision for all reports about the same text. */
+  const reported = (target: ReportTarget): ReactNode => {
+    const reports = review.reports.filter((report) => report.target === target);
+    if (queue !== 'REPORTED' || reports.length === 0) return null;
+    return (
+      <div className="space-y-3 border-s-4 border-sun ps-4">
+        <p className="font-medium">{t('reviews.reports', { number: reports.length })}</p>
+        <ul className="space-y-2">
+          {reports.map((report, index) => (
+            <li key={index}><span dir="auto" className="block whitespace-pre-line break-words">{report.reason}</span><span className="text-sm text-muted">{formatDate(report.createdAt, language)}</span></li>
+          ))}
+        </ul>
+        <div className="flex flex-wrap gap-3">
+          <button type="button" className="button" disabled={decide.isPending} onClick={() => decide.mutate({ path: 'reports/decision', target, decision: 'KEEP' })}>{t(`reviews.keep.${target}`)}</button>
+          <ReasonDialog action={t(`reviews.remove.${target}`)} hint={t('staff.reasonInternal')} maxLength={500} disabled={decide.isPending}
+                        onConfirm={(moderatorNotes) => decide.mutate({ path: 'reports/decision', target, decision: 'REMOVE', moderatorNotes })} />
+        </div>
+      </div>
+    );
+  };
   return (
     <article className="space-y-3">
       <h2 className="text-lg">{t('reviews.rating', { rating: review.rating })}</h2>
-      <p className="whitespace-pre-line" dir="auto">{review.comment}</p>
+      {review.comment ? <p className="whitespace-pre-line break-words" dir="auto">{review.comment}</p> : <p className="text-muted">{t('reviews.noComment')}</p>}
       <p className="text-sm text-muted">
-        {formatDate(review.createdAt, language)} · <a className="text-sea underline" href={`/${language}/activities/${review.activityId}`}>{t('reviews.activity')}</a>
+        {formatDate(review.createdAt, language)} · <a className="inline-block py-1 text-sea underline" href={`/${language}/activities/${review.activityId}`}><bdi>{review.activityTitle ?? t('reviews.activity')}</bdi></a>
       </p>
-      <div className="flex flex-wrap gap-3">
-        <button type="button" className="button" disabled={moderate.isPending} onClick={() => moderate.mutate({ status: 'APPROVED' })}>{t('staff.approve')}</button>
-        <ReasonDialog action={t('staff.reject')} hint={t('staff.reasonInternal')} disabled={moderate.isPending}
-                      onConfirm={(moderatorNotes) => moderate.mutate({ status: 'REJECTED', moderatorNotes })} />
-      </div>
-      <Failure error={moderate.error} />
+      {queue === 'PENDING' && moderation('moderation')}
+      {reported('REVIEW')}
+      {review.reply && queue !== 'PENDING' && (
+        <div className="space-y-3 border-s-4 border-line ps-4">
+          <h3 className="font-medium">{t('reviews.reply')}</h3>
+          <p className="whitespace-pre-line break-words" dir="auto">{review.reply.text}</p>
+          {queue === 'REPLIES' && moderation('reply/moderation')}
+          {reported('REPLY')}
+        </div>
+      )}
+      <Failure error={decide.error} />
     </article>
   );
 }

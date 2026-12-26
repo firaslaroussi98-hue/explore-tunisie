@@ -7,7 +7,7 @@ import { formatDateTime } from '@shared/format';
 import { useLanguage } from '@shared/useLanguage';
 import { List } from '../components/List';
 import { MoneyLine } from '../components/MoneyLine';
-import { ReasonDialog } from '../components/ReasonDialog';
+import { ReasonDialog } from '@shared/components/ReasonDialog';
 import { useList } from '../lib/useList';
 
 const path = '/admin/payments/to-check';

@@ -234,7 +234,8 @@
               "ACTIVITY_APPROVED",
               "ACTIVITY_REJECTED",
               "ACTIVITY_SUSPENDED",
-              "ACTIVITY_REINSTATED"
+              "ACTIVITY_REINSTATED",
+              "PROVIDER_REVIEW_PUBLISHED"
             ]
           },
           "details": {
