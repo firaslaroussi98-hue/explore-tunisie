@@ -17,7 +17,8 @@ It works without a `.env` file. Copy `.env.example` to `.env` to change a port o
 | PostgreSQL 18 | `localhost:5433` | One database and one user per service |
 | Kafka 4.4 | `localhost:29092` | `kafka:9092` between containers |
 | Valkey | `localhost:6379` | Sessions and rate limits |
-| SeaweedFS | `localhost:8333` | Private documents; keys in `init/storage/s3.json` |
+| SeaweedFS | `localhost:8333` | Private documents and photos; keys in `init/storage/s3.json` |
+| imgproxy | `localhost:8088` | Resized photos; the gateway serves them at `/images/` |
 | Keycloak | http://localhost:8081 | Imports `infra/keycloak/realm-export.json` at the first start |
 | Mailpit | http://localhost:8025 | Catches every email |
 

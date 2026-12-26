@@ -3,15 +3,20 @@
 ## Activity lifecycle (catalog-service) — implemented
 
 ```
-DRAFT ─────────▶ PENDING_REVIEW ─────────▶ PUBLISHED ─────────▶ SUSPENDED
-  │                   │    │                  │  │                 │
-  │                   │    └──▶ REJECTED      │  └──▶ ARCHIVED     ├──▶ PUBLISHED
-  └───────────────────┴───────────────────────┘                    └──▶ ARCHIVED / DRAFT
-REJECTED ─▶ DRAFT / PENDING_REVIEW / ARCHIVED
+DRAFT ◀──────▶ PENDING_REVIEW ─────────▶ PUBLISHED ◀─────────▶ SUSPENDED
+                 │      ▲
+                 ▼      │
+                 REJECTED ──▶ DRAFT
+Every state ──▶ ARCHIVED (final)
 ```
-Transitions are enforced by `ActivityStatus.canTransitionTo` + `Activity`. Submitting and publishing
-require a title, a positive price with currency, and at least one language. Every change is
-written to `activity_status_history`. Publishing emits `activity.published.v1`.
+
+This is the state of the activity. A published or suspended activity can also have an open version with its own
+state: `DRAFT` → `PENDING_REVIEW` → `APPROVED` or `REJECTED`. The activity itself does not change until
+approval. The provider can take a waiting version back, or discard it.
+
+Sending a version needs all its facts, one photo and one complete language. The rules are in `Activity`,
+`ActivityRevision` and `ActivityStatus`. Every step is written to `activity_status_history`; every change of
+the public state emits an event.
 
 ## Booking lifecycle (booking-service) — implemented
 

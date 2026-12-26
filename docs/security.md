@@ -50,14 +50,19 @@ Uploads and downloads use short-lived signed links to a private storage. The siz
 the content is checked on a copy the applicant cannot change, and every opening by staff is in the audit
 log. See [ADR-0014](adr/0014-private-documents.md).
 
+## Photos
+
+The same upload rules, in a separate bucket. Visitors get signed, resized copies without the place, the camera
+or the name of the photographer; the original stays private. See [ADR-0017](adr/0017-activity-photos.md).
+
 ## Data
 
 - Public reviews contain no author ID and no moderation notes.
 - The email of a profile is the one Keycloak verified. It cannot be sent in a request.
-- Media marked `PRIVATE` are only listed for the provider and for staff.
+- A draft is visible to its provider and to staff. Public answers and events contain approved content only.
 - Tokens, personal data and payment payloads are never logged. Logs carry a correlation ID.
 - Passwords in the Compose file and the realm are for development only.
 
 ## Not done yet
 
-A page to read the audit log (milestone 10), a virus scan of documents and account deletion. See the gaps in [the roadmap](roadmap.md).
+A page to read the audit log (milestone 10), a virus scan of uploads and account deletion. See the gaps in [the roadmap](roadmap.md).

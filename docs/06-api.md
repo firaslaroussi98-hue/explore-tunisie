@@ -36,7 +36,7 @@
 | 404 | Resource not found (or not visible to the caller) |
 | 409 | Conflict: capacity unavailable, illegal state transition, duplicate idempotency key |
 | 422 | Semantically invalid but well-formed request |
-| 503 | Payment provider or document storage unavailable |
+| 503 | Payment provider, file storage or image service unavailable |
 | 500 | Unexpected server error |
 
 ## catalog-service (port 8082)
@@ -46,34 +46,39 @@
 | Method | Path | Description |
 | --- | --- | --- |
 | GET | `/activities` | Search **published** activities. Query: `categoryId`, `destinationId`, `minPrice`, `maxPrice`, `minParticipants`, `language`, `q`, `page`, `size`. Ordered by `publishedAt` desc. |
-| GET | `/activities/{id}` | Published activity detail (includes media and language list). |
+| GET | `/activities/{id}` | Published activity detail with its texts per language and photos. |
 | GET | `/categories` | Active categories (localized names). |
 | GET | `/destinations` | Active destinations. |
 | GET | `/destinations/{slug}` | Destination by slug. |
 
-### Provider — `/api/v1/provider/activities` (role `PROVIDER`, owner-scoped)
+### Provider — `/api/v1/provider/activities` (role `PROVIDER`, own activities only)
 
 | Method | Path | Description |
 | --- | --- | --- |
-| POST | `/` | Create a `DRAFT` activity for the authenticated provider. `201`. |
-| GET | `/` | List the provider's own activities. |
-| GET | `/{id}` | Get one of the provider's own activities. |
-| PATCH | `/{id}` | Update editable details. |
-| POST | `/{id}/submit-review` | `DRAFT`/`REJECTED` → `PENDING_REVIEW`. |
-| POST | `/{id}/archive` | Archive the activity. |
-| POST | `/{id}/media` | Attach a previously uploaded media object by `objectKey`. `201`. |
+| GET | `/` | My activities, with the state of an open version. |
+| POST | `/` | Create a draft. Only the category, destination and original language are required. `201`. |
+| GET | `/{id}` | The public version (`live`), the open version (`open`), photos and history. |
+| PUT | `/{id}` | Save the whole open version. Starts one if there is none. |
+| POST | `/{id}/submit-review` | Send the open version to the staff. |
+| POST | `/{id}/withdraw` | Take a waiting version back. |
+| POST | `/{id}/discard` | Delete the open version of a published activity. |
+| POST | `/{id}/archive` | Archive the activity. Final. |
+| POST | `/{id}/photos` | Announce `{ contentType, sizeBytes }`; returns an upload link. |
+| POST | `/{id}/photos/{photoId}/complete` | Check the uploaded photo; returns the addresses of its copies. |
 
-The provider identity is derived from the `provider_id` JWT claim; without it the answer is `403`.
-A provider can only see/modify activities whose `providerId` matches.
+`PUT` and the actions need the `version` that was read; another one gives `409`
+`CONCURRENT_MODIFICATION`. The provider comes from the `provider_id` claim; without it the answer is `403`.
 
-### Admin — `/api/v1/admin/activities` (role `ADMIN`)
+### Staff — `/api/v1/admin/activities` (roles `MODERATOR`, `ADMIN`)
 
 | Method | Path | Description |
 | --- | --- | --- |
-| GET | `/{id}` | Inspect any activity, including moderation history. |
-| POST | `/{id}/publish` | `PENDING_REVIEW` → `PUBLISHED` (validates publication readiness). |
-| POST | `/{id}/reject` | `PENDING_REVIEW` → `REJECTED`, body `{ "reason": "..." }`. |
-| POST | `/{id}/suspend` | `PUBLISHED` → `SUSPENDED`, body `{ "reason": "..." }`. |
+| GET | `/?status=PENDING_REVIEW` | Activities with a waiting version, oldest first. Also `PUBLISHED`, `SUSPENDED`. |
+| GET | `/{id}` | The same detail as for the provider. |
+| POST | `/{id}/publish` | Approve the waiting version, `{ version }`. |
+| POST | `/{id}/reject` | `{ version, reason }`. The provider reads the reason. |
+| POST | `/{id}/suspend` | `{ reason }`. Hides the activity. |
+| POST | `/{id}/reinstate` | End the suspension. |
 
 ## gateway (port 8080)
 
