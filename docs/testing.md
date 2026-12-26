@@ -15,6 +15,7 @@
   places right.
 - `BookingRulesIT`, `SessionRulesIT`: every rule of ADR-0020. `BookingHttpIT`: the same through HTTP, with roles.
 - `BookingRulesMigrationIT`: bookings from before the rules keep their people.
+- `ProviderAnnouncementMigrationIT`: providers approved before the other services listened are announced again.
 - `ProviderApplicationIT`: a document of another size, another type or another person is refused.
 - `ActivityReviewIT`: an edit stays invisible until it is approved, and only the version that was read can be.
 - `ActivityPhotoIT`: a public copy has no place and no name, and an unsigned address is refused.

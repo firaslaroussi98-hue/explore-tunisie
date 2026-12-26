@@ -47,7 +47,7 @@ emails are retried and then marked as failed. In-app messages work, in English o
 
 **Events.** Payments, refunds and reviews still have one topic per event type, so their order is not guaranteed.
 
-**11. Hardening.** All requests from the site's server share one rate-limit bucket.
+**11. Hardening.** One account can hold all places of three sessions without paying, again and again. All requests from the site's server share one rate-limit bucket.
 
 ## Before milestone 12, the owner confirms
 

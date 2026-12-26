@@ -23,8 +23,8 @@
   "type": "about:blank",
   "title": "Conflict",
   "status": 409,
-  "detail": "Not enough remaining capacity for the requested participants",
-  "code": "CAPACITY_UNAVAILABLE"
+  "detail": "Not enough free places",
+  "code": "SCHEDULE_SOLD_OUT"
 }
 ```
 
@@ -94,7 +94,8 @@
 
 | Method | Path | Description |
 | --- | --- | --- |
-| GET | `/activities/{activityId}/schedules` | Sessions that can be booked, with free places and price. |
+| GET | `/activities/{activityId}/schedules` | Sessions that can be booked, with free places and price. At most 200, from the day `from`. |
+| GET | `/activities/{activityId}/schedules/{id}` | One of them. |
 
 ### Traveler: `/api/v1` (signed in)
 
@@ -105,7 +106,7 @@
 | GET | `/me/bookings` | The caller's bookings. |
 | POST | `/bookings/{id}/cancellation-requests` | Give up a booking that is not paid (body optional `{ "reason": "..." }`). |
 
-`409` codes when booking: `PRICE_CHANGED` (with `totalAmount`, `totalCurrency`), `SCHEDULE_SOLD_OUT` (with
+`409` codes when booking: `PRICE_CHANGED` (with `totalAmount`, `totalCurrency`), `POLICY_CHANGED`, `SCHEDULE_SOLD_OUT` (with
 `remainingCapacity`), `SESSION_CLOSED`, `ACTIVITY_NOT_AVAILABLE`, `TOO_MANY_UNPAID_BOOKINGS`,
 `IDEMPOTENCY_KEY_REUSED` (same key, other content).
 
@@ -202,7 +203,8 @@ Content-Type: application/json
   "children": 1,
   "contactName": "Name of the person who books",
   "contactPhone": "+216 00 000 000",
-  "totalAmount": 90000
+  "totalAmount": 90000,
+  "cancellationPolicy": "FLEXIBLE"
 }
 ```
 
