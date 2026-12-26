@@ -80,7 +80,8 @@ ActivityCopy, ProviderCopy (from events)
 
 ## Other services
 
-- **review_db**: reviews, reports, and the bookings that may be reviewed.
+- **review_db**: reviews with the one answer of the provider, reports, and the completed bookings that may be reviewed. **catalog_db** has a copy
+  of the ratings, without the words.
 - **notification_db**: messages on the site, emails and their state, and a copy of bookings (for the reminder) and of which user is
   which provider. No address, name or phone.
 

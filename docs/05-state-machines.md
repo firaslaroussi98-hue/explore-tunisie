@@ -71,3 +71,18 @@ Refund:   REQUESTED -> PROCESSING -> COMPLETED | FAILED | MANUAL_REQUIRED
   return is `MANUAL_REQUIRED` at once, without being sent.
 - Whoever changes a payment, an attempt or a refund locks the payment first.
 - Every change is one event on `payment.payment.v1`. See [ADR-0021](adr/0021-payment-attempts.md).
+
+## Review
+
+```
+Review:  PENDING -> APPROVED | REJECTED        APPROVED -> REJECTED       (staff)
+         any     -> DELETED                                               (its author; final)
+
+Answer:  (none)  -> PENDING -> APPROVED | REJECTED    APPROVED -> REJECTED
+
+Report:  OPEN    -> KEPT | REMOVED             KEPT | REMOVED -> OPEN   (the same person reports again)
+```
+
+- Only `APPROVED` is public. An answer is public when its review is, too.
+- `REMOVED` puts the reported review or answer in `REJECTED`. It is the only way from `APPROVED` to `REJECTED`.
+- Every change of a review is one event on `review.review.v1`. See [ADR-0024](adr/0024-reviews.md).

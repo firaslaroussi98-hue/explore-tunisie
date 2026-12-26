@@ -12,7 +12,8 @@ The milestones are defined in section 8 of [the brief](BRIEF.md). One at a time.
 | 6 | Payment | Done, approved on 2026-12-26 |
 | 7 | Cancellation | Done, approved on 2026-12-26 |
 | 8 | Notifications | Done, approved on 2026-12-26 |
-| 9 to 12 | Reviews, back office, hardening, production | Not started |
+| 9 | Reviews | Built, waits for approval |
+| 10 to 12 | Back office, hardening, production | Not started |
 
 Parts of later milestones already exist in the backend, from before the brief. They are tested but
 incomplete, and no screen uses most of them.
@@ -38,10 +39,9 @@ answer, finance would return such an amount by hand. Transfers to providers are 
 stored.
 
 **8. Notifications.** Emails only reach the test mailbox: a real email company comes with milestone 12. An email that failed
-for 48 hours is marked, but no page shows it (milestone 10). Finance gets no message (milestone 11), and nobody is invited to write
-a review (milestone 9).
+for 48 hours is marked, but no page shows it (milestone 10). Finance gets no message (milestone 11).
 
-**Events.** Reviews still have one topic per event type, so their order is not guaranteed.
+**9. Reviews.** Staff get no message when something waits, only a list. A refusal is final: staff cannot publish a refused review later. Reviews of an activity that is no longer online stay on the page of its provider: the owner decides whether they should.
 
 **11. Hardening.** One account can hold all places of three sessions without paying, again and again. All requests from the site's server share one rate-limit bucket.
 When a login ends while a page is loading, the gateway can answer 500 ("Session was invalidated") instead of 401.

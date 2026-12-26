@@ -24,6 +24,8 @@
 - `AttemptMigrationIT`: payments from before the attempts keep what was paid.
 - `NotificationServiceIT`: a mail server that is down, then up; two servers sending at once; an event delivered twice; one reminder, and
   none for a cancelled booking. `KeycloakContactsIT`: only a verified address, from a real Keycloak.
+- `ReviewServiceIT`: who can review and until when, two requests at once, answers, reports and staff decisions with their audit log, and what
+  each person can see. `review.spec.ts` moves a paid session into the past in the database (container in `E2E_POSTGRES`).
 - `ProviderApplicationIT`: a document of another size, another type or another person is refused.
 - `ActivityReviewIT`: an edit stays invisible until it is approved, and only the version that was read can be.
 - `ActivityPhotoIT`: a public copy has no place and no name, and an unsigned address is refused.

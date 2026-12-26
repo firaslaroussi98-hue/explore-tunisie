@@ -8,11 +8,11 @@ Every event is wrapped in `EventEnvelope<T>`
 | Field | Description |
 | --- | --- |
 | `eventId` | UUID, unique per event (consumer deduplication key) |
-| `eventType` | e.g. `booking.created.v1`; also the topic name, except on aggregate topics (below) |
+| `eventType` | e.g. `booking.created.v1` |
 | `schemaVersion` | Integer, bumped on breaking payload change |
 | `occurredAt` | Instant the fact became true |
 | `aggregateId` | Id of the aggregate that changed |
-| `aggregateVersion` | Grows with every change; only on aggregate topics so far |
+| `aggregateVersion` | Grows with every change |
 | `correlationId` | Ties the event to the originating request/trace |
 | `payload` | Event-specific, additive-only JSON object |
 
@@ -26,21 +26,20 @@ Every event is wrapped in `EventEnvelope<T>`
   remove them. Breaking changes get a new `*.v2` topic.
 - No unnecessary personal data in payloads; consumers re-fetch details when needed.
 
-The brief asks for one topic per aggregate. `identity.provider.v1`, `catalog.activity.v1`,
-`booking.availability.v1`, `booking.booking.v1` and `payment.payment.v1` work this way: all events of a provider, an activity, a session,
-a booking or a payment in order, each with the whole state. The consumer saves the event ID with the effect
-(`ProcessedEvents`) and ignores a version older than its own. The other aggregates move when their
-milestone comes; see [the roadmap](../roadmap.md).
+There is one topic per aggregate, with all events of a provider, an activity, a session, a booking, a payment or a review
+in order, each with the whole state. The consumer saves the event ID with the effect
+(`ProcessedEvents`) and ignores a version older than its own.
 
 ## Topics
 
-| Topic (event type) | Producer | Payload highlights | Primary consumers |
+| Topic | Producer | Payload highlights | Primary consumers |
 | --- | --- | --- | --- |
 | `catalog.activity.v1` | catalog-service | activityId, providerId, status, title, categoryId, destinationId, duration, group size, price, cancellationPolicy. Types: `activity.published.v1`, `activity.updated.v1`, `activity.suspended.v1`, `activity.reinstated.v1`, `activity.archived.v1`, always about the approved version; and `activity.rejected.v1`, with only activityId, providerId and the title of the refused version (never the reason) | booking: title, price, policy, and whether it can be booked (ignores a refusal); notification: tells the provider |
 | `booking.availability.v1` | booking-service | sessionId, activityId, providerId, startAt, endAt, bookingClosesAt, status, capacity, remaining. Type: `availability.changed.v1`. Never who booked | catalog: date filter |
-| `booking.booking.v1` | booking-service | bookingId, scheduleId, activityId, providerId, customerId, status, participantsCount, totalAmount, currency, startAt, endAt, cancellationPolicy, holdExpiresAt, reason, activityTitle, language (of the traveler: `fr`, `ar`, `en`; empty for older bookings); when cancelled also cancelledBy and refundAmount (empty when nobody had paid). Types: `booking.created.v1`, `booking.confirmed.v1`, `booking.cancelled.v1`, `booking.expired.v1`, `booking.completed.v1`, `booking.no-show.v1`, `booking.refund-required.v1`. Never the name or phone | payment: creates the payment, gives money back, what the provider is owed; notification: a copy for the reminder, tells the traveler and the provider when confirmed or cancelled; review: completed |
+| `booking.booking.v1` | booking-service | bookingId, scheduleId, activityId, providerId, customerId, status, participantsCount, totalAmount, currency, startAt, endAt, cancellationPolicy, holdExpiresAt, reason, activityTitle, language (of the traveler: `fr`, `ar`, `en`; empty for older bookings); when cancelled also cancelledBy and refundAmount (empty when nobody had paid). Types: `booking.created.v1`, `booking.confirmed.v1`, `booking.cancelled.v1`, `booking.expired.v1`, `booking.completed.v1`, `booking.no-show.v1`, `booking.refund-required.v1`. Never the name or phone | payment: creates the payment, gives money back, what the provider is owed; notification: a copy for the reminder, tells the traveler and the provider when confirmed or cancelled, and invites to review when completed; review: completed |
 | `payment.payment.v1` | payment-service | paymentId, bookingId, customerId, amount, currency, status, refundId, refundStatus, reason. Types: `payment.succeeded.v1`, `payment.failed.v1` (one attempt; the payment still waits), `payment.expired.v1`, `payment.cancelled.v1`, `payment.reconciliation.required.v1` (finance must look), `refund.requested.v1`, `refund.completed.v1`, `refund.failed.v1` (refused, or outcome unknown) | booking: confirms, or writes the failed attempt in the history; notification: succeeded, failed, refund completed |
 | `identity.provider.v1` | identity-service | providerId, userId, businessName, status. Types: `provider.approved.v1`, `provider.updated.v1`, `provider.suspended.v1`, `provider.reactivated.v1`, `provider.application.rejected.v1`, `provider.application.changes-requested.v1` (never the reason) | catalog: name of the provider, hides the activities of a suspended one; booking: nobody can book with a suspended one; payment: the name for finance; notification: who to tell, and the decisions |
+| `review.review.v1` | review-service | reviewId, activityId, providerId, activityTitle, rating (empty once deleted), status. Types: `review.submitted.v1`, `review.approved.v1`, `review.rejected.v1` (refused, or taken down after a report), `review.deleted.v1`. Never the words, the booking or the traveler. The answer of a provider is not announced | catalog: ratings; notification: tells the provider when approved |
 
 ## Consumer expectations
 

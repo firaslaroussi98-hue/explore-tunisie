@@ -1,7 +1,7 @@
 # Integration Validation and End-to-End Test Plan
 
 Scenarios to walk through by hand across services. `frontend/e2e/payment.spec.ts` and `booking.spec.ts` walk through
-searching, booking, paying, cancelling, refunds and payouts in a browser. The rest **has not been run as a whole**.
+searching, booking, paying, cancelling, refunds and payouts in a browser, and `review.spec.ts` through reviews, answers and reports. The rest **has not been run as a whole**.
 
 ## 1. End-to-End Booking Flow Test Plan
 
@@ -84,8 +84,8 @@ searching, booking, paying, cancelling, refunds and payouts in a browser. The re
 | `booking.cancelled.v1` | booking-service | payment-service, notification-service | The amount in the event goes back; cancellation email sent |
 | `refund.completed.v1` | payment-service | notification-service | Refund receipt sent to traveler |
 | `provider.approved.v1` | identity-service | catalog-service, notification-service | Provider activities eligible for publishing |
-| `review.created.v1` | review-service | notification-service | Review enters moderation queue |
-| `review.approved.v1` | review-service | catalog-service | Activity rating and review count updated |
+| `review.submitted.v1` | review-service | — | Review enters moderation queue |
+| `review.approved.v1` | review-service | catalog-service, notification-service | Rating and count updated; provider told on the site |
 
 ---
 
@@ -97,8 +97,7 @@ searching, booking, paying, cancelling, refunds and payouts in a browser. The re
   - Gateway returns RFC 9457 problem details upon downstream 4xx/5xx responses.
 - **Booking Service -> Catalog Service**:
   - Verification: Read-time price and provider lookup (`GET /api/v1/activities/{id}`). Returns fallback/cached state or fast fails on timeout.
-- **Review Service -> Booking Service**:
-  - Verification: Verification of booking ownership and completion status before review eligibility confirmation.
+- **Review Service**: calls no other service. It knows completed bookings from `booking.completed.v1`.
 
 ### Asynchronous (Kafka) Boundaries
 - **Transactional Outbox Pattern**:

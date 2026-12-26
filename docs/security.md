@@ -61,7 +61,8 @@ or the name of the photographer; the original stays private. See [ADR-0017](adr/
 
 ## Data
 
-- Public reviews contain no author ID and no moderation notes.
+- Reviews show no name: only the month of the outing. Neither the provider nor the staff see who wrote or reported one, and its author never sees
+  the notes of the staff. A deleted review keeps no text and no rating.
 - The email of a profile is the one Keycloak verified. It cannot be sent in a request.
 - Only notification-service may ask for the address of someone (`/internal/contacts`, role `CONTACT_READER`), and the gateway
   never forwards that path. It does not store or log the address. Emails to providers never name a traveler.
