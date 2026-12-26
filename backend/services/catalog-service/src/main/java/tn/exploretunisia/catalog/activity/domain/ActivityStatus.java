@@ -18,9 +18,9 @@ public enum ActivityStatus {
     private static final java.util.Map<ActivityStatus, Set<ActivityStatus>> ALLOWED = java.util.Map.of(
             DRAFT, EnumSet.of(PENDING_REVIEW, ARCHIVED),
             PENDING_REVIEW, EnumSet.of(PUBLISHED, REJECTED, DRAFT, ARCHIVED),
-            PUBLISHED, EnumSet.of(SUSPENDED, ARCHIVED, DRAFT, PENDING_REVIEW),
+            PUBLISHED, EnumSet.of(SUSPENDED, ARCHIVED),
             REJECTED, EnumSet.of(DRAFT, PENDING_REVIEW, ARCHIVED),
-            SUSPENDED, EnumSet.of(PUBLISHED, ARCHIVED, DRAFT),
+            SUSPENDED, EnumSet.of(PUBLISHED, ARCHIVED),
             ARCHIVED, EnumSet.noneOf(ActivityStatus.class)
     );
 

@@ -10,9 +10,13 @@ import org.springframework.test.web.servlet.MockMvc;
 import tn.exploretunisia.catalog.activity.adapter.in.web.dto.ActivityDetailResponse;
 import tn.exploretunisia.catalog.activity.application.ActivityService;
 import tn.exploretunisia.catalog.activity.domain.ActivityStatus;
+import tn.exploretunisia.catalog.activity.domain.TextLanguage;
 import tn.exploretunisia.catalog.shared.config.SecurityConfig;
 import tn.exploretunisia.commons.error.ResourceNotFoundException;
 
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.mockito.Mockito.when;
@@ -32,9 +36,9 @@ class ActivityPublicControllerTest {
     private ActivityService activityService;
 
     private ActivityDetailResponse detail(UUID id, String title) {
-        return new ActivityDetailResponse(id, UUID.randomUUID(), "Provider", "slug", title, null, null, ActivityStatus.PUBLISHED,
-                UUID.randomUUID(), UUID.randomUUID(), 60, 1, 10, null, "TND", null, null, null, null, null,
-                null, null, null, null, null, null, null);
+        return new ActivityDetailResponse(id, UUID.randomUUID(), "Provider", "slug", title, ActivityStatus.PUBLISHED,
+                TextLanguage.FR, Map.of(), UUID.randomUUID(), UUID.randomUUID(), 60, 1, 10, 1000, "TND", null, null,
+                null, Set.of(), Set.of(), null, List.of());
     }
 
     @Test

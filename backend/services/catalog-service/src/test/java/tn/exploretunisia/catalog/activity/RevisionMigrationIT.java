@@ -1,0 +1,64 @@
+package tn.exploretunisia.catalog.activity;
+
+import org.flywaydb.core.Flyway;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import tn.exploretunisia.testsupport.TestInfrastructure;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+import java.util.function.Supplier;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/** Activities written before version 5 keep their texts and their place on the site. */
+@Tag("integration")
+class RevisionMigrationIT {
+
+    @Test
+    void existingActivitiesGetAVersion() {
+        Map<String, Supplier<Object>> settings = new HashMap<>();
+        TestInfrastructure.postgres(settings::put);
+        var database = new DriverManagerDataSource(settings.get("spring.datasource.url").get().toString(),
+                settings.get("spring.datasource.username").get().toString(),
+                settings.get("spring.datasource.password").get().toString());
+        // Its own schema: the other tests use the same server.
+        var flyway = Flyway.configure().dataSource(database).schemas("before_v5").locations("classpath:db/migration");
+        flyway.target("4").load().migrate();
+        JdbcClient jdbc = JdbcClient.create(database);
+        UUID live = insert(jdbc, "PUBLISHED", "Sortie en mer");
+        UUID waiting = insert(jdbc, "PENDING_REVIEW", "رحلة بحرية");
+        UUID draft = insert(jdbc, "DRAFT", null);
+        UUID archived = insert(jdbc, "ARCHIVED", "Never public");
+
+        flyway.target("5").load().migrate();
+
+        assertThat(version(jdbc, live)).isEqualTo("APPROVED FR Sortie en mer 45000 true");
+        assertThat(version(jdbc, waiting)).isEqualTo("PENDING_REVIEW AR رحلة بحرية 45000 false");
+        assertThat(version(jdbc, draft)).isEqualTo("DRAFT FR - 45000 false");
+        assertThat(version(jdbc, archived)).isEqualTo("DRAFT FR Never public 45000 false");
+    }
+
+    private static UUID insert(JdbcClient jdbc, String status, String title) {
+        UUID id = UUID.randomUUID();
+        jdbc.sql("""
+                INSERT INTO before_v5.activity (id, provider_id, slug, title, category_id, destination_id, status,
+                    duration_minutes, min_participants, max_participants, price_amount, price_currency, created_at, updated_at)
+                VALUES (?, ?, ?, ?, '11111111-0000-0000-0000-000000000001', '22222222-0000-0000-0000-000000000001', ?,
+                    60, 1, 5, 45000, 'TND', now(), now())""")
+                .params(id, UUID.randomUUID(), "s-" + id, title, status).update();
+        return id;
+    }
+
+    private static String version(JdbcClient jdbc, UUID activity) {
+        return jdbc.sql("""
+                SELECT concat_ws(' ', r.status, r.content ->> 'originalLanguage',
+                    coalesce(r.content -> 'texts' -> (r.content ->> 'originalLanguage') ->> 'title', '-'),
+                    r.content ->> 'priceAmount', coalesce(a.live_revision_id = r.id, false)::text)
+                  FROM before_v5.activity a JOIN before_v5.activity_revision r ON r.activity_id = a.id WHERE a.id = ?""")
+                .param(activity).query(String.class).single();
+    }
+}

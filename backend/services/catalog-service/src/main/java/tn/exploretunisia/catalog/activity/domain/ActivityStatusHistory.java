@@ -25,6 +25,10 @@ public class ActivityStatusHistory {
     private UUID activityId;
 
     @Enumerated(EnumType.STRING)
+    @Column(name = "action", nullable = false, length = 16)
+    private ActivityAction action;
+
+    @Enumerated(EnumType.STRING)
     @Column(name = "from_status", length = 32)
     private ActivityStatus fromStatus;
 
@@ -45,11 +49,12 @@ public class ActivityStatusHistory {
         // for JPA
     }
 
-    public static ActivityStatusHistory record(UUID activityId, ActivityStatus from, ActivityStatus to,
-                                               String changedBy, String reason, Instant now) {
+    public static ActivityStatusHistory record(UUID activityId, ActivityAction action, ActivityStatus from,
+                                               ActivityStatus to, String changedBy, String reason, Instant now) {
         ActivityStatusHistory h = new ActivityStatusHistory();
         h.id = UUID.randomUUID();
         h.activityId = activityId;
+        h.action = action;
         h.fromStatus = from;
         h.toStatus = to;
         h.changedBy = changedBy;
@@ -64,6 +69,10 @@ public class ActivityStatusHistory {
 
     public UUID getActivityId() {
         return activityId;
+    }
+
+    public ActivityAction getAction() {
+        return action;
     }
 
     public ActivityStatus getFromStatus() {

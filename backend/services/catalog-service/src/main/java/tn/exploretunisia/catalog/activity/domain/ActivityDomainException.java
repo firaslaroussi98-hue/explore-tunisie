@@ -5,7 +5,11 @@ import tn.exploretunisia.commons.error.DomainException;
 public class ActivityDomainException extends DomainException {
 
     public ActivityDomainException(String message) {
-        super("ACTIVITY_INVALID_STATE", message);
+        this("ACTIVITY_INVALID_STATE", message);
+    }
+
+    public ActivityDomainException(String code, String message) {
+        super(code, message);
     }
 
     public static ActivityDomainException illegalTransition(ActivityStatus from, ActivityStatus to) {

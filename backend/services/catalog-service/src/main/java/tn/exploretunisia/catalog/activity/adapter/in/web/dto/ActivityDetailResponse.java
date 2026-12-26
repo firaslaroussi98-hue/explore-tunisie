@@ -1,19 +1,24 @@
 package tn.exploretunisia.catalog.activity.adapter.in.web.dto;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import tn.exploretunisia.catalog.activity.domain.Activity;
 import tn.exploretunisia.catalog.activity.domain.ActivityStatus;
+import tn.exploretunisia.catalog.activity.domain.ActivityText;
+import tn.exploretunisia.catalog.activity.domain.CancellationPolicy;
 import tn.exploretunisia.catalog.activity.domain.LanguageCode;
+import tn.exploretunisia.catalog.activity.domain.TextLanguage;
 
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
 /**
- * Full activity representation. {@code statusHistory} is only populated for
- * provider/admin callers and is omitted for public responses.
+ * The approved version of an activity, public.
+ *
+ * @param title in the original language; booking-service keeps it with a session
+ * @param texts only the languages the provider wrote; the page falls back to the original
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record ActivityDetailResponse(
@@ -22,38 +27,22 @@ public record ActivityDetailResponse(
         String providerName,
         String slug,
         String title,
-        String summary,
-        String description,
         ActivityStatus status,
+        TextLanguage originalLanguage,
+        Map<TextLanguage, ActivityText> texts,
         UUID categoryId,
         UUID destinationId,
         int durationMinutes,
         int minParticipants,
         int maxParticipants,
-        Long priceAmount,
+        long priceAmount,
         String priceCurrency,
-        String meetingPoint,
         BigDecimal latitude,
         BigDecimal longitude,
-        String cancellationPolicyCode,
-        String includedItems,
-        String excludedItems,
-        String requirements,
+        CancellationPolicy cancellationPolicy,
         Set<LanguageCode> languages,
         Set<String> tags,
         Instant publishedAt,
-        List<ActivityMediaResponse> media,
-        List<ActivityStatusHistoryResponse> statusHistory
+        List<PhotoResponse> photos
 ) {
-
-    public static ActivityDetailResponse from(Activity a, String providerName, List<ActivityMediaResponse> media,
-                                              List<ActivityStatusHistoryResponse> statusHistory) {
-        return new ActivityDetailResponse(
-                a.getId(), a.getProviderId(), providerName, a.getSlug(), a.getTitle(), a.getSummary(), a.getDescription(),
-                a.getStatus(), a.getCategoryId(), a.getDestinationId(), a.getDurationMinutes(),
-                a.getMinParticipants(), a.getMaxParticipants(), a.getPriceAmount(), a.getPriceCurrency(),
-                a.getMeetingPoint(), a.getLatitude(), a.getLongitude(), a.getCancellationPolicyCode(),
-                a.getIncludedItems(), a.getExcludedItems(), a.getRequirements(), a.getLanguages(), a.getTags(),
-                a.getPublishedAt(), media, statusHistory);
-    }
 }
