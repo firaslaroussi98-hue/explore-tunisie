@@ -24,8 +24,8 @@ public class ScheduleController {
     }
 
     @GetMapping
-    @Operation(summary = "List upcoming open schedules with remaining capacity for an activity")
+    @Operation(summary = "Sessions of an activity that can still be booked")
     public List<ScheduleResponse> list(@PathVariable UUID activityId) {
-        return scheduleService.listOpenUpcoming(activityId);
+        return scheduleService.listBookable(activityId);
     }
 }

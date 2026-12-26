@@ -208,7 +208,6 @@ services:
       BOOKING_DB_URL: jdbc:postgresql://postgres:5432/booking_db
       BOOKING_DB_USER: booking
       BOOKING_DB_PASSWORD: ${BOOKING_DB_PASSWORD:-booking_pw}
-      CATALOG_SERVICE_URL: http://catalog-service:8082
 
   identity-service:
     <<: *service

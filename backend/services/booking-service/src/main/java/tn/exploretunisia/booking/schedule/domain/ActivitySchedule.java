@@ -8,8 +8,10 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 
+import tn.exploretunisia.booking.activity.domain.ActivityCopy;
+
 import java.time.Instant;
-import java.util.Objects;
+import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
 /**
@@ -43,14 +45,18 @@ public class ActivitySchedule {
     @Column(name = "end_at", nullable = false)
     private Instant endAt;
 
+    @Column(name = "booking_closes_at", nullable = false)
+    private Instant bookingClosesAt;
+
     @Column(name = "capacity", nullable = false)
     private int capacity;
 
     @Column(name = "reserved", nullable = false)
     private int reserved;
 
-    @Column(name = "price_amount", nullable = false)
-    private long priceAmount;
+    /** Only when it is lower than the price of the activity. */
+    @Column(name = "price_amount")
+    private Long ownPriceAmount;
 
     @Column(name = "price_currency", nullable = false, length = 3)
     private String priceCurrency;
@@ -74,59 +80,74 @@ public class ActivitySchedule {
         // for JPA
     }
 
-    public static ActivitySchedule open(UUID activityId, UUID providerId, String activityTitle,
-                                        Instant startAt, Instant endAt, int capacity,
-                                        long priceAmount, String priceCurrency, Instant now) {
-        Objects.requireNonNull(activityId);
-        Objects.requireNonNull(providerId);
-        Objects.requireNonNull(activityTitle);
-        Objects.requireNonNull(startAt);
-        Objects.requireNonNull(endAt);
-        if (!endAt.isAfter(startAt)) {
-            throw new ScheduleDomainException("endAt must be after startAt");
+    /** @param ownPrice null when the session costs what its activity costs */
+    public static ActivitySchedule open(ActivityCopy activity, Instant startAt, Instant bookingClosesAt, int capacity,
+                                        Long ownPrice, Instant now) {
+        if (!bookingClosesAt.isAfter(now)) {
+            throw ScheduleDomainException.tooSoon();
         }
-        if (capacity <= 0) {
-            throw new ScheduleDomainException("capacity must be positive");
-        }
-        if (priceAmount <= 0) {
-            throw new ScheduleDomainException("price must be greater than zero");
-        }
-        if (priceCurrency == null || !priceCurrency.matches("[A-Z]{3}")) {
-            throw new ScheduleDomainException("currency must be a 3-letter ISO code");
+        if (ownPrice != null && (ownPrice <= 0 || ownPrice > activity.priceAmount())) {
+            throw ScheduleDomainException.priceAboveApproved(activity.priceAmount());
         }
         ActivitySchedule schedule = new ActivitySchedule();
         schedule.id = UUID.randomUUID();
-        schedule.activityId = activityId;
-        schedule.providerId = providerId;
-        schedule.activityTitle = activityTitle;
+        schedule.activityId = activity.activityId();
+        schedule.providerId = activity.providerId();
+        schedule.activityTitle = activity.title();
         schedule.startAt = startAt;
-        schedule.endAt = endAt;
-        schedule.capacity = capacity;
-        schedule.reserved = 0;
-        schedule.priceAmount = priceAmount;
-        schedule.priceCurrency = priceCurrency;
+        schedule.endAt = startAt.plus(activity.durationMinutes(), ChronoUnit.MINUTES);
+        schedule.bookingClosesAt = bookingClosesAt;
+        schedule.changeCapacity(capacity, activity, now);
+        schedule.ownPriceAmount = ownPrice != null && ownPrice == activity.priceAmount() ? null : ownPrice;
+        schedule.priceCurrency = activity.priceCurrency();
         schedule.status = ScheduleStatus.OPEN;
         schedule.createdAt = now;
-        schedule.updatedAt = now;
         return schedule;
     }
 
+    /** Staff approved a largest group, often for safety, so a session never has more places. */
+    public void changeCapacity(int places, ActivityCopy activity, Instant now) {
+        requireUpcoming(now);
+        if (places < 1 || places > activity.maxParticipants()) {
+            throw ScheduleDomainException.aboveGroupSize(activity.maxParticipants());
+        }
+        if (places < reserved) {
+            throw ScheduleDomainException.belowReserved(reserved);
+        }
+        this.capacity = places;
+        this.updatedAt = now;
+    }
+
     public void close(Instant now) {
+        requireUpcoming(now);
         this.status = ScheduleStatus.CLOSED;
         this.updatedAt = now;
     }
 
+    public void reopen(Instant now) {
+        requireUpcoming(now);
+        this.status = ScheduleStatus.OPEN;
+        this.updatedAt = now;
+    }
+
     public void cancel(Instant now) {
+        requireUpcoming(now);
         this.status = ScheduleStatus.CANCELLED;
         this.updatedAt = now;
     }
 
-    public int remainingCapacity() {
-        return capacity - reserved;
+    private void requireUpcoming(Instant now) {
+        if (status == ScheduleStatus.CANCELLED || !startAt.isAfter(now)) {
+            throw ScheduleDomainException.over();
+        }
     }
 
-    public boolean isOpen() {
-        return status == ScheduleStatus.OPEN;
+    public boolean acceptsBookings(Instant now) {
+        return status == ScheduleStatus.OPEN && bookingClosesAt.isAfter(now);
+    }
+
+    public int remainingCapacity() {
+        return capacity - reserved;
     }
 
     public boolean belongsTo(UUID candidateProviderId) {
@@ -157,6 +178,10 @@ public class ActivitySchedule {
         return endAt;
     }
 
+    public Instant getBookingClosesAt() {
+        return bookingClosesAt;
+    }
+
     public int getCapacity() {
         return capacity;
     }
@@ -165,8 +190,8 @@ public class ActivitySchedule {
         return reserved;
     }
 
-    public long getPriceAmount() {
-        return priceAmount;
+    public Long getOwnPriceAmount() {
+        return ownPriceAmount;
     }
 
     public String getPriceCurrency() {

@@ -5,34 +5,37 @@ import tn.exploretunisia.booking.booking.domain.Booking;
 import tn.exploretunisia.booking.booking.domain.BookingStatus;
 
 import java.time.Instant;
-import java.util.List;
 import java.util.UUID;
 
+/** What the traveler sees of their own booking. */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record BookingResponse(
         UUID id,
-        UUID scheduleId,
         UUID activityId,
         UUID providerId,
-        UUID customerId,
         String activityTitle,
         BookingStatus status,
+        Instant sessionStartAt,
+        Instant sessionEndAt,
+        int adults,
+        int children,
         int participantsCount,
-        Long unitPriceAmount,
+        String contactName,
+        String contactPhone,
+        long unitPriceAmount,
         String unitPriceCurrency,
-        Long totalAmount,
+        long totalAmount,
         String totalCurrency,
+        String cancellationPolicy,
         Instant holdExpiresAt,
-        Instant createdAt,
-        List<ParticipantResponse> participants,
-        List<BookingStatusHistoryResponse> statusHistory
+        Instant createdAt
 ) {
 
-    public static BookingResponse of(Booking b, List<ParticipantResponse> participants,
-                                     List<BookingStatusHistoryResponse> statusHistory) {
-        return new BookingResponse(b.getId(), b.getScheduleId(), b.getActivityId(), b.getProviderId(),
-                b.getCustomerId(), b.getActivityTitle(), b.getStatus(), b.getParticipantsCount(),
+    public static BookingResponse of(Booking b) {
+        return new BookingResponse(b.getId(), b.getActivityId(), b.getProviderId(), b.getActivityTitle(), b.getStatus(),
+                b.getSessionStartAt(), b.getSessionEndAt(), b.getTravelers().adults(), b.getTravelers().children(),
+                b.getParticipantsCount(), b.getTravelers().contactName(), b.getTravelers().contactPhone(),
                 b.getUnitPriceAmount(), b.getUnitPriceCurrency(), b.getTotalAmount(), b.getTotalCurrency(),
-                b.getHoldExpiresAt(), b.getCreatedAt(), participants, statusHistory);
+                b.getCancellationPolicy(), b.getHoldExpiresAt(), b.getCreatedAt());
     }
 }

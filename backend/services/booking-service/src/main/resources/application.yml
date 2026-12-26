@@ -15,10 +15,8 @@ spring:
 etx:
   booking:
     hold-duration: ${BOOKING_HOLD_DURATION:PT15M}
-    expiry-job:
-      interval-ms: ${BOOKING_EXPIRY_INTERVAL_MS:60000}
-  clients:
-    catalog:
-      base-url: ${CATALOG_SERVICE_URL:http://localhost:8082}
-      connect-timeout-ms: ${CATALOG_CONNECT_TIMEOUT_MS:2000}
-      read-timeout-ms: ${CATALOG_READ_TIMEOUT_MS:3000}
+    closes-before-start: ${BOOKING_CLOSES_BEFORE_START:PT12H}
+    completes-after: PT24H # after the end of the session, when the provider said nothing
+    max-holds-per-person: 3
+    jobs:
+      expiry-interval-ms: ${BOOKING_EXPIRY_INTERVAL_MS:20000}

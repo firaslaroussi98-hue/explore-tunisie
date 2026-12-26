@@ -1,28 +1,25 @@
 package tn.exploretunisia.booking.schedule.adapter.in.web.dto;
 
+import tn.exploretunisia.booking.activity.domain.ActivityCopy;
 import tn.exploretunisia.booking.schedule.domain.ActivitySchedule;
-import tn.exploretunisia.booking.schedule.domain.ScheduleStatus;
 
 import java.time.Instant;
 import java.util.UUID;
 
+/** A session that travelers can book. */
 public record ScheduleResponse(
         UUID id,
         UUID activityId,
-        String activityTitle,
         Instant startAt,
         Instant endAt,
-        int capacity,
-        int reserved,
+        Instant bookingClosesAt,
         int remainingCapacity,
-        Long priceAmount,
-        String priceCurrency,
-        ScheduleStatus status
+        long priceAmount,
+        String priceCurrency
 ) {
 
-    public static ScheduleResponse from(ActivitySchedule s) {
-        return new ScheduleResponse(s.getId(), s.getActivityId(), s.getActivityTitle(), s.getStartAt(),
-                s.getEndAt(), s.getCapacity(), s.getReserved(), s.remainingCapacity(), s.getPriceAmount(),
-                s.getPriceCurrency(), s.getStatus());
+    public static ScheduleResponse of(ActivitySchedule s, ActivityCopy activity) {
+        return new ScheduleResponse(s.getId(), s.getActivityId(), s.getStartAt(), s.getEndAt(), s.getBookingClosesAt(),
+                s.remainingCapacity(), activity.priceOf(s.getOwnPriceAmount()), activity.priceCurrency());
     }
 }

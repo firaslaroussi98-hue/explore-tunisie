@@ -1,14 +1,34 @@
 package tn.exploretunisia.booking.booking.adapter.in.web.dto;
 
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotEmpty;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
+import tn.exploretunisia.booking.booking.domain.Travelers;
 
-import java.util.List;
 import java.util.UUID;
 
 public record CreateBookingRequest(
         @NotNull UUID scheduleId,
-        @NotEmpty @Valid List<ParticipantRequest> participants
+        @NotNull @Min(1) @Max(100) Integer adults,
+        @NotNull @Min(0) @Max(100) Integer children,
+        @Schema(description = "The person who books. The provider sees it once the booking is confirmed.")
+        @NotBlank @Size(max = 120) String contactName,
+        @NotBlank @Pattern(regexp = "\\+?[0-9][0-9 ().-]{6,28}[0-9]") String contactPhone,
+        @Schema(description = "The total the traveler saw, in minor units. Another price answers 409 PRICE_CHANGED.")
+        @NotNull @Positive Long totalAmount
 ) {
+
+    public Travelers travelers() {
+        return new Travelers(contactName.strip(), contactPhone.strip(), adults, children);
+    }
+
+    @Override
+    public String toString() {
+        return "CreateBookingRequest[scheduleId=%s]".formatted(scheduleId);
+    }
 }

@@ -2,8 +2,6 @@ package tn.exploretunisia.booking.booking.adapter.in.messaging;
 
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 import tn.exploretunisia.booking.booking.application.BookingService;
@@ -18,51 +16,38 @@ import java.util.UUID;
 @Component
 public class PaymentEventConsumer {
 
-    private static final Logger log = LoggerFactory.getLogger(PaymentEventConsumer.class);
-
     private final BookingService bookings;
-    private final JsonMapper objectMapper;
+    private final JsonMapper json;
 
-    public PaymentEventConsumer(BookingService bookings, JsonMapper objectMapper) {
+    public PaymentEventConsumer(BookingService bookings, JsonMapper json) {
         this.bookings = bookings;
-        this.objectMapper = objectMapper;
+        this.json = json;
     }
 
-    @KafkaListener(topics = "payment.succeeded.v1", groupId = "${spring.application.name}")
+    @KafkaListener(topics = "payment.succeeded.v1")
     public void onPaymentSucceeded(String message) {
-        PaymentPayload payload = read(message);
-        bookings.confirm(payload.bookingId(), "payment succeeded: " + payload.paymentId());
-        log.info("Confirmed booking {} after verified payment {}", payload.bookingId(), payload.paymentId());
+        EventEnvelope<PaymentPayload> event = read(message);
+        bookings.paymentSucceeded(event.eventId(), event.payload().bookingId(),
+                "payment succeeded: " + event.payload().paymentId());
     }
 
-    @KafkaListener(topics = "payment.failed.v1", groupId = "${spring.application.name}")
+    @KafkaListener(topics = "payment.failed.v1")
     public void onPaymentFailed(String message) {
-        PaymentPayload payload = read(message);
-        bookings.failPayment(payload.bookingId(), "payment failed: " + payload.paymentId());
-        log.info("Booking {} marked payment-failed for payment {}", payload.bookingId(), payload.paymentId());
+        EventEnvelope<PaymentPayload> event = read(message);
+        bookings.paymentFailed(event.eventId(), event.payload().bookingId(),
+                "payment failed: " + event.payload().paymentId());
     }
 
-    private PaymentPayload read(String message) {
-        try {
-            EventEnvelope<PaymentPayload> envelope = objectMapper.readValue(message,
-                    new TypeReference<EventEnvelope<PaymentPayload>>() {
-                    });
-            PaymentPayload payload = envelope.payload();
-            if (payload == null || payload.paymentId() == null || payload.bookingId() == null) {
-                throw new IllegalArgumentException("Payment event is missing required identifiers");
-            }
-            return payload;
-        } catch (Exception e) {
-            throw new IllegalArgumentException("Unreadable payment event", e);
+    private EventEnvelope<PaymentPayload> read(String message) {
+        EventEnvelope<PaymentPayload> event = json.readValue(message, new TypeReference<>() {
+        });
+        if (event.eventId() == null || event.payload() == null || event.payload().paymentId() == null
+                || event.payload().bookingId() == null) {
+            throw new IllegalArgumentException("Incomplete payment event " + event.eventId());
         }
+        return event;
     }
 
-    private record PaymentPayload(
-            UUID paymentId,
-            UUID bookingId,
-            String amount,
-            String currency,
-            String status
-    ) {
+    private record PaymentPayload(UUID paymentId, UUID bookingId) {
     }
 }

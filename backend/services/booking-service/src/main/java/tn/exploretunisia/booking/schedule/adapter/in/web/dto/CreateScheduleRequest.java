@@ -1,18 +1,20 @@
 package tn.exploretunisia.booking.schedule.adapter.in.web.dto;
 
-import jakarta.validation.constraints.Positive;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Positive;
 
-import java.time.Instant;
+import java.time.LocalDateTime;
 
 public record CreateScheduleRequest(
-        @NotNull Instant startAt,
-        @NotNull Instant endAt,
-        @Min(1) int capacity,
-        @NotNull @Positive Long priceAmount,
-        @NotBlank @Pattern(regexp = "[A-Z]{3}") String priceCurrency
+        @Schema(description = "Date and time in Tunisia. The end follows from the duration of the activity.")
+        @NotNull LocalDateTime startAt,
+        @NotNull @Positive Integer capacity,
+        @Schema(description = "In minor units, at most the approved price. Empty: the price of the activity.")
+        @Positive Long priceAmount,
+        @Schema(description = "How many more times, at the same time of each following week")
+        @Min(0) @Max(51) int repeatWeeks
 ) {
 }

@@ -1,0 +1,251 @@
+package tn.exploretunisia.booking.booking;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.kafka.core.KafkaTemplate;
+import tn.exploretunisia.booking.BookingIntegrationTest;
+import tn.exploretunisia.booking.BookingSamples;
+import tn.exploretunisia.booking.activity.application.ActivityDirectory;
+import tn.exploretunisia.booking.booking.adapter.in.web.dto.CreateBookingRequest;
+import tn.exploretunisia.booking.booking.adapter.in.web.dto.ProviderBookingResponse;
+import tn.exploretunisia.booking.booking.application.BookingService;
+import tn.exploretunisia.booking.booking.domain.BookingStatus;
+import tn.exploretunisia.booking.schedule.application.ScheduleService;
+import tn.exploretunisia.commons.error.DomainException;
+
+import java.time.Duration;
+import java.util.Map;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowableOfType;
+import static org.awaitility.Awaitility.await;
+import static tn.exploretunisia.booking.BookingSamples.PRICE;
+import static tn.exploretunisia.booking.BookingSamples.key;
+import static tn.exploretunisia.booking.BookingSamples.people;
+
+class BookingRulesIT extends BookingIntegrationTest {
+
+    @Autowired
+    private BookingService bookings;
+    @Autowired
+    private ScheduleService sessions;
+    @Autowired
+    private ActivityDirectory directory;
+    @Autowired
+    private BookingSamples samples;
+    @Autowired
+    private KafkaTemplate<String, String> kafka;
+    @Autowired
+    private JdbcClient jdbc;
+
+    private final UUID customer = UUID.randomUUID();
+
+    @Test
+    void aBookingKeepsWhatTheTravelerAgreedTo() {
+        UUID session = samples.session(5);
+        var made = bookings.create(customer, new CreateBookingRequest(session, 2, 1, " Amel Test ", "+216 20 000 000", 3 * PRICE), key());
+        samples.activity(samples.activityOf(session), samples.providerOf(session), "PUBLISHED", 99_000, 2);
+
+        var booking = bookings.getForCustomer(made.id(), customer);
+        assertThat(booking.status()).isEqualTo(BookingStatus.PENDING_PAYMENT);
+        assertThat(booking.totalAmount()).isEqualTo(150_000);
+        assertThat(booking.unitPriceAmount()).isEqualTo(PRICE);
+        assertThat(booking.participantsCount()).isEqualTo(3);
+        assertThat(booking.contactName()).isEqualTo("Amel Test");
+        assertThat(booking.cancellationPolicy()).isEqualTo("FLEXIBLE");
+        assertThat(Duration.between(booking.createdAt(), booking.holdExpiresAt())).isEqualTo(Duration.ofMinutes(15));
+        assertThat(samples.reserved(session)).isEqualTo(3);
+        var event = samples.events("booking.booking.v1", made.id()).getFirst();
+        assertThat(event.toString()).as("no name or phone in events").doesNotContain("Amel").doesNotContain("216");
+    }
+
+    @Test
+    void anotherPriceThanTheTravelerSawIsRefusedWithTheNewOne() {
+        UUID session = samples.session(5);
+        samples.activity(samples.activityOf(session), samples.providerOf(session), "PUBLISHED", 60_000, 2);
+        DomainException refused = refused(() -> bookings.create(customer, people(session, 2), key()));
+        assertThat(refused.errorCode()).isEqualTo("PRICE_CHANGED");
+        assertThat(refused.facts()).isEqualTo(Map.of("totalAmount", 120_000L, "totalCurrency", "TND"));
+        assertThat(samples.reserved(session)).isZero();
+    }
+
+    @Test
+    void whatIsNotPublicCannotBeBooked() {
+        UUID session = samples.session(5), activity = samples.activityOf(session), provider = samples.providerOf(session);
+        for (String status : new String[]{"SUSPENDED", "ARCHIVED"}) {
+            samples.activity(activity, provider, status, PRICE, 2);
+            assertThat(code(() -> bookings.create(customer, people(session, 1), key()))).isEqualTo("ACTIVITY_NOT_AVAILABLE");
+            assertThat(sessions.listBookable(activity)).isEmpty();
+        }
+        samples.activity(activity, provider, "PUBLISHED", PRICE, 1);
+        assertThat(sessions.listBookable(activity)).as("an older event changes nothing").isEmpty();
+        samples.activity(activity, provider, "PUBLISHED", PRICE, 3);
+        assertThat(sessions.listBookable(activity)).hasSize(1);
+
+        directory.providerChanged(UUID.randomUUID(), 5, provider, "SUSPENDED");
+        assertThat(code(() -> bookings.create(customer, people(session, 1), key()))).isEqualTo("ACTIVITY_NOT_AVAILABLE");
+        assertThat(sessions.listBookable(activity)).isEmpty();
+    }
+
+    @Test
+    void suspensionsArriveThroughKafka() {
+        UUID session = samples.session(5), activity = samples.activityOf(session), provider = samples.providerOf(session);
+        kafka.send("identity.provider.v1", provider.toString(), """
+                {"eventId":"%s","eventType":"provider.suspended.v1","schemaVersion":1,"aggregateVersion":4,
+                 "payload":{"providerId":"%s","userId":"%s","businessName":"X","status":"SUSPENDED"}}
+                """.formatted(UUID.randomUUID(), provider, UUID.randomUUID()));
+        await().atMost(Duration.ofSeconds(30)).until(() -> sessions.listBookable(activity).isEmpty());
+    }
+
+    @Test
+    void bookingEndsTwelveHoursBeforeTheStart() {
+        UUID session = samples.session(5);
+        jdbc.sql("UPDATE activity_schedule SET booking_closes_at = now() - interval '1 second' WHERE id = ?").param(session).update();
+        assertThat(code(() -> bookings.create(customer, people(session, 1), key()))).isEqualTo("SESSION_CLOSED");
+        assertThat(sessions.listBookable(samples.activityOf(session))).isEmpty();
+    }
+
+    @Test
+    void onePersonCannotHoldEveryPlaceWithoutPaying() {
+        UUID session = samples.session(10);
+        UUID first = bookings.create(customer, people(session, 1), key()).id();
+        bookings.create(customer, people(session, 1), key());
+        bookings.create(customer, people(session, 1), key());
+        assertThat(code(() -> bookings.create(customer, people(session, 1), key()))).isEqualTo("TOO_MANY_UNPAID_BOOKINGS");
+        bookings.requestCancellation(first, customer, null);
+        bookings.create(customer, people(session, 1), key());
+        assertThat(samples.reserved(session)).isEqualTo(3);
+    }
+
+    @Test
+    void aFailedPaymentKeepsThePlacesAndASecondAttemptConfirms() {
+        UUID session = samples.session(5);
+        UUID booking = bookings.create(customer, people(session, 2), key()).id();
+        bookings.paymentFailed(UUID.randomUUID(), booking, "refused by the bank");
+        assertThat(bookings.getForCustomer(booking, customer).status()).isEqualTo(BookingStatus.PENDING_PAYMENT);
+        assertThat(samples.reserved(session)).isEqualTo(2);
+
+        UUID event = UUID.randomUUID();
+        bookings.paymentSucceeded(event, booking, "paid");
+        bookings.paymentSucceeded(event, booking, "paid");
+        assertThat(bookings.getForCustomer(booking, customer).status()).isEqualTo(BookingStatus.CONFIRMED);
+        assertThat(samples.bookingEvents(booking)).containsExactly("booking.created.v1", "booking.confirmed.v1");
+    }
+
+    @Test
+    void aLatePaymentTakesThePlacesAgainWhenTheyAreFree() {
+        UUID session = samples.session(2), booking = expired(session, 2);
+        assertThat(samples.reserved(session)).isZero();
+        bookings.paymentSucceeded(UUID.randomUUID(), booking, "paid");
+        assertThat(bookings.getForCustomer(booking, customer).status()).isEqualTo(BookingStatus.CONFIRMED);
+        assertThat(samples.reserved(session)).isEqualTo(2);
+        assertThat(samples.bookingEvents(booking)).doesNotContain("booking.refund-required.v1");
+    }
+
+    @Test
+    void aLatePaymentIsGivenBackWhenThePlacesAreGone() {
+        UUID session = samples.session(2), booking = expired(session, 2);
+        bookings.create(UUID.randomUUID(), people(session, 1), key());
+        UUID event = UUID.randomUUID();
+        bookings.paymentSucceeded(event, booking, "paid");
+        bookings.paymentSucceeded(event, booking, "paid");
+        assertThat(bookings.getForCustomer(booking, customer).status()).isEqualTo(BookingStatus.EXPIRED);
+        assertThat(samples.reserved(session)).isEqualTo(1);
+        assertThat(samples.bookingEvents(booking))
+                .containsExactly("booking.created.v1", "booking.expired.v1", "booking.refund-required.v1");
+    }
+
+    @Test
+    void aPaymentForACancelledBookingIsGivenBack() {
+        UUID session = samples.session(2);
+        UUID booking = bookings.create(customer, people(session, 1), key()).id();
+        bookings.requestCancellation(booking, customer, "changed plans");
+        bookings.requestCancellation(booking, customer, "pressed twice");
+        bookings.paymentSucceeded(UUID.randomUUID(), booking, "paid");
+        assertThat(samples.bookingEvents(booking))
+                .containsExactly("booking.created.v1", "booking.cancelled.v1", "booking.refund-required.v1");
+        assertThat(samples.reserved(session)).isZero();
+    }
+
+    @Test
+    void aPaidBookingIsNotCancelledUntilTheRefundRulesExist() {
+        UUID booking = confirmed(samples.session(2));
+        assertThat(code(() -> bookings.requestCancellation(booking, customer, null))).isEqualTo("CANCELLATION_NOT_AVAILABLE");
+        assertThat(bookings.getForCustomer(booking, customer).status()).isEqualTo(BookingStatus.CONFIRMED);
+    }
+
+    @Test
+    void theProviderSaysHowItWentOnlyAfterTheEnd() {
+        UUID session = samples.session(5), provider = samples.providerOf(session);
+        UUID came = confirmed(session), missed = confirmed(session), unpaid = bookings.create(customer, people(session, 1), key()).id();
+        assertThat(code(() -> bookings.markCompleted(came, provider))).isEqualTo("SESSION_NOT_ENDED");
+        samples.sessionEnded(session, 1);
+        assertThat(bookings.markCompleted(came, provider).status()).isEqualTo(BookingStatus.COMPLETED);
+        assertThat(bookings.markCompleted(came, provider).status()).as("pressed twice").isEqualTo(BookingStatus.COMPLETED);
+        assertThat(bookings.markNoShow(missed, provider).status()).isEqualTo(BookingStatus.NO_SHOW);
+        assertThat(code(() -> bookings.markNoShow(came, provider))).isEqualTo("BOOKING_INVALID_STATE");
+        assertThat(code(() -> bookings.markCompleted(unpaid, provider))).isEqualTo("BOOKING_INVALID_STATE");
+        assertThat(samples.bookingEvents(came)).endsWith("booking.completed.v1").hasSize(3);
+    }
+
+    @Test
+    void aDayAfterTheEndABookingCompletesItself() {
+        UUID recent = samples.session(5), old = samples.session(5);
+        UUID waiting = confirmed(recent), done = confirmed(old);
+        samples.sessionEnded(recent, 23);
+        samples.sessionEnded(old, 25);
+        bookings.completeEndedBookings();
+        assertThat(bookings.getForCustomer(waiting, customer).status()).isEqualTo(BookingStatus.CONFIRMED);
+        assertThat(bookings.getForCustomer(done, customer).status()).isEqualTo(BookingStatus.COMPLETED);
+    }
+
+    @Test
+    void theProviderSeesWhoComesOnlyOnceItIsPaid() {
+        UUID session = samples.session(5), provider = samples.providerOf(session);
+        UUID booking = bookings.create(customer, people(session, 1), key()).id();
+        assertThat(bookings.listOfSession(session, provider)).extracting(ProviderBookingResponse::contactPhone).containsOnlyNulls();
+        assertThat(bookings.getForProvider(booking, provider).contactName()).isNull();
+        bookings.paymentSucceeded(UUID.randomUUID(), booking, "paid");
+        assertThat(bookings.getForProvider(booking, provider).contactName()).isEqualTo("Amel Test");
+        assertThat(bookings.listOfSession(session, provider).getFirst().contactPhone()).isEqualTo("+216 20 000 000");
+    }
+
+    @Test
+    void someoneElsesBookingDoesNotExist() {
+        UUID session = samples.session(5), stranger = UUID.randomUUID();
+        UUID booking = confirmed(session);
+        samples.sessionEnded(session, 1);
+        assertThat(code(() -> bookings.getForCustomer(booking, stranger))).isEqualTo("BOOKING_NOT_FOUND");
+        assertThat(code(() -> bookings.requestCancellation(booking, stranger, null))).isEqualTo("BOOKING_NOT_FOUND");
+        assertThat(code(() -> bookings.getForProvider(booking, stranger))).isEqualTo("BOOKING_NOT_FOUND");
+        assertThat(code(() -> bookings.markCompleted(booking, stranger))).isEqualTo("BOOKING_NOT_FOUND");
+        assertThat(code(() -> bookings.markNoShow(booking, stranger))).isEqualTo("BOOKING_NOT_FOUND");
+        assertThat(code(() -> bookings.listOfSession(session, stranger))).isEqualTo("SCHEDULE_NOT_FOUND");
+        assertThat(code(() -> bookings.cancelSession(session, stranger))).isEqualTo("SCHEDULE_NOT_FOUND");
+    }
+
+    private UUID confirmed(UUID session) {
+        UUID booking = bookings.create(customer, people(session, 1), key()).id();
+        bookings.paymentSucceeded(UUID.randomUUID(), booking, "paid");
+        return booking;
+    }
+
+    private UUID expired(UUID session, int people) {
+        UUID booking = bookings.create(customer, people(session, people), key()).id();
+        samples.holdEnded(booking);
+        bookings.expireDueHolds();
+        return booking;
+    }
+
+    private static DomainException refused(Runnable action) {
+        return catchThrowableOfType(DomainException.class, action::run);
+    }
+
+    private static String code(Runnable action) {
+        DomainException refused = refused(action);
+        assertThat(refused).as("must be refused").isNotNull();
+        return refused.errorCode();
+    }
+}

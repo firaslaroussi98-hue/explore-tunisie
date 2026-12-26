@@ -1,8 +1,11 @@
 package tn.exploretunisia.booking.booking.adapter.out.persistence;
 
+import jakarta.persistence.LockModeType;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import tn.exploretunisia.booking.booking.domain.Booking;
@@ -19,15 +22,35 @@ public interface BookingRepository extends JpaRepository<Booking, UUID> {
 
     Page<Booking> findByProviderIdOrderByCreatedAtDesc(UUID providerId, Pageable pageable);
 
+    List<Booking> findByScheduleIdOrderByCreatedAtAsc(UUID scheduleId);
+
+    List<Booking> findByScheduleIdAndStatus(UUID scheduleId, BookingStatus status);
+
+    boolean existsByScheduleIdAndStatus(UUID scheduleId, BookingStatus status);
+
+    int countByCustomerIdAndStatus(UUID customerId, BookingStatus status);
+
     Optional<Booking> findByCustomerIdAndIdempotencyKey(UUID customerId, String idempotencyKey);
 
     /**
-     * Makes requests with the same idempotency key wait for each other until the current
-     * transaction ends, so the second one sees the first one's booking.
+     * Booking requests of one person wait for each other until the transaction ends, so a repeated
+     * request finds the booking of the first one.
      */
-    @Query(value = "SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(:key, 0))", nativeQuery = true)
-    int lockIdempotencyKey(@Param("key") String key);
+    @Query(value = "SELECT 1 FROM pg_advisory_xact_lock(hashtextextended('customer:' || CAST(:customerId AS text), 0))",
+            nativeQuery = true)
+    int lockCustomer(@Param("customerId") UUID customerId);
 
-    List<Booking> findTop100ByStatusAndHoldExpiresAtBeforeOrderByHoldExpiresAtAsc(BookingStatus status,
-                                                                                 Instant now);
+    /** Without loading the booking: it is read only once its session is locked. */
+    @Query("select b.scheduleId from Booking b where b.id = :id")
+    Optional<UUID> findScheduleId(@Param("id") UUID id);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select b from Booking b where b.id = :id")
+    Optional<Booking> lock(@Param("id") UUID id);
+
+    @Query("select b.id from Booking b where b.status = :status and b.holdExpiresAt < :now order by b.holdExpiresAt")
+    List<UUID> findHoldsBefore(@Param("status") BookingStatus status, @Param("now") Instant now, Limit limit);
+
+    @Query("select b.id from Booking b where b.status = :status and b.sessionEndAt < :before order by b.sessionEndAt")
+    List<UUID> findEndedBefore(@Param("status") BookingStatus status, @Param("before") Instant before, Limit limit);
 }
