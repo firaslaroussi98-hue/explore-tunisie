@@ -5,9 +5,9 @@
 | Service | Responsibility | Database | Publishes | Consumes |
 | --- | --- | --- | --- | --- |
 | catalog-service **impl** | Activities, categories, destinations, versions and their approval, photos, public search | `catalog_db` | `catalog.activity.v1` | `identity.provider.v1`, `booking.availability.v1` |
-| booking-service **impl** | Schedules, capacity, bookings, holds, cancellations, completion | `booking_db` | `booking.availability.v1`, `booking.booking.v1` | `catalog.activity.v1`, `identity.provider.v1`, `payment.succeeded.v1`, `payment.failed.v1` |
+| booking-service **impl** | Schedules, capacity, bookings, holds, cancellations, completion | `booking_db` | `booking.availability.v1`, `booking.booking.v1` | `catalog.activity.v1`, `identity.provider.v1`, `payment.payment.v1` |
 | identity-service **impl** | Application user profiles, provider applications and their private documents, provider profiles | `identity_db` | `identity.provider.v1` | — |
-| payment-service **impl** | Payment attempts, verified webhooks, refunds, reconciliation, idempotency, expiry | `payment_db` | `payment.succeeded.v1`, `payment.failed.v1`, `payment.expired.v1`, `payment.reconciliation.required.v1`, `refund.requested.v1`, `refund.completed.v1`, `refund.failed.v1` | `booking.booking.v1` |
+| payment-service **impl** | Payment attempts, verified webhooks, refunds, reconciliation, idempotency, expiry | `payment_db` | `payment.payment.v1` | `booking.booking.v1` |
 | review-service **impl** | Reviews, eligibility, moderation, content reports | `review_db` | `review.submitted.v1` | `booking.booking.v1` |
 | notification-service **impl** | Emails and in-app notifications with delivery tracking | `notification_db` | — | booking/payment/refund events |
 | api-gateway **impl** | Login session, CSRF, routing, rate limiting, correlation IDs | — | — | — |
@@ -33,10 +33,7 @@ services.
 
 ## Payment ownership
 
-Only payment-service may mark a payment `SUCCEEDED` or `FAILED`, and only after verifying a
-provider webhook signature. A frontend redirect is never proof of payment. booking-service
-reacts to `payment.succeeded.v1` / `payment.failed.v1`; it never calls the payment database.
-Refunds are requested by booking cancellation, or by `booking.refund-required.v1` when a
-verified payment arrives after the booking can no longer be confirmed (for example, its
-hold expired and somebody else took the places). An admin processes the refund through payment-service. The sandbox
-adapter is development-only (see [ADR-0008](adr/0008-payment-provider-sandbox.md)).
+Only payment-service knows whether a payment succeeded, and only because the payment company said so when asked. The return
+of the browser proves nothing. booking-service hears of it on `payment.payment.v1`. It asks for a refund with
+`booking.refund-required.v1` when the places are gone. payment-service sends refunds by itself; finance staff handle
+those that did not work. The simulator is for development only (see [ADR-0021](adr/0021-payment-attempts.md)).

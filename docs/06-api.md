@@ -154,18 +154,22 @@
 
 | Method | Path | Role | Description |
 | --- | --- | --- | --- |
-| GET | `/api/v1/payments/{paymentId}` | owner | Payment for the caller. |
-| GET | `/api/v1/payments/by-booking/{bookingId}` | owner | Payment for the caller's booking. |
-| GET | `/api/v1/payments/by-booking/{bookingId}/refunds` | owner | Refunds for the caller's booking. |
-| GET | `/api/v1/payments/refunds/{refundId}` | owner | One refund belonging to the caller. |
-| POST | `/api/v1/payments/{paymentId}/checkout` | owner | Start provider checkout (`returnUrl` optional). `503` when no provider is configured. |
-| POST | `/api/v1/webhooks/payments/{provider}` | signature | Raw provider callback. Verified by the adapter; duplicate-safe; never trusts redirects. |
-| GET | `/api/v1/admin/refunds?status=REQUESTED` | ADMIN | List refunds by status. |
-| POST | `/api/v1/admin/refunds/{refundId}/process` | ADMIN | Process a refund through the configured provider. |
+| GET | `/api/v1/payments/by-booking/{bookingId}` | owner | The payment of my booking, its newest attempt and its refunds. `404` until payment-service has heard of the booking (a moment). `available` is false when nothing can be paid on this site. |
+| POST | `/api/v1/payments/{paymentId}/checkout` | owner | `{"language": "fr"}`. Answers `checkoutUrl`, the page of the payment company; an open one is used again. |
+| POST | `/api/v1/payments/{paymentId}/check` | owner | The traveler came back: ask the company now. Same answer as the first. |
+| POST | `/api/v1/webhooks/payments/{provider}` | signature | Message of the company, 64 KB at most. `204`, also when repeated; `400` when forged. |
+| GET | `/api/v1/admin/payments/to-check` | FINANCE, ADMIN | Payments whose result is not clear. Never who paid. |
+| POST | `/api/v1/admin/payments/to-check/{attemptId}/check` | FINANCE, ADMIN | Ask the company again. |
+| POST | `/api/v1/admin/payments/to-check/{attemptId}/close` | FINANCE, ADMIN | `{"note": "..."}`: there is no money to keep. |
+| GET | `/api/v1/admin/refunds?status=TO_HANDLE` | FINANCE, ADMIN | `TO_HANDLE`, `ON_THE_WAY` or `COMPLETED`. |
+| POST | `/api/v1/admin/refunds/{refundId}/send-again` | FINANCE, ADMIN | The money was not sent. |
+| POST | `/api/v1/admin/refunds/{refundId}/complete` | FINANCE, ADMIN | `{"note": "..."}`: the money went back. |
 
-Webhook body and signature are provider-specific. The sandbox adapter expects
-`X-Sandbox-Signature: sha256=<hex HMAC-SHA256 of the raw body>` and JSON fields
-`eventId`, `eventType`, `providerReference`, `amount`, `currency`.
+Codes: `PAYMENT_NOT_OPEN`, `PAYMENT_IN_PROGRESS` (a second attempt could make the traveler pay twice), `TOO_MANY_PAYMENT_ATTEMPTS`,
+`PAYMENT_PROVIDER_UNAVAILABLE` (503), `ATTEMPT_ALREADY_CLEAR`, `REFUND_STATE_CONFLICT`.
+
+The simulator signs `X-Sandbox-Signature: t=<seconds>,v1=<hex HMAC-SHA256 of "seconds.body">` over
+`{"eventId", "type", "reference", "attemptId"}`. A message older than five minutes is refused.
 
 ## review-service (port 8086)
 
