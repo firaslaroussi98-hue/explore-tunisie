@@ -26,6 +26,8 @@ import tn.exploretunisia.catalog.activity.domain.ActivityText;
 import tn.exploretunisia.catalog.activity.domain.CancellationPolicy;
 import tn.exploretunisia.catalog.activity.domain.LanguageCode;
 import tn.exploretunisia.catalog.activity.domain.TextLanguage;
+import tn.exploretunisia.catalog.rating.adapter.in.messaging.ReviewEventConsumer;
+import tn.exploretunisia.catalog.rating.domain.Rating;
 import tn.exploretunisia.catalog.session.adapter.in.messaging.SessionEventConsumer;
 import tn.exploretunisia.testsupport.TestInfrastructure;
 
@@ -73,6 +75,8 @@ class ActivitySearchIT {
     private ActivityModeration moderation;
     @Autowired
     private SessionEventConsumer sessions;
+    @Autowired
+    private ReviewEventConsumer reviews;
     @Autowired
     private KafkaTemplate<String, String> kafka;
     @Autowired
@@ -246,6 +250,38 @@ class ActivitySearchIT {
     }
 
     @Test
+    void aRatingCountsOnlyPublishedReviewsInTheirLatestState() {
+        assertThat(ratingOf(kayak)).as("without reviews there is none").isNull();
+        UUID first = UUID.randomUUID();
+        UUID second = UUID.randomUUID();
+
+        reviews.onReviewChanged(review(first, 0, kayak, 5, "PENDING"));
+        assertThat(ratingOf(kayak)).isNull();
+        String approved = review(first, 1, kayak, 5, "APPROVED");
+        reviews.onReviewChanged(approved);
+        reviews.onReviewChanged(approved);
+        reviews.onReviewChanged(review(second, 1, kayak, 4, "APPROVED"));
+        reviews.onReviewChanged(review(UUID.randomUUID(), 1, kayak, 4, "APPROVED"));
+        assertThat(ratingOf(kayak)).isEqualTo(new Rating(4.33, 3));
+        assertThat(site.getPublic(kayak).rating()).isEqualTo(new Rating(4.33, 3));
+        assertThat(ratingOf(diving)).as("another activity").isNull();
+
+        reviews.onReviewChanged(review(second, 3, kayak, null, "DELETED"));
+        reviews.onReviewChanged(review(second, 2, kayak, 4, "APPROVED"));
+        assertThat(ratingOf(kayak)).as("an older event brings nothing back").isEqualTo(new Rating(4.5, 2));
+    }
+
+    @Test
+    void reviewsArriveThroughKafkaAndIncompleteEventsFail() {
+        UUID review = UUID.randomUUID();
+        kafka.send("review.review.v1", review.toString(), review(review, 1, walk, 3, "APPROVED"));
+        await().atMost(Duration.ofSeconds(30)).until(() -> new Rating(3, 1).equals(ratingOf(walk)));
+
+        assertThatThrownBy(() -> reviews.onReviewChanged(review(review, 2, walk, null, "APPROVED")))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
     void theAddressIsChecked() throws Exception {
         http.perform(get("/api/v1/activities").param("providerId", provider.toString()).param("q", "kayak")
                         .param("people", "2").param("maxDuration", "180").param("language", "FR"))
@@ -296,6 +332,19 @@ class ActivitySearchIT {
 
     private List<UUID> matching(ActivitySearchFilter filter) {
         return site.searchPublic(filter, 0, 100).items().stream().map(item -> item.id()).toList();
+    }
+
+    private Rating ratingOf(UUID activity) {
+        return site.searchPublic(filter(null, null, null, null, null, null, null, null), 0, 100).items().stream()
+                .filter(item -> item.id().equals(activity)).findFirst().orElseThrow().rating();
+    }
+
+    private static String review(UUID review, long version, UUID activity, Integer rating, String status) {
+        return """
+                {"eventId":"%s","eventType":"review.changed.v1","schemaVersion":1,
+                 "occurredAt":"2026-12-26T10:00:00Z","aggregateId":"%s","aggregateVersion":%d,
+                 "payload":{"reviewId":"%s","activityId":"%s","rating":%s,"status":"%s"}}
+                """.formatted(UUID.randomUUID(), review, version, review, activity, rating, status);
     }
 
     private static String event(UUID session, long version, UUID activity, Instant start, String status, int remaining) {
