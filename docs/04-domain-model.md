@@ -41,11 +41,12 @@ ActivityCopy, ProviderCopy (from events)
   `capacity > 0`, `end_at > start_at`.
 - **Booking** (aggregate root): scheduleId, activityId, providerId, customerId, adults, children, contact name
   and phone of the person who books, status, holdExpiresAt, idempotencyKey (unique per customer), version, and
-  **snapshots** of title, time, unit price, total and cancellation policy, which never change.
+  **snapshots** of title, time, unit price, total, cancellation policy and its deadlines (`72h:100 24h:50`), which never change.
 - **ActivityCopy**, **ProviderCopy**: what catalog-service and identity-service last announced, with the version
   of the event. An activity can be booked only while it is published and its provider active.
 - **BookingStatusHistory**: from/to status, changedBy, reason, changedAt.
-- **BookingCancellation**: requestedBy, reason, cancelledAt (one per booking).
+- **BookingCancellation**: who (`TRAVELER`, `PROVIDER`, `SUPPORT`), requestedBy, reason, refundAmount (empty when nobody had
+  paid), cancelledAt (one per booking).
 
 ## Conventions (all services)
 
@@ -68,9 +69,12 @@ ActivityCopy, ProviderCopy (from events)
 
 ## payment-service (`payment_db`) - implemented
 
-- `Payment`: booking id, customer id, amount/currency, status, time limit, and the attempt that paid it.
+- `Payment`: booking id, customer id, amount/currency, status, time limit, commission in percent, and the attempt that paid it.
 - `PaymentAttempt`: company, its reference and link, status, when to ask again, and since when finance must look.
-- `Refund`: the attempt whose money goes back (one refund at most), amount/currency, reason, status.
+- `Refund`: the attempt whose money goes back (one refund at most), amount/currency, reason, status, and whether it must be
+  returned by hand.
+- `LedgerEntry`: one fact about what a provider is owed: `GROSS`, `REFUND`, `COMMISSION`, `PAYOUT`, `PAYOUT_REVERSED`. Never
+  changed or deleted. The balance is the sum.
 - `PaymentWebhookEvent`: signed messages, unique by `(provider, eventId)`.
 - `OutboxEvent`: transactional outbox.
 
@@ -85,4 +89,5 @@ ActivityCopy, ProviderCopy (from events)
 - A repeated message has no second effect.
 - A payment ends with the hold of the booking (`holdExpiresAt`). If money still arrives, booking-service confirms the
   booking when its places can be taken again, and asks for a refund otherwise.
-- The money of one attempt goes back once at most.
+- The money of one attempt goes back once at most, and never more than was agreed.
+- A booking adds to the ledger once. A payout is never more than the balance.

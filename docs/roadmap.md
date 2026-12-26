@@ -10,7 +10,8 @@ The milestones are defined in section 8 of [the brief](BRIEF.md). One at a time.
 | 4 | Discovery | Done, approved on 2026-12-26 |
 | 5 | Booking | Done, approved on 2026-12-26 |
 | 6 | Payment | Done, approved on 2026-12-26 |
-| 7 to 12 | Cancellation, notifications, reviews, back office, hardening, production | Not started |
+| 7 | Cancellation | Built, waiting for approval |
+| 8 to 12 | Notifications, reviews, back office, hardening, production | Not started |
 
 Parts of later milestones already exist in the backend, from before the brief. They are tested but
 incomplete, and no screen uses most of them.
@@ -27,14 +28,14 @@ not scanned for viruses. Providers get no email about a decision.
 free ones from Wikimedia Commons until we have our own.
 
 **5. Booking.** Bookings of an activity that is suspended later stay, and nobody is told. Providers get no message about
-a new booking.
+a new booking. Support has to cancel the dates of a suspended activity one by one, and there is no list of them.
 
 **6. Payment.** Only the simulator exists, so nothing can be paid on a real site: the page says so. Finance gets no message
-when something needs a decision, only a list. Signed messages are kept without a time limit. What each provider
-earned is not written down yet.
+when something needs a decision, only a list. Signed messages are kept without a time limit.
 
-**7. Cancellation.** A paid booking, or a session with one, cannot be cancelled. The policies are shown and kept with
-each booking, but not applied. Flouci documents no partial refund: two of the three policies need one.
+**7. Cancellation.** Flouci documents no partial refund, which two of the three policies need: until the owner has an
+answer, finance would return such an amount by hand. Transfers to providers are made by hand and their bank details are not
+stored. No email about a cancellation or a refund yet.
 
 **8. Notifications.** No booking email is sent yet: nothing gives the service the address of a user, so
 emails are retried and then marked as failed. In-app messages work, in English only. No reminders.

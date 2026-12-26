@@ -26,6 +26,7 @@ the decision, and its consequences.
 | [0019](0019-search-and-free-dates.md) | PostgreSQL does the search, with a copy of the free places | Accepted |
 | [0020](0020-booking-rules.md) | booking-service knows the activities itself, and who is named in a booking | Accepted |
 | [0021](0021-payment-attempts.md) | A payment has several attempts; only the payment company says whether one succeeded | Accepted |
+| [0022](0022-cancellation-and-earnings.md) | A cancellation gives back what was agreed, once, and the rest is shared with the provider | Accepted |
 
 ## Adding an ADR
 

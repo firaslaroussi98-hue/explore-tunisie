@@ -33,11 +33,11 @@ PENDING_PAYMENT ─────▶ CONFIRMED ─────▶ COMPLETED
 | none | PENDING_PAYMENT | `POST /bookings`, held for 15 minutes | taken |
 | PENDING_PAYMENT | CONFIRMED | `payment.succeeded.v1` (the company confirmed it) | stay |
 | PENDING_PAYMENT | EXPIRED | job, when the 15 minutes are over | given back |
-| PENDING_PAYMENT | CANCELLED | the traveler gives up, or the provider cancels the session | given back |
+| PENDING_PAYMENT | CANCELLED | the traveler gives up, support cancels it, or the session is cancelled | given back |
 | EXPIRED | CONFIRMED | a late `payment.succeeded.v1`, only when the places are still free | taken again |
 | CONFIRMED | COMPLETED | the provider, after the end; or a job 24 hours after it | stay |
 | CONFIRMED | NO_SHOW | the provider, after the end | stay |
-| CONFIRMED | CANCELLED | milestone 7, with its refund; refused until then | given back |
+| CONFIRMED | CANCELLED | the traveler, before the start; support; or the session is cancelled. The refund is decided with it | given back |
 
 - A failed payment is written in the history and changes nothing else.
 - Money for a booking that cannot be confirmed any more: `booking.refund-required.v1`. payment-service gives it
@@ -46,8 +46,8 @@ PENDING_PAYMENT ─────▶ CONFIRMED ─────▶ COMPLETED
 - The session is locked before its booking, always in this order, so two changes never wait for each other.
 - Every change is one event on `booking.booking.v1`; see [the event catalog](events/README.md).
 
-A session is `OPEN`, `CLOSED` (keeps its bookings, takes no more, can reopen) or `CANCELLED` (final, refused
-while a paid booking exists).
+A session is `OPEN`, `CLOSED` (keeps its bookings, takes no more, can reopen) or `CANCELLED` (final, possible
+until its planned end; everyone who paid gets everything back). See [ADR-0022](adr/0022-cancellation-and-earnings.md).
 
 ## Payment lifecycle (payment-service) - implemented
 
@@ -67,6 +67,7 @@ Refund:   REQUESTED -> PROCESSING -> COMPLETED | FAILED | MANUAL_REQUIRED
   and reference. Finance can close one that stays unclear, but never mark it as paid.
 - The first attempt that succeeds pays for the booking. Any other one is given back.
 - A refund is `PROCESSING` before the company hears of it. No clear answer, or a stop in between, means
-  `MANUAL_REQUIRED`: the money may have been sent, so the program never sends it again.
+  `MANUAL_REQUIRED`: the money may have been sent, so the program never sends it again. A part that the company cannot
+  return is `MANUAL_REQUIRED` at once, without being sent.
 - Whoever changes a payment, an attempt or a refund locks the payment first.
 - Every change is one event on `payment.payment.v1`. See [ADR-0021](adr/0021-payment-attempts.md).

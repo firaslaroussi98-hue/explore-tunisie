@@ -1,7 +1,7 @@
 # Integration Validation and End-to-End Test Plan
 
 Scenarios to walk through by hand across services. `frontend/e2e/payment.spec.ts` and `booking.spec.ts` walk through
-searching, booking, paying and refunds in a browser. The rest **has not been run as a whole**.
+searching, booking, paying, cancelling, refunds and payouts in a browser. The rest **has not been run as a whole**.
 
 ## 1. End-to-End Booking Flow Test Plan
 
@@ -81,7 +81,7 @@ searching, booking, paying and refunds in a browser. The rest **has not been run
 | `payment.failed.v1` | payment-service | booking-service, notification-service | Failure notification email sent to user |
 | `booking.confirmed.v1` | booking-service | notification-service | Email sent to traveler and provider |
 | `booking.completed.v1` | booking-service | review-service, notification-service | Review eligibility record created; feedback prompt sent |
-| `booking.cancelled.v1` | booking-service | payment-service, notification-service | Refund initiated if eligible; cancellation email sent |
+| `booking.cancelled.v1` | booking-service | payment-service, notification-service | The amount in the event goes back; cancellation email sent |
 | `refund.completed.v1` | payment-service | notification-service | Refund receipt sent to traveler |
 | `provider.approved.v1` | identity-service | catalog-service, notification-service | Provider activities eligible for publishing |
 | `review.created.v1` | review-service | notification-service | Review enters moderation queue |

@@ -7,7 +7,7 @@
 | catalog-service **impl** | Activities, categories, destinations, versions and their approval, photos, public search | `catalog_db` | `catalog.activity.v1` | `identity.provider.v1`, `booking.availability.v1` |
 | booking-service **impl** | Schedules, capacity, bookings, holds, cancellations, completion | `booking_db` | `booking.availability.v1`, `booking.booking.v1` | `catalog.activity.v1`, `identity.provider.v1`, `payment.payment.v1` |
 | identity-service **impl** | Application user profiles, provider applications and their private documents, provider profiles | `identity_db` | `identity.provider.v1` | — |
-| payment-service **impl** | Payment attempts, verified webhooks, refunds, reconciliation, idempotency, expiry | `payment_db` | `payment.payment.v1` | `booking.booking.v1` |
+| payment-service **impl** | Payment attempts, verified webhooks, refunds, reconciliation, what the site owes each provider | `payment_db` | `payment.payment.v1` | `booking.booking.v1`, `identity.provider.v1` |
 | review-service **impl** | Reviews, eligibility, moderation, content reports | `review_db` | `review.submitted.v1` | `booking.booking.v1` |
 | notification-service **impl** | Emails and in-app notifications with delivery tracking | `notification_db` | — | booking/payment/refund events |
 | api-gateway **impl** | Login session, CSRF, routing, rate limiting, correlation IDs | — | — | — |
@@ -36,4 +36,5 @@ services.
 Only payment-service knows whether a payment succeeded, and only because the payment company said so when asked. The return
 of the browser proves nothing. booking-service hears of it on `payment.payment.v1`. It asks for a refund with
 `booking.refund-required.v1` when the places are gone. payment-service sends refunds by itself; finance staff handle
-those that did not work. The simulator is for development only (see [ADR-0021](adr/0021-payment-attempts.md)).
+those that did not work, and a part that the company cannot return. After a cancellation booking-service decides the amount.
+payment-service also keeps the account of each provider ([ADR-0022](adr/0022-cancellation-and-earnings.md)). The simulator is for development only (see [ADR-0021](adr/0021-payment-attempts.md)).

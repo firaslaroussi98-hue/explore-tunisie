@@ -21,7 +21,8 @@ money was only noted. A signed message was believed as it was. Each type of even
   name it in a message all the same, the money counts.
 - Money always counts, also after an attempt or the payment had ended. booking-service then confirms the booking if
   the places are free, and otherwise asks for a refund.
-- Late and double payments go back by themselves, always in full, at most once per attempt. A refund without a clear
+- Late and double payments go back by themselves, always in full (a part is possible after a cancellation, see
+  [ADR-0022](0022-cancellation-and-earnings.md)), at most once per attempt. A refund without a clear
   answer is never sent again by the program. Finance decides: send again, or mark as returned, with a note.
 - Finance sees the booking number, the amount, the dates and the state, never who paid. All it does is in the
   audit log. It cannot mark a payment as paid.
@@ -35,6 +36,6 @@ money was only noted. A signed message was believed as it was. Each type of even
 - Without a payment company (`none`), the site says that nothing can be paid.
 - The result is shown on the page of the booking; there is no separate result page.
 - Flouci's documentation (read on 2026-12-26) fits: signed messages, a status to ask for, our own reference in both. It has no
-  amount in a refund and no way to ask about one. Milestone 7 needs partial refunds: the owner asks Flouci.
+  amount in a refund and no way to ask about one. The owner asks Flouci; until then finance returns a part by hand.
 - The simulator forgets everything when it restarts. Its open attempts then end up with finance, as with a real failure.
 - A traveler who gives up a booking while paying gets the money back, but waits for the refund.
