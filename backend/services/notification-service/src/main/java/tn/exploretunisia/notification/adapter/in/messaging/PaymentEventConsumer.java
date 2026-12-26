@@ -22,23 +22,20 @@ public class PaymentEventConsumer {
         this.events = events;
     }
 
-    @KafkaListener(topics = "payment.succeeded.v1")
-    public void onPaymentSucceeded(String message) {
-        notify(message, NotificationType.PAYMENT_SUCCEEDED);
-    }
-
-    @KafkaListener(topics = "payment.failed.v1")
-    public void onPaymentFailed(String message) {
-        notify(message, NotificationType.PAYMENT_FAILED);
-    }
-
-    @KafkaListener(topics = "refund.completed.v1")
-    public void onRefundCompleted(String message) {
-        notify(message, NotificationType.REFUND_COMPLETED);
-    }
-
-    private void notify(String message, NotificationType type) {
+    @KafkaListener(topics = "payment.payment.v1")
+    public void onPaymentChanged(String message) {
         EventEnvelope<PaymentPayload> event = events.read(message, PaymentPayload.class);
+        switch (event.eventType()) {
+            case "payment.succeeded.v1" -> notify(event, NotificationType.PAYMENT_SUCCEEDED);
+            case "payment.failed.v1" -> notify(event, NotificationType.PAYMENT_FAILED);
+            case "refund.completed.v1" -> notify(event, NotificationType.REFUND_COMPLETED);
+            default -> {
+                // The traveler sees the rest on the site; finance has its own list.
+            }
+        }
+    }
+
+    private void notify(EventEnvelope<PaymentPayload> event, NotificationType type) {
         PaymentPayload payment = event.payload();
         notifications.createNotification(event.eventId(), payment.customerId(), type, Map.of(
                 "paymentId", payment.paymentId().toString(),

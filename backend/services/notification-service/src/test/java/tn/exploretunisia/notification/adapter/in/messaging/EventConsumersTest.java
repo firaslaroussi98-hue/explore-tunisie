@@ -47,7 +47,7 @@ class EventConsumersTest {
 
     @Test
     void failedPaymentNotifiesTheCustomer() {
-        new PaymentEventConsumer(notifications, reader).onPaymentFailed(event("payment.failed.v1", """
+        new PaymentEventConsumer(notifications, reader).onPaymentChanged(event("payment.failed.v1", """
                 {"paymentId":"%s","bookingId":"%s","customerId":"%s"}""".formatted(PAYMENT, BOOKING, CUSTOMER)));
 
         verify(notifications).createNotification(eq(fromString(EVENT)), eq(fromString(CUSTOMER)), eq(NotificationType.PAYMENT_FAILED),
@@ -58,8 +58,8 @@ class EventConsumersTest {
     void anEventWithoutACustomerFailsSoItReachesTheDeadLetterTopic() {
         var consumer = new PaymentEventConsumer(notifications, reader);
 
-        assertThatThrownBy(() -> consumer.onPaymentSucceeded(event("payment.succeeded.v1", "{\"paymentId\":\"" + PAYMENT + "\"}")));
-        assertThatThrownBy(() -> consumer.onPaymentSucceeded("not json"));
+        assertThatThrownBy(() -> consumer.onPaymentChanged(event("payment.succeeded.v1", "{\"paymentId\":\"" + PAYMENT + "\"}")));
+        assertThatThrownBy(() -> consumer.onPaymentChanged("not json"));
         verifyNoInteractions(notifications);
     }
 

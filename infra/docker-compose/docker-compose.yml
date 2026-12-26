@@ -236,9 +236,9 @@ services:
       PAYMENT_DB_URL: jdbc:postgresql://postgres:5432/payment_db
       PAYMENT_DB_USER: payment
       PAYMENT_DB_PASSWORD: ${PAYMENT_DB_PASSWORD:-payment_pw}
-      # The sandbox is a development tool; the service refuses to start with it in production.
-      PAYMENT_PROVIDER: ${PAYMENT_PROVIDER:-none}
-      ETX_PAYMENT_SANDBOX_WEBHOOK_SECRET: ${SANDBOX_WEBHOOK_SECRET:-}
+      # A simulator, no money moves. It refuses to start in production. `none`: nothing can be paid.
+      PAYMENT_PROVIDER: ${PAYMENT_PROVIDER:-sandbox}
+      PAYMENT_SANDBOX_SECRET: ${PAYMENT_SANDBOX_SECRET:-local-simulator-only}
 
   review-service:
     <<: *service

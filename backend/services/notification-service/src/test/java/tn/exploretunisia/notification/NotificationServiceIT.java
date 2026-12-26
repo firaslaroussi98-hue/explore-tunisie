@@ -49,7 +49,7 @@ class NotificationServiceIT {
                  "aggregateId":"a","payload":{"bookingId":"%s","customerId":"%s","totalAmount":50000,"currency":"TND"}}
                 """.formatted(UUID.randomUUID(), UUID.randomUUID(), customer);
         for (int i = 0; i < 2; i++) { // Kafka may deliver an event twice
-            kafka.send("payment.failed.v1", "a", failed);
+            kafka.send("payment.payment.v1", "a", failed);
             kafka.send("booking.booking.v1", "a", confirmed);
         }
         kafka.send("booking.booking.v1", "a", confirmed.replaceFirst("\"eventId\":\"[^\"]+", "\"eventId\":\"" + UUID.randomUUID())
