@@ -87,6 +87,7 @@ etx:
     payment: ${PAYMENT_SERVICE_URL:http://localhost:8085}
     review: ${REVIEW_SERVICE_URL:http://localhost:8086}
     notification: ${NOTIFICATION_SERVICE_URL:http://localhost:8087}
+    images: ${IMAGES_URL:http://localhost:8088}
     backoffice: ${BACKOFFICE_URL:http://localhost:3001}
     web: ${WEB_URL:http://localhost:3000}
 

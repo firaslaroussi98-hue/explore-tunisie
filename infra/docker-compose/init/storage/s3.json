@@ -4,6 +4,16 @@
       "name": "identity-service",
       "credentials": [{ "accessKey": "etx-identity", "secretKey": "dev-only-storage-secret" }],
       "actions": ["Read:provider-documents", "Write:provider-documents", "List:provider-documents"]
+    },
+    {
+      "name": "catalog-service",
+      "credentials": [{ "accessKey": "etx-catalog", "secretKey": "dev-only-catalog-storage-secret" }],
+      "actions": ["Read:activity-photos", "Write:activity-photos", "List:activity-photos"]
+    },
+    {
+      "name": "imgproxy",
+      "credentials": [{ "accessKey": "etx-imgproxy", "secretKey": "dev-only-imgproxy-storage-secret" }],
+      "actions": ["Read:activity-photos"]
     }
   ]
 }

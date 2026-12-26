@@ -121,7 +121,7 @@ services:
       timeout: 5s
       retries: 30
 
-  # Private documents, with the S3 interface. Browsers upload to it directly with short-lived links.
+  # Private documents and original photos, with the S3 interface. Browsers upload to it directly with short-lived links.
   # Development only: "mini" runs everything in one process. Only the S3 port, which needs a key, is published.
   storage:
     image: chrislusf/seaweedfs:4.59
@@ -131,7 +131,7 @@ services:
       - -s3.port=8333
       - -s3.config=/etc/seaweedfs/s3.json
       - -s3.allowedOrigins=http://localhost:8080
-      - -bucket=provider-documents
+      - -bucket=provider-documents,activity-photos
     ports:
       - "127.0.0.1:${STORAGE_PORT:-8333}:8333"
     volumes:
@@ -142,6 +142,27 @@ services:
       interval: 5s
       timeout: 5s
       retries: 24
+
+  # Makes the resized copies of photos that travelers see, without the place where they were taken.
+  # Only answers addresses signed by catalog-service, and only for that one bucket.
+  images:
+    image: ghcr.io/imgproxy/imgproxy:v4.0.28
+    environment:
+      IMGPROXY_KEY: ${IMAGES_KEY:-6465762d6f6e6c792d696d6167652d6b6579}
+      IMGPROXY_SALT: ${IMAGES_SALT:-6465762d6f6e6c792d696d6167652d73616c74}
+      IMGPROXY_ALLOWED_SOURCES: s3://activity-photos/
+      IMGPROXY_USE_S3: "true"
+      IMGPROXY_S3_ENDPOINT: http://storage:8333
+      AWS_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: etx-imgproxy
+      AWS_SECRET_ACCESS_KEY: dev-only-imgproxy-storage-secret
+    ports:
+      - "127.0.0.1:${IMAGES_PORT:-8088}:8080"
+    healthcheck:
+      test: ["CMD", "imgproxy", "health"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
 
   # Catches every email. Open http://localhost:8025
   mailpit:
@@ -160,12 +181,23 @@ services:
   catalog-service:
     <<: *service
     build: { context: ../../backend, args: { MODULE: catalog-service } }
+    depends_on:
+      postgres: { condition: service_healthy }
+      kafka: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
+      storage: { condition: service_healthy }
+      images: { condition: service_healthy }
     environment:
       <<: *service-env
       SERVER_PORT: 8082
       CATALOG_DB_URL: jdbc:postgresql://postgres:5432/catalog_db
       CATALOG_DB_USER: catalog
       CATALOG_DB_PASSWORD: ${CATALOG_DB_PASSWORD:-catalog_pw}
+      STORAGE_ENDPOINT: http://storage:8333
+      STORAGE_PUBLIC_ENDPOINT: http://localhost:${STORAGE_PORT:-8333}
+      IMAGES_URL: http://images:8080
+      IMAGES_KEY: ${IMAGES_KEY:-6465762d6f6e6c792d696d6167652d6b6579}
+      IMAGES_SALT: ${IMAGES_SALT:-6465762d6f6e6c792d696d6167652d73616c74}
 
   booking-service:
     <<: *service
@@ -253,6 +285,7 @@ services:
       PAYMENT_SERVICE_URL: http://payment-service:8085
       REVIEW_SERVICE_URL: http://review-service:8086
       NOTIFICATION_SERVICE_URL: http://notification-service:8087
+      IMAGES_URL: http://images:8080
       WEB_URL: http://web:3000
       BACKOFFICE_URL: http://backoffice:8080
     ports:

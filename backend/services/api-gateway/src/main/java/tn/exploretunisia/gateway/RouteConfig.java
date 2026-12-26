@@ -9,6 +9,7 @@ import org.springframework.cloud.gateway.route.RouteLocator;
 import org.springframework.cloud.gateway.route.builder.RouteLocatorBuilder;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 
 /**
  * The only paths reachable from outside. Order matters: a more specific path comes first.
@@ -20,7 +21,7 @@ public class RouteConfig {
 
     @ConfigurationProperties("etx.routes")
     public record Targets(String catalog, String booking, String identity, String payment, String review,
-                          String notification, String backoffice, String web) {
+                          String notification, String images, String backoffice, String web) {
     }
 
     @Bean
@@ -44,13 +45,18 @@ public class RouteConfig {
                 "/api/v1/provider/bookings/**", "/api/v1/me/bookings", "/api/v1/bookings", "/api/v1/bookings/**");
         api.route(routes, "catalog", to.catalog(), "/api/v1/activities", "/api/v1/activities/*",
                 "/api/v1/categories", "/api/v1/destinations", "/api/v1/destinations/*",
-                "/api/v1/provider/activities", "/api/v1/provider/activities/**", "/api/v1/admin/activities/**");
+                "/api/v1/provider/activities", "/api/v1/provider/activities/**", "/api/v1/admin/activities",
+                "/api/v1/admin/activities/**");
         api.route(routes, "identity", to.identity(), "/api/v1/me", "/api/v1/users/register",
                 "/api/v1/me/provider-application", "/api/v1/me/provider-application/**",
                 "/api/v1/providers/*", "/api/v1/provider/profile", "/api/v1/admin/provider-applications",
                 "/api/v1/admin/provider-applications/**", "/api/v1/admin/providers/*/suspend",
                 "/api/v1/admin/providers/*/reactivate");
         page(routes, "backoffice", to.backoffice(), "/backoffice", "/backoffice/**");
+        // Resized photos. imgproxy only answers addresses that catalog-service signed.
+        routes.route("images", r -> r.path("/images/**").and().method(HttpMethod.GET, HttpMethod.HEAD)
+                .filters(f -> f.removeRequestHeader("Cookie").removeRequestHeader("Authorization").stripPrefix(1))
+                .uri(to.images()));
         // Whatever is not an API, internal or operational path is a public page.
         routes.route("web", r -> r.path("/**")
                 .and().not(p -> p.path("/api/**", "/internal/**", "/actuator/**"))
