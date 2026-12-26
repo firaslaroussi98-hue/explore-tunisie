@@ -56,4 +56,7 @@ Open http://localhost:8080, not port 3000: login and the API only exist on the g
 | `provider1` | `PROVIDER`, with a `provider_id` |
 | `moderator1`, `support1`, `finance1`, `admin1` | `MODERATOR`, `SUPPORT`, `FINANCE`, `ADMIN`; each sets up two-factor authentication at the first login |
 
+`provider1` never applied, so identity-service does not know this account and it gets no messages. To see those of a provider, apply with a new
+account and approve it as `moderator1`.
+
 The password is `dev-password`. They exist only in the development realm.

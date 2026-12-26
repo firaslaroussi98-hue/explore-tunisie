@@ -66,8 +66,8 @@ function oneTimeCode(base32: string): string {
   return String(number % 1_000_000).padStart(6, '0');
 }
 
-/** Waits for an email in Mailpit, which catches them all, and gives its text. */
-export async function mailTo(address: string, subject: string): Promise<string> {
+/** Waits until Mailpit, which catches all emails, has exactly this many, and gives the text of one. */
+export async function mailTo(address: string, subject: string, count = 1): Promise<string> {
   const mailpit = process.env.E2E_MAILPIT_URL ?? 'http://localhost:8025';
   let id = '';
   await expect.poll(async () => {
@@ -75,7 +75,7 @@ export async function mailTo(address: string, subject: string): Promise<string> 
     const mails = found.messages.filter((message) => message.Subject.startsWith(subject));
     id = mails[0]?.ID ?? '';
     return mails.length;
-  }, { message: `"${subject}" by email, once`, timeout: 30_000 }).toBe(1);
+  }, { message: `"${subject}" by email`, timeout: 30_000 }).toBe(count);
   return (await (await fetch(`${mailpit}/api/v1/message/${id}`)).json() as { Text: string }).Text;
 }
 
@@ -100,6 +100,46 @@ export async function send<T>(page: Page, method: 'POST' | 'PUT', path: string, 
   expect(response.ok(), `${method} ${path}: ${response.status()} ${await response.text()}`).toBe(true);
   const text = await response.text();
   return (text ? JSON.parse(text) : undefined) as T;
+}
+
+/**
+ * A new provider who applied and was approved, signed in on `page`. Unlike provider1, who only exists in Keycloak, the services know
+ * who this is. backoffice.spec.ts tests the screens for this.
+ */
+export async function newProvider(page: Page, staff: Page): Promise<string> {
+  const address = await newPerson();
+  await page.goto('/backoffice/fr/application');
+  await page.getByRole('main').getByRole('link', { name: 'Se connecter' }).click();
+  await signIn(page, address);
+  await expect(page.getByLabel('Nom de l’entreprise')).toBeVisible();
+  const path = '/me/provider-application';
+  await send(page, 'PUT', path, {
+    businessName: `Voiles ${Date.now()}`, contactEmail: 'contact@example.test', phone: '+216 00 000 000', address: 'El Haouaria',
+    registrationNumber: '0000000A', description: '', offersSeaActivities: false,
+  });
+  const pdf = new TextEncoder().encode('%PDF-1.7 test document');
+  for (const type of ['IDENTITY', 'BUSINESS_REGISTRATION']) {
+    const upload = await send<{ document: { id: string }; url: string; headers: Record<string, string> }>(page, 'POST', `${path}/documents`, { type, contentType: 'application/pdf', sizeBytes: pdf.length });
+    await fetch(upload.url, { method: 'PUT', headers: upload.headers, body: pdf });
+    await send(page, 'POST', `${path}/documents/${upload.document.id}/complete`);
+  }
+  const { id, version } = await send<{ id: string; version: number }>(page, 'POST', `${path}/submit`);
+  await send(staff, 'POST', `/admin/provider-applications/${id}/approve`, { version });
+  await signInAsProvider(page, address);
+  return address;
+}
+
+/** The role reaches Keycloak a few seconds after the approval; the next login brings it. */
+export async function signInAsProvider(page: Page, address: string) {
+  await expect(async () => {
+    await page.goto('/backoffice/fr');
+    await page.getByRole('button', { name: 'Se déconnecter' }).first().click();
+    await page.waitForURL(/localhost:8080/);
+    await page.goto('/backoffice/fr');
+    await page.getByRole('main').getByRole('link', { name: 'Se connecter' }).click();
+    await signIn(page, address);
+    await expect(page.getByRole('heading', { level: 1, name: 'Mes activités' })).toBeVisible({ timeout: 5_000 });
+  }).toPass({ timeout: 45_000 });
 }
 
 /** An activity of the provider signed in on `provider`, approved by the moderator signed in on `staff`. activity.spec.ts tests the screens for this. */

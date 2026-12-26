@@ -1,15 +1,18 @@
 import { expect, test, type Page } from '@playwright/test';
-import { expectAccessible, mailTo, newPerson, openSession, publishActivity, send, setUpSecondFactor, signIn } from './people';
+import { expectAccessible, mailTo, newPerson, newProvider, openSession, publishActivity, send, setUpSecondFactor, signIn } from './people';
 
 const day = new Date(Date.now() + 9 * 86_400_000).toISOString().slice(0, 10);
 
-/** A provider and a staff member of the given role, both signed in, and a published activity with one date. */
+/** provider1 signed in, with a published activity that has one date. */
 async function prepare(page: Page, another: () => Promise<Page>, title: string, places: number, policy = 'FLEXIBLE') {
   await page.goto('/backoffice/fr/sessions');
   await page.getByRole('main').getByRole('link', { name: 'Se connecter' }).click();
   await signIn(page, 'provider1', 'dev-password');
   await expect(page.getByRole('heading', { level: 1, name: 'Calendrier' })).toBeVisible();
-  const moderator = await staff(await another(), 'MODERATOR', '/backoffice/fr/staff/activities');
+  return publish(page, await staff(await another(), 'MODERATOR', '/backoffice/fr/staff/activities'), title, places, policy);
+}
+
+async function publish(page: Page, moderator: Page, title: string, places: number, policy = 'FLEXIBLE') {
   const activity = await publishActivity(page, moderator, title, policy);
   const session = await openSession(page, activity, day, places);
   return { activity, session };
@@ -30,10 +33,13 @@ const words = {
 };
 
 test('travelers search, book, pay and cancel in French and in Arabic', async ({ page, browser }) => {
-  test.setTimeout(150_000);
+  test.setTimeout(200_000);
   const title = `Voile ${Date.now()}`;
   const another = async () => (await browser.newContext({ viewport: page.viewportSize() })).newPage();
-  const { session } = await prepare(page, another, title, 5);
+  const moderator = await staff(await another(), 'MODERATOR', '/backoffice/fr/staff/activities');
+  const provider = await newProvider(page, moderator);
+  await mailTo(provider, 'Votre demande est acceptée');
+  const { session } = await publish(page, moderator, title, 5);
 
   const travelers: [Page, 'fr' | 'ar', string][] = [];
   for (const language of ['fr', 'ar'] as const) {
@@ -106,6 +112,9 @@ test('travelers search, book, pay and cancel in French and in Arabic', async ({ 
   await expect(page.getByText('0 sur 5 places prises')).toBeVisible();
 
   // The provider was told as well, without a name.
+  const booked = await mailTo(provider, words.fr.newBooking, 2);
+  expect(booked).toContain(title);
+  expect(booked).not.toContain('Amel');
   for (const language of ['fr', 'ar'] as const) {
     await page.goto(`/backoffice/${language}/notifications`);
     const told = page.getByRole('listitem').filter({ hasText: title });

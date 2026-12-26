@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { expectAccessible, newPerson, setUpSecondFactor, signIn } from './people';
+import { expectAccessible, newPerson, setUpSecondFactor, signIn, signInAsProvider } from './people';
 
 const pdf = { name: 'document.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.7 test document') };
 
@@ -71,18 +71,9 @@ test('a person applies, is approved, works as a provider and is suspended', asyn
   await staff.getByRole('button', { name: 'Approve' }).click();
   await expect(staff.getByText('Approved', { exact: true })).toBeVisible();
 
-  // The role reaches Keycloak a few seconds later; the next login brings it.
   await page.reload();
   await expect(page.getByText('Votre demande est acceptée.')).toBeVisible();
-  await expect(async () => {
-    await page.goto('/backoffice/fr');
-    await page.getByRole('button', { name: 'Se déconnecter' }).first().click();
-    await page.waitForURL(/localhost:8080/);
-    await page.goto('/backoffice/fr');
-    await page.getByRole('main').getByRole('link', { name: 'Se connecter' }).click();
-    await signIn(page, applicant);
-    await expect(page.getByRole('heading', { level: 1, name: 'Mes activités' })).toBeVisible({ timeout: 5_000 });
-  }).toPass({ timeout: 45_000 });
+  await signInAsProvider(page, applicant);
   await expect(page.getByText('Vous n’avez pas encore d’activité.')).toBeVisible();
 
   await page.getByRole('link', { name: 'Mon entreprise' }).click();
