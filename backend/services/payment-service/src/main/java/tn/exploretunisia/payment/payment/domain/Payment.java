@@ -56,6 +56,10 @@ public class Payment {
     @Column(name = "expires_at")
     private Instant expiresAt;
 
+    /** The share of the site, as it was when the booking was made. */
+    @Column(name = "commission_percent", nullable = false, updatable = false)
+    private int commissionPercent;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -71,7 +75,7 @@ public class Payment {
     }
 
     public static Payment forBooking(UUID bookingId, UUID customerId, long amount, String currency, Instant expiresAt,
-                                     Instant now) {
+                                     int commissionPercent, Instant now) {
         if (amount <= 0) {
             throw new IllegalArgumentException("A payment must be positive");
         }
@@ -83,6 +87,7 @@ public class Payment {
         payment.currency = Objects.requireNonNull(currency, "currency");
         payment.status = PaymentStatus.PENDING;
         payment.expiresAt = Objects.requireNonNull(expiresAt, "expiresAt");
+        payment.commissionPercent = commissionPercent;
         payment.createdAt = now;
         payment.updatedAt = now;
         return payment;
@@ -146,6 +151,10 @@ public class Payment {
 
     public long getAmount() {
         return amount;
+    }
+
+    public int getCommissionPercent() {
+        return commissionPercent;
     }
 
     public String getCurrency() {

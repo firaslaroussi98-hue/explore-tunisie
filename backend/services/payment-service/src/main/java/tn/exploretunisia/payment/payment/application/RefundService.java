@@ -22,7 +22,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * Gives money back: late and double payments by itself, always in full. A refund is marked as sent before the company
+ * Gives money back by itself: late and double payments in full, a cancelled booking as its rules say. A refund is marked as sent before the company
  * hears of it, and is never sent again by the program: only a person who checked may do that.
  */
 @Service
@@ -60,11 +60,16 @@ public class RefundService {
     /** The caller has locked the payment. Asking twice for the same attempt changes nothing. */
     @Transactional(propagation = Propagation.MANDATORY)
     void request(Payment payment, UUID attemptId, Refund.Reason reason) {
+        request(payment, attemptId, reason, payment.getAmount());
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    void request(Payment payment, UUID attemptId, Refund.Reason reason, long amount) {
         if (refunds.existsByAttemptId(attemptId)) {
             return;
         }
         Instant now = Instant.now(clock);
-        Refund refund = refunds.save(Refund.of(payment, attemptId, reason, now));
+        Refund refund = refunds.save(Refund.of(payment, attemptId, reason, amount, now));
         events.publish(PaymentEvents.REFUND_REQUESTED, payment, refund, now);
     }
 
@@ -91,6 +96,12 @@ public class RefundService {
             if (provider == null || !attempt.getProvider().equals(provider.name())) {
                 log.error("Refund {} belongs to {}, which is not set up any more", id, attempt.getProvider());
                 refund.become(RefundStatus.MANUAL_REQUIRED, now);
+                events.publish(PaymentEvents.REFUND_FAILED, payment, refund, now);
+                return null;
+            }
+            if (refund.getAmount() != payment.getAmount() && !provider.refundsInPart()) {
+                log.info("Refund {} is a part of the payment, which {} cannot return: finance does it", id, provider.name());
+                refund.needsHand(now);
                 events.publish(PaymentEvents.REFUND_FAILED, payment, refund, now);
                 return null;
             }
@@ -134,7 +145,7 @@ public class RefundService {
         locked.refund(id, (payment, refund) -> {
             Instant now = Instant.now(clock);
             audit.record("REFUND_SENT_AGAIN", "Refund", id, "was " + refund.getStatus());
-            refund.become(RefundStatus.REQUESTED, now);
+            refund.sendAgain(now);
             events.publish(PaymentEvents.REFUND_REQUESTED, payment, refund, now);
             return null;
         });

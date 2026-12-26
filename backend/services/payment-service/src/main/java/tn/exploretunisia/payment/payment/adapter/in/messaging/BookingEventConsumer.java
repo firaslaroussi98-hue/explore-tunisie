@@ -3,6 +3,7 @@ package tn.exploretunisia.payment.payment.adapter.in.messaging;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 import tn.exploretunisia.commons.event.EventEnvelope;
+import tn.exploretunisia.payment.earnings.domain.Sale;
 import tn.exploretunisia.payment.payment.application.PaymentService;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
@@ -40,7 +41,15 @@ public class BookingEventConsumer {
                 payments.bookingCreated(booking.bookingId(), booking.customerId(), booking.totalAmount(),
                         booking.currency(), booking.holdExpiresAt());
             }
-            case "booking.cancelled.v1" -> payments.bookingCancelled(booking.bookingId());
+            case "booking.cancelled.v1" -> {
+                // Without an amount nobody had paid when it was cancelled.
+                if (booking.refundAmount() == null) {
+                    payments.bookingCancelled(booking.bookingId());
+                } else {
+                    payments.paidBookingCancelled(booking.bookingId(), booking.refundAmount(), booking.sale());
+                }
+            }
+            case "booking.completed.v1", "booking.no-show.v1" -> payments.bookingFinished(booking.bookingId(), booking.sale());
             case "booking.refund-required.v1" -> payments.bookingCannotBeHonoured(booking.bookingId());
             default -> {
                 // Nothing to pay or to give back.
@@ -48,6 +57,11 @@ public class BookingEventConsumer {
         }
     }
 
-    private record Booking(UUID bookingId, UUID customerId, Long totalAmount, String currency, Instant holdExpiresAt) {
+    private record Booking(UUID bookingId, UUID customerId, Long totalAmount, String currency, Instant holdExpiresAt,
+                           UUID providerId, UUID scheduleId, Instant startAt, Long refundAmount) {
+
+        Sale sale() {
+            return new Sale(providerId, scheduleId, startAt);
+        }
     }
 }

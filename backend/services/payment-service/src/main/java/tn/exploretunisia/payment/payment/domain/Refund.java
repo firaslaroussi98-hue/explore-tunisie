@@ -11,7 +11,7 @@ import jakarta.persistence.Version;
 import java.time.Instant;
 import java.util.UUID;
 
-/** The money of one successful attempt goes back. There is never a second refund for the same attempt. */
+/** The money of one successful attempt goes back, or a part of it. There is never a second refund for the same attempt. */
 @Entity
 @Table(name = "refund")
 public class Refund {
@@ -67,6 +67,9 @@ public class Refund {
     @Column(name = "reason", nullable = false, length = 500, updatable = false)
     private Reason reason;
 
+    @Column(name = "by_hand", nullable = false)
+    private boolean byHand;
+
     @Column(name = "provider_refund_id", length = 255)
     private String providerRefundId;
 
@@ -87,13 +90,15 @@ public class Refund {
         // for JPA
     }
 
-    /** Everything that was paid with this attempt. */
-    public static Refund of(Payment payment, UUID attemptId, Reason reason, Instant now) {
+    public static Refund of(Payment payment, UUID attemptId, Reason reason, long amount, Instant now) {
+        if (amount <= 0 || amount > payment.getAmount()) {
+            throw new IllegalArgumentException("A refund of " + amount + " for a payment of " + payment.getAmount());
+        }
         Refund refund = new Refund();
         refund.id = UUID.randomUUID();
         refund.paymentId = payment.getId();
         refund.attemptId = attemptId;
-        refund.amount = payment.getAmount();
+        refund.amount = amount;
         refund.currency = payment.getCurrency();
         refund.status = RefundStatus.REQUESTED;
         refund.reason = reason;
@@ -108,6 +113,18 @@ public class Refund {
         }
         status = next;
         updatedAt = now;
+    }
+
+    /** Nothing was sent: the payment company can only return everything. */
+    public void needsHand(Instant now) {
+        become(RefundStatus.MANUAL_REQUIRED, now);
+        byHand = true;
+    }
+
+    /** Finance tries the payment company again. */
+    public void sendAgain(Instant now) {
+        become(RefundStatus.REQUESTED, now);
+        byHand = false;
     }
 
     public void complete(String reference, Instant now) {
@@ -138,6 +155,10 @@ public class Refund {
 
     public RefundStatus getStatus() {
         return status;
+    }
+
+    public boolean isByHand() {
+        return byHand;
     }
 
     public Reason getReason() {

@@ -74,11 +74,13 @@ public class SandboxPaymentProvider implements PaymentProvider {
     private final String site;
     private final URI messagesTo;
     private final byte[] secret;
+    private final boolean refundsInPart;
 
     public SandboxPaymentProvider(JsonMapper json, Clock clock, Environment environment,
                                   @Value("${etx.payment.site-url}") String site,
                                   @Value("${etx.payment.sandbox.messages-to}") URI messagesTo,
-                                  @Value("${etx.payment.sandbox.secret:}") String secret) {
+                                  @Value("${etx.payment.sandbox.secret:}") String secret,
+                                  @Value("${etx.payment.sandbox.refunds-in-part:true}") boolean refundsInPart) {
         if (environment.acceptsProfiles(Profiles.of("prod"))) {
             throw new IllegalStateException("The payment sandbox must never run in production");
         }
@@ -92,6 +94,7 @@ public class SandboxPaymentProvider implements PaymentProvider {
         this.clock = clock;
         this.site = site;
         this.messagesTo = messagesTo;
+        this.refundsInPart = refundsInPart;
         this.secret = secret.getBytes(StandardCharsets.UTF_8);
     }
 
@@ -193,9 +196,15 @@ public class SandboxPaymentProvider implements PaymentProvider {
     }
 
     @Override
+    public boolean refundsInPart() {
+        return refundsInPart;
+    }
+
+    @Override
     public String refund(String reference, UUID refundId, long amount, String currency) {
         Session session = known(reference);
-        if (session.state() != State.SUCCEEDED || session.checkout().amount() != amount || session.refund() == RefundOutcome.REFUSED) {
+        boolean possible = amount == session.checkout().amount() || refundsInPart && amount > 0 && amount < session.checkout().amount();
+        if (session.state() != State.SUCCEEDED || !possible || session.refund() == RefundOutcome.REFUSED) {
             throw new RefusedException("The sandbox refuses this refund");
         }
         if (session.refund() == RefundOutcome.NO_ANSWER) {
