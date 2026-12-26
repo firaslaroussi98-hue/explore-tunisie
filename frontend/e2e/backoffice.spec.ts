@@ -5,6 +5,7 @@ import { newPerson, setUpSecondFactor, signIn } from './people';
 const pdf = { name: 'document.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.7 test document') };
 
 async function expectAccessible(page: Page) {
+  await expect(page.getByRole('main').getByText(/^(Chargement|Loading|جارٍ التحميل)…$/)).toHaveCount(0);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'no sideways scrolling').toBe(true);
 }
@@ -33,7 +34,7 @@ test('a person applies, is approved, works as a provider and is suspended', asyn
   // A web page renamed to .pdf is refused by the service and leaves nothing behind.
   const identity = page.getByLabel('Choisir un fichier Pièce d’identité');
   await identity.setInputFiles({ ...pdf, buffer: Buffer.from('<script>alert(1)</script>') });
-  await expect(page.getByRole('alert')).toContainText('Ce fichier n’est pas accepté');
+  await expect(page.getByRole('alert')).toContainText('Ce fichier n’est pas accepté', { timeout: 20_000 }); // first use of the storage
   await expect(page.getByText('Reçu')).toHaveCount(0);
 
   for (const [index, name] of ['Pièce d’identité', 'Extrait du registre des entreprises', 'Autorisation pour les activités en mer'].entries()) {

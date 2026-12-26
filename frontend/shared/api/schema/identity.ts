@@ -312,6 +312,8 @@ export interface components {
         ApplicationResponse: {
             /** Format: uuid */
             id?: string;
+            /** Format: int64 */
+            version?: number;
             /** @enum {string} */
             status?: "DRAFT" | "SUBMITTED" | "CHANGES_REQUESTED" | "APPROVED" | "REJECTED";
             offersSeaActivities?: boolean;
@@ -390,11 +392,20 @@ export interface components {
         ReasonRequest: {
             reason: string;
         };
+        DecisionRequest: {
+            /** Format: int64 */
+            version: number;
+            reason: string;
+        };
         DocumentLink: {
             /** Format: uri */
             url?: string;
             /** Format: date-time */
             expiresAt?: string;
+        };
+        ApprovalRequest: {
+            /** Format: int64 */
+            version: number;
         };
         UpdateProviderRequest: {
             businessName?: string;
@@ -631,7 +642,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReasonRequest"];
+                "application/json": components["schemas"]["DecisionRequest"];
             };
         };
         responses: {
@@ -657,7 +668,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReasonRequest"];
+                "application/json": components["schemas"]["DecisionRequest"];
             };
         };
         responses: {
@@ -704,7 +715,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApprovalRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {

@@ -31,7 +31,7 @@ export type ProviderProfile = With<Identity['schemas']['ProviderProfileResponse'
 export type ProviderDocument = With<Identity['schemas']['DocumentResponse'],
   'id' | 'type' | 'status' | 'sizeBytes' | 'createdAt'>;
 export type ProviderApplication =
-  Omit<With<Identity['schemas']['ApplicationResponse'], 'id' | 'status' | 'offersSeaActivities' | 'requiredDocuments'>,
+  Omit<With<Identity['schemas']['ApplicationResponse'], 'id' | 'version' | 'status' | 'offersSeaActivities' | 'requiredDocuments'>,
     'provider' | 'documents'> & { provider: ProviderProfile; documents: ProviderDocument[] };
 export type SaveApplication = Identity['schemas']['SaveApplicationRequest'];
 export type DocumentUpload = Required<Identity['schemas']['UploadResponse']> & { document: ProviderDocument };

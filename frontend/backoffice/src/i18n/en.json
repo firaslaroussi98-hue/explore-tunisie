@@ -18,6 +18,7 @@
     "loading": "Loading…",
     "retry": "Try again",
     "signInFirst": "Sign in to continue.",
+    "sessionEnded": "Your session has ended. Sign in again in the new tab, then come back here: what you typed is still here.",
     "noAccess": "Your account has no access to this page.",
     "previous": "Previous",
     "next": "Next",
@@ -135,7 +136,7 @@
   "problem": {
     "other": "Something went wrong. Please try again in a moment.",
     "UNREACHABLE": "The service does not answer. Check your connection.",
-    "UNAUTHENTICATED": "Your session has ended. Reload the page to sign in again.",
+    "UNAUTHENTICATED": "Your session has ended. Sign in again, then retry.",
     "ACCESS_DENIED": "You are not allowed to do this.",
     "VALIDATION_ERROR": "Check the fields: one of them is not valid.",
     "CONCURRENT_MODIFICATION": "Somebody changed this at the same time. Check it, then try again.",

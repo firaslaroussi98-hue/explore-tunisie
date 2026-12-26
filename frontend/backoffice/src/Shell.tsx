@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { I18nextProvider, useTranslation } from 'react-i18next';
 import { Link, Navigate, NavLink, Outlet, useLocation, useParams } from 'react-router';
 import { Notice } from '@shared/components/Notice';
@@ -32,6 +32,10 @@ function Frame() {
   const { pathname, search } = useLocation();
   const session = useSession();
   const roles = session.data?.roles ?? [];
+  // When the login ends, the page stays: somebody may have typed a long form.
+  const [wasSignedIn, setWasSignedIn] = useState(false);
+  if (session.data?.authenticated && !wasSignedIn) setWasSignedIn(true);
+  const signIn = `/login?returnTo=${encodeURIComponent(`/backoffice${pathname}${search}`)}`;
   const moderates = roles.includes('MODERATOR') || roles.includes('ADMIN');
   const pages = [
     ...(moderates ? ['staff/applications', 'staff/reviews'] : []),
@@ -70,11 +74,21 @@ function Frame() {
       </header>
       <main id="content" className="on-light page flex-1 py-10">
         <Loaded query={session}>
-          {({ authenticated }) => (authenticated ? <Outlet /> : (
+          {({ authenticated }) => (wasSignedIn ? (
+            <>
+              {!authenticated && (
+                <div role="alert" className="mb-8 border-s-4 border-sun py-2 ps-5">
+                  <p>{t('common.sessionEnded')}</p>
+                  <a className="button mt-4" href={signIn} target="_blank" rel="noreferrer">{t('nav.signIn')}</a>
+                </div>
+              )}
+              <Outlet />
+            </>
+          ) : (
             <>
               <h1 className="mb-6 text-4xl">{t('nav.title')}</h1>
               <Notice>{t('common.signInFirst')}</Notice>
-              <a className="button mt-6" href={`/login?returnTo=${encodeURIComponent(`/backoffice${pathname}${search}`)}`}>{t('nav.signIn')}</a>
+              <a className="button mt-6" href={signIn}>{t('nav.signIn')}</a>
             </>
           ))}
         </Loaded>

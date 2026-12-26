@@ -29,9 +29,11 @@ function Review({ path, application }: { path: string; application: ProviderAppl
   const language = useLanguage();
   const { provider } = application;
   const act = useMutation({
-    mutationFn: ({ action, reason }: { action: string; reason?: string }) =>
-      api(action, { method: 'POST', body: reason === undefined ? undefined : JSON.stringify({ reason }) }),
+    mutationFn: ({ action, ...body }: { action: string; reason?: string; version?: number }) =>
+      api(action, { method: 'POST', body: JSON.stringify(body) }),
   });
+  // The server refuses a decision about anything else than what is shown here.
+  const { version } = application;
   const staffPath = `/admin/providers/${provider.id}`;
   const facts = [
     ['contactEmail', provider.contactEmail, 'ltr'], ['phone', provider.phone, 'ltr'], ['address', provider.address, 'auto'],
@@ -69,11 +71,11 @@ function Review({ path, application }: { path: string; application: ProviderAppl
         <div className="flex flex-wrap gap-3">
           {application.status === 'SUBMITTED' && (
             <>
-              <button type="button" className="button" disabled={act.isPending} onClick={() => act.mutate({ action: `${path}/approve` })}>{t('staff.approve')}</button>
+              <button type="button" className="button" disabled={act.isPending} onClick={() => act.mutate({ action: `${path}/approve`, version })}>{t('staff.approve')}</button>
               <ReasonDialog action={t('staff.requestChanges')} hint={t('staff.reasonShown')} disabled={act.isPending}
-                            onConfirm={(reason) => act.mutate({ action: `${path}/request-changes`, reason })} />
+                            onConfirm={(reason) => act.mutate({ action: `${path}/request-changes`, reason, version })} />
               <ReasonDialog action={t('staff.reject')} hint={t('staff.reasonShown')} disabled={act.isPending}
-                            onConfirm={(reason) => act.mutate({ action: `${path}/reject`, reason })} />
+                            onConfirm={(reason) => act.mutate({ action: `${path}/reject`, reason, version })} />
             </>
           )}
           {provider.status === 'ACTIVE' && (

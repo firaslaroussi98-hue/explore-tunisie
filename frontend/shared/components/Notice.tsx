@@ -14,5 +14,5 @@ export function Notice({ children, onRetry }: { children: ReactNode; onRetry?: (
 
 export function Loading() {
   const { t } = useTranslation();
-  return <p role="status" className="animate-pulse text-muted motion-reduce:animate-none">{t('common.loading')}</p>;
+  return <p role="status" className="text-muted">{t('common.loading')}</p>;
 }

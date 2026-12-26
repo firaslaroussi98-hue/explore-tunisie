@@ -18,6 +18,7 @@
     "loading": "Chargement…",
     "retry": "Réessayer",
     "signInFirst": "Connectez-vous pour continuer.",
+    "sessionEnded": "Votre session est terminée. Reconnectez-vous dans le nouvel onglet, puis revenez ici : ce que vous avez écrit est toujours là.",
     "noAccess": "Votre compte n’a pas accès à cette page.",
     "previous": "Précédent",
     "next": "Suivant",
@@ -135,7 +136,7 @@
   "problem": {
     "other": "Une erreur est survenue. Réessayez dans un instant.",
     "UNREACHABLE": "Le service ne répond pas. Vérifiez votre connexion.",
-    "UNAUTHENTICATED": "Votre session est terminée. Rechargez la page pour vous reconnecter.",
+    "UNAUTHENTICATED": "Votre session est terminée. Reconnectez-vous, puis réessayez.",
     "ACCESS_DENIED": "Vous n’avez pas le droit de faire cela.",
     "VALIDATION_ERROR": "Vérifiez les champs : l’un d’eux n’est pas valide.",
     "CONCURRENT_MODIFICATION": "Quelqu’un a modifié ces informations en même temps. Vérifiez, puis réessayez.",
