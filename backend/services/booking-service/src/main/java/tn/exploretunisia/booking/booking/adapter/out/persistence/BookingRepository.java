@@ -12,6 +12,7 @@ import tn.exploretunisia.booking.booking.domain.Booking;
 import tn.exploretunisia.booking.booking.domain.BookingStatus;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -26,7 +27,9 @@ public interface BookingRepository extends JpaRepository<Booking, UUID> {
 
     List<Booking> findByScheduleIdAndStatus(UUID scheduleId, BookingStatus status);
 
-    boolean existsByScheduleIdAndStatus(UUID scheduleId, BookingStatus status);
+    int countByScheduleIdAndStatus(UUID scheduleId, BookingStatus status);
+
+    boolean existsByScheduleIdAndCustomerIdAndStatusIn(UUID scheduleId, UUID customerId, Collection<BookingStatus> statuses);
 
     int countByCustomerIdAndStatus(UUID customerId, BookingStatus status);
 

@@ -19,7 +19,10 @@ public interface PaymentProvider {
 
     Status status(String reference);
 
-    /** Gives back everything that was paid with this reference. */
+    /** Whether {@link #refund} may be called with less than was paid. If not, finance returns the part by hand. */
+    boolean refundsInPart();
+
+    /** Gives back what was paid with this reference, or a part of it when {@link #refundsInPart()}. */
     String refund(String reference, UUID refundId, long amount, String currency);
 
     /** @param attemptId the company keeps it and repeats it in its messages and answers */

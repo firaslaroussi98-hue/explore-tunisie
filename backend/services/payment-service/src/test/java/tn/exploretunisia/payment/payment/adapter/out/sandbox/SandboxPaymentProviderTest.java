@@ -56,8 +56,12 @@ class SandboxPaymentProviderTest {
     }
 
     private SandboxPaymentProvider sandbox(MockEnvironment environment, String site, String secret) {
+        return sandbox(environment, site, secret, true);
+    }
+
+    private SandboxPaymentProvider sandbox(MockEnvironment environment, String site, String secret, boolean inPart) {
         return new SandboxPaymentProvider(JsonMapper.builder().build(), Clock.systemUTC(), environment, site,
-                URI.create("http://localhost:" + server.getAddress().getPort() + "/"), secret);
+                URI.create("http://localhost:" + server.getAddress().getPort() + "/"), secret, inPart);
     }
 
     @Test
@@ -93,6 +97,22 @@ class SandboxPaymentProviderTest {
         assertThatThrownBy(() -> sandbox.refund(silent, UUID.randomUUID(), 100_000, "TND")).isInstanceOf(RefusedException.class);
         assertThatThrownBy(() -> sandbox.refund(other, UUID.randomUUID(), 100_000, "TND")).isInstanceOf(UnavailableException.class);
         assertThatThrownBy(() -> sandbox.status("sbx_unknown")).isInstanceOf(UnavailableException.class);
+    }
+
+    @Test
+    void itReturnsAPartUnlessItIsLikeACompanyThatCannot() {
+        for (boolean inPart : new boolean[]{true, false}) {
+            sandbox = sandbox(new MockEnvironment(), "http://localhost:8080", SECRET, inPart);
+            String reference = sandbox.start(checkout).reference();
+            sandbox.decide(reference, Outcome.PAID_NEVER_TOLD, RefundOutcome.WORKS);
+            assertThat(sandbox.refundsInPart()).isEqualTo(inPart);
+            if (inPart) {
+                assertThat(sandbox.refund(reference, UUID.randomUUID(), 50_000, "TND")).startsWith("sbxrf_");
+            } else {
+                assertThatThrownBy(() -> sandbox.refund(reference, UUID.randomUUID(), 50_000, "TND")).isInstanceOf(RefusedException.class);
+            }
+            assertThatThrownBy(() -> sandbox.refund(reference, UUID.randomUUID(), 100_001, "TND")).isInstanceOf(RefusedException.class);
+        }
     }
 
     @Test

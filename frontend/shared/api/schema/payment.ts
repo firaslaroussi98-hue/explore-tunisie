@@ -118,6 +118,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/earnings/{providerId}/payouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Write down money that was sent to a provider. A repeated request with the same Idempotency-Key counts once. */
+        post: operations["payOut"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/earnings/payouts/{entryId}/reversal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take a payout back that was a mistake or did not arrive. */
+        post: operations["reverse"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/provider/earnings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the site owes me. */
+        get: operations["mine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/provider/earnings/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How it came about, the newest first. */
+        get: operations["entries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/payments/by-booking/{bookingId}": {
         parameters: {
             query?: never;
@@ -169,6 +237,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/earnings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the site owes each provider, the largest amount first. */
+        get: operations["accounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/earnings/{providerId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the site owes one provider. */
+        get: operations["account"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/earnings/{providerId}/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How it came about, the newest first. */
+        get: operations["entries_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -210,6 +329,59 @@ export interface components {
         StaffNoteRequest: {
             note: string;
         };
+        PayoutRequest: {
+            /** Format: int64 */
+            amount: number;
+            /** @description For example the number of the transfer. The provider reads it. */
+            note: string;
+        };
+        AccountResponse: {
+            /**
+             * Format: uuid
+             * @description The provider
+             */
+            id?: string;
+            businessName?: string;
+            /**
+             * Format: int64
+             * @description What the site owes, in minor units
+             */
+            balance?: number;
+            currency?: string;
+        };
+        LedgerEntryResponse: {
+            /** Format: uuid */
+            id?: string;
+            /** @enum {string} */
+            type?: "GROSS" | "REFUND" | "COMMISSION" | "PAYOUT" | "PAYOUT_REVERSED";
+            /** Format: int64 */
+            amount?: number;
+            currency?: string;
+            /** Format: uuid */
+            bookingId?: string;
+            /** Format: uuid */
+            scheduleId?: string;
+            /** Format: date-time */
+            activityAt?: string;
+            /** Format: int32 */
+            percent?: number;
+            note?: string;
+            /** Format: date-time */
+            occurredAt?: string;
+            reversed?: boolean;
+        };
+        PageResponseLedgerEntryResponse: {
+            items?: components["schemas"]["LedgerEntryResponse"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
+            hasNext?: boolean;
+        };
         PageResponseRefundResponse: {
             items?: components["schemas"]["RefundResponse"][];
             /** Format: int32 */
@@ -231,11 +403,18 @@ export interface components {
             providerReference?: string;
             /** Format: int64 */
             amount?: number;
+            /**
+             * Format: int64
+             * @description What was paid. More than amount for a part.
+             */
+            paidAmount?: number;
             currency?: string;
             /** @enum {string} */
             status?: "REQUESTED" | "PROCESSING" | "COMPLETED" | "FAILED" | "MANUAL_REQUIRED";
             /** @enum {string} */
             reason?: "LATE_PAYMENT" | "PAID_TWICE" | "BOOKING_CANCELLED";
+            /** @description The payment company cannot return a part: send it another way */
+            byHand?: boolean;
             /** Format: date-time */
             requestedAt?: string;
             /** Format: date-time */
@@ -259,6 +438,18 @@ export interface components {
         };
         PageResponseAttemptResponse: {
             items?: components["schemas"]["AttemptResponse"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
+            hasNext?: boolean;
+        };
+        PageResponseAccountResponse: {
+            items?: components["schemas"]["AccountResponse"][];
             /** Format: int32 */
             page?: number;
             /** Format: int32 */
@@ -434,6 +625,99 @@ export interface operations {
             };
         };
     };
+    payOut: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                providerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayoutRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    reverse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffNoteRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    mine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AccountResponse"];
+                };
+            };
+        };
+    };
+    entries: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseLedgerEntryResponse"];
+                };
+            };
+        };
+    };
     getByBooking: {
         parameters: {
             query?: never;
@@ -499,6 +783,76 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PageResponseAttemptResponse"];
+                };
+            };
+        };
+    };
+    accounts: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseAccountResponse"];
+                };
+            };
+        };
+    };
+    account: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                providerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AccountResponse"];
+                };
+            };
+        };
+    };
+    entries_1: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                providerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseLedgerEntryResponse"];
                 };
             };
         };

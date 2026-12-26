@@ -219,6 +219,24 @@
       ]
     },
     {
+      "username": "support1",
+      "enabled": true,
+      "email": "support1@example.tn",
+      "emailVerified": true,
+      "firstName": "Support",
+      "lastName": "One",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "dev-password",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "SUPPORT"
+      ]
+    },
+    {
       "username": "moderator1",
       "enabled": true,
       "email": "moderator1@example.tn",

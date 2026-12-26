@@ -34,18 +34,12 @@ public class ScheduleDomainException extends DomainException {
     }
 
     static ScheduleDomainException over() {
-        return new ScheduleDomainException("SESSION_OVER", "This session has started or is cancelled", Map.of());
+        return new ScheduleDomainException("SESSION_OVER", "This session is cancelled or it is too late to change it", Map.of());
     }
 
     public static ScheduleDomainException exists(Instant startAt) {
         return new ScheduleDomainException("SESSION_EXISTS", "There is already a session at this time",
                 Map.of("startAt", startAt.toString()));
-    }
-
-    /** Cancelling it means refunds, which do not exist yet (milestone 7). */
-    public static ScheduleDomainException hasBookings() {
-        return new ScheduleDomainException("SESSION_HAS_BOOKINGS",
-                "A session with confirmed bookings cannot be cancelled yet", Map.of());
     }
 
     @Override

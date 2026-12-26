@@ -58,7 +58,7 @@ class SessionAvailabilityIT extends BookingIntegrationTest {
                     assertThat(ex.errorCode()).isEqualTo("SCHEDULE_SOLD_OUT");
                     assertThat(ex.facts()).containsEntry("remainingCapacity", 1);
                 });
-        bookings.requestCancellation(cancelled, customer, null);
+        bookings.requestCancellation(cancelled, customer, null, null);
         UUID forgotten = bookings.create(customer, people(session, 2), key()).id();
         samples.holdEnded(forgotten);
         bookings.expireDueHolds();
@@ -66,7 +66,7 @@ class SessionAvailabilityIT extends BookingIntegrationTest {
         sessions.close(provider, session);
         sessions.reopen(provider, session);
         bookings.create(customer, people(session, 1), key());
-        bookings.cancelSession(session, provider);
+        bookings.cancelSession(session, provider, "storm");
 
         assertThat(remaining(session)).containsExactly(4, 1, 4, 2, 4, 6, 6, 6, 5, 5, 6);
         assertThat(events(session)).extracting(event -> event.get("payload").get("status").asString())

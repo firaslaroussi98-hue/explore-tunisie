@@ -4,13 +4,13 @@ import { expectAccessible, newPerson, openSession, publishActivity, send, setUpS
 const day = new Date(Date.now() + 9 * 86_400_000).toISOString().slice(0, 10);
 
 /** A provider and a staff member of the given role, both signed in, and a published activity with one date. */
-async function prepare(page: Page, another: () => Promise<Page>, title: string, places: number) {
+async function prepare(page: Page, another: () => Promise<Page>, title: string, places: number, policy = 'FLEXIBLE') {
   await page.goto('/backoffice/fr/sessions');
   await page.getByRole('main').getByRole('link', { name: 'Se connecter' }).click();
   await signIn(page, 'provider1', 'dev-password');
   await expect(page.getByRole('heading', { level: 1, name: 'Calendrier' })).toBeVisible();
   const moderator = await staff(await another(), 'MODERATOR', '/backoffice/fr/staff/activities');
-  const activity = await publishActivity(page, moderator, title);
+  const activity = await publishActivity(page, moderator, title, policy);
   const session = await openSession(page, activity, day, places);
   return { activity, session };
 }
@@ -25,16 +25,17 @@ async function staff(page: Page, role: string, path: string): Promise<Page> {
 }
 
 const words = {
-  fr: { signIn: 'Se connecter', name: 'Nom et prénom', phone: 'Téléphone', book: 'Réserver ces places', pay: /^Payer .*45[.,]500/, failed: 'Le paiement n’a pas abouti', confirmed: 'Confirmée', paid: 'Votre réservation est payée' },
-  ar: { signIn: 'تسجيل الدخول', name: 'الاسم الكامل', phone: 'الهاتف', book: 'حجز هذه الأماكن', pay: /^دفع .*45[.,]500/, failed: 'لم ينجح الدفع', confirmed: 'مؤكد', paid: 'حجزك مدفوع' },
+  fr: { signIn: 'Se connecter', name: 'Nom et prénom', phone: 'Téléphone', book: 'Réserver ces places', pay: /^Payer .*45[.,]500/, failed: 'Le paiement n’a pas abouti', confirmed: 'Confirmée', paid: 'Votre réservation est payée', cancel: 'Annuler la réservation', all: /tout vous est remboursé : .*45[.,]500/, cancelled: 'Vous avez annulé cette réservation.', back: /45[.,]500.* (vous sont remboursés en totalité|ont été remboursés le)/ },
+  ar: { signIn: 'تسجيل الدخول', name: 'الاسم الكامل', phone: 'الهاتف', book: 'حجز هذه الأماكن', pay: /^دفع .*45[.,]500/, failed: 'لم ينجح الدفع', confirmed: 'مؤكد', paid: 'حجزك مدفوع', cancel: 'إلغاء الحجز', all: /نعيد إليك المبلغ كاملا: .*45[.,]500/, cancelled: 'لقد ألغيت هذا الحجز.', back: /(نعيد إليك .*45[.,]500.* كاملة|تمت إعادة .*45[.,]500)/ },
 };
 
-test('travelers search, book and pay in French and in Arabic', async ({ page, browser }) => {
+test('travelers search, book, pay and cancel in French and in Arabic', async ({ page, browser }) => {
   test.setTimeout(150_000);
   const title = `Voile ${Date.now()}`;
   const another = async () => (await browser.newContext({ viewport: page.viewportSize() })).newPage();
   const { session } = await prepare(page, another, title, 5);
 
+  const travelers: [Page, 'fr' | 'ar'][] = [];
   for (const language of ['fr', 'ar'] as const) {
     const text = words[language];
     const traveler = await another();
@@ -68,12 +69,125 @@ test('travelers search, book and pay in French and in Arabic', async ({ page, br
     await expect(traveler.getByText(text.paid)).toBeVisible();
     await expect(traveler.getByRole('timer')).toHaveCount(0);
     await expectAccessible(traveler);
+    travelers.push([traveler, language]);
   }
 
   // Only now does the provider see who comes.
   await page.goto(`/backoffice/fr/sessions/${session}`);
   await expect(page.getByText('2 sur 5 places prises')).toBeVisible();
   await expect(page.getByText('Amel Test')).toHaveCount(2);
+
+  // The exact refund is shown before anything is cancelled.
+  for (const [traveler, language] of travelers) {
+    const text = words[language];
+    await expect(traveler.getByText(text.all).first()).toBeVisible();
+    await traveler.getByRole('button', { name: text.cancel }).click();
+    await expect(traveler.getByRole('dialog').getByText(text.all)).toBeVisible();
+    await traveler.getByRole('dialog').getByRole('button', { name: text.cancel }).click();
+    await expect(traveler.getByText(text.cancelled)).toBeVisible();
+    await expect(traveler.getByText(text.back)).toBeVisible({ timeout: 20_000 });
+    await expect(traveler.getByRole('button', { name: text.cancel })).toHaveCount(0);
+    await expectAccessible(traveler);
+  }
+  await page.reload();
+  await expect(page.getByText('0 sur 5 places prises')).toBeVisible();
+});
+
+test('a part comes back, support and the provider give everything back, and finance pays the provider', async ({ page, browser }) => {
+  test.setTimeout(180_000);
+  const another = async () => (await browser.newContext({ viewport: page.viewportSize() })).newPage();
+  const { session } = await prepare(page, another, `Pêche ${Date.now()}`, 5, 'STRICT');
+  const traveler = await another();
+  await traveler.goto('/fr/bookings');
+  await traveler.getByRole('main').getByRole('link', { name: 'Se connecter' }).click();
+  await signIn(traveler, await newPerson());
+  await expect(traveler.getByText('Vous n’avez pas encore de réservation.')).toBeVisible();
+  const paid = async () => {
+    const { id } = await send<{ id: string }>(traveler, 'POST', '/bookings', {
+      scheduleId: session, adults: 1, children: 0, contactName: 'Amel Test', contactPhone: '20000000', totalAmount: 45_500, cancellationPolicy: 'STRICT',
+    }, { 'Idempotency-Key': crypto.randomUUID() });
+    await traveler.goto(`/fr/bookings/${id}`);
+    await traveler.getByRole('button', { name: /^Payer/ }).click();
+    await traveler.getByRole('button', { name: 'Pay', exact: true }).click();
+    await expect(traveler.getByText('Votre réservation est payée')).toBeVisible({ timeout: 20_000 });
+    return id;
+  };
+
+  // The rule gives half back, more than a week before.
+  const half = await paid();
+  await expect(traveler.getByText(/22[.,]750.* vous sont remboursés sur les .*45[.,]500.* payés\. Ce montant est valable jusqu’à/)).toBeVisible();
+  await expectAccessible(traveler);
+  await traveler.getByRole('button', { name: 'Annuler la réservation' }).click();
+  await traveler.getByRole('dialog').getByRole('button', { name: 'Annuler la réservation' }).click();
+  await expect(traveler.getByText('Vous avez annulé cette réservation.')).toBeVisible();
+  await expect(traveler.getByText(/22[.,]750.* ont été remboursés le/)).toBeVisible({ timeout: 60_000 });
+
+  // Support finds the booking by its number and gives everything back.
+  const helped = await paid();
+  const support = await staff(await another(), 'SUPPORT', '/backoffice/fr/support/bookings');
+  await support.getByLabel(/^Numéro de réservation/).fill(helped);
+  await support.getByRole('button', { name: 'Chercher' }).click();
+  await expect(support.getByText('Confirmée')).toBeVisible();
+  await expect(support.getByRole('main').getByText('Amel Test')).toHaveCount(0);
+  await expectAccessible(support);
+  await support.goto(`/backoffice/ar/support/bookings?number=${helped}`);
+  await expect(support.getByText('مؤكد')).toBeVisible();
+  await expectAccessible(support);
+  await support.goto(`/backoffice/fr/support/bookings?number=${helped}`);
+  await support.getByRole('button', { name: /^Annuler et tout rembourser/ }).click();
+  await support.getByRole('dialog').getByLabel(/^Motif/).fill('Le voyageur est malade');
+  await expectAccessible(support);
+  await support.getByRole('dialog').getByRole('button', { name: /^Annuler et tout rembourser/ }).click();
+  await expect(support.getByText(/^Annulée par l’équipe le/)).toBeVisible();
+  await traveler.reload();
+  await expect(traveler.getByText(/L’équipe d’Explore Tunisia a annulé/)).toBeVisible();
+  await expect(traveler.getByText('Le voyageur est malade')).toHaveCount(0);
+  await expect(traveler.getByText(/45[.,]500.* (vous sont remboursés en totalité|ont été remboursés le)/)).toBeVisible({ timeout: 20_000 });
+
+  // The provider cancels the date, and says why.
+  await paid();
+  await page.goto(`/backoffice/fr/sessions/${session}`);
+  await page.getByRole('button', { name: 'Annuler cette date' }).click();
+  await page.getByRole('dialog').getByLabel('Expliquez pourquoi').fill('Le bateau est en panne');
+  await expectAccessible(page);
+  await page.getByRole('dialog').getByRole('button', { name: 'Annuler cette date' }).click();
+  await expect(page.getByText('0 sur 5 places prises')).toBeVisible();
+  await traveler.reload();
+  await expect(traveler.getByText('Le bateau est en panne')).toBeVisible();
+  await expect(traveler.getByText(/45[.,]500.* (vous sont remboursés en totalité|ont été remboursés le)/)).toBeVisible({ timeout: 20_000 });
+
+  // Only the half that was kept is shared: 22.750, of which 15 % stay with the site.
+  await page.goto('/backoffice/fr/earnings');
+  const lines = page.getByRole('listitem').filter({ hasText: half });
+  await expect(lines).toHaveCount(3);
+  await expect(lines.filter({ hasText: 'Commission du site : 15 %' })).toContainText(/3[.,]412/);
+  await expect(page.getByRole('listitem').filter({ hasText: helped })).toHaveCount(0);
+  await expectAccessible(page);
+  await page.goto('/backoffice/ar/earnings');
+  await expect(page.getByText('يدين لك الموقع بمبلغ')).toBeVisible();
+  await expectAccessible(page);
+  await page.goto('/backoffice/fr/earnings');
+
+  const { id: provider } = await (await page.request.get('/api/v1/provider/earnings')).json() as { id: string };
+  const finance = await staff(await another(), 'FINANCE', '/backoffice/fr/finance/earnings');
+  await expectAccessible(finance);
+  await finance.locator(`a[href$="${provider}"]`).click();
+  const note = `Virement ${crypto.randomUUID()}`;
+  await finance.getByLabel(/^Montant envoyé/).fill('1,5');
+  await finance.getByLabel(/^Référence du virement/).fill(note);
+  await finance.getByRole('button', { name: 'Noter un virement' }).click();
+  const transfer = finance.getByRole('listitem').filter({ hasText: note });
+  await expect(transfer).toContainText(/1[.,]500/);
+  await expectAccessible(finance);
+  await page.reload();
+  await expect(page.getByRole('listitem').filter({ hasText: note })).toContainText('Virement envoyé');
+  await transfer.getByRole('button', { name: 'Annuler ce virement' }).click();
+  await finance.getByRole('dialog').getByLabel(/^Motif/).fill('Mauvais compte');
+  await finance.getByRole('dialog').getByRole('button', { name: 'Annuler ce virement' }).click();
+  await expect(transfer.getByRole('button')).toHaveCount(0);
+  await finance.goto(`/backoffice/ar/finance/earnings/${provider}`);
+  await expect(finance.getByText('تحويل ملغى').first()).toBeVisible();
+  await expectAccessible(finance);
 });
 
 test('money that comes too late goes back, and finance handles a refund that is refused', async ({ page, browser }) => {

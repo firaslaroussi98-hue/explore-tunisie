@@ -19,6 +19,9 @@ public class ScriptedProvider implements PaymentProvider {
     public final List<String> refunded = new CopyOnWriteArrayList<>();
     public final List<String> asked = new CopyOnWriteArrayList<>();
     private final Map<String, Status> answers = new ConcurrentHashMap<>();
+    /** What was really sent, in the same order as {@link #refunded}. */
+    public final List<Long> amounts = new CopyOnWriteArrayList<>();
+    public volatile boolean inPart;
     public volatile RuntimeException startFails;
     public volatile RuntimeException statusFails;
     public volatile RuntimeException refundFails;
@@ -27,6 +30,8 @@ public class ScriptedProvider implements PaymentProvider {
         startFails = statusFails = refundFails = null;
         started.clear();
         refunded.clear();
+        amounts.clear();
+        inPart = true;
         asked.clear();
     }
 
@@ -76,8 +81,14 @@ public class ScriptedProvider implements PaymentProvider {
     }
 
     @Override
+    public boolean refundsInPart() {
+        return inPart;
+    }
+
+    @Override
     public String refund(String reference, UUID refundId, long amount, String currency) {
         refunded.add(reference);
+        amounts.add(amount);
         if (refundFails != null) {
             throw refundFails;
         }

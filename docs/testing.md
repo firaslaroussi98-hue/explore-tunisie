@@ -18,6 +18,8 @@
 - `ProviderAnnouncementMigrationIT`: providers approved before the other services listened are announced again.
 - `PaymentFlowIT`: messages that are repeated, lost, forged or wrong; no answer, then asking again; two successful attempts and
   one refund; late money; refunds sent once by two servers. A scripted company plays each case.
+- `CancellationIT`: every policy at its exact deadline, cancelling twice, traveler and provider at the same moment, support.
+- `EarningsIT`: what the provider is owed, a repeated event, a part that the company cannot return, payouts and their reversal.
 - `PaymentHttpIT`: the same through HTTP, with roles, and finance without the name of who paid.
 - `AttemptMigrationIT`: payments from before the attempts keep what was paid.
 - `ProviderApplicationIT`: a document of another size, another type or another person is refused.

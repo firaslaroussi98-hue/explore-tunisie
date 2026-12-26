@@ -180,9 +180,24 @@
     "cancel": "Cancel the booking",
     "cancelHint": "Your places will be offered to others right away.",
     "expired": "The time to pay has passed and your places were released. You can choose a new date.",
-    "confirmed": "Your booking is paid and confirmed. It cannot be cancelled online yet.",
+    "confirmed": "Your booking is paid and confirmed.",
     "adults": "Adults: {{number}}",
-    "children": "Children: {{number}}"
+    "children": "Children: {{number}}",
+    "number": "Booking number",
+    "ifCancelled": {
+      "all": "If you cancel now, you get everything back: {{refund}}.",
+      "part": "If you cancel now, you get {{refund}} back of the {{paid}} you paid.",
+      "nothing": "If you cancel now, you get nothing back."
+    },
+    "refundUntil": "This amount is valid until {{date}}.",
+    "cancelFinal": "This cannot be undone.",
+    "cancelledBy": {
+      "TRAVELER": "You cancelled this booking.",
+      "PROVIDER": "The provider cancelled this outing.",
+      "SUPPORT": "The Explore Tunisia team cancelled this booking."
+    },
+    "message": "Their message:",
+    "nothingBack": "Under the cancellation terms, you get nothing back."
   },
   "problem": {
     "other": "Something went wrong. Please try again in a moment.",
@@ -196,13 +211,14 @@
     "ACTIVITY_NOT_AVAILABLE": "This activity is no longer available.",
     "TOO_MANY_UNPAID_BOOKINGS": "You already have three bookings waiting for payment. Cancel one or wait until its time is up.",
     "BOOKING_INVALID_STATE": "This booking has changed in the meantime.",
-    "CANCELLATION_NOT_AVAILABLE": "A paid booking cannot be cancelled online yet.",
     "CONCURRENT_MODIFICATION": "This booking changed at the same time. Check it, then try again.",
     "POLICY_CHANGED": "The cancellation terms have changed in the meantime. Read them, then book again.",
     "PAYMENT_NOT_OPEN": "This booking can no longer be paid.",
     "PAYMENT_IN_PROGRESS": "A payment is still being checked. Wait for its result so that you do not pay twice.",
     "TOO_MANY_PAYMENT_ATTEMPTS": "Too many tries for this booking. Cancel it, then book again.",
-    "PAYMENT_PROVIDER_UNAVAILABLE": "The payment partner is not answering. Nothing was charged. Try again in a moment."
+    "PAYMENT_PROVIDER_UNAVAILABLE": "The payment partner is not answering. Nothing was charged. Try again in a moment.",
+    "CANCELLATION_TOO_LATE": "The outing has started: the booking can no longer be cancelled.",
+    "REFUND_CHANGED": "The refund has changed in the meantime and nothing was cancelled. Read the new amount before you confirm."
   },
   "payment": {
     "preparing": "Preparing the payment…",
@@ -221,6 +237,7 @@
       "LATE_PAYMENT": "Your payment came too late: the places were already taken.",
       "PAID_TWICE": "You paid twice.",
       "BOOKING_CANCELLED": "Your booking was cancelled."
-    }
+    },
+    "refundingPart": "You are getting {{amount}} back of the {{paid}} you paid. This can take a few days."
   }
 }

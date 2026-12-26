@@ -1,0 +1,27 @@
+package tn.exploretunisia.payment.earnings.domain;
+
+import tn.exploretunisia.commons.error.DomainException;
+
+public class EarningsException extends DomainException {
+
+    private EarningsException(String code, String message) {
+        super(code, message);
+    }
+
+    public static EarningsException aboveBalance() {
+        return new EarningsException("PAYOUT_ABOVE_BALANCE", "The provider is not owed that much");
+    }
+
+    public static EarningsException keyReused() {
+        return new EarningsException("IDEMPOTENCY_KEY_REUSED", "This Idempotency-Key was already used for another payout");
+    }
+
+    public static EarningsException alreadyReversed() {
+        return new EarningsException("PAYOUT_ALREADY_REVERSED", "This payout was already taken back");
+    }
+
+    /** Finance staff may also be a provider. */
+    public static EarningsException own() {
+        return new EarningsException("OWN_EARNINGS", "Another member of the team must handle this money");
+    }
+}

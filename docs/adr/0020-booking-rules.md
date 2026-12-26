@@ -38,5 +38,5 @@ booking. Each type of booking event had its own topic, so their order was not gu
 - An activity suspended a few seconds ago can still be booked until the event arrives.
 - Names of other participants from before were deleted with their table (`V4`); the first name and the counts
   were kept.
-- A session with paid bookings cannot be cancelled, nor a paid booking, until refunds exist (milestone 7).
-- Bookings of an activity that is suspended later stay valid. Staff handle them by hand for now.
+- Paid bookings and their sessions can be cancelled since [ADR-0022](0022-cancellation-and-earnings.md).
+- Bookings of an activity that is suspended later stay valid. Support staff can cancel them, one session at a time.

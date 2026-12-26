@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { MyBooking, Payment } from '@shared/api/types';
-import { paymentStep } from './payment';
+import { paymentStep, type Paying } from './payment';
 
 const payment = (more: Partial<Payment> = {}): Payment =>
   ({ id: 'p', bookingId: 'b', amount: 100_000, currency: 'TND', status: 'PENDING', available: true, refunds: [], ...more });
@@ -24,5 +24,16 @@ it.each<[string, MyBooking['status'], Payment | undefined, boolean]>([
   ['done', 'EXPIRED', payment({ status: 'EXPIRED', lastAttempt: 'FAILED' }), true],
   ['done', 'CONFIRMED', payment({ status: 'SUCCEEDED', lastAttempt: 'SUCCEEDED' }), true],
 ])('says %s for a booking that is %s', (step, booking, one, returned) => {
-  expect(paymentStep(booking, one, returned)).toBe(step);
+  expect(paymentStep({ status: booking }, one, returned)).toBe(step);
+});
+
+it.each<[string, Paying['refundAmount'], Payment['refunds']]>([
+  ['late', undefined, []], // nobody had paid when it was cancelled, and then money came
+  ['done', undefined, [refund]],
+  ['done', 0, []],
+  ['returning', 50_000, []],
+  ['returning', 50_000, [{ ...refund, reason: 'PAID_TWICE' }]],
+  ['done', 50_000, [{ ...refund, amount: 50_000, reason: 'BOOKING_CANCELLED' }]],
+])('says %s for a cancelled booking with %s to give back', (step, refundAmount, refunds) => {
+  expect(paymentStep({ status: 'CANCELLED', refundAmount }, payment({ status: 'SUCCEEDED', refunds }), false)).toBe(step);
 });

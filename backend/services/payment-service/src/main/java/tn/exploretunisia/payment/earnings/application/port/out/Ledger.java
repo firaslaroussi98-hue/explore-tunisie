@@ -1,0 +1,50 @@
+package tn.exploretunisia.payment.earnings.application.port.out;
+
+import tn.exploretunisia.payment.earnings.domain.LedgerEntry;
+import tn.exploretunisia.payment.earnings.domain.LedgerEntry.Type;
+import tn.exploretunisia.payment.earnings.domain.Sale;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+/** Only accepts new lines. */
+public interface Ledger {
+
+    String CURRENCY = "TND";
+
+    record Balance(UUID providerId, String businessName, long balance) {
+    }
+
+    boolean knowsBooking(UUID booking);
+
+    void add(Type type, long amount, String currency, UUID booking, Sale sale, Integer percent, Instant now);
+
+    /** Payouts of one provider wait for each other until the transaction ends, so two never use the same balance. */
+    void lock(UUID provider);
+
+    void addPayout(UUID provider, long amount, String note, String key, Instant now);
+
+    Optional<LedgerEntry> findPayout(UUID provider, String key);
+
+    Optional<LedgerEntry> findPayout(UUID entry);
+
+    void reverse(LedgerEntry payout, String note, Instant now);
+
+    long balance(UUID provider);
+
+    /** The newest first. */
+    List<LedgerEntry> entries(UUID provider, int limit, long offset);
+
+    long countEntries(UUID provider);
+
+    /** Every provider who ever earned something, the largest debt first. */
+    List<Balance> balances(int limit, long offset);
+
+    long countProviders();
+
+    Optional<String> nameOf(UUID provider);
+
+    void saveNameUnlessOlder(UUID provider, String name, long version);
+}

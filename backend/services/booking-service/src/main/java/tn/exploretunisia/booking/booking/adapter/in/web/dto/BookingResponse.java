@@ -2,7 +2,10 @@ package tn.exploretunisia.booking.booking.adapter.in.web.dto;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import tn.exploretunisia.booking.booking.domain.Booking;
+import io.swagger.v3.oas.annotations.media.Schema;
+import tn.exploretunisia.booking.booking.domain.BookingCancellation;
 import tn.exploretunisia.booking.booking.domain.BookingStatus;
+import tn.exploretunisia.booking.booking.domain.CancelledBy;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -28,14 +31,31 @@ public record BookingResponse(
         String totalCurrency,
         String cancellationPolicy,
         Instant holdExpiresAt,
-        Instant createdAt
+        Instant createdAt,
+        @Schema(description = "What comes back when the traveler cancels now. Only for one paid booking that has not started.") Long refundIfCancelled,
+        @Schema(description = "Until when this amount is true. Empty once it is 0.") Instant refundFallsAt,
+        CancelledBy cancelledBy,
+        @Schema(description = "What was to be given back. Empty when nobody had paid.") Long refundAmount,
+        @Schema(description = "Why the provider cancelled") String cancellationReason
 ) {
 
+    /** For a list: without what depends on the moment. */
     public static BookingResponse of(Booking b) {
+        return of(b, null, null, null);
+    }
+
+    public static BookingResponse of(Booking b, BookingCancellation cancelled, Instant now) {
+        boolean canCancel = b.getStatus() == BookingStatus.CONFIRMED && b.getSessionStartAt().isAfter(now);
+        return of(b, cancelled, canCancel ? b.refundAt(now) : null, canCancel ? b.refundFalls(now) : null);
+    }
+
+    private static BookingResponse of(Booking b, BookingCancellation cancelled, Long refundIfCancelled, Instant refundFallsAt) {
         return new BookingResponse(b.getId(), b.getActivityId(), b.getProviderId(), b.getActivityTitle(), b.getStatus(),
                 b.getSessionStartAt(), b.getSessionEndAt(), b.getTravelers().adults(), b.getTravelers().children(),
                 b.getParticipantsCount(), b.getTravelers().contactName(), b.getTravelers().contactPhone(),
                 b.getUnitPriceAmount(), b.getUnitPriceCurrency(), b.getTotalAmount(), b.getTotalCurrency(),
-                b.getCancellationPolicy(), b.getHoldExpiresAt(), b.getCreatedAt());
+                b.getCancellationPolicy(), b.getHoldExpiresAt(), b.getCreatedAt(), refundIfCancelled, refundFallsAt,
+                cancelled == null ? null : cancelled.getCancelledBy(), cancelled == null ? null : cancelled.getRefundAmount(),
+                cancelled == null || cancelled.getCancelledBy() != CancelledBy.PROVIDER ? null : cancelled.getReason());
     }
 }

@@ -102,13 +102,16 @@
 | Method | Path | Description |
 | --- | --- | --- |
 | POST | `/bookings` | Take places for 15 minutes. `Idempotency-Key` is required. `201`. |
-| GET | `/bookings/{id}` | One of the caller's bookings. |
+| GET | `/bookings/{id}` | One of the caller's bookings. `refundIfCancelled` is what comes back now, until `refundFallsAt`. |
 | GET | `/me/bookings` | The caller's bookings. |
-| POST | `/bookings/{id}/cancellation-requests` | Give up a booking that is not paid (body optional `{ "reason": "..." }`). |
+| POST | `/bookings/{id}/cancellation-requests` | Cancel until the start. `{ "refundAmount": 45500 }` is the amount that was read; not needed for a booking that is not paid. |
 
 `409` codes when booking: `PRICE_CHANGED` (with `totalAmount`, `totalCurrency`), `POLICY_CHANGED`, `SCHEDULE_SOLD_OUT` (with
 `remainingCapacity`), `SESSION_CLOSED`, `ACTIVITY_NOT_AVAILABLE`, `TOO_MANY_UNPAID_BOOKINGS`,
 `IDEMPOTENCY_KEY_REUSED` (same key, other content).
+
+`409` codes when cancelling: `REFUND_CHANGED` (with `refundAmount`, `refundCurrency`; nothing was cancelled), `CANCELLATION_TOO_LATE`,
+`BOOKING_INVALID_STATE`.
 
 ### Provider: `/api/v1/provider` (role `PROVIDER`, own objects only)
 
@@ -120,9 +123,19 @@
 | GET | `/schedules/{id}/bookings` | Its bookings. Name and phone only once confirmed. |
 | PUT | `/schedules/{id}/capacity` | `{ "capacity": 8 }`, not below the places taken. |
 | POST | `/schedules/{id}/closing`, `/reopening` | Stop or start taking bookings. |
-| POST | `/schedules/{id}/cancellation` | Cancel a session that nobody has paid for. |
+| POST | `/schedules/{id}/cancellation` | `{ "reason": "..." }`, which travelers read. Cancel the session until its end; everyone who paid gets everything back. |
 | GET | `/bookings`, `/bookings/{id}` | Bookings of all sessions. |
 | POST | `/bookings/{id}/completion`, `/no-show` | After the end of the session. |
+
+### Support: `/api/v1/admin` (roles `SUPPORT`, `ADMIN`)
+
+| Method | Path | Description |
+| --- | --- | --- |
+| GET | `/bookings/{id}` | One booking by its number, without who made it, and how many paid bookings its session has. |
+| POST | `/bookings/{id}/cancellation` | `{ "refund": "BY_RULE", "refundAmount": 22750, "reason": "..." }`, or `FULL`. `refundAmount` is the amount that was shown. |
+| POST | `/schedules/{id}/cancellation` | `{ "reason": "..." }`. Everyone who paid gets everything back. `204`. |
+
+`OWN_BOOKING` (409): somebody else of the team must decide.
 
 ## identity-service (port 8084)
 
@@ -164,9 +177,14 @@
 | GET | `/api/v1/admin/refunds?status=TO_HANDLE` | FINANCE, ADMIN | `TO_HANDLE`, `ON_THE_WAY` or `COMPLETED`. |
 | POST | `/api/v1/admin/refunds/{refundId}/send-again` | FINANCE, ADMIN | The money was not sent. |
 | POST | `/api/v1/admin/refunds/{refundId}/complete` | FINANCE, ADMIN | `{"note": "..."}`: the money went back. |
+| GET | `/api/v1/provider/earnings`, `/entries` | PROVIDER | What the site owes me, and how it came about. |
+| GET | `/api/v1/admin/earnings`, `/{providerId}`, `/{providerId}/entries` | FINANCE, ADMIN | The same for each provider. |
+| POST | `/api/v1/admin/earnings/{providerId}/payouts` | FINANCE, ADMIN | `{"amount": 40500, "note": "..."}`: money was sent. `Idempotency-Key` is required. `204`. |
+| POST | `/api/v1/admin/earnings/payouts/{entryId}/reversal` | FINANCE, ADMIN | `{"note": "..."}`: it was a mistake, or came back. `204`. |
 
 Codes: `PAYMENT_NOT_OPEN`, `PAYMENT_IN_PROGRESS` (a second attempt could make the traveler pay twice), `TOO_MANY_PAYMENT_ATTEMPTS`,
-`PAYMENT_PROVIDER_UNAVAILABLE` (503), `ATTEMPT_ALREADY_CLEAR`, `REFUND_STATE_CONFLICT`.
+`PAYMENT_PROVIDER_UNAVAILABLE` (503), `ATTEMPT_ALREADY_CLEAR`, `REFUND_STATE_CONFLICT`, `OWN_PAYMENT`,
+`PAYOUT_ABOVE_BALANCE`, `PAYOUT_ALREADY_REVERSED`, `IDEMPOTENCY_KEY_REUSED`, `OWN_EARNINGS`.
 
 The simulator signs `X-Sandbox-Signature: t=<seconds>,v1=<hex HMAC-SHA256 of "seconds.body">` over
 `{"eventId", "type", "reference", "attemptId"}`. A message older than five minutes is refused.

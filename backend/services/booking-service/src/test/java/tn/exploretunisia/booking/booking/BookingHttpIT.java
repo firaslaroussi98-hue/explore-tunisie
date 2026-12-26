@@ -20,6 +20,9 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static tn.exploretunisia.booking.BookingSamples.PRICE;
@@ -129,6 +132,59 @@ class BookingHttpIT extends BookingIntegrationTest {
                 .andExpect(jsonPath("$.length()").value(3)).andExpect(jsonPath("$[0].providerId").doesNotExist());
     }
 
+    @Test
+    void aPaidBookingIsCancelledWithTheRefundThatWasShown() throws Exception {
+        UUID id = bookings.create(customer, people(samples.session(5), 2), key()).id();
+        bookings.paymentSucceeded(UUID.randomUUID(), id, "paid");
+        String page = "/api/v1/bookings/" + id;
+        http.perform(get(page).with(traveler(customer))).andExpect(jsonPath("$.refundIfCancelled").value(2 * PRICE))
+                .andExpect(jsonPath("$.refundFallsAt").exists()).andExpect(jsonPath("$.cancelledBy").doesNotExist());
+        http.perform(post(page + "/cancellation-requests").with(traveler(customer))).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("REFUND_CHANGED")).andExpect(jsonPath("$.refundAmount").value(2 * PRICE));
+        http.perform(json(post(page + "/cancellation-requests"), "{\"refundAmount\": 100000}").with(traveler(customer)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("CANCELLED"))
+                .andExpect(jsonPath("$.refundAmount").value(2 * PRICE)).andExpect(jsonPath("$.cancelledBy").value("TRAVELER"));
+    }
+
+    @Test
+    void supportFindsAndCancelsABookingWithoutSeeingWhoMadeIt() throws Exception {
+        UUID session = samples.session(5), staff = UUID.randomUUID();
+        UUID id = bookings.create(customer, people(session, 1), key()).id();
+        bookings.paymentSucceeded(UUID.randomUUID(), id, "paid");
+        String page = "/api/v1/admin/bookings/" + id;
+        String full = "{\"refund\": \"FULL\", \"refundAmount\": 50000, \"reason\": \"The provider did not come\"}";
+        for (String role : new String[]{"TRAVELER", "PROVIDER", "MODERATOR", "FINANCE"}) {
+            http.perform(get(page).with(user(staff, role))).andExpect(status().isForbidden());
+            http.perform(json(post(page + "/cancellation"), full).with(user(staff, role))).andExpect(status().isForbidden());
+            http.perform(json(post("/api/v1/admin/schedules/" + session + "/cancellation"), "{\"reason\": \"x\"}").with(user(staff, role)))
+                    .andExpect(status().isForbidden());
+        }
+        http.perform(get(page).with(user(staff, "SUPPORT"))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.refundByRule").value(PRICE)).andExpect(jsonPath("$.sessionPaidBookings").value(1))
+                .andExpect(content().string(not(containsString("Amel")))).andExpect(content().string(not(containsString("216"))))
+                .andExpect(content().string(not(containsString(customer.toString()))));
+        http.perform(json(post(page + "/cancellation"), "{\"refund\": \"FULL\", \"refundAmount\": 50000, \"reason\": \" \"}").with(user(staff, "SUPPORT")))
+                .andExpect(status().isBadRequest());
+        http.perform(json(post(page + "/cancellation"), full).with(user(customer, "SUPPORT"))).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("OWN_BOOKING"));
+        http.perform(json(post(page + "/cancellation"), full).with(user(staff, "SUPPORT"))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.cancelledBy").value("SUPPORT")).andExpect(jsonPath("$.refundAmount").value(PRICE));
+        http.perform(get("/api/v1/bookings/" + id).with(traveler(customer))).andExpect(jsonPath("$.cancelledBy").value("SUPPORT"))
+                .andExpect(jsonPath("$.cancellationReason").doesNotExist());
+        http.perform(get("/api/v1/admin/bookings/" + UUID.randomUUID()).with(user(staff, "SUPPORT"))).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void aProviderGivesAReasonToCancelADate() throws Exception {
+        UUID session = samples.session(5), owner = samples.providerOf(session);
+        String path = "/api/v1/provider/schedules/" + session + "/cancellation";
+        http.perform(post(path).with(provider(owner))).andExpect(status().isBadRequest());
+        http.perform(json(post(path), "{\"reason\": \"  \"}").with(provider(owner))).andExpect(status().isBadRequest());
+        http.perform(json(post(path), "{\"reason\": \"Storm\"}").with(provider(UUID.randomUUID()))).andExpect(status().isNotFound());
+        http.perform(json(post(path), "{\"reason\": \"Storm\"}").with(provider(owner))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("CANCELLED"));
+    }
+
     private static MockHttpServletRequestBuilder booking(UUID session, int adults, int children, String phone, long total) {
         return json(post("/api/v1/bookings"), """
                 {"scheduleId": "%s", "adults": %d, "children": %d, "contactName": "Amel Test", "contactPhone": "%s", "totalAmount": %d, "cancellationPolicy": "FLEXIBLE"}"""
@@ -140,7 +196,11 @@ class BookingHttpIT extends BookingIntegrationTest {
     }
 
     private static RequestPostProcessor traveler(UUID user) {
-        return jwt().jwt(token -> token.subject(user.toString())).authorities(new SimpleGrantedAuthority("ROLE_TRAVELER"));
+        return user(user, "TRAVELER");
+    }
+
+    private static RequestPostProcessor user(UUID user, String role) {
+        return jwt().jwt(token -> token.subject(user.toString())).authorities(new SimpleGrantedAuthority("ROLE_" + role));
     }
 
     private static RequestPostProcessor provider(UUID provider) {

@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, expect, it, vi } from 'vitest';
-import type { ActivityContent, ActivityWork, ProviderApplication, ProviderBooking, ProviderSession } from '@shared/api/types';
+import type { ActivityContent, ActivityWork, ProviderApplication, ProviderBooking, ProviderSession, SupportBooking } from '@shared/api/types';
 import { routes } from './routes';
 
 const draft: ProviderApplication = {
@@ -238,7 +238,7 @@ it('lets finance clear a payment and a refund, with a note', async () => {
   expect(screen.queryByRole('link', { name: 'Provider applications' })).toBeNull();
   cleanup();
   open('/en/finance/refunds', ['FINANCE'], {
-    'GET /admin/refunds': list({ ...money, status: 'MANUAL_REQUIRED', reason: 'PAID_TWICE', requestedAt: '2026-12-26T10:00:00Z' }), 'POST /admin/refunds/m1/complete': {},
+    'GET /admin/refunds': list({ ...money, paidAmount: 100000, status: 'MANUAL_REQUIRED', reason: 'PAID_TWICE', requestedAt: '2026-12-26T10:00:00Z' }), 'POST /admin/refunds/m1/complete': {},
   });
   expect(await screen.findByText('Result unknown')).toBeVisible();
   HTMLDialogElement.prototype.close = vi.fn(); // jsdom has none
@@ -246,6 +246,63 @@ it('lets finance clear a payment and a refund, with a note', async () => {
   fireEvent.change(note, { target: { value: 'Bank transfer' } });
   fireEvent.submit(note.closest('form')!);
   await waitFor(() => expect(bodies).toEqual(['{"note":"Bank transfer"}']));
+});
+
+it('returns a part by hand when the payment partner cannot', async () => {
+  open('/en/finance/refunds', ['FINANCE'], { 'GET /admin/refunds': { items: [{
+    id: 'm1', bookingId: 'b1', amount: 50000, paidAmount: 100000, currency: 'TND', provider: 'sandbox', status: 'MANUAL_REQUIRED', reason: 'BOOKING_CANCELLED',
+    byHand: true, requestedAt: '2026-12-26T10:00:00Z',
+  }], page: 0, totalPages: 1, totalElements: 1 } });
+  expect(await screen.findByText(/Send back exactly this amount another way/)).toBeVisible();
+  expect(screen.getByText('To return by hand')).toBeVisible();
+  expect(screen.getByText(/A part of the TND.100\.000/)).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'Send again', hidden: true })).toBeNull();
+});
+
+it('records a transfer once, also when the answer was lost', async () => {
+  const keys: string[] = [];
+  const answers: Record<string, unknown> = {
+    'GET /admin/earnings/p1': { id: 'p1', businessName: 'Djerba Kayak', balance: 85000, currency: 'TND' },
+    'GET /admin/earnings/p1/entries': { items: [], page: 0, totalPages: 0, totalElements: 0 },
+  };
+  open('/en/finance/earnings/p1', ['FINANCE'], answers);
+  const answer = globalThis.fetch;
+  vi.stubGlobal('fetch', (url: string, init: RequestInit = {}) => {
+    const key = (init.headers as Record<string, string>)['Idempotency-Key'];
+    if (key) keys.push(key);
+    return answer(url, init);
+  });
+  fireEvent.change(await screen.findByLabelText(/^Amount sent/), { target: { value: '40,5' } });
+  fireEvent.change(screen.getByLabelText(/^Reference/), { target: { value: 'Transfer 12' } });
+  const record = screen.getByRole('button', { name: 'Record a transfer' });
+  fireEvent.click(record);
+  expect(await screen.findByRole('alert')).toBeVisible();
+  answers['POST /admin/earnings/p1/payouts'] = {};
+  fireEvent.click(record);
+  await waitFor(() => expect(keys).toHaveLength(2));
+  expect(keys[1]).toBe(keys[0]);
+  expect(bodies).toEqual(Array(2).fill('{"amount":40500,"note":"Transfer 12"}'));
+});
+
+it('lets support cancel with the refund that was shown, or a full one', async () => {
+  const booking: SupportBooking = {
+    id: '0b6e1f4e-0000-4000-8000-000000000001', scheduleId: 's1', activityTitle: 'Kayak', status: 'CONFIRMED', sessionStartAt: '2999-01-01T08:00:00Z', participantsCount: 2,
+    totalAmount: 100000, totalCurrency: 'TND', cancellationPolicy: 'STRICT', createdAt: '2026-12-01T08:00:00Z', refundByRule: 50000, sessionCancellable: true, sessionPaidBookings: 3,
+  };
+  const path = `/admin/bookings/${booking.id}`;
+  HTMLDialogElement.prototype.close = vi.fn(); // jsdom has none
+  open(`/en/support/bookings?number=${booking.id}`, ['SUPPORT'], { [`GET ${path}`]: booking, [`POST ${path}/cancellation`]: booking, 'POST /admin/schedules/s1/cancellation': {} });
+  for (const name of [/return TND.50/, /return everything/, /whole date/]) {
+    const dialog = await screen.findByLabelText(name, { selector: 'dialog' });
+    fireEvent.change(dialog.querySelector('textarea')!, { target: { value: 'Storm' } });
+    await waitFor(() => expect(screen.getByRole('button', { name })).toBeEnabled());
+    fireEvent.submit(dialog.querySelector('form')!);
+  }
+  await waitFor(() => expect(bodies.map((body) => JSON.parse(body as string))).toEqual([
+    { reason: 'Storm', refund: 'BY_RULE', refundAmount: 50000 }, { reason: 'Storm', refund: 'FULL', refundAmount: 100000 }, { reason: 'Storm' },
+  ]));
+  expect(requests).toContain('POST /admin/schedules/s1/cancellation');
+  expect(screen.queryByRole('link', { name: 'Refunds' })).toBeNull();
 });
 
 it('shows staff pages to moderators only', async () => {

@@ -3,10 +3,14 @@ package tn.exploretunisia.payment.payment.application;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import tn.exploretunisia.commons.error.ResourceNotFoundException;
+import tn.exploretunisia.payment.earnings.application.EarningsService;
+import tn.exploretunisia.payment.earnings.domain.Sale;
 import tn.exploretunisia.payment.payment.application.port.out.PaymentAttemptRepository;
 import tn.exploretunisia.payment.payment.application.port.out.PaymentRepository;
 import tn.exploretunisia.payment.payment.application.port.out.RefundRepository;
@@ -33,20 +37,28 @@ public class PaymentService {
     private final RefundService refunding;
     private final PaymentEvents events;
     private final PaymentLock locked;
+    private final EarningsService earnings;
+    private final int commissionPercent;
     private final Clock clock;
 
     PaymentService(PaymentRepository payments, PaymentAttemptRepository attempts, RefundRepository refunds,
-                   RefundService refunding, PaymentEvents events, PaymentLock locked, Clock clock) {
+                   RefundService refunding, PaymentEvents events, PaymentLock locked, EarningsService earnings,
+                   @Value("${etx.payment.commission-percent}") int commissionPercent, Clock clock) {
+        if (commissionPercent < 0 || commissionPercent > 100) {
+            throw new IllegalArgumentException("The commission is a percentage, not " + commissionPercent);
+        }
         this.payments = payments;
         this.attempts = attempts;
         this.refunds = refunds;
         this.refunding = refunding;
         this.events = events;
         this.locked = locked;
+        this.earnings = earnings;
+        this.commissionPercent = commissionPercent;
         this.clock = clock;
     }
 
-    /** A payment with everything its owner may see. The newest attempt and refund come first. */
+    /** A payment with everything its owner may see, all from the same moment. The newest attempt and refund come first. */
     public record View(Payment payment, List<PaymentAttempt> attempts, List<Refund> refunds) {
     }
 
@@ -55,7 +67,8 @@ public class PaymentService {
             return;
         }
         try {
-            payments.save(Payment.forBooking(bookingId, customerId, amount, currency, holdExpiresAt, Instant.now(clock)));
+            payments.save(Payment.forBooking(bookingId, customerId, amount, currency, holdExpiresAt, commissionPercent,
+                    Instant.now(clock)));
         } catch (DataIntegrityViolationException ex) {
             if (!payments.existsByBookingId(bookingId)) {
                 throw ex;
@@ -64,7 +77,7 @@ public class PaymentService {
         }
     }
 
-    /** Nobody can pay any more. If somebody already did, the booking was not confirmed yet: all of it goes back. */
+    /** Before it was paid. Nobody can pay any more. If somebody already did, the booking was not confirmed yet: all of it goes back. */
     @Transactional
     public void bookingCancelled(UUID bookingId) {
         payments.lockByBooking(bookingId).ifPresent(payment -> {
@@ -77,24 +90,44 @@ public class PaymentService {
         });
     }
 
+    /** The rules of the booking decided what goes back; booking-service did the sum. The rest is shared. */
+    @Transactional
+    public void paidBookingCancelled(UUID bookingId, long refund, Sale sale) {
+        Payment payment = lockPaid(bookingId);
+        if (refund < 0 || refund > payment.getAmount()) {
+            throw new IllegalArgumentException("A refund of " + refund + " for booking " + bookingId + " of " + payment.getAmount());
+        }
+        if (refund > 0) {
+            refunding.request(payment, payment.getSucceededAttemptId(), Refund.Reason.BOOKING_CANCELLED, refund);
+        }
+        earnings.earned(payment, sale, refund);
+    }
+
+    /** It took place, or the travelers did not come: the provider earned the price. */
+    @Transactional
+    public void bookingFinished(UUID bookingId, Sale sale) {
+        earnings.earned(lockPaid(bookingId), sale, 0);
+    }
+
+    private Payment lockPaid(UUID bookingId) {
+        return payments.lockByBooking(bookingId).filter(Payment::isSucceeded)
+                .orElseThrow(() -> new IllegalStateException("Booking " + bookingId + " was not paid here"));
+    }
+
     /** The money came, but the places are gone. */
     @Transactional
     public void bookingCannotBeHonoured(UUID bookingId) {
-        Payment payment = payments.lockByBooking(bookingId)
-                .orElseThrow(() -> new IllegalStateException("A refund is needed for unknown booking " + bookingId));
-        if (!payment.isSucceeded()) {
-            throw new IllegalStateException("A refund is needed for booking " + bookingId + ", which was not paid");
-        }
+        Payment payment = lockPaid(bookingId);
         refunding.request(payment, payment.getSucceededAttemptId(), Refund.Reason.LATE_PAYMENT);
     }
 
-    @Transactional(readOnly = true)
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public View get(UUID paymentId, UUID customer) {
         return view(payments.findById(paymentId).filter(one -> one.isOwnedBy(customer))
                 .orElseThrow(() -> new ResourceNotFoundException("Payment", paymentId)));
     }
 
-    @Transactional(readOnly = true)
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public View getByBooking(UUID bookingId, UUID customer) {
         return view(payments.findByBookingId(bookingId).filter(one -> one.isOwnedBy(customer))
                 .orElseThrow(() -> new ResourceNotFoundException("Payment", bookingId)));

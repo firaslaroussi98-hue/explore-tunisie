@@ -6,8 +6,11 @@ import { ActivitiesPage } from './pages/ActivitiesPage';
 import { ActivityPage, NewActivityPage } from './pages/ActivityPage';
 import { ApplicationPage } from './pages/ApplicationPage';
 import { BookingsPage } from './pages/BookingsPage';
+import { EarningsPage } from './pages/EarningsPage';
 import { NewSessionPage } from './pages/NewSessionPage';
 import { PaymentsPage } from './pages/PaymentsPage';
+import { PayoutPage } from './pages/PayoutPage';
+import { PayoutsPage } from './pages/PayoutsPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { RefundsPage } from './pages/RefundsPage';
 import { ReviewActivityPage } from './pages/ReviewActivityPage';
@@ -17,11 +20,13 @@ import { SessionPage } from './pages/SessionPage';
 import { SessionsPage } from './pages/SessionsPage';
 import { StaffActivitiesPage } from './pages/StaffActivitiesPage';
 import { StaffApplicationsPage } from './pages/StaffApplicationsPage';
+import { SupportPage } from './pages/SupportPage';
 import { Allowed } from './components/Allowed';
 
 const PROVIDER = ['PROVIDER'];
 const MODERATION = ['MODERATOR', 'ADMIN'];
 const FINANCE = ['FINANCE', 'ADMIN'];
+const SUPPORT = ['SUPPORT', 'ADMIN'];
 
 /** The roles only decide what is shown. The services check every call again. */
 export const routes: RouteObject[] = [
@@ -41,6 +46,7 @@ export const routes: RouteObject[] = [
           { path: 'sessions/new', element: <NewSessionPage /> },
           { path: 'sessions/:id', element: <SessionPage /> },
           { path: 'bookings', element: <BookingsPage /> },
+          { path: 'earnings', element: <EarningsPage /> },
           { path: 'profile', element: <ProfilePage /> },
         ],
       },
@@ -61,8 +67,11 @@ export const routes: RouteObject[] = [
         children: [
           { path: 'payments', element: <PaymentsPage /> },
           { path: 'refunds', element: <RefundsPage /> },
+          { path: 'earnings', element: <PayoutsPage /> },
+          { path: 'earnings/:id', element: <PayoutPage /> },
         ],
       },
+      { path: 'support', element: <Allowed roles={SUPPORT} />, children: [{ path: 'bookings', element: <SupportPage /> }] },
       { path: '*', element: <Navigate to=".." relative="path" replace /> },
     ],
   },

@@ -22,7 +22,7 @@ docker compose --profile apps up -d --build --wait
 | http://localhost:8081 | Keycloak (`admin` / `admin`) |
 | http://localhost:8025 | Every email the system sends |
 
-Demo users: `traveler1`, `provider1`, `moderator1`, `finance1` and `admin1`, password `dev-password`.
+Demo users: `traveler1`, `provider1`, `moderator1`, `support1`, `finance1` and `admin1`, password `dev-password`.
 Staff set up two-factor authentication at their first login.
 
 To work on the code, start only the infrastructure and follow

@@ -10,6 +10,7 @@ import tn.exploretunisia.booking.schedule.application.ScheduleService;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -79,6 +80,16 @@ public class BookingSamples {
 
     public void holdEnded(UUID booking) {
         jdbc.sql("UPDATE booking SET hold_expires_at = now() - interval '1 second' WHERE id = ?").param(booking).update();
+    }
+
+    /** The start of the session and of its bookings, as if the time had passed. It lasts two hours. */
+    public void startsIn(UUID session, Duration left) {
+        jdbc.sql("""
+                UPDATE activity_schedule SET start_at = now() + make_interval(secs => :left), end_at = now() + make_interval(secs => :left + 7200),
+                       booking_closes_at = now() + make_interval(secs => :left - 43200) WHERE id = :id""")
+                .param("left", left.toSeconds()).param("id", session).update();
+        jdbc.sql("UPDATE booking SET session_start_at = s.start_at, session_end_at = s.end_at FROM activity_schedule s WHERE s.id = schedule_id AND s.id = ?")
+                .param(session).update();
     }
 
     public void sessionEnded(UUID session, int hoursAgo) {

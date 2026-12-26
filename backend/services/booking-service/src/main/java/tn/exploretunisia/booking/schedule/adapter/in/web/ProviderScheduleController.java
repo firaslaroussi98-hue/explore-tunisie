@@ -20,6 +20,7 @@ import tn.exploretunisia.booking.booking.application.BookingService;
 import tn.exploretunisia.booking.schedule.adapter.in.web.dto.CapacityRequest;
 import tn.exploretunisia.booking.schedule.adapter.in.web.dto.CreateScheduleRequest;
 import tn.exploretunisia.booking.schedule.adapter.in.web.dto.ProviderScheduleResponse;
+import tn.exploretunisia.booking.schedule.adapter.in.web.dto.SessionCancellationRequest;
 import tn.exploretunisia.booking.schedule.application.ScheduleService;
 import tn.exploretunisia.commons.security.CurrentPrincipal;
 
@@ -96,9 +97,9 @@ public class ProviderScheduleController {
     }
 
     @PostMapping("/schedules/{id}/cancellation")
-    @Operation(summary = "Cancel a session that nobody has paid for yet")
-    public ProviderScheduleResponse cancel(@PathVariable UUID id) {
-        bookings.cancelSession(id, currentPrincipal.providerId());
+    @Operation(summary = "Cancel a session, until its end. Everyone who paid gets everything back and reads the reason.")
+    public ProviderScheduleResponse cancel(@PathVariable UUID id, @Valid @RequestBody SessionCancellationRequest request) {
+        bookings.cancelSession(id, currentPrincipal.providerId(), request.reason().strip());
         return schedules.get(currentPrincipal.providerId(), id);
     }
 

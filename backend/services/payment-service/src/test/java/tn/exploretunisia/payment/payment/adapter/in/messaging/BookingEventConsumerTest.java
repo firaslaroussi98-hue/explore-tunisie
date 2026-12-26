@@ -3,6 +3,7 @@ package tn.exploretunisia.payment.payment.adapter.in.messaging;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import tn.exploretunisia.payment.earnings.domain.Sale;
 import tn.exploretunisia.payment.payment.application.PaymentService;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -21,6 +22,10 @@ class BookingEventConsumerTest {
     private final BookingEventConsumer consumer = new BookingEventConsumer(payments, JsonMapper.builder().build());
     private final UUID booking = UUID.randomUUID();
     private final UUID customer = UUID.randomUUID();
+    private final UUID provider = UUID.randomUUID();
+    private final UUID schedule = UUID.randomUUID();
+    private final String sale = """
+            , "providerId": "%s", "scheduleId": "%s", "startAt": "2026-10-24T08:00:00Z\"""".formatted(provider, schedule);
 
     @Test
     void aNewBookingGetsAPaymentThatEndsWithTheHold() {
@@ -40,8 +45,26 @@ class BookingEventConsumerTest {
         verifyNoMoreInteractions(payments);
     }
 
+    @Test
+    void aPaidBookingSaysWhatGoesBack() {
+        for (long refund : new long[]{0, 50_000}) {
+            consumer.onBookingChanged(event("booking.cancelled.v1", sale + ", \"refundAmount\": " + refund));
+            verify(payments).paidBookingCancelled(booking, refund, new Sale(provider, schedule, Instant.parse("2026-10-24T08:00:00Z")));
+        }
+        assertThatThrownBy(() -> consumer.onBookingChanged(event("booking.cancelled.v1", ", \"refundAmount\": 5")))
+                .as("nobody would know who earned the rest").isInstanceOf(NullPointerException.class);
+        verifyNoMoreInteractions(payments);
+    }
+
     @ParameterizedTest
-    @ValueSource(strings = {"booking.confirmed.v1", "booking.expired.v1", "booking.completed.v1", "booking.no-show.v1"})
+    @ValueSource(strings = {"booking.completed.v1", "booking.no-show.v1"})
+    void aBookingThatIsOverWasEarned(String type) {
+        consumer.onBookingChanged(event(type, sale));
+        verify(payments).bookingFinished(booking, new Sale(provider, schedule, Instant.parse("2026-10-24T08:00:00Z")));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"booking.confirmed.v1", "booking.expired.v1"})
     void otherEventsChangeNothing(String type) {
         consumer.onBookingChanged(event(type, ""));
         verifyNoInteractions(payments);

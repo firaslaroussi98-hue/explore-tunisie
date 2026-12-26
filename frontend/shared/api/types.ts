@@ -50,7 +50,14 @@ export type Payment = Omit<With<Pay['schemas']['PaymentResponse'], 'id' | 'amoun
 /** Finance only. Neither says who paid. */
 export type PaymentToCheck = With<Pay['schemas']['AttemptResponse'], 'id' | 'bookingId' | 'amount' | 'currency' | 'provider' | 'createdAt'>;
 export type Refund = With<Pay['schemas']['RefundResponse'],
-  'id' | 'bookingId' | 'amount' | 'currency' | 'provider' | 'status' | 'reason' | 'requestedAt'>;
+  'id' | 'bookingId' | 'amount' | 'paidAmount' | 'currency' | 'provider' | 'status' | 'reason' | 'requestedAt'>;
+/** What the site owes one provider. */
+export type Earnings = With<Pay['schemas']['AccountResponse'], 'id' | 'balance' | 'currency'>;
+export type EarningsLine = With<Pay['schemas']['LedgerEntryResponse'], 'id' | 'type' | 'amount' | 'currency' | 'occurredAt'>;
+/** Support only. It does not say who booked. */
+export type SupportBooking = With<Booking['schemas']['SupportBookingResponse'],
+  'id' | 'scheduleId' | 'activityTitle' | 'status' | 'sessionStartAt' | 'participantsCount' | 'totalAmount' | 'totalCurrency' | 'createdAt'
+  | 'sessionPaidBookings'>;
 export type PublicReview = With<Review['schemas']['PublicReviewResponse'], 'id' | 'rating' | 'createdAt'>;
 /** Staff only: includes the author and the moderation fields. */
 export type ModeratedReview = With<Review['schemas']['ReviewResponse'], 'id' | 'activityId' | 'rating' | 'createdAt'>;

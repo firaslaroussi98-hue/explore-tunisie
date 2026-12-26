@@ -105,9 +105,11 @@ test('a provider opens dates, and travelers find, hold and give up places', asyn
   // The provider cancels the date; the unpaid booking ends with it.
   await page.reload();
   await page.getByRole('button', { name: 'Annuler cette date' }).click();
+  await page.getByRole('dialog').getByLabel('Expliquez pourquoi').fill('Avis de tempête');
   await page.getByRole('dialog').getByRole('button', { name: 'Annuler cette date' }).click();
   await expect(page.getByText('0 sur 3 places prises')).toBeVisible();
   await other.reload();
   await expect(other.getByRole('status').filter({ hasText: 'Annulée' })).toBeVisible();
+  await expect(other.getByText('Avis de tempête')).toBeVisible();
   await expect(other.getByRole('timer')).toHaveCount(0);
 });

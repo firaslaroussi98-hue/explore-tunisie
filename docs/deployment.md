@@ -22,6 +22,10 @@ tested backups and a tested rollback. This page lists what is already known.
 | `PUBLIC_URL` | web, payment | Public address. Travelers come back to it after paying |
 | `SITE_NAME` | web | Final name |
 | `PAYMENT_PROVIDER` | payment | `none` until a real payment company is connected: the site then says that nothing can be paid |
+| `COMMISSION_PERCENT` | payment | Part of the site in what is kept, 15. A change counts for new bookings |
+
+Update payment-service before booking-service: an older one would return the whole price where only a part was agreed
+(milestone 7).
 
 With the profile `prod`, identity-service and catalog-service do not start with the development
 secrets of Keycloak, the storage and imgproxy. The other services do not check theirs yet.

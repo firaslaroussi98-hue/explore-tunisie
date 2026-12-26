@@ -18,6 +18,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/api/v1/webhooks/payments/*").permitAll()
                 .requestMatchers("/api/v1/payments/**").authenticated()
                 .requestMatchers("/api/v1/admin/payments/**", "/api/v1/admin/refunds",
-                        "/api/v1/admin/refunds/**").hasAnyRole("FINANCE", "ADMIN");
+                        "/api/v1/admin/refunds/**", "/api/v1/admin/earnings", "/api/v1/admin/earnings/**").hasAnyRole("FINANCE", "ADMIN")
+                .requestMatchers("/api/v1/provider/earnings", "/api/v1/provider/earnings/entries").hasRole("PROVIDER");
     }
 }

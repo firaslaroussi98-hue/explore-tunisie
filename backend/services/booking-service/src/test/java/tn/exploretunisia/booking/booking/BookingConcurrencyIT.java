@@ -73,7 +73,7 @@ class BookingConcurrencyIT extends BookingIntegrationTest {
                 () -> { bookings.paymentSucceeded(UUID.randomUUID(), booking, "paid"); return null; },
                 () -> {
                     try {
-                        return bookings.requestCancellation(booking, customer, null);
+                        return bookings.requestCancellation(booking, customer, null, null);
                     } catch (DomainException tooLate) {
                         return null;
                     }
@@ -99,7 +99,7 @@ class BookingConcurrencyIT extends BookingIntegrationTest {
         together(Stream.concat(Stream.<Callable<Object>>of(bookings::expireDueHolds, bookings::expireDueHolds),
                 holds.reversed().stream().map(hold -> () -> {
                     try {
-                        return bookings.requestCancellation(hold[0], hold[1], null);
+                        return bookings.requestCancellation(hold[0], hold[1], null, null);
                     } catch (DomainException tooLate) {
                         return null;
                     }

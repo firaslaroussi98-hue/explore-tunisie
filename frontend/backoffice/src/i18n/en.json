@@ -16,7 +16,10 @@
     "staff/reviews": "Reviews to check",
     "staff/activities": "Activities to review",
     "finance/payments": "Payments to check",
-    "finance/refunds": "Refunds"
+    "finance/refunds": "Refunds",
+    "earnings": "My earnings",
+    "finance/earnings": "Providers to pay",
+    "support/bookings": "Booking support"
   },
   "common": {
     "loading": "Loading…",
@@ -29,7 +32,7 @@
     "page": "Page {{page}} of {{pages}}",
     "save": "Save",
     "saved": "Saved.",
-    "cancel": "Cancel",
+    "cancel": "Back",
     "yes": "Yes",
     "no": "No",
     "optional": "optional",
@@ -169,7 +172,8 @@
       "PROCESSING": "Sent",
       "COMPLETED": "Returned",
       "FAILED": "Refused",
-      "MANUAL_REQUIRED": "Result unknown"
+      "MANUAL_REQUIRED": "Result unknown",
+      "BY_HAND": "To return by hand"
     }
   },
   "problem": {
@@ -219,7 +223,6 @@
     "SESSION_PLACES_TAKEN": "Some places are already taken: you cannot go below that number.",
     "SESSION_OVER": "This date is cancelled or already over.",
     "SESSION_EXISTS": "This activity already has a date at one of these times. Check your calendar.",
-    "SESSION_HAS_BOOKINGS": "Travelers have already paid. Cancelling with a refund is not available yet.",
     "SESSION_NOT_ENDED": "The outing is not over yet.",
     "SCHEDULE_NOT_FOUND": "This date does not exist.",
     "ACTIVITY_NOT_AVAILABLE": "This activity is not published at the moment.",
@@ -227,7 +230,14 @@
     "BOOKING_NOT_FOUND": "This booking does not exist.",
     "ATTEMPT_ALREADY_CLEAR": "The result of this payment is already known.",
     "REFUND_STATE_CONFLICT": "This refund changed in the meantime.",
-    "PAYMENT_PROVIDER_UNAVAILABLE": "No payment partner is available."
+    "PAYMENT_PROVIDER_UNAVAILABLE": "No payment partner is available.",
+    "REFUND_CHANGED": "The refund has changed in the meantime and nothing was cancelled. Read the new amount.",
+    "OWN_BOOKING": "This booking or activity is your own. Another member of the team must decide.",
+    "PAYOUT_ABOVE_BALANCE": "This amount is more than the site owes this provider.",
+    "IDEMPOTENCY_KEY_REUSED": "A transfer was already recorded from this form. Check the list before you try again.",
+    "PAYOUT_ALREADY_REVERSED": "This transfer is already taken back.",
+    "OWN_EARNINGS": "These are your own earnings. Another member of the team must decide.",
+    "OWN_PAYMENT": "This payment is your own. Another member of the team must decide."
   },
   "activity": {
     "new": "New activity",
@@ -357,13 +367,14 @@
     "closeHint": "Nobody can book any more. Existing bookings stay. You can reopen this date.",
     "reopen": "Reopen for bookings",
     "cancel": "Cancel this date",
-    "cancelHint": "The date disappears from the site and unpaid bookings are cancelled. This cannot be undone."
+    "cancelHint": "Say why: the travelers read this text.",
+    "cancelWarning": "The date disappears from the site. Everyone who paid gets everything back and you receive nothing for this date. This cannot be undone."
   },
   "finance": {
     "paymentsHint": "The payment partner gave no clear answer. The system has already asked several times.",
     "noPayments": "No payment to check.",
     "noRefunds": "No refund in this state.",
-    "refundsHint": "Late and double payments are returned automatically. Only those that did not work need a decision.",
+    "refundsHint": "Late payments, double payments and cancelled bookings are returned automatically. Only those that did not work need a decision.",
     "booking": "Booking",
     "reference": "Reference at {{provider}}",
     "none": "none",
@@ -385,6 +396,55 @@
     "note": "What you checked, without a name or phone. Kept in the internal log.",
     "sendAgain": "Send again",
     "sendAgainHint": "First check with the partner that the money has not left already: otherwise it would leave twice.",
-    "done": "Mark as returned"
+    "done": "Mark as returned",
+    "partOf": "A part of the {{paid}} that were paid.",
+    "byHand": "The partner cannot return a part. Send back exactly this amount another way, then mark it as returned."
+  },
+  "earnings": {
+    "balance": "The site owes you",
+    "hint": "A booking counts here once you have noted whether the travelers came, or 24 hours after the outing. Our team sends you the money by transfer.",
+    "empty": "Nothing here yet.",
+    "lines": "Details",
+    "outing": "Outing of {{date}}",
+    "type": {
+      "GROSS": "Price paid by the traveler",
+      "REFUND": "Returned to the traveler",
+      "COMMISSION": "Commission of the site: {{percent}}%",
+      "PAYOUT": "Transfer sent",
+      "PAYOUT_REVERSED": "Transfer taken back"
+    }
+  },
+  "payouts": {
+    "hint": "What the site owes each provider. Transfers are made by hand, outside this site; write them down here.",
+    "empty": "No provider has earnings yet.",
+    "owed": "To pay: {{amount}}",
+    "noName": "Name not received yet",
+    "record": "Record a transfer",
+    "amount": "Amount sent, in dinars",
+    "note": "Reference of the transfer, shown to the provider",
+    "reverse": "Take this transfer back",
+    "reverseNote": "Reason, shown to the provider: a mistake, or a transfer that came back."
+  },
+  "support": {
+    "hint": "The traveler finds this number on the page of the booking.",
+    "number": "Booking number",
+    "find": "Find",
+    "price": "Price",
+    "policy": "Terms",
+    "refunded": "Amount returned: {{amount}}",
+    "cancelledBy": {
+      "TRAVELER": "Cancelled by the traveler on {{date}}",
+      "PROVIDER": "Cancelled by the provider on {{date}}",
+      "SUPPORT": "Cancelled by the team on {{date}}"
+    },
+    "cancelUnpaid": "Cancel the booking",
+    "cancelByRule": "Cancel and return {{amount}}, under the terms",
+    "cancelFull": "Cancel and return everything: {{amount}}",
+    "final": "This cannot be undone.",
+    "reason": "Reason, without a name or phone. Kept in the internal log.",
+    "date": "The whole date",
+    "dateHint": "Paid bookings for this date: {{number}}",
+    "cancelDate": "Cancel the whole date",
+    "dateWarning": "All bookings of this date are cancelled. Everyone who paid gets everything back. This cannot be undone."
   }
 }

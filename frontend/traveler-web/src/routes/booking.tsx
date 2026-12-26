@@ -61,14 +61,16 @@ function Booking({ id }: { id: string }) {
     retry: (count, error) => count < 1 && !(error instanceof ApiError && error.status < 500),
     // The service gives the places back some seconds after the end.
     refetchInterval: ({ state: { data } }) => {
-      if (data && ['confirming', 'late'].includes(paymentStep(data.status, queries.getQueryData<Payment>(['payment', id]), false))) return 2_000;
+      if (data && ['confirming', 'late'].includes(paymentStep(data, queries.getQueryData<Payment>(['payment', id]), false))) return 2_000;
       return data?.status === 'PENDING_PAYMENT' ? (Date.parse(data.holdExpiresAt ?? '') < Date.now() ? 5_000 : 30_000) : false;
     },
   });
-  const payment = usePayment(id, query.data?.status, returned);
-  const step = paymentStep(query.data?.status, payment.data, returned);
+  const payment = usePayment(id, query.data, returned);
+  const step = paymentStep(query.data, payment.data, returned);
   const cancel = useMutation({
-    mutationFn: () => api<MyBooking>(`${path}/cancellation-requests`, { method: 'POST' }),
+    // The amount that was read. When it is no longer true the service cancels nothing.
+    mutationFn: (refundAmount: number | undefined) =>
+      api<MyBooking>(`${path}/cancellation-requests`, { method: 'POST', body: JSON.stringify({ refundAmount }) }),
     onSuccess: (cancelled) => queries.setQueryData([path], cancelled),
     onError: () => void query.refetch(),
   });
@@ -82,12 +84,17 @@ function Booking({ id }: { id: string }) {
   }
   const until = booking.holdExpiresAt;
   const over = !until || Date.parse(until) <= now;
+  const money = (amount: number) => formatMoney(amount, booking.totalCurrency, language);
+  const refund = booking.refundIfCancelled;
+  const ifCancelled = refund !== undefined && t(`booking.ifCancelled.${refund === 0 ? 'nothing' : refund < booking.totalAmount ? 'part' : 'all'}`,
+    { refund: money(refund), paid: money(booking.totalAmount) });
   const facts: [string, ReactNode][] = [
     [t('booking.date'), <span key="date" className="inline-block first-letter:uppercase">{formatDateTime(booking.sessionStartAt, language)}</span>],
     [t('book.people'), `${t('booking.adults', { number: booking.adults })}${booking.children ? ` · ${t('booking.children', { number: booking.children })}` : ''}`],
-    [t('book.total'), formatMoney(booking.totalAmount, booking.totalCurrency, language)],
+    [t('book.total'), money(booking.totalAmount)],
     [t('book.contact'), booking.contactName && <><bdi>{booking.contactName}</bdi><br /><span dir="ltr">{booking.contactPhone}</span></>],
     [t('activity.cancellation'), booking.cancellationPolicy && t(`activity.policy.${booking.cancellationPolicy}`)],
+    [t('booking.number'), <span key="number" dir="ltr" className="text-sm break-all">{booking.id}</span>],
   ];
   return (
     <div className="max-w-2xl space-y-8">
@@ -106,13 +113,29 @@ function Booking({ id }: { id: string }) {
           <h3 className="mt-6 text-xl">{t('booking.payment')}</h3>
           <PaymentStep step={step} over={over} payment={payment.data} failed={payment.error instanceof ApiError && payment.error.status >= 500} onChange={() => void payment.refetch()} />
           {/* The clock of the phone may be wrong, so it never decides what can be done. */}
-          <div className="mt-6"><ConfirmDialog action={t('booking.cancel')} question={t('booking.cancelHint')} disabled={cancel.isPending} onConfirm={() => cancel.mutate()} /></div>
+          <div className="mt-6"><ConfirmDialog action={t('booking.cancel')} question={t('booking.cancelHint')} disabled={cancel.isPending} onConfirm={() => cancel.mutate(undefined)} /></div>
         </section>
       )}
-      <Failure error={cancel.error} />
       {booking.status === 'EXPIRED' && <Notice>{t('booking.expired')}</Notice>}
       {!waiting && (step === 'late' || step === 'unclear') && <p role="status" className="bg-surf p-7">{t(`payment.${step}Ended`)}</p>}
       {booking.status === 'CONFIRMED' && <Notice>{t('booking.confirmed')}</Notice>}
+      {ifCancelled && (
+        <section className="space-y-3">
+          <h3 className="text-xl">{t('activity.cancellation')}</h3>
+          <p>{ifCancelled} {booking.refundFallsAt && t('booking.refundUntil', { date: formatDateTime(booking.refundFallsAt, language) })}</p>
+          <ConfirmDialog action={t('booking.cancel')} question={`${ifCancelled} ${t('booking.cancelFinal')}`} disabled={cancel.isPending} onConfirm={() => cancel.mutate(refund)} />
+        </section>
+      )}
+      <Failure error={cancel.error} />
+      {booking.cancelledBy && (
+        <Notice>
+          {t(`booking.cancelledBy.${booking.cancelledBy}`)}{' '}
+          {booking.cancellationReason && <>{t('booking.message')} <bdi>{booking.cancellationReason}</bdi> </>}
+          {booking.refundAmount === 0 && t('booking.nothingBack')}
+          {step === 'returning' && t(booking.refundAmount === booking.totalAmount ? 'payment.refunding' : 'payment.refundingPart',
+            { amount: money(booking.refundAmount ?? 0), paid: money(booking.totalAmount) })}
+        </Notice>
+      )}
       <Refunds of={payment.data} />
       <dl className="grid gap-6 sm:grid-cols-2">
         {facts.map(([label, value]) => value && <div key={label}><dt className="font-medium">{label}</dt><dd className="mt-1">{value}</dd></div>)}
