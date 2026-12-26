@@ -34,9 +34,13 @@ public class SessionEventConsumer {
             throw new IllegalArgumentException("Incomplete availability event " + event.eventId());
         }
         directory.availabilityChanged(event.eventId(), session.sessionId(), event.aggregateVersion(),
-                session.activityId(), session.startAt(), session.status(), session.remaining());
+                session.activityId(), session.startAt(),
+                session.bookingClosesAt() == null ? session.startAt() : session.bookingClosesAt(),
+                session.status(), session.remaining());
     }
 
-    private record Payload(UUID sessionId, UUID activityId, Instant startAt, String status, Integer remaining) {
+    /** @param bookingClosesAt missing in events written before booking closed early */
+    private record Payload(UUID sessionId, UUID activityId, Instant startAt, Instant bookingClosesAt, String status,
+                           Integer remaining) {
     }
 }

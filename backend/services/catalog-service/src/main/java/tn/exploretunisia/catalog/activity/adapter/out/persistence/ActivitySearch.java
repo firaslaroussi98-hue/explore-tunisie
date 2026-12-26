@@ -75,11 +75,13 @@ public class ActivitySearch {
         if (filter.date() != null) {
             Instant dayStart = filter.date().atStartOfDay(TUNISIA).toInstant();
             Instant now = clock.instant();
-            values.put("from", (dayStart.isAfter(now) ? dayStart : now).atOffset(ZoneOffset.UTC));
+            values.put("from", dayStart.atOffset(ZoneOffset.UTC));
+            values.put("now", now.atOffset(ZoneOffset.UTC));
             values.put("until", filter.date().plusDays(1).atStartOfDay(TUNISIA).toInstant().atOffset(ZoneOffset.UTC));
             values.put("places", filter.people() == null ? 1 : filter.people());
             conditions.add("""
                     EXISTS (SELECT 1 FROM session_copy s WHERE s.activity_id = a.id AND s.status = 'OPEN'
+                               AND s.booking_closes_at > :now
                                AND s.start_at >= :from AND s.start_at < :until AND s.remaining >= :places)""");
         }
         for (int i = 0; i < words.size(); i++) {

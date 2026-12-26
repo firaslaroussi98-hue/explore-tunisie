@@ -22,9 +22,9 @@ public class SessionDirectory {
 
     @Transactional
     public void availabilityChanged(UUID eventId, UUID sessionId, long version, UUID activityId, Instant startAt,
-                                    String status, int remaining) {
+                                    Instant bookingClosesAt, String status, int remaining) {
         if (processed.isNew(eventId)) {
-            sessions.saveUnlessOlder(sessionId, version, activityId, startAt, status, remaining);
+            sessions.saveUnlessOlder(sessionId, version, activityId, startAt, bookingClosesAt, status, remaining);
         }
     }
 }

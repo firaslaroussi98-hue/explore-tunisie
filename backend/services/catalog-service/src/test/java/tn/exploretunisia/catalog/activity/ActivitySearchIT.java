@@ -209,6 +209,19 @@ class ActivitySearchIT {
     }
 
     @Test
+    void aDayIsNotFreeOnceBookingHasClosed() {
+        LocalDate day = LocalDate.now(TUNISIA).plusDays(2);
+        Instant start = day.atTime(9, 0).atZone(TUNISIA).toInstant();
+        UUID session = UUID.randomUUID();
+        String open = event(session, 1, kayak, start, "OPEN", 3);
+        sessions.onAvailabilityChanged(open);
+        assertThat(onDay(day, null)).containsExactly(kayak);
+        sessions.onAvailabilityChanged(event(session, 2, kayak, start, "OPEN", 3).replace("\"startAt\"",
+                "\"bookingClosesAt\":\"" + Instant.now().minusSeconds(1) + "\",\"startAt\""));
+        assertThat(onDay(day, null)).isEmpty();
+    }
+
+    @Test
     void availabilityArrivesThroughKafkaAndIncompleteEventsFail() {
         LocalDate day = LocalDate.now(TUNISIA).plusDays(20);
         UUID session = UUID.randomUUID();
