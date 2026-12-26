@@ -19,7 +19,7 @@ test('sign in, use a personal page, sign out', async ({ page, context }) => {
   expect(readable).not.toContain('ETX_SESSION');
 
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
-  await page.waitForURL(/localhost:8080\/(fr|en)/);
+  await page.waitForURL(/^http:\/\/localhost:\d+\/(fr|en)/);
   await page.goto('/fr/bookings');
   await expect(page.getByRole('main').getByRole('link', { name: 'Se connecter' })).toBeVisible();
 });
