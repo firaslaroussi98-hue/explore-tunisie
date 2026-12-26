@@ -3,6 +3,7 @@ import type { components as Booking } from './schema/booking';
 import type { components as Catalog } from './schema/catalog';
 import type { components as Identity } from './schema/identity';
 import type { components as Notification } from './schema/notification';
+import type { components as Pay } from './schema/payment';
 import type { components as Review } from './schema/review';
 
 /** Fields the services always send. The generated types cannot know this and mark all as optional. */
@@ -44,6 +45,12 @@ export type CreateSession = Booking['schemas']['CreateScheduleRequest'];
 export type ProviderBooking = With<Booking['schemas']['ProviderBookingResponse'],
   'id' | 'scheduleId' | 'activityTitle' | 'status' | 'sessionStartAt' | 'sessionEndAt' | 'adults' | 'children' | 'participantsCount'
   | 'totalAmount' | 'totalCurrency' | 'createdAt'>;
+export type Payment = Omit<With<Pay['schemas']['PaymentResponse'], 'id' | 'amount' | 'currency' | 'status' | 'available'>, 'refunds'>
+  & { refunds: With<Pay['schemas']['Returned'], 'amount' | 'currency' | 'reason' | 'requestedAt'>[] };
+/** Finance only. Neither says who paid. */
+export type PaymentToCheck = With<Pay['schemas']['AttemptResponse'], 'id' | 'bookingId' | 'amount' | 'currency' | 'provider' | 'createdAt'>;
+export type Refund = With<Pay['schemas']['RefundResponse'],
+  'id' | 'bookingId' | 'amount' | 'currency' | 'provider' | 'status' | 'reason' | 'requestedAt'>;
 export type PublicReview = With<Review['schemas']['PublicReviewResponse'], 'id' | 'rating' | 'createdAt'>;
 /** Staff only: includes the author and the moderation fields. */
 export type ModeratedReview = With<Review['schemas']['ReviewResponse'], 'id' | 'activityId' | 'rating' | 'createdAt'>;

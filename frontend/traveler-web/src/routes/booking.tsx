@@ -1,13 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
+import { PaymentStep, Refunds } from '@/components/PaymentStep';
 import { PersonalPage } from '@/components/PersonalPage';
 import { createI18n } from '@/i18n';
 import { timeLeft } from '@/lib/bookingForm';
 import { pageMeta } from '@/lib/pageMeta';
+import { paymentStep } from '@/lib/payment';
+import { usePayment } from '@/lib/usePayment';
 import { api, ApiError } from '@shared/api/client';
-import type { MyBooking } from '@shared/api/types';
+import type { MyBooking, Payment } from '@shared/api/types';
 import { ConfirmDialog } from '@shared/components/ConfirmDialog';
 import { Failure } from '@shared/components/Failure';
 import { Loading, Notice } from '@shared/components/Notice';
@@ -30,7 +33,7 @@ export default function BookingPage() {
   const language = useLanguage();
   return (
     <PersonalPage title={t('booking.title')}>
-      <Booking key={id} path={`/bookings/${encodeURIComponent(id)}`} />
+      <Booking key={id} id={id} />
       <p className="mt-10"><Link className="inline-flex min-h-11 items-center text-sea underline underline-offset-4" to={`/${language}/bookings`}>{t('booking.all')}</Link></p>
     </PersonalPage>
   );
@@ -46,16 +49,24 @@ function useNow(running: boolean): number {
   return now;
 }
 
-function Booking({ path }: { path: string }) {
+function Booking({ id }: { id: string }) {
+  const path = `/bookings/${encodeURIComponent(id)}`;
   const { t } = useTranslation();
   const language = useLanguage();
   const queries = useQueryClient();
+  // The address says that the traveler comes from the payment page, never how it went.
+  const returned = useSearchParams()[0].get('payment') === 'return';
   const query = useQuery({
     queryKey: [path], queryFn: () => api<MyBooking>(path),
     retry: (count, error) => count < 1 && !(error instanceof ApiError && error.status < 500),
     // The service gives the places back some seconds after the end.
-    refetchInterval: ({ state: { data } }) => (data?.status === 'PENDING_PAYMENT' ? (Date.parse(data.holdExpiresAt ?? '') < Date.now() ? 5_000 : 30_000) : false),
+    refetchInterval: ({ state: { data } }) => {
+      if (data && ['confirming', 'late'].includes(paymentStep(data.status, queries.getQueryData<Payment>(['payment', id]), false))) return 2_000;
+      return data?.status === 'PENDING_PAYMENT' ? (Date.parse(data.holdExpiresAt ?? '') < Date.now() ? 5_000 : 30_000) : false;
+    },
   });
+  const payment = usePayment(id, query.data?.status, returned);
+  const step = paymentStep(query.data?.status, payment.data, returned);
   const cancel = useMutation({
     mutationFn: () => api<MyBooking>(`${path}/cancellation-requests`, { method: 'POST' }),
     onSuccess: (cancelled) => queries.setQueryData([path], cancelled),
@@ -93,14 +104,16 @@ function Booking({ path }: { path: string }) {
             </>
           )}
           <h3 className="mt-6 text-xl">{t('booking.payment')}</h3>
-          <p className="mt-2">{t('booking.noPayment')}</p>
+          <PaymentStep step={step} payment={payment.data} failed={payment.error instanceof ApiError && payment.error.status >= 500} onChange={() => void payment.refetch()} />
           {/* The clock of the phone may be wrong, so it never decides what can be done. */}
           <div className="mt-6"><ConfirmDialog action={t('booking.cancel')} question={t('booking.cancelHint')} disabled={cancel.isPending} onConfirm={() => cancel.mutate()} /></div>
         </section>
       )}
       <Failure error={cancel.error} />
       {booking.status === 'EXPIRED' && <Notice>{t('booking.expired')}</Notice>}
+      {!waiting && (step === 'late' || step === 'unclear') && <p role="status" className="bg-surf p-7">{t(`payment.${step}Ended`)}</p>}
       {booking.status === 'CONFIRMED' && <Notice>{t('booking.confirmed')}</Notice>}
+      <Refunds of={payment.data} />
       <dl className="grid gap-6 sm:grid-cols-2">
         {facts.map(([label, value]) => value && <div key={label}><dt className="font-medium">{label}</dt><dd className="mt-1">{value}</dd></div>)}
       </dl>

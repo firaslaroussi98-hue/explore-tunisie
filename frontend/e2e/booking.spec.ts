@@ -68,7 +68,7 @@ test('a provider opens dates, and travelers find, hold and give up places', asyn
   await expect(traveler).toHaveURL(/\/ar\/bookings\/[0-9a-f-]{36}$/);
   await expect(traveler.getByRole('timer')).toHaveText(/^1[45]:\d\d$/);
   await expect(traveler.getByText('+216 20 000 000')).toBeVisible();
-  await expect(traveler.getByText('الدفع عبر الإنترنت غير متاح بعد', { exact: false })).toBeVisible();
+  await expect(traveler.getByRole('button', { name: /^دفع .*121[.,]500/ })).toBeVisible();
   await expectAccessible(traveler);
   const booking = traveler.url();
 

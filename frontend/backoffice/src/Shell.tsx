@@ -37,10 +37,12 @@ function Frame() {
   if (session.data?.authenticated && !wasSignedIn) setWasSignedIn(true);
   const signIn = `/login?returnTo=${encodeURIComponent(`/backoffice${pathname}${search}`)}`;
   const moderates = roles.includes('MODERATOR') || roles.includes('ADMIN');
+  const handlesMoney = roles.includes('FINANCE') || roles.includes('ADMIN');
   const pages = [
     ...(moderates ? ['staff/applications', 'staff/activities', 'staff/reviews'] : []),
+    ...(handlesMoney ? ['finance/payments', 'finance/refunds'] : []),
     ...(roles.includes('PROVIDER') ? ['activities', 'sessions', 'bookings', 'profile'] : []),
-    ...(session.data?.authenticated && !moderates && !roles.includes('PROVIDER') ? ['application'] : []),
+    ...(session.data?.authenticated && !moderates && !handlesMoney && !roles.includes('PROVIDER') ? ['application'] : []),
   ];
   const link = 'inline-flex min-h-11 items-center underline-offset-8 decoration-sun decoration-2 hover:underline aria-[current=page]:underline aria-[current=true]:underline';
 

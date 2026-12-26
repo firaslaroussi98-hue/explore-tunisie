@@ -7,7 +7,9 @@ import { ActivityPage, NewActivityPage } from './pages/ActivityPage';
 import { ApplicationPage } from './pages/ApplicationPage';
 import { BookingsPage } from './pages/BookingsPage';
 import { NewSessionPage } from './pages/NewSessionPage';
+import { PaymentsPage } from './pages/PaymentsPage';
 import { ProfilePage } from './pages/ProfilePage';
+import { RefundsPage } from './pages/RefundsPage';
 import { ReviewActivityPage } from './pages/ReviewActivityPage';
 import { ReviewApplicationPage } from './pages/ReviewApplicationPage';
 import { ReviewsPage } from './pages/ReviewsPage';
@@ -19,6 +21,7 @@ import { Allowed } from './components/Allowed';
 
 const PROVIDER = ['PROVIDER'];
 const MODERATION = ['MODERATOR', 'ADMIN'];
+const FINANCE = ['FINANCE', 'ADMIN'];
 
 /** The roles only decide what is shown. The services check every call again. */
 export const routes: RouteObject[] = [
@@ -50,6 +53,14 @@ export const routes: RouteObject[] = [
           { path: 'activities', element: <StaffActivitiesPage /> },
           { path: 'activities/:id', element: <ReviewActivityPage /> },
           { path: 'reviews', element: <ReviewsPage /> },
+        ],
+      },
+      {
+        path: 'finance',
+        element: <Allowed roles={FINANCE} />,
+        children: [
+          { path: 'payments', element: <PaymentsPage /> },
+          { path: 'refunds', element: <RefundsPage /> },
         ],
       },
       { path: '*', element: <Navigate to=".." relative="path" replace /> },

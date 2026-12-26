@@ -180,7 +180,7 @@
     "cancel": "Annuler la réservation",
     "cancelHint": "Vos places seront tout de suite proposées à d’autres.",
     "expired": "Le délai de paiement est passé et vos places ont été libérées. Vous pouvez choisir une nouvelle date.",
-    "confirmed": "Une réservation payée ne peut pas encore être annulée en ligne.",
+    "confirmed": "Votre réservation est payée et confirmée. Elle ne peut pas encore être annulée en ligne.",
     "adults": "Adultes : {{number}}",
     "children": "Enfants : {{number}}"
   },
@@ -198,6 +198,29 @@
     "BOOKING_INVALID_STATE": "L’état de cette réservation a changé entre-temps.",
     "CANCELLATION_NOT_AVAILABLE": "Une réservation payée ne peut pas encore être annulée en ligne.",
     "CONCURRENT_MODIFICATION": "Cette réservation a changé en même temps. Vérifiez, puis réessayez.",
-    "POLICY_CHANGED": "Les conditions d’annulation ont changé entre-temps. Lisez-les, puis réservez de nouveau."
+    "POLICY_CHANGED": "Les conditions d’annulation ont changé entre-temps. Lisez-les, puis réservez de nouveau.",
+    "PAYMENT_NOT_OPEN": "Cette réservation ne peut plus être payée.",
+    "PAYMENT_IN_PROGRESS": "Un paiement est encore en cours de vérification. Attendez sa réponse pour ne pas payer deux fois.",
+    "TOO_MANY_PAYMENT_ATTEMPTS": "Trop d’essais pour cette réservation. Annulez-la, puis réservez de nouveau.",
+    "PAYMENT_PROVIDER_UNAVAILABLE": "Le partenaire de paiement ne répond pas. Rien n’a été débité. Réessayez dans un instant."
+  },
+  "payment": {
+    "preparing": "Le paiement se prépare…",
+    "open": "Vous payez sur la page sécurisée de notre partenaire de paiement, puis vous revenez ici.",
+    "failed": "Le paiement n’a pas abouti. Vos places sont toujours gardées : vous pouvez réessayer.",
+    "unclear": "Nous n’avons pas encore la réponse du partenaire de paiement. Cette page se met à jour toute seule. Si vous avez déjà payé, ne payez pas une deuxième fois.",
+    "confirming": "Paiement reçu. Votre réservation est confirmée dans un instant…",
+    "pay": "Payer {{amount}}",
+    "continue": "Reprendre le paiement",
+    "lateEnded": "Votre paiement est arrivé après la fin du délai. Nous vérifions si vos places sont encore libres ; sinon, tout vous est remboursé.",
+    "unclearEnded": "Nous attendons encore la réponse du partenaire de paiement. Si vous avez payé, votre réservation est confirmée ou tout vous est remboursé.",
+    "refund": "Remboursement",
+    "refunding": "{{amount}} vous sont remboursés en totalité. Cela peut prendre quelques jours.",
+    "refunded": "{{amount}} ont été remboursés le {{date}}.",
+    "reason": {
+      "LATE_PAYMENT": "Votre paiement est arrivé trop tard : les places étaient déjà prises.",
+      "PAID_TWICE": "Vous avez payé deux fois.",
+      "BOOKING_CANCELLED": "Votre réservation a été annulée."
+    }
   }
 }
