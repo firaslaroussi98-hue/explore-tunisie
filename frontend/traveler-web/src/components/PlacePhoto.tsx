@@ -22,6 +22,6 @@ export function PlacePhoto({ picture, sizes, className, first = false, decorativ
   );
   if (!first || !picture.tall) return image;
   // A browser finds a photo inside <picture> only after the scripts, so the head of the page announces it.
-  preload(picture.tall, { as: 'image', fetchPriority: 'high', media: upright });
-  return <picture><source media={upright} srcSet={picture.tall} />{image}</picture>;
+  preload(picture.tall, { as: 'image', type: 'image/avif', fetchPriority: 'high', media: upright });
+  return <picture><source type="image/avif" media={upright} srcSet={picture.tall} />{image}</picture>;
 }

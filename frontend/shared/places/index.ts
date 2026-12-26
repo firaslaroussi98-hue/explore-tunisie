@@ -41,7 +41,7 @@ export interface Place extends PlaceFile {
 }
 
 const files = import.meta.glob<PlaceFile>('./*/place.json', { eager: true, import: 'default' });
-const addresses = import.meta.glob<string>('./*/*.{webp,svg}', { eager: true, query: '?url', import: 'default' });
+const addresses = import.meta.glob<string>('./*/*.{webp,avif,svg}', { eager: true, query: '?url', import: 'default' });
 const widths = [640, 1080, 1600];
 
 function open(slug: string, file: PlaceFile): Place {
@@ -58,7 +58,7 @@ function open(slug: string, file: PlaceFile): Place {
       ...file.credits[name]!,
       name,
       src: address(`${name}-1080.webp`),
-      tall: addresses[`./${slug}/${name}-tall.webp`],
+      tall: addresses[`./${slug}/${name}-tall.avif`],
       srcSet: widths.map((width) => `${address(`${name}-${width}.webp`)} ${width}w`).join(', '),
     }),
   };
