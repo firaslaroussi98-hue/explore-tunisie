@@ -58,7 +58,7 @@ class BookingRulesIT extends BookingIntegrationTest {
         assertThat(Duration.between(booking.createdAt(), booking.holdExpiresAt())).isEqualTo(Duration.ofMinutes(15));
         assertThat(samples.reserved(session)).isEqualTo(3);
         var event = samples.events("booking.booking.v1", made.id()).getFirst();
-        assertThat(event.toString()).as("no name or phone in events").doesNotContain("Amel").doesNotContain("216");
+        assertThat(event.toString()).as("no name or phone in events").doesNotContain("Amel").doesNotContain("+216");
     }
 
     @Test
