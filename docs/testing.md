@@ -15,9 +15,16 @@
 - `ProviderApplicationIT`: a document of another size, another type or another person is refused.
 - `ActivityReviewIT`: an edit stays invisible until it is approved, and only the version that was read can be.
 - `ActivityPhotoIT`: a public copy has no place and no name, and an unsigned address is refused.
-- `RevisionMigrationIT`: activities from before the versions keep their content.
+- `RevisionMigrationIT`: activities from before the versions keep their content and are found by the search.
+- `ActivitySearchIT`: accents, Arabic spellings, typing mistakes, every filter, and days in Tunisian time.
+- `SessionAvailabilityIT`: every change of the free places is announced once and in order, also with ten
+  bookings at the same time.
 - The browser tests run at 360 px and 1280 px, in the three languages, and include the axe
   accessibility checks.
+- Loading speed is measured by hand, not in CI. On 26 December 2026, simulating a mid-range phone
+  (1.6 Mbit/s, 150 ms, a processor four times slower), the largest element of the home, search, map,
+  destination and activity pages appeared after 1.9 to 2.3 s (median of three visits; the target is below
+  2.5 s), and the layout moved by at most 0.013 (target: below 0.1).
 - Without Docker, `*IT` can use existing servers: set `ETX_TEST_PG`, `ETX_TEST_KAFKA`,
   `ETX_TEST_S3`, `ETX_TEST_IMAGES` and `ETX_TEST_KEYCLOAK` to `host:port`. Each run creates its own databases. Stop running services first, because they would take
   the test's messages from the shared consumer groups.

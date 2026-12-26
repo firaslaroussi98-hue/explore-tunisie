@@ -7,7 +7,8 @@ The milestones are defined in section 8 of [the brief](BRIEF.md). One at a time.
 | 1 | Foundation | Done, approved on 2026-12-25 |
 | 2 | Providers | Done, approved on 2026-12-26 |
 | 3 | Activities | Done, approved on 2026-12-26 |
-| 4 to 12 | Discovery, booking, payment, cancellation, notifications, reviews, back office, hardening, production | Not started |
+| 4 | Discovery | In progress |
+| 5 to 12 | Booking, payment, cancellation, notifications, reviews, back office, hardening, production | Not started |
 
 Parts of later milestones already exist in the backend, from before the brief. They are tested but
 incomplete, and no screen uses most of them.
@@ -18,11 +19,11 @@ incomplete, and no screen uses most of them.
 A provider can change the public business name after approval without a new check. Uploaded files are
 not scanned for viruses. Providers get no email about a decision.
 
-**3. Activities.** Photos are not scanned for viruses. The position on the map has no field in the editor
-yet; it comes with the map of milestone 4. Providers get no email about a decision. No video.
+**3. Activities.** Photos are not scanned for viruses. Providers get no email about a decision. No video.
 
-**4. Discovery.** Two visual directions to choose from. Search uses `LIKE`, without `unaccent`. No date
-filter, sitemap or structured data.
+**4. Discovery.** The date filter finds nothing until providers can create sessions on a screen (milestone 5).
+No street map to find a meeting point: the owner decides whether to add one. The photos of El Haouaria are
+free ones from Wikimedia Commons until we have our own.
 
 **5. Booking.** `Idempotency-Key` is optional. A failed payment ends the booking instead of allowing a
 retry. No check of the total the traveler saw. Booking does not close 12 hours before the start. No
@@ -46,7 +47,7 @@ not exist. Must be solved before a real payment provider is connected:
 **8. Notifications.** No booking email is sent yet: nothing gives the service the address of a user, so
 emails are retried and then marked as failed. In-app messages work, in English only. No reminders.
 
-**Events (needed before milestone 5).** Only providers and activities have one ordered topic, a version and stored event
+**Events (needed before milestone 5).** Only providers, activities and free places have one ordered topic, a version and stored event
 IDs. The others still have one topic per event type, so order between two events of a booking is not
 guaranteed.
 
