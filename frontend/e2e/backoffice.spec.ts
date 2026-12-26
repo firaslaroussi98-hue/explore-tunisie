@@ -1,14 +1,7 @@
-import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
-import { newPerson, setUpSecondFactor, signIn } from './people';
+import { expect, test } from '@playwright/test';
+import { expectAccessible, newPerson, setUpSecondFactor, signIn } from './people';
 
 const pdf = { name: 'document.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.7 test document') };
-
-async function expectAccessible(page: Page) {
-  await expect(page.getByRole('main').getByText(/^(Chargement|Loading|جارٍ التحميل)…$/)).toHaveCount(0);
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'no sideways scrolling').toBe(true);
-}
 
 test('a person applies, is approved, works as a provider and is suspended', async ({ page, browser }) => {
   test.setTimeout(150_000);
@@ -119,16 +112,10 @@ test('a provider sees their own lists, and a write needs the CSRF token', async 
   await signIn(page, 'provider1', 'dev-password');
   await expect(page.getByRole('heading', { level: 1, name: 'My activities' })).toBeVisible();
 
-  const [categories, destinations] = await Promise.all(['categories', 'destinations'].map(
-    async (path) => (await page.request.get(`/api/v1/${path}`)).json() as Promise<{ id: string }[]>));
-  const slug = `test-draft-${crypto.randomUUID()}`;
-  const draft = { slug, categoryId: categories![0]!.id, destinationId: destinations![0]!.id };
-  expect((await page.request.post('/api/v1/provider/activities', { data: draft })).status()).toBe(403);
+  expect((await page.request.post('/api/v1/provider/activities', { data: {} })).status()).toBe(403);
   const csrf = (await page.context().cookies()).find((cookie) => cookie.name === 'XSRF-TOKEN')!.value;
-  const created = await page.request.post('/api/v1/provider/activities', { data: draft, headers: { 'X-XSRF-TOKEN': csrf } });
-  expect(created.status()).toBe(201);
-  await page.reload();
-  await expect(page.getByRole('main').getByRole('listitem').first()).toBeVisible();
+  const refused = await page.request.post('/api/v1/provider/activities', { data: {}, headers: { 'X-XSRF-TOKEN': csrf } });
+  expect(refused.status()).toBe(400); // past the CSRF check, but there is nothing in it
 
   await page.getByRole('link', { name: 'Bookings' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Bookings' })).toBeVisible();

@@ -1,4 +1,5 @@
 import { createHmac } from 'node:crypto';
+import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
 
 const keycloak = process.env.E2E_KEYCLOAK_URL ?? 'http://localhost:8081';
@@ -63,4 +64,10 @@ function oneTimeCode(base32: string): string {
   const hash = createHmac('sha1', key).update(counter).digest();
   const number = hash.readUInt32BE(hash[19]! & 15) & 0x7fffffff;
   return String(number % 1_000_000).padStart(6, '0');
+}
+
+export async function expectAccessible(page: Page) {
+  await expect(page.getByRole('main').getByText(/^(Chargement|Loading|جارٍ التحميل)…$/)).toHaveCount(0);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'no sideways scrolling').toBe(true);
 }
