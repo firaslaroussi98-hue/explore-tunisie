@@ -4,9 +4,7 @@
   "type": "module",
   "workspaces": [
     "traveler-web",
-    "backoffice",
-    "provider-portal",
-    "admin-portal"
+    "backoffice"
   ],
   "engines": {
     "node": ">=24"

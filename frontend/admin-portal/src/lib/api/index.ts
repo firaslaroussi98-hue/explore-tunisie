@@ -1,9 +1,0 @@
-export { dashboardApi } from './endpoints/dashboard';
-export { providersApi } from './endpoints/providers';
-export { activitiesApi } from './endpoints/activities';
-export { bookingsApi } from './endpoints/bookings';
-export { usersApi } from './endpoints/users';
-export { reviewsApi } from './endpoints/reviews';
-export { reportsApi } from './endpoints/reports';
-export { referenceDataApi } from './endpoints/reference-data';
-export { auditApi } from './endpoints/audit';

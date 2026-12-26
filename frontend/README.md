@@ -19,5 +19,3 @@ no login and no API.
 - Provider: see their activities and bookings, edit the public profile. The activity editor and
   schedules come with milestones 3 and 5.
 - Moderator and administrator: review provider applications, suspend a provider, moderate reviews.
-
-`provider-portal` and `admin-portal` are the applications it replaced. Nothing serves them any more.

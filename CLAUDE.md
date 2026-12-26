@@ -9,8 +9,7 @@ frontend is React, not Angular). Decisions: [docs/adr/](docs/adr/). State of wor
 - `backend/`: Maven, package `tn.exploretunisia`. `libs/etx-commons` (errors, security, outbox: never
   domain classes), `libs/etx-test-support`, `services/*` (six services and `api-gateway`).
 - `frontend/`: npm workspace. `traveler-web` (public, server-rendered), `backoffice` (providers
-  and staff), `shared` (API client, generated types, session), `e2e` (Playwright). `provider-portal` and
-  `admin-portal` are replaced by `backoffice` and no longer served.
+  and staff), `shared` (API client, generated types, session), `e2e` (Playwright).
 - `infra/docker-compose`, `infra/keycloak` (realm, demo users).
 
 ## Commands

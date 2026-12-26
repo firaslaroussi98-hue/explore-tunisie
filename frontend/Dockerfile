@@ -4,8 +4,6 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 COPY traveler-web/package.json traveler-web/
 COPY backoffice/package.json backoffice/
-COPY provider-portal/package.json provider-portal/
-COPY admin-portal/package.json admin-portal/
 RUN npm ci
 COPY . .
 RUN npm run build
@@ -15,8 +13,6 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 COPY traveler-web/package.json traveler-web/
 COPY backoffice/package.json backoffice/
-COPY provider-portal/package.json provider-portal/
-COPY admin-portal/package.json admin-portal/
 RUN npm ci --omit=dev -w traveler-web
 
 FROM node:24-alpine AS web
