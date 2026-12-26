@@ -85,7 +85,7 @@ test('travelers search, book, pay and cancel in French and in Arabic', async ({ 
   // Only now does the provider see who comes.
   await page.goto(`/backoffice/fr/sessions/${session}`);
   await expect(page.getByText('2 sur 5 places prises')).toBeVisible();
-  await expect(page.getByText('Amel Test')).toHaveCount(2);
+  await expect(page.getByRole('main').getByText('Amel Test')).toHaveCount(2); // the header names the provider
 
   // The exact refund is shown before anything is cancelled.
   for (const [traveler, language, address] of travelers) {
