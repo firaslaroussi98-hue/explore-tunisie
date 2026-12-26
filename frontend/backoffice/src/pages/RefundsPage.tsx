@@ -5,7 +5,7 @@ import { api } from '@shared/api/client';
 import type { Refund } from '@shared/api/types';
 import { ConfirmDialog } from '@shared/components/ConfirmDialog';
 import { Failure } from '@shared/components/Failure';
-import { formatDateTime } from '@shared/format';
+import { formatDateTime, formatMoney } from '@shared/format';
 import { useLanguage } from '@shared/useLanguage';
 import { List } from '../components/List';
 import { MoneyLine } from '../components/MoneyLine';
@@ -44,13 +44,17 @@ function Line({ refund }: { refund: Refund }) {
   });
   const needsDecision = refund.status === 'FAILED' || refund.status === 'MANUAL_REQUIRED';
   return (
-    <MoneyLine of={refund} state={<Status of="refund" value={refund.status} />} reason={t(`finance.reason.${refund.reason}`)} dates={[
+    <MoneyLine of={refund} state={<Status of="refund" value={refund.status} />} reason={<>
+      <p>{t(`finance.reason.${refund.reason}`)}</p>
+      {refund.amount < refund.paidAmount && <p>{t('finance.partOf', { paid: formatMoney(refund.paidAmount, refund.currency, language) })}</p>}
+      {refund.byHand && needsDecision && <p className="mt-2 max-w-prose">{t('finance.byHand')}</p>}
+    </>} dates={[
       t('finance.requested', { date: formatDateTime(refund.requestedAt, language) }),
       ...(refund.completedAt ? [t('finance.completed', { date: formatDateTime(refund.completedAt, language) })] : []),
     ]}>
       {needsDecision && (
         <>
-          <ConfirmDialog action={t('finance.sendAgain')} question={t('finance.sendAgainHint')} disabled={act.isPending} onConfirm={() => act.mutate(null)} />
+          {!refund.byHand && <ConfirmDialog action={t('finance.sendAgain')} question={t('finance.sendAgainHint')} disabled={act.isPending} onConfirm={() => act.mutate(null)} />}
           <ReasonDialog action={t('finance.done')} hint={t('finance.note')} maxLength={500} disabled={act.isPending} onConfirm={(note) => act.mutate(note)} />
         </>
       )}

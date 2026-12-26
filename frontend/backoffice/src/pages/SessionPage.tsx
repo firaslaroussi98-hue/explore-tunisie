@@ -10,6 +10,7 @@ import { Notice } from '@shared/components/Notice';
 import { dayOf, formatDateTime, formatMoney } from '@shared/format';
 import { useLanguage } from '@shared/useLanguage';
 import { Loaded } from '../components/Loaded';
+import { ReasonDialog } from '../components/ReasonDialog';
 import { Status } from '../components/Status';
 
 export function SessionPage() {
@@ -43,8 +44,8 @@ function Session({ session, path }: { session: ProviderSession; path: string }) 
   const queries = useQueryClient();
   const [capacity, setCapacity] = useState(String(session.capacity));
   const act = useMutation({
-    mutationFn: ({ action, body }: { action: string; body?: object }) =>
-      api<ProviderSession>(`${path}/${action}`, { method: body ? 'PUT' : 'POST', body: body && JSON.stringify(body) }),
+    mutationFn: ({ action, method = 'POST', body }: { action: string; method?: string; body?: object }) =>
+      api<ProviderSession>(`${path}/${action}`, { method, body: body && JSON.stringify(body) }),
     onSuccess: (changed) => {
       queries.setQueryData([path], changed);
       setCapacity(String(changed.capacity));
@@ -55,12 +56,13 @@ function Session({ session, path }: { session: ProviderSession; path: string }) 
   });
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
-    act.mutate({ action: 'capacity', body: { capacity: Number(capacity) } });
+    act.mutate({ action: 'capacity', method: 'PUT', body: { capacity: Number(capacity) } });
   };
   // The service decides; this only hides what it would refuse.
   const [opened] = useState(() => Date.now());
   const coming = Date.parse(session.startAt) > opened;
   const canChange = coming && session.status !== 'CANCELLED';
+  const canCancel = Date.parse(session.endAt) > opened && session.status !== 'CANCELLED';
   return (
     <div className="space-y-8">
       <div className="space-y-3">
@@ -83,13 +85,16 @@ function Session({ session, path }: { session: ProviderSession; path: string }) 
             </label>
             <button className="button-quiet" disabled={act.isPending || capacity === String(session.capacity)}>{t('common.save')}</button>
           </form>
-          <div className="flex flex-wrap gap-3">
+          <div>
             {session.status === 'OPEN'
               ? <ConfirmDialog action={t('sessions.close')} question={t('sessions.closeHint')} disabled={act.isPending} onConfirm={() => act.mutate({ action: 'closing' })} />
               : <button type="button" className="button-quiet" disabled={act.isPending} onClick={() => act.mutate({ action: 'reopening' })}>{t('sessions.reopen')}</button>}
-            <ConfirmDialog action={t('sessions.cancel')} question={t('sessions.cancelHint')} disabled={act.isPending} onConfirm={() => act.mutate({ action: 'cancellation' })} />
           </div>
         </>
+      )}
+      {canCancel && (
+        <ReasonDialog action={t('sessions.cancel')} hint={t('sessions.cancelHint')} warning={t('sessions.cancelWarning')} maxLength={500} disabled={act.isPending}
+                      onConfirm={(reason) => act.mutate({ action: 'cancellation', body: { reason } })} />
       )}
       <Failure error={act.error} />
     </div>

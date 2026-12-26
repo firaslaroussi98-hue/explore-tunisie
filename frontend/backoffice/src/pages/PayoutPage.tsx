@@ -1,0 +1,83 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState, type FormEvent } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Link, useParams } from 'react-router';
+import { api, ApiError } from '@shared/api/client';
+import type { Earnings } from '@shared/api/types';
+import { Failure } from '@shared/components/Failure';
+import { formatMoney, parseDinars } from '@shared/format';
+import { useLanguage } from '@shared/useLanguage';
+import { EarningsLines } from '../components/EarningsLines';
+import { Loaded } from '../components/Loaded';
+import { ReasonDialog } from '../components/ReasonDialog';
+
+export function PayoutPage() {
+  const { t } = useTranslation();
+  const language = useLanguage();
+  const queries = useQueryClient();
+  const { id = '' } = useParams();
+  const path = `/admin/earnings/${encodeURIComponent(id)}`;
+  const query = useQuery({ queryKey: [path], queryFn: () => api<Earnings>(path) });
+  const refresh = () => Promise.all([path, `${path}/entries`, '/admin/earnings'].map((key) => queries.invalidateQueries({ queryKey: [key] })));
+  const reverse = useMutation({
+    mutationFn: ({ entry, note }: { entry: string; note: string }) => api(`/admin/earnings/payouts/${entry}/reversal`, { method: 'POST', body: JSON.stringify({ note }) }),
+    onSettled: refresh,
+  });
+  return (
+    <div className="max-w-3xl">
+      <p className="mb-4"><Link className="text-sea underline" to={`/${language}/finance/earnings`}>{t('nav.finance/earnings')}</Link></p>
+      <Loaded query={query}>
+        {(provider) => (
+          <>
+            <h1 className="text-4xl"><bdi>{provider.businessName ?? t('payouts.noName')}</bdi></h1>
+            <p dir="ltr" className="mt-1 text-sm break-all text-muted rtl:text-right">{provider.id}</p>
+            <p className="mt-4 text-2xl tabular-nums">{t('payouts.owed', { amount: formatMoney(provider.balance, provider.currency, language) })}</p>
+            {provider.balance > 0 && <Payout path={path} onDone={refresh} />}
+          </>
+        )}
+      </Loaded>
+      <Failure error={reverse.error} />
+      <EarningsLines path={`${path}/entries`} action={(line) => line.type === 'PAYOUT' && !line.reversed && (
+        <ReasonDialog action={t('payouts.reverse')} hint={t('payouts.reverseNote')} maxLength={500} disabled={reverse.isPending} onConfirm={(note) => reverse.mutate({ entry: line.id, note })} />
+      )} />
+    </div>
+  );
+}
+
+function Payout({ path, onDone }: { path: string; onDone: () => Promise<unknown> }) {
+  const { t } = useTranslation();
+  const [typed, setTyped] = useState({ amount: '', note: '' });
+  // One key for one transfer: pressing twice, or again after a lost answer, writes it down once.
+  const [key, setKey] = useState(() => crypto.randomUUID());
+  const pay = useMutation({
+    mutationFn: (amount: number) => api(`${path}/payouts`,
+      { method: 'POST', headers: { 'Idempotency-Key': key }, body: JSON.stringify({ amount, note: typed.note.trim() }) }),
+    onSuccess: () => {
+      setTyped({ amount: '', note: '' });
+      setKey(crypto.randomUUID());
+    },
+    onError: (error) => {
+      if (error instanceof ApiError && error.code === 'IDEMPOTENCY_KEY_REUSED') setKey(crypto.randomUUID());
+    },
+    onSettled: onDone,
+  });
+  const onSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    const amount = parseDinars(typed.amount);
+    if (amount && typed.note.trim()) pay.mutate(amount);
+  };
+  return (
+    <form onSubmit={onSubmit} className="mt-8 max-w-xl space-y-4">
+      <h2 className="text-2xl">{t('payouts.record')}</h2>
+      <label className="block"><span className="mb-1 block">{t('payouts.amount')}</span>
+        <input inputMode="decimal" dir="ltr" required pattern="\d{1,6}([.,]\d{1,3})?" title={t('activity.priceFormat')} value={typed.amount}
+               onChange={(event) => setTyped({ ...typed, amount: event.target.value })} className="input" />
+      </label>
+      <label className="block"><span className="mb-1 block">{t('payouts.note')}</span>
+        <input required maxLength={500} dir="auto" value={typed.note} onChange={(event) => setTyped({ ...typed, note: event.target.value })} className="input" />
+      </label>
+      <button className="button" disabled={pay.isPending}>{t('payouts.record')}</button>
+      <Failure error={pay.error} />
+    </form>
+  );
+}

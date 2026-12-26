@@ -180,9 +180,24 @@
     "cancel": "Annuler la réservation",
     "cancelHint": "Vos places seront tout de suite proposées à d’autres.",
     "expired": "Le délai de paiement est passé et vos places ont été libérées. Vous pouvez choisir une nouvelle date.",
-    "confirmed": "Votre réservation est payée et confirmée. Elle ne peut pas encore être annulée en ligne.",
+    "confirmed": "Votre réservation est payée et confirmée.",
     "adults": "Adultes : {{number}}",
-    "children": "Enfants : {{number}}"
+    "children": "Enfants : {{number}}",
+    "number": "Numéro de réservation",
+    "ifCancelled": {
+      "all": "Si vous annulez maintenant, tout vous est remboursé : {{refund}}.",
+      "part": "Si vous annulez maintenant, {{refund}} vous sont remboursés sur les {{paid}} payés.",
+      "nothing": "Si vous annulez maintenant, rien ne vous est remboursé."
+    },
+    "refundUntil": "Ce montant est valable jusqu’à cette date : {{date}}.",
+    "cancelFinal": "Ce choix est définitif.",
+    "cancelledBy": {
+      "TRAVELER": "Vous avez annulé cette réservation.",
+      "PROVIDER": "Le prestataire a annulé cette sortie.",
+      "SUPPORT": "L’équipe d’Explore Tunisia a annulé cette réservation."
+    },
+    "message": "Son message :",
+    "nothingBack": "Selon les conditions d’annulation, rien ne vous est remboursé."
   },
   "problem": {
     "other": "Une erreur est survenue. Réessayez dans un instant.",
@@ -196,13 +211,14 @@
     "ACTIVITY_NOT_AVAILABLE": "Cette activité n’est plus disponible.",
     "TOO_MANY_UNPAID_BOOKINGS": "Vous avez déjà trois réservations en attente de paiement. Annulez-en une ou attendez la fin de son délai.",
     "BOOKING_INVALID_STATE": "L’état de cette réservation a changé entre-temps.",
-    "CANCELLATION_NOT_AVAILABLE": "Une réservation payée ne peut pas encore être annulée en ligne.",
     "CONCURRENT_MODIFICATION": "Cette réservation a changé en même temps. Vérifiez, puis réessayez.",
     "POLICY_CHANGED": "Les conditions d’annulation ont changé entre-temps. Lisez-les, puis réservez de nouveau.",
     "PAYMENT_NOT_OPEN": "Cette réservation ne peut plus être payée.",
     "PAYMENT_IN_PROGRESS": "Un paiement est encore en cours de vérification. Attendez sa réponse pour ne pas payer deux fois.",
     "TOO_MANY_PAYMENT_ATTEMPTS": "Trop d’essais pour cette réservation. Annulez-la, puis réservez de nouveau.",
-    "PAYMENT_PROVIDER_UNAVAILABLE": "Le partenaire de paiement ne répond pas. Rien n’a été débité. Réessayez dans un instant."
+    "PAYMENT_PROVIDER_UNAVAILABLE": "Le partenaire de paiement ne répond pas. Rien n’a été débité. Réessayez dans un instant.",
+    "CANCELLATION_TOO_LATE": "La sortie a déjà commencé : la réservation ne peut plus être annulée.",
+    "REFUND_CHANGED": "Le montant remboursé a changé entre-temps et rien n’a été annulé. Lisez le nouveau montant avant de confirmer."
   },
   "payment": {
     "preparing": "Le paiement se prépare…",
@@ -221,6 +237,7 @@
       "LATE_PAYMENT": "Votre paiement est arrivé trop tard : les places étaient déjà prises.",
       "PAID_TWICE": "Vous avez payé deux fois.",
       "BOOKING_CANCELLED": "Votre réservation a été annulée."
-    }
+    },
+    "refundingPart": "{{amount}} vous sont remboursés sur les {{paid}} payés. Cela peut prendre quelques jours."
   }
 }

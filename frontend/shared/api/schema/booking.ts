@@ -60,7 +60,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Cancel a session that nobody has paid for yet */
+        /** Cancel a session, until its end. Everyone who paid gets everything back and reads the reason. */
         post: operations["cancel"];
         delete?: never;
         options?: never;
@@ -145,8 +145,42 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Give up a booking that is not paid yet */
+        /** Give up a booking. For a paid one, repeat the refund that was shown: another amount answers 409. */
         post: operations["cancel_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/schedules/{id}/cancellation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel a session for the provider. Everyone who paid gets everything back. */
+        post: operations["cancelSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/bookings/{id}/cancellation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel a booking, with the refund of its rule or a full one */
+        post: operations["cancel_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -272,6 +306,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/bookings/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One booking by its number, without who made it */
+        get: operations["get_3"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/activities/{activityId}/schedules": {
         parameters: {
             query?: never;
@@ -297,7 +348,7 @@ export interface paths {
             cookie?: never;
         };
         /** One session, while it can still be booked */
-        get: operations["get_3"];
+        get: operations["get_4"];
         put?: never;
         post?: never;
         delete?: never;
@@ -342,6 +393,10 @@ export interface components {
             maxParticipants?: number;
             /** @description False while the activity is suspended or archived: nobody can book */
             activityAvailable?: boolean;
+        };
+        SessionCancellationRequest: {
+            /** @description When the provider cancels, the travelers read it */
+            reason: string;
         };
         ProviderBookingResponse: {
             /** Format: uuid */
@@ -443,9 +498,87 @@ export interface components {
             holdExpiresAt?: string;
             /** Format: date-time */
             createdAt?: string;
+            /**
+             * Format: int64
+             * @description What comes back when the traveler cancels now. Only for one paid booking that has not started.
+             */
+            refundIfCancelled?: number;
+            /**
+             * Format: date-time
+             * @description Until when this amount is true. Empty once it is 0.
+             */
+            refundFallsAt?: string;
+            /** @enum {string} */
+            cancelledBy?: "TRAVELER" | "PROVIDER" | "SUPPORT";
+            /**
+             * Format: int64
+             * @description What was to be given back. Empty when nobody had paid.
+             */
+            refundAmount?: number;
+            /** @description Why the provider cancelled */
+            cancellationReason?: string;
         };
         CancellationRequest: {
             reason?: string;
+            /**
+             * Format: int64
+             * @description What the traveler was told comes back, in minor units. Needed for a paid booking.
+             */
+            refundAmount?: number;
+        };
+        SupportCancellationRequest: {
+            /** @enum {string} */
+            refund: "BY_RULE" | "FULL";
+            /**
+             * Format: int64
+             * @description The amount that was shown. Needed for a paid booking.
+             */
+            refundAmount?: number;
+            /** @description Kept for good in the audit log, so it must not name anybody */
+            reason: string;
+        };
+        SupportBookingResponse: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            scheduleId?: string;
+            activityTitle?: string;
+            /** @enum {string} */
+            status?: "PENDING_PAYMENT" | "CONFIRMED" | "EXPIRED" | "CANCELLED" | "COMPLETED" | "NO_SHOW";
+            /** Format: date-time */
+            sessionStartAt?: string;
+            /** Format: date-time */
+            sessionEndAt?: string;
+            /** Format: int32 */
+            participantsCount?: number;
+            /** Format: int64 */
+            totalAmount?: number;
+            totalCurrency?: string;
+            cancellationPolicy?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /**
+             * Format: int64
+             * @description What the rule gives back now. Only for a paid booking that can be cancelled.
+             */
+            refundByRule?: number;
+            /** @enum {string} */
+            cancelledBy?: "TRAVELER" | "PROVIDER" | "SUPPORT";
+            /** Format: date-time */
+            cancelledAt?: string;
+            /**
+             * Format: int64
+             * @description What was to be given back. Empty when nobody had paid.
+             */
+            refundAmount?: number;
+            /** @enum {string} */
+            sessionStatus?: "OPEN" | "CLOSED" | "CANCELLED";
+            sessionCancellable?: boolean;
+            /**
+             * Format: int32
+             * @description Paid bookings of the same session, this one included
+             */
+            sessionPaidBookings?: number;
         };
         PageResponseProviderBookingResponse: {
             items?: components["schemas"]["ProviderBookingResponse"][];
@@ -576,7 +709,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SessionCancellationRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {
@@ -707,6 +844,56 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["BookingResponse"];
+                };
+            };
+        };
+    };
+    cancelSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SessionCancellationRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    cancel_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupportCancellationRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupportBookingResponse"];
                 };
             };
         };
@@ -868,6 +1055,28 @@ export interface operations {
             };
         };
     };
+    get_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupportBookingResponse"];
+                };
+            };
+        };
+    };
     list_2: {
         parameters: {
             query?: {
@@ -893,7 +1102,7 @@ export interface operations {
             };
         };
     };
-    get_3: {
+    get_4: {
         parameters: {
             query?: never;
             header?: never;

@@ -55,8 +55,9 @@ export function Refunds({ of }: { of: Payment | undefined }) {
         {of.refunds.map((refund) => (
           <li key={refund.requestedAt}>
             {t(`payment.reason.${refund.reason}`)}{' '}
-            {t(refund.completedAt ? 'payment.refunded' : 'payment.refunding', {
+            {t(refund.completedAt ? 'payment.refunded' : refund.amount < of.amount ? 'payment.refundingPart' : 'payment.refunding', {
               amount: formatMoney(refund.amount, refund.currency, language),
+              paid: formatMoney(of.amount, of.currency, language),
               date: refund.completedAt && formatDate(refund.completedAt, language),
             })}
           </li>

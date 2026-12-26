@@ -6,7 +6,7 @@ import { useLanguage } from '@shared/useLanguage';
 interface Props {
   of: { bookingId: string; amount: number; currency: string; provider: string; providerReference?: string };
   state: ReactNode;
-  reason: string;
+  reason: ReactNode;
   /** Texts about what happened when. */
   dates: string[];
   children: ReactNode;
@@ -19,7 +19,7 @@ export function MoneyLine({ of, state, reason, dates, children }: Props) {
   return (
     <div className="space-y-3">
       <h2 className="flex flex-wrap items-center gap-3 text-xl">{formatMoney(of.amount, of.currency, language)} {state}</h2>
-      <p>{reason}</p>
+      <div>{reason}</div>
       <dl className="grid gap-x-8 gap-y-2 text-sm sm:grid-cols-2">
         <div><dt className="text-muted">{t('finance.booking')}</dt><dd dir="ltr" className="break-all rtl:text-right">{of.bookingId}</dd></div>
         <div>

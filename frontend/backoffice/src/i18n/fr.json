@@ -16,7 +16,10 @@
     "staff/reviews": "Avis à vérifier",
     "staff/activities": "Activités à vérifier",
     "finance/payments": "Paiements à vérifier",
-    "finance/refunds": "Remboursements"
+    "finance/refunds": "Remboursements",
+    "earnings": "Mes revenus",
+    "finance/earnings": "Prestataires à payer",
+    "support/bookings": "Aide aux réservations"
   },
   "common": {
     "loading": "Chargement…",
@@ -219,7 +222,6 @@
     "SESSION_PLACES_TAKEN": "Des places sont déjà prises : vous ne pouvez pas descendre en dessous.",
     "SESSION_OVER": "Cette date est annulée ou déjà passée.",
     "SESSION_EXISTS": "Il y a déjà une date pour cette activité à l’une de ces heures. Vérifiez votre calendrier.",
-    "SESSION_HAS_BOOKINGS": "Des voyageurs ont déjà payé. L’annulation avec remboursement n’est pas encore disponible.",
     "SESSION_NOT_ENDED": "La sortie n’est pas encore terminée.",
     "SCHEDULE_NOT_FOUND": "Cette date n’existe pas.",
     "ACTIVITY_NOT_AVAILABLE": "Cette activité n’est pas publiée en ce moment.",
@@ -227,7 +229,13 @@
     "BOOKING_NOT_FOUND": "Cette réservation n’existe pas.",
     "ATTEMPT_ALREADY_CLEAR": "Le résultat de ce paiement est déjà connu.",
     "REFUND_STATE_CONFLICT": "L’état de ce remboursement a changé entre-temps.",
-    "PAYMENT_PROVIDER_UNAVAILABLE": "Aucun partenaire de paiement n’est disponible."
+    "PAYMENT_PROVIDER_UNAVAILABLE": "Aucun partenaire de paiement n’est disponible.",
+    "REFUND_CHANGED": "Le montant remboursé a changé entre-temps et rien n’a été annulé. Lisez le nouveau montant.",
+    "OWN_BOOKING": "Cette réservation ou cette activité est la vôtre. Un autre membre de l’équipe doit décider.",
+    "PAYOUT_ABOVE_BALANCE": "Ce montant dépasse ce que le site doit à ce prestataire.",
+    "IDEMPOTENCY_KEY_REUSED": "Un virement a déjà été enregistré depuis ce formulaire. Vérifiez la liste avant de recommencer.",
+    "PAYOUT_ALREADY_REVERSED": "Ce virement est déjà annulé.",
+    "OWN_EARNINGS": "Ce sont vos propres revenus. Un autre membre de l’équipe doit décider."
   },
   "activity": {
     "new": "Nouvelle activité",
@@ -357,13 +365,14 @@
     "closeHint": "Personne ne pourra plus réserver. Les réservations existantes restent. Vous pourrez rouvrir cette date.",
     "reopen": "Rouvrir aux réservations",
     "cancel": "Annuler cette date",
-    "cancelHint": "La date disparaît du site et les réservations non payées sont annulées. Ce choix est définitif."
+    "cancelHint": "Expliquez pourquoi : les voyageurs lisent ce texte.",
+    "cancelWarning": "La date disparaît du site. Tous ceux qui ont payé sont remboursés en totalité et vous ne recevez rien pour cette date. Ce choix est définitif."
   },
   "finance": {
     "paymentsHint": "Le partenaire de paiement n’a pas donné de réponse claire. Le système a déjà posé la question plusieurs fois.",
     "noPayments": "Aucun paiement à vérifier.",
     "noRefunds": "Aucun remboursement dans cet état.",
-    "refundsHint": "Les paiements en retard ou en double sont remboursés automatiquement. Seuls ceux qui n’ont pas marché demandent une décision.",
+    "refundsHint": "Les paiements en retard, les doubles paiements et les réservations annulées sont remboursés automatiquement. Seuls ceux qui n’ont pas marché demandent une décision.",
     "booking": "Réservation",
     "reference": "Référence chez {{provider}}",
     "none": "aucune",
@@ -385,6 +394,55 @@
     "note": "Ce que vous avez vérifié, sans nom ni téléphone. Gardé dans le journal interne.",
     "sendAgain": "Envoyer de nouveau",
     "sendAgainHint": "Vérifiez d’abord chez le partenaire que l’argent n’est pas déjà parti : sinon, il partirait deux fois.",
-    "done": "Marquer comme remboursé"
+    "done": "Marquer comme remboursé",
+    "partOf": "Une partie des {{paid}} payés.",
+    "byHand": "Le partenaire ne sait pas rembourser une partie. Renvoyez exactement ce montant par un autre moyen, puis marquez-le comme remboursé."
+  },
+  "earnings": {
+    "balance": "Le site vous doit",
+    "hint": "Une réservation compte ici dès que vous avez noté si les voyageurs sont venus, ou 24 heures après la sortie. Notre équipe vous envoie l’argent par virement.",
+    "empty": "Aucun mouvement pour le moment.",
+    "lines": "Détail",
+    "outing": "Sortie du {{date}}",
+    "type": {
+      "GROSS": "Prix payé par le voyageur",
+      "REFUND": "Remboursé au voyageur",
+      "COMMISSION": "Commission du site : {{percent}} %",
+      "PAYOUT": "Virement envoyé",
+      "PAYOUT_REVERSED": "Virement annulé"
+    }
+  },
+  "payouts": {
+    "hint": "Ce que le site doit à chaque prestataire. Les virements se font à la main, en dehors de ce site ; notez-les ici.",
+    "empty": "Aucun prestataire n’a encore de revenus.",
+    "owed": "À payer : {{amount}}",
+    "noName": "Nom pas encore reçu",
+    "record": "Noter un virement",
+    "amount": "Montant envoyé, en dinars",
+    "note": "Référence du virement, visible par le prestataire",
+    "reverse": "Annuler ce virement",
+    "reverseNote": "Motif, visible par le prestataire : une erreur, ou un virement revenu."
+  },
+  "support": {
+    "hint": "Le voyageur trouve ce numéro sur la page de sa réservation.",
+    "number": "Numéro de réservation",
+    "find": "Chercher",
+    "price": "Prix",
+    "policy": "Conditions",
+    "refunded": "Montant remboursé : {{amount}}",
+    "cancelledBy": {
+      "TRAVELER": "Annulée par le voyageur le {{date}}",
+      "PROVIDER": "Annulée par le prestataire le {{date}}",
+      "SUPPORT": "Annulée par l’équipe le {{date}}"
+    },
+    "cancelUnpaid": "Annuler la réservation",
+    "cancelByRule": "Annuler et rembourser {{amount}}, selon les conditions",
+    "cancelFull": "Annuler et tout rembourser : {{amount}}",
+    "final": "Ce choix est définitif.",
+    "reason": "Motif, sans nom ni téléphone. Gardé dans le journal interne.",
+    "date": "Toute la date",
+    "dateHint": "Réservations payées pour cette date : {{number}}",
+    "cancelDate": "Annuler toute la date",
+    "dateWarning": "Toutes les réservations de cette date sont annulées. Tous ceux qui ont payé sont remboursés en totalité. Ce choix est définitif."
   }
 }
