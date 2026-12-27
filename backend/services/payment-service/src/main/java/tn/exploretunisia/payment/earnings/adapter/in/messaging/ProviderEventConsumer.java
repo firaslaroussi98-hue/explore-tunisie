@@ -30,6 +30,10 @@ public class ProviderEventConsumer {
                 || provider.businessName() == null) {
             throw new IllegalArgumentException("Incomplete provider event " + event.eventId());
         }
+        if ("provider.erased.v1".equals(event.eventType())) {
+            earnings.providerErased(event.eventId(), event.aggregateVersion(), provider.providerId(), provider.businessName());
+            return;
+        }
         earnings.providerChanged(event.eventId(), event.aggregateVersion(), provider.providerId(), provider.businessName());
     }
 

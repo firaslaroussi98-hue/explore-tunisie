@@ -12,10 +12,10 @@ import { List } from '../components/List';
 import { StatusFilter } from '../components/StatusFilter';
 import { useList } from '../lib/useList';
 
-const queues = { PENDING: '/admin/reviews/pending', REPLIES: '/admin/reviews/replies/pending', REPORTED: '/admin/reviews/reported' };
+const queues = { PENDING: '/admin/reviews/pending', REPLIES: '/admin/reviews/replies/pending', REPORTED: '/admin/reviews/reported', REFUSED: '/admin/reviews/refused' };
 type Queue = keyof typeof queues;
 
-/** New reviews, new answers of providers, and what visitors reported. */
+/** New reviews, new answers of providers, what visitors reported, and what was refused: that can still be published. */
 export function ReviewsPage() {
   const { t } = useTranslation();
   const wanted = useSearchParams()[0].get('status') ?? '';
@@ -25,7 +25,7 @@ export function ReviewsPage() {
     <>
       <h1 className="mb-6 text-4xl">{t('nav.staff/reviews')}</h1>
       <StatusFilter of="reviews" statuses={Object.keys(queues)} current={queue} />
-      <List key={queue} query={query} empty={t('reviews.empty')}>{(review) => <Review review={review} queue={queue} />}</List>
+      <List key={queue} query={query} empty={t(queue === 'REFUSED' ? 'reviews.noneRefused' : 'reviews.empty')}>{(review) => <Review review={review} queue={queue} />}</List>
     </>
   );
 }
@@ -35,7 +35,7 @@ function Review({ review, queue }: { review: StaffReview; queue: Queue }) {
   const language = useLanguage();
   const queries = useQueryClient();
   const decide = useMutation({
-    mutationFn: ({ path, ...decision }: { path: string; status?: string; target?: ReportTarget; decision?: string; reportIds?: string[]; moderatorNotes?: string }) =>
+    mutationFn: ({ path, ...decision }: { path: string; status?: string; target?: ReportTarget; decision?: string; reportIds?: string[]; moderatorNotes?: string; reason?: string }) =>
       api(`/admin/reviews/${review.id}/${path}`, { method: 'POST', body: JSON.stringify(decision) }),
     onSettled: () => queries.invalidateQueries({ queryKey: [queues[queue]] }),
   });
@@ -44,6 +44,15 @@ function Review({ review, queue }: { review: StaffReview; queue: Queue }) {
       <button type="button" className="button" disabled={decide.isPending} onClick={() => decide.mutate({ path, status: 'APPROVED' })}>{t('staff.approve')}</button>
       <ReasonDialog action={t('staff.reject')} hint={t('staff.reasonInternal')} maxLength={500} disabled={decide.isPending}
                     onConfirm={(moderatorNotes) => decide.mutate({ path, status: 'REJECTED', moderatorNotes })} />
+    </div>
+  );
+  /** With the reason of the refusal, so that nobody takes a decision back without having read it. */
+  const refused = (target: ReportTarget, status: string | undefined, notes: string | undefined): ReactNode => queue === 'REFUSED' && status === 'REJECTED' && (
+    <div className="space-y-3 border-s-4 border-sun ps-4">
+      <p className="font-medium">{t(`reviews.refused.${target}`)}</p>
+      {notes && <p className="whitespace-pre-line break-words" dir="auto">{notes}</p>}
+      <ReasonDialog action={t(`reviews.publish.${target}`)} hint={t('staff.reasonInternal')} warning={t('reviews.publishHint')} maxLength={500} disabled={decide.isPending}
+                    onConfirm={(reason) => decide.mutate({ path: 'publication', target, reason })} />
     </div>
   );
   /** One decision for all reports about the same text. It names them: one that arrives meanwhile keeps waiting. */
@@ -76,12 +85,14 @@ function Review({ review, queue }: { review: StaffReview; queue: Queue }) {
       </p>
       {queue === 'PENDING' && moderation('moderation')}
       {reported('REVIEW')}
+      {refused('REVIEW', review.status, review.notes)}
       {review.reply && queue !== 'PENDING' && (
         <div className="space-y-3 border-s-4 border-line ps-4">
           <h3 className="font-medium">{t('reviews.reply')}</h3>
           <p className="whitespace-pre-line break-words" dir="auto">{review.reply.text}</p>
           {queue === 'REPLIES' && moderation('reply/moderation')}
           {reported('REPLY')}
+          {refused('REPLY', review.reply.status, review.replyNotes)}
         </div>
       )}
       <Failure error={decide.error} />

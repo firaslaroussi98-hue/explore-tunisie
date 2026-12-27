@@ -84,6 +84,12 @@ export function formatDuration(minutes: number, language: Language): string {
   return [parts[0] ? unit(parts[0], 'hour') : '', parts[1] ? unit(parts[1], 'minute') : ''].filter(Boolean).join(' ');
 }
 
+/** Up to three days in hours, then in days when they are whole: "72 hours", "7 days". */
+export function formatPeriod(hours: number, language: Language): string {
+  const inDays = hours > 72 && hours % 24 === 0;
+  return numbers(locales[language], { style: 'unit', unit: inDays ? 'day' : 'hour', unitDisplay: 'long' }).format(inDays ? hours / 24 : hours);
+}
+
 export function formatSize(bytes: number, language: Language): string {
   const [value, unit] = bytes < 1_000_000 ? [Math.max(1, Math.round(bytes / 1000)), 'kilobyte'] : [bytes / 1_000_000, 'megabyte'];
   return numbers(locales[language], { style: 'unit', unit, maximumFractionDigits: 1 }).format(value);

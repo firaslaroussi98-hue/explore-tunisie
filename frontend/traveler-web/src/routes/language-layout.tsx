@@ -35,12 +35,15 @@ function Frame({ children, overPhoto = false }: { children: ReactNode; overPhoto
 function Footer() {
   const { t } = useTranslation();
   const language = useLanguage();
+  const link = 'inline-flex min-h-11 items-center underline underline-offset-4';
   return (
     <footer className="on-dark bg-deep py-8 text-sm text-white/80">
       <div className="page flex flex-wrap items-center gap-x-8">
         <p className="me-auto">{t('footer.note')}</p>
-        <Link className="inline-flex min-h-11 items-center underline underline-offset-4" to={`/${language}/credits`}>{t('credits.title')}</Link>
-        <a className="inline-flex min-h-11 items-center underline underline-offset-4" href={`/backoffice/${language}/application`}>{t('footer.provider')}</a>
+        {([['contact', 'contact.title'], ['terms', 'legal.terms'], ['privacy', 'legal.privacy'], ['credits', 'credits.title']] as const).map(([page, name]) => (
+          <Link key={page} className={link} to={`/${language}/${page}`}>{t(name)}</Link>
+        ))}
+        <a className={link} href={`/backoffice/${language}/application`}>{t('footer.provider')}</a>
       </div>
     </footer>
   );

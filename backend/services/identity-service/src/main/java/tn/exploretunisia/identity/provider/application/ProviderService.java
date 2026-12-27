@@ -42,10 +42,15 @@ public class ProviderService {
                 .orElseThrow(() -> new ResourceNotFoundException("Provider", user));
     }
 
+    /** A new name only becomes public once staff accept it, see {@link ProviderNames}. */
     public ProviderProfile updateCurrentProvider(String businessName, String contactEmail,
                                                  String phone, String address, String description) {
         ProviderProfile profile = getCurrentProvider();
-        profile.updateProfile(businessName, contactEmail, phone, address, description, Instant.now(clock));
+        Instant now = Instant.now(clock);
+        profile.updateProfile(contactEmail, phone, address, description, now);
+        if (businessName != null && !businessName.isBlank()) {
+            profile.proposeName(businessName.strip(), now);
+        }
         events.publish("provider.updated.v1", profile);
         return profile;
     }

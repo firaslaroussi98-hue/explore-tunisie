@@ -266,6 +266,45 @@ class ReviewServiceIT implements AuditLogContract, FailedEventsContract, History
     }
 
     @Test
+    void whatWasRefusedCanBePublishedLater() throws Exception {
+        String review = written();
+        publishLater(review, "REVIEW", moderator).andExpect(status().isConflict()); // it still waits for its first decision
+        decide(review, "REJECTED", "looks like spam").andExpect(status().isOk());
+        read("/admin/reviews/refused?size=100", moderator)
+                .andExpect(jsonPath("$.items[?(@.id == '" + review + "')].notes").value("looks like spam"));
+        for (RequestPostProcessor other : List.of(traveler, owner)) {
+            publishLater(review, "REVIEW", other).andExpect(status().isForbidden());
+        }
+        publishLater(review, "REVIEW", as(travelerId, "MODERATOR", null)).andExpect(jsonPath("$.code").value("REVIEW_OWN_DECISION"));
+        publishLater(review, "REPLY", moderator).andExpect(status().isConflict());
+        send(post("/api/v1/admin/reviews/" + review + "/publication"), "{\"target\":\"REVIEW\",\"reason\":\" \"}", moderator)
+                .andExpect(status().isBadRequest());
+
+        publishLater(review, "REVIEW", moderator).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("APPROVED"));
+        publishLater(review, "REVIEW", moderator).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("REVIEW_STATE_CONFLICT"));
+        String body = publicReviews().andExpect(jsonPath("$.items[0].comment").value("Lovely"))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(body).doesNotContain("spam", "Read again");
+        read("/activities/" + activity + "/reviews/summary", null).andExpect(jsonPath("$.totalReviews").value(1));
+
+        reply(review, owner);
+        decideReply(review, "REJECTED");
+        read("/admin/reviews/refused?size=100", moderator).andExpect(jsonPath("$.items[?(@.id == '" + review + "')]").exists());
+        publishLater(review, "REPLY", moderator).andExpect(status().isOk());
+        publicReviews().andExpect(jsonPath("$.items[0].reply").value("Thank you"));
+        assertThat(audited(review)).containsExactly("REVIEW_REJECTED", "REVIEW_PUBLISHED_LATER", "REVIEW_REPLY_REJECTED",
+                "REVIEW_REPLY_PUBLISHED_LATER");
+        assertThat(jdbc.sql("SELECT event_type FROM outbox_event WHERE aggregate_id = ? ORDER BY sequence").param(review).query(String.class).list())
+                .containsExactly("review.submitted.v1", "review.rejected.v1", "review.approved.v1");
+
+        String gone = written();
+        decide(gone, "REJECTED", null);
+        http.perform(delete("/api/v1/reviews/" + gone).with(traveler)).andExpect(status().isNoContent());
+        publishLater(gone, "REVIEW", moderator).andExpect(status().isConflict()); // its author took it back
+    }
+
+    @Test
     void aDecisionClosesOnlyTheReportsThatWereShown() throws Exception {
         String review = written();
         decide(review, "APPROVED", null);
@@ -425,7 +464,8 @@ class ReviewServiceIT implements AuditLogContract, FailedEventsContract, History
 
     @Test
     void onlyModeratorsReachTheQueues() throws Exception {
-        for (String path : List.of("/admin/reviews/pending", "/admin/reviews/replies/pending", "/admin/reviews/reported")) {
+        for (String path : List.of("/admin/reviews/pending", "/admin/reviews/replies/pending", "/admin/reviews/reported",
+                "/admin/reviews/refused")) {
             read(path, moderator).andExpect(status().isOk());
             read(path, traveler).andExpect(status().isForbidden());
             read(path, owner).andExpect(status().isForbidden());
@@ -487,6 +527,11 @@ class ReviewServiceIT implements AuditLogContract, FailedEventsContract, History
     private ResultActions decide(String review, String status, String notes, RequestPostProcessor who) throws Exception {
         return send(post("/api/v1/admin/reviews/" + review + "/moderation"), "{\"status\":\"%s\",\"moderatorNotes\":%s}"
                 .formatted(status, notes == null ? "null" : "\"" + notes + "\""), who);
+    }
+
+    private ResultActions publishLater(String review, String target, RequestPostProcessor who) throws Exception {
+        return send(post("/api/v1/admin/reviews/" + review + "/publication"),
+                "{\"target\":\"%s\",\"reason\":\"Read again\"}".formatted(target), who);
     }
 
     private ResultActions reply(String review, RequestPostProcessor who) throws Exception {

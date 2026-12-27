@@ -102,6 +102,9 @@ class ProviderEventsIT {
 
         consumer.onProviderChanged(event(UUID.randomUUID(), 3, "ACTIVE", "Djerba Kayak"));
         assertThat(visible()).isTrue();
+        consumer.onProviderChanged(event(UUID.randomUUID(), 4, "CLOSED", "Djerba Kayak"));
+        assertThat(visible()).isFalse();
+        assertThatThrownBy(() -> activities.getPublic(activity)).isInstanceOf(ResourceNotFoundException.class);
     }
 
     @Test

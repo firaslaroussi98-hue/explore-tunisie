@@ -1,0 +1,110 @@
+package tn.exploretunisia.booking.booking;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import tn.exploretunisia.booking.BookingIntegrationTest;
+import tn.exploretunisia.booking.BookingSamples;
+import tn.exploretunisia.booking.activity.application.ActivityDirectory;
+import tn.exploretunisia.booking.booking.application.BookingService;
+import tn.exploretunisia.commons.work.WaitingWork;
+import tn.exploretunisia.commons.work.WaitingWorkCounter;
+
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static tn.exploretunisia.booking.BookingSamples.PRICE;
+import static tn.exploretunisia.booking.BookingSamples.key;
+import static tn.exploretunisia.booking.BookingSamples.people;
+
+/** Staff suspend an activity or a provider while people have paid for a date. */
+class DatesInDoubtIT extends BookingIntegrationTest {
+
+    private static final String IN_DOUBT = "booking.in-doubt.v1";
+    private static final String BACK_ON = "booking.back-on.v1";
+
+    @Autowired
+    private BookingService bookings;
+    @Autowired
+    private ActivityDirectory directory;
+    @Autowired
+    private BookingSamples samples;
+    @Autowired
+    private WaitingWorkCounter counter;
+
+    private final UUID activity = UUID.randomUUID();
+    private final UUID provider = UUID.randomUUID();
+
+    @Test
+    void whoPaidHearsOfASuspensionOnceAndOfItsEnd() {
+        UUID past = session(), over = paid(past);
+        samples.sessionEnded(past, 1);
+        UUID session = session();
+        UUID paid = paid(session), unpaid = held(session);
+        long before = samples.events("booking.booking.v1", paid).getLast().get("aggregateVersion").asLong();
+        int waiting = waiting();
+
+        samples.activity(activity, provider, "SUSPENDED", PRICE, 2);
+        samples.activity(activity, provider, "SUSPENDED", PRICE, 3); // another change, nothing new for the travelers
+        samples.activity(activity, provider, "PUBLISHED", PRICE, 2); // older, arrives late
+        assertThat(samples.bookingEvents(paid)).endsWith("booking.confirmed.v1", IN_DOUBT);
+        assertThat(samples.events("booking.booking.v1", paid).getLast().get("aggregateVersion").asLong())
+                .as("the booking itself did not change").isEqualTo(before);
+        assertThat(samples.bookingEvents(unpaid)).doesNotContain(IN_DOUBT);
+        assertThat(samples.bookingEvents(over)).doesNotContain(IN_DOUBT);
+        assertThat(waiting()).isEqualTo(waiting + 1);
+
+        bookings.paymentSucceeded(UUID.randomUUID(), unpaid, "paid");
+        assertThat(samples.bookingEvents(unpaid)).as("paid after the suspension").endsWith("booking.confirmed.v1", IN_DOUBT);
+
+        samples.activity(activity, provider, "PUBLISHED", PRICE, 4);
+        assertThat(samples.bookingEvents(paid)).endsWith(IN_DOUBT, BACK_ON);
+        assertThat(waiting()).isEqualTo(waiting);
+    }
+
+    @Test
+    void aSuspendedProviderPutsAllDatesInDoubtButNobodyIsToldTwice() {
+        UUID second = UUID.randomUUID();
+        UUID one = paid(session()), other = paid(session(second));
+        samples.activity(activity, provider, "SUSPENDED", PRICE, 2);
+        provider("SUSPENDED", 2);
+        assertThat(samples.bookingEvents(one)).endsWith("booking.confirmed.v1", IN_DOUBT);
+        assertThat(samples.bookingEvents(other)).endsWith("booking.confirmed.v1", IN_DOUBT);
+
+        samples.activity(second, provider, "SUSPENDED", PRICE, 2);
+        samples.activity(second, provider, "PUBLISHED", PRICE, 3);
+        assertThat(samples.bookingEvents(other)).as("the provider is still suspended").doesNotContain(BACK_ON);
+        provider("ACTIVE", 3);
+        assertThat(samples.bookingEvents(other)).endsWith(IN_DOUBT, BACK_ON);
+        assertThat(samples.bookingEvents(one)).as("this activity is still suspended").doesNotContain(BACK_ON);
+
+        samples.activity(activity, provider, "ARCHIVED", PRICE, 3);
+        assertThat(samples.bookingEvents(one)).doesNotContain(BACK_ON);
+    }
+
+    private int waiting() {
+        return counter.count().stream().filter(work -> work.work().equals("dates-in-doubt")).mapToInt(WaitingWork.Counted::count).sum();
+    }
+
+    private void provider(String status, long version) {
+        directory.providerChanged(UUID.randomUUID(), version, provider, status);
+    }
+
+    private UUID session() {
+        return session(activity);
+    }
+
+    private UUID session(UUID of) {
+        samples.activity(of, provider, "PUBLISHED", PRICE, 1);
+        return samples.session(of, provider, 9);
+    }
+
+    private UUID held(UUID session) {
+        return bookings.create(UUID.randomUUID(), people(session, 1), key()).id();
+    }
+
+    private UUID paid(UUID session) {
+        UUID booking = held(session);
+        bookings.paymentSucceeded(UUID.randomUUID(), booking, "paid");
+        return booking;
+    }
+}

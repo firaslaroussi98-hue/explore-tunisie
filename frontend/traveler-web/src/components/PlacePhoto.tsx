@@ -1,9 +1,9 @@
 import { preload } from 'react-dom';
-import type { Picture } from '@shared/places';
+import type { Shown } from '@shared/places';
 import { useLanguage } from '@shared/useLanguage';
 
 interface Props {
-  picture: Picture;
+  picture: Shown;
   sizes: string;
   className?: string;
   /** The first photo of a page: loaded before everything else. */

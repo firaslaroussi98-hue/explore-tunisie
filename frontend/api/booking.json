@@ -777,6 +777,30 @@
         }
       }
     },
+    "/api/v1/cancellation-policies": {
+      "get": {
+        "tags": [
+          "Cancellation rules (public)"
+        ],
+        "summary": "What comes back when a traveler cancels, for new bookings. A booking keeps the rule it was made with.",
+        "operationId": "list_2",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CancellationPolicyResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/bookings/{id}": {
       "get": {
         "tags": [
@@ -815,7 +839,7 @@
           "Bookings (support)"
         ],
         "summary": "Dates people paid for whose activity or provider is suspended, the nearest first",
-        "operationId": "list_2",
+        "operationId": "list_3",
         "parameters": [
           {
             "name": "page",
@@ -1030,7 +1054,7 @@
         "tags": [
           "Audit log (admin)"
         ],
-        "summary": "What staff did in this service, newest first; both dates are included, in Tunisian time",
+        "summary": "What staff did in this service, newest first; both dates are included, in Tunisian time. With the time and id of the last entry that you have, only older ones",
         "operationId": "find_1",
         "parameters": [
           {
@@ -1074,6 +1098,24 @@
             "schema": {
               "type": "string",
               "format": "date"
+            }
+          },
+          {
+            "name": "afterTime",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "afterId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
             }
           },
           {
@@ -1121,7 +1163,7 @@
           "Schedules (public)"
         ],
         "summary": "Sessions of an activity that can still be booked",
-        "operationId": "list_3",
+        "operationId": "list_4",
         "parameters": [
           {
             "name": "activityId",
@@ -1393,6 +1435,21 @@
           "startAt"
         ]
       },
+      "CancellationStep": {
+        "type": "object",
+        "properties": {
+          "hours": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Until this many hours before the start"
+          },
+          "percent": {
+            "type": "integer",
+            "format": "int32",
+            "description": "How much of the price comes back, in percent"
+          }
+        }
+      },
       "CreateBookingRequest": {
         "type": "object",
         "properties": {
@@ -1434,6 +1491,15 @@
             "description": "The cancellation policy the traveler saw. Another one answers 409 POLICY_CHANGED.",
             "maxLength": 16,
             "minLength": 0
+          },
+          "cancellationSteps": {
+            "type": "array",
+            "description": "The numbers of that policy as the traveler saw them. Others answer 409 POLICY_CHANGED.",
+            "items": {
+              "$ref": "#/components/schemas/CancellationStep"
+            },
+            "maxItems": 20,
+            "minItems": 0
           },
           "language": {
             "type": "string",
@@ -1521,6 +1587,13 @@
           },
           "cancellationPolicy": {
             "type": "string"
+          },
+          "cancellationSteps": {
+            "type": "array",
+            "description": "The rule of this booking, the earliest step first",
+            "items": {
+              "$ref": "#/components/schemas/CancellationStep"
+            }
           },
           "holdExpiresAt": {
             "type": "string",
@@ -1660,6 +1733,13 @@
           },
           "cancellationPolicy": {
             "type": "string"
+          },
+          "cancellationSteps": {
+            "type": "array",
+            "description": "The rule of this booking, the earliest step first",
+            "items": {
+              "$ref": "#/components/schemas/CancellationStep"
+            }
           },
           "createdAt": {
             "type": "string",
@@ -1834,6 +1914,21 @@
           },
           "hasNext": {
             "type": "boolean"
+          }
+        }
+      },
+      "CancellationPolicyResponse": {
+        "type": "object",
+        "properties": {
+          "policy": {
+            "type": "string"
+          },
+          "steps": {
+            "type": "array",
+            "description": "The earliest first. After the last one nothing comes back.",
+            "items": {
+              "$ref": "#/components/schemas/CancellationStep"
+            }
           }
         }
       },

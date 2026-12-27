@@ -28,7 +28,15 @@ export function ProfilePage() {
         {(provider) => (
           <form onSubmit={submit} className="space-y-5">
             <p><a className="text-sea underline" href={`/${language}/providers/${provider.id}`}>{t('profile.public')}</a></p>
-            <BusinessFields provider={provider} registration={false} />
+            {provider.proposedName && <p role="status" className="border-s-4 border-sun ps-4">{t('profile.nameWaits', { name: provider.businessName })}</p>}
+            {provider.nameRefusalReason && (
+              <div className="border-s-4 border-sun ps-4">
+                <p className="font-medium">{t('profile.nameRefused', { name: provider.businessName })}</p>
+                <p className="mt-1 whitespace-pre-line" dir="auto">{provider.nameRefusalReason}</p>
+              </div>
+            )}
+            <BusinessFields provider={{ ...provider, businessName: provider.proposedName ?? provider.businessName }} registration={false} />
+            <p className="text-sm text-muted">{t('profile.nameHint')}</p>
             <p className="text-muted">{t('business.registrationNumber')}: <bdi>{provider.registrationNumber}</bdi></p>
             <button className="button" disabled={save.isPending}>{t('common.save')}</button>
             {save.isSuccess && <p role="status" className="text-muted">{t('common.saved')}</p>}
@@ -36,6 +44,11 @@ export function ProfilePage() {
           </form>
         )}
       </Loaded>
+      <section className="mt-12 space-y-4 border-t border-line pt-8">
+        <h2 className="text-2xl">{t('profile.stop')}</h2>
+        <p>{t('profile.stopHint')}</p>
+        <a className="button-quiet" href={`/${language}/account/close`}>{t('profile.stopOpen')}</a>
+      </section>
     </div>
   );
 }

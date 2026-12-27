@@ -1,5 +1,6 @@
 package tn.exploretunisia.identity.provider.application;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import org.slf4j.MDC;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
@@ -9,13 +10,19 @@ import tn.exploretunisia.commons.web.CorrelationIdFilter;
 import tn.exploretunisia.identity.provider.adapter.out.persistence.ProviderProfileRepository;
 import tn.exploretunisia.identity.provider.domain.ProviderProfile;
 
-import java.util.Map;
+import java.time.Instant;
+import java.util.UUID;
 
 /** All events of a provider, in order, on one topic. Each carries the whole public state. */
 @Component
 public class ProviderEvents {
 
     static final String TOPIC = "identity.provider.v1";
+    /** @param documentsUntil only of a reminder */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    record State(UUID providerId, UUID userId, String businessName, String status, Instant documentsUntil) {
+    }
+
     private static final String AGGREGATE_TYPE = "Provider";
 
     private final ProviderProfileRepository providers;
@@ -35,16 +42,22 @@ public class ProviderEvents {
         publish("provider.erased.v1", provider);
     }
 
+    /** Documents of a draft that nobody touches are deleted at that moment. */
+    void draftForgotten(ProviderProfile provider, Instant documentsUntil) {
+        publish("provider.application.reminder.v1", provider, documentsUntil);
+    }
+
     /** No contact details: other services only need the name shown to travelers. */
-    void publish(String eventType, ProviderProfile changed) {
+    public void publish(String eventType, ProviderProfile changed) {
+        publish(eventType, changed, null);
+    }
+
+    private void publish(String eventType, ProviderProfile changed, Instant documentsUntil) {
         // Written first, because writing is what raises the version.
         ProviderProfile provider = providers.saveAndFlush(changed);
         String id = provider.getId().toString();
         outbox.record(TOPIC, AGGREGATE_TYPE, id, EventEnvelope.of(eventType, 1, id, provider.getVersion(),
-                MDC.get(CorrelationIdFilter.MDC_KEY), Map.of(
-                        "providerId", id,
-                        "userId", provider.getKeycloakUserId().toString(),
-                        "businessName", provider.getBusinessName(),
-                        "status", provider.getStatus().name())));
+                MDC.get(CorrelationIdFilter.MDC_KEY), new State(provider.getId(), provider.getKeycloakUserId(),
+                        provider.getBusinessName(), provider.getStatus().name(), documentsUntil)));
     }
 }

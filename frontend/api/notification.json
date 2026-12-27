@@ -351,7 +351,7 @@
         "tags": [
           "Audit log (admin)"
         ],
-        "summary": "What staff did in this service, newest first; both dates are included, in Tunisian time",
+        "summary": "What staff did in this service, newest first; both dates are included, in Tunisian time. With the time and id of the last entry that you have, only older ones",
         "operationId": "find",
         "parameters": [
           {
@@ -395,6 +395,24 @@
             "schema": {
               "type": "string",
               "format": "date"
+            }
+          },
+          {
+            "name": "afterTime",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "afterId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
             }
           },
           {
@@ -495,6 +513,13 @@
           "count": {
             "type": "integer",
             "format": "int32"
+          },
+          "work": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "format": "int32"
+            }
           }
         }
       },
@@ -517,6 +542,8 @@
               "BOOKING_REMINDER",
               "REVIEW_REMINDER",
               "ACCOUNT_CLOSED",
+              "BOOKING_IN_DOUBT",
+              "BOOKING_BACK_ON",
               "PROVIDER_BOOKING_CONFIRMED",
               "PROVIDER_BOOKING_CANCELLED",
               "PROVIDER_APPROVED",
@@ -524,6 +551,10 @@
               "PROVIDER_CHANGES_REQUESTED",
               "PROVIDER_SUSPENDED",
               "PROVIDER_REACTIVATED",
+              "PROVIDER_NAME_ACCEPTED",
+              "PROVIDER_NAME_REFUSED",
+              "PROVIDER_DOCUMENTS_REMINDER",
+              "PROVIDER_BANK_DETAILS_CHANGED",
               "ACTIVITY_APPROVED",
               "ACTIVITY_REJECTED",
               "ACTIVITY_SUSPENDED",
@@ -533,7 +564,8 @@
               "STAFF_EMAIL_GIVEN_UP",
               "STAFF_REFUND_TO_HANDLE",
               "STAFF_PAYMENT_TO_CHECK",
-              "STAFF_DISK_NEARLY_FULL"
+              "STAFF_DISK_NEARLY_FULL",
+              "STAFF_WORK_WAITING"
             ]
           },
           "details": {
@@ -668,6 +700,8 @@
               "BOOKING_REMINDER",
               "REVIEW_REMINDER",
               "ACCOUNT_CLOSED",
+              "BOOKING_IN_DOUBT",
+              "BOOKING_BACK_ON",
               "PROVIDER_BOOKING_CONFIRMED",
               "PROVIDER_BOOKING_CANCELLED",
               "PROVIDER_APPROVED",
@@ -675,6 +709,10 @@
               "PROVIDER_CHANGES_REQUESTED",
               "PROVIDER_SUSPENDED",
               "PROVIDER_REACTIVATED",
+              "PROVIDER_NAME_ACCEPTED",
+              "PROVIDER_NAME_REFUSED",
+              "PROVIDER_DOCUMENTS_REMINDER",
+              "PROVIDER_BANK_DETAILS_CHANGED",
               "ACTIVITY_APPROVED",
               "ACTIVITY_REJECTED",
               "ACTIVITY_SUSPENDED",
@@ -684,7 +722,8 @@
               "STAFF_EMAIL_GIVEN_UP",
               "STAFF_REFUND_TO_HANDLE",
               "STAFF_PAYMENT_TO_CHECK",
-              "STAFF_DISK_NEARLY_FULL"
+              "STAFF_DISK_NEARLY_FULL",
+              "STAFF_WORK_WAITING"
             ]
           },
           "reason": {

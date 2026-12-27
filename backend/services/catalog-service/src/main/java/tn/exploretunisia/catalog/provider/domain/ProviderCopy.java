@@ -12,7 +12,7 @@ import java.util.UUID;
 @Table(name = "provider_copy")
 public class ProviderCopy {
 
-    public static final String SUSPENDED = "SUSPENDED";
+    private static final String ACTIVE = "ACTIVE";
 
     @Id
     @Column(name = "provider_id")
@@ -29,8 +29,9 @@ public class ProviderCopy {
         // for JPA
     }
 
-    public boolean isSuspended() {
-        return SUSPENDED.equals(status);
+    /** Suspended, or the account is closed: nothing of this provider is shown. */
+    public boolean isAway() {
+        return !ACTIVE.equals(status);
     }
 
     public String getBusinessName() {

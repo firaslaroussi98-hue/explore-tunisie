@@ -4,11 +4,13 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import tn.exploretunisia.booking.booking.domain.CancellationTerms;
 
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 /** The rules behind the names of the policies, for new bookings. A wrong setting stops the start of the service. */
 @Component
-class CancellationPolicies {
+public class CancellationPolicies {
 
     /** An activity from before the policies: nobody showed a rule, so everything comes back. */
     private static final CancellationTerms NONE = CancellationTerms.parse("0h:100");
@@ -18,8 +20,16 @@ class CancellationPolicies {
     CancellationPolicies(@Value("${etx.booking.cancellation.flexible}") String flexible,
                          @Value("${etx.booking.cancellation.moderate}") String moderate,
                          @Value("${etx.booking.cancellation.strict}") String strict) {
-        terms = Map.of("FLEXIBLE", CancellationTerms.parse(flexible), "MODERATE", CancellationTerms.parse(moderate),
-                "STRICT", CancellationTerms.parse(strict));
+        Map<String, CancellationTerms> byName = new LinkedHashMap<>();
+        byName.put("FLEXIBLE", CancellationTerms.parse(flexible));
+        byName.put("MODERATE", CancellationTerms.parse(moderate));
+        byName.put("STRICT", CancellationTerms.parse(strict));
+        terms = Collections.unmodifiableMap(byName);
+    }
+
+    /** The mildest first. */
+    public Map<String, CancellationTerms> all() {
+        return terms;
     }
 
     CancellationTerms of(String policy) {

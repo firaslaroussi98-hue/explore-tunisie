@@ -9,10 +9,11 @@ import java.util.UUID;
  * @param amount     positive when the site owes it to the provider
  * @param scheduleId the session of the booking; its page shows the provider who came
  * @param percent    only for a commission
+ * @param accountDigits only of a payout: the end of the bank account it went to
  * @param reversed   a payout that was taken back by a later line
  */
 public record LedgerEntry(UUID id, UUID providerId, Type type, long amount, String currency, UUID bookingId, UUID scheduleId,
-                          Instant activityAt, Integer percent, String note, Instant occurredAt, boolean reversed) {
+                          Instant activityAt, Integer percent, String note, String accountDigits, Instant occurredAt, boolean reversed) {
 
     public enum Type {
         /** The whole price of a booking. */

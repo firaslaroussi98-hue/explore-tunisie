@@ -1,5 +1,5 @@
 import { api, ApiError } from '@shared/api/client';
-import type { DocumentUpload, Photo, PhotoUpload, ProviderDocument } from '@shared/api/types';
+import type { DestinationPhoto, DocumentUpload, Photo, PhotoUpload, ProviderDocument } from '@shared/api/types';
 
 export const acceptedTypes = ['application/pdf', 'image/jpeg', 'image/png'];
 export const acceptedPhotos = ['image/jpeg', 'image/png', 'image/webp'];
@@ -40,4 +40,17 @@ export async function uploadPhoto(activityId: string, file: File): Promise<Photo
   });
   await put(url, headers, file);
   return api<Photo>(`${path}/${id}/complete`, { method: 'POST' });
+}
+
+/** What must be said about a photo of a destination. */
+export type PhotoWords = Pick<DestinationPhoto, 'altFr' | 'altAr' | 'altEn' | 'author' | 'licence' | 'licenceUrl' | 'sourceUrl' | 'sortOrder'>;
+
+/** Travelers see it once the service has checked it. */
+export async function uploadDestinationPhoto(path: string, file: File, content: PhotoWords): Promise<DestinationPhoto> {
+  requireFile(file, acceptedPhotos, 15 * megabyte, 'INVALID_PHOTO');
+  const { id, url, headers } = await api<PhotoUpload>(path, {
+    method: 'POST', body: JSON.stringify({ contentType: file.type, sizeBytes: file.size, content }),
+  });
+  await put(url, headers, file);
+  return api<DestinationPhoto>(`${path}/${id}/complete`, { method: 'POST' });
 }

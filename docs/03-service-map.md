@@ -7,9 +7,9 @@
 | catalog-service **impl** | Activities, categories, destinations, versions and their approval, photos, public search | `catalog_db` | `catalog.activity.v1` | `identity.provider.v1`, `booking.availability.v1`, `review.review.v1` |
 | booking-service **impl** | Schedules, capacity, bookings, holds, cancellations, completion | `booking_db` | `booking.availability.v1`, `booking.booking.v1` | `catalog.activity.v1`, `identity.provider.v1`, `identity.account.v1`, `payment.payment.v1` |
 | identity-service **impl** | Application user profiles, blocked and closed accounts, provider applications and their private documents, provider profiles | `identity_db` | `identity.provider.v1`, `identity.account.v1` | — |
-| payment-service **impl** | Payment attempts, verified webhooks, refunds, reconciliation, what the site owes each provider | `payment_db` | `payment.payment.v1` | `booking.booking.v1`, `identity.provider.v1` |
+| payment-service **impl** | Payment attempts, verified webhooks, refunds, reconciliation, what the site owes each provider and the encrypted bank details | `payment_db` | `payment.payment.v1`, `payment.provider.v1` | `booking.booking.v1`, `identity.provider.v1` |
 | review-service **impl** | Reviews and who may write one, answers, moderation, reports, ratings of providers | `review_db` | `review.review.v1` | `booking.booking.v1`, `identity.account.v1` |
-| notification-service **impl** | Emails and in-app notifications with delivery tracking | `notification_db` | — | `booking.booking.v1`, `payment.payment.v1`, `identity.provider.v1`, `identity.account.v1`, `catalog.activity.v1`, `review.review.v1` |
+| notification-service **impl** | Emails and in-app notifications with delivery tracking | `notification_db` | — | `booking.booking.v1`, `payment.payment.v1`, `payment.provider.v1`, `identity.provider.v1`, `identity.account.v1`, `catalog.activity.v1`, `review.review.v1`, `operations.failure.v1`, `operations.waiting.v1` |
 | api-gateway **impl** | Login session, CSRF, routing, rate limiting, correlation IDs | — | — | — |
 
 ## Implemented dependencies

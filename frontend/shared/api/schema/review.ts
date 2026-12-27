@@ -85,6 +85,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/reviews/{reviewId}/publication": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Publish a review or an answer that was refused or removed */
+        post: operations["publishLater"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/reviews/{reviewId}/moderation": {
         parameters: {
             query?: never;
@@ -306,6 +323,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/reviews/refused": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List what was refused or removed, the latest decision first */
+        get: operations["listRefused"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/reviews/pending": {
         parameters: {
             query?: never;
@@ -364,7 +398,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** What staff did in this service, newest first; both dates are included, in Tunisian time */
+        /** What staff did in this service, newest first; both dates are included, in Tunisian time. With the time and id of the last entry that you have, only older ones */
         get: operations["find_1"];
         put?: never;
         post?: never;
@@ -528,12 +562,19 @@ export interface components {
             /** Format: date-time */
             createdAt?: string;
             reply?: components["schemas"]["ReplyResponse"];
+            notes?: string;
+            replyNotes?: string;
             reports?: components["schemas"]["Report"][];
         };
         ModerationDecisionRequest: {
             /** @enum {string} */
             status: "PENDING" | "APPROVED" | "REJECTED" | "DELETED";
             moderatorNotes?: string;
+        };
+        LaterPublicationRequest: {
+            /** @enum {string} */
+            target: "REVIEW" | "REPLY";
+            reason: string;
         };
         GiveUpRequest: {
             reason: string;
@@ -881,6 +922,32 @@ export interface operations {
             };
         };
     };
+    publishLater: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reviewId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LaterPublicationRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StaffReviewResponse"];
+                };
+            };
+        };
+    };
     moderate: {
         parameters: {
             query?: never;
@@ -1179,6 +1246,29 @@ export interface operations {
             };
         };
     };
+    listRefused: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseStaffReviewResponse"];
+                };
+            };
+        };
+    };
     listPending: {
         parameters: {
             query?: {
@@ -1261,6 +1351,8 @@ export interface operations {
                 target?: string;
                 from?: string;
                 to?: string;
+                afterTime?: string;
+                afterId?: string;
                 page?: number;
                 size?: number;
             };

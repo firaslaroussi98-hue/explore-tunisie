@@ -25,4 +25,4 @@ export function spokenLanguage(code: string, language: Language): string {
 }
 
 /** The copies of a photo with the widths the API makes, for the browser to choose from. */
-export const photoWidths = (photo: Photo) => `${photo.small} 480w, ${photo.medium} 800w, ${photo.large} 1600w`;
+export const photoWidths = (photo: Pick<Photo, 'small' | 'medium' | 'large'>) => `${photo.small} 480w, ${photo.medium} 800w, ${photo.large} 1600w`;

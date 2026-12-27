@@ -437,6 +437,76 @@
         }
       }
     },
+    "/api/v1/admin/providers/{id}/name/refuse": {
+      "post": {
+        "tags": [
+          "Provider review"
+        ],
+        "summary": "Keep the old name and tell the provider why",
+        "operationId": "refuse",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefuseNameRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/providers/{id}/name/accept": {
+      "post": {
+        "tags": [
+          "Provider review"
+        ],
+        "summary": "Show the new name to travelers",
+        "operationId": "accept",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptNameRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/v1/admin/provider-applications/{id}/request-changes": {
       "post": {
         "tags": [
@@ -894,6 +964,53 @@
         }
       }
     },
+    "/api/v1/admin/provider-names": {
+      "get": {
+        "tags": [
+          "Provider review"
+        ],
+        "summary": "New business names that wait for a decision, the oldest first",
+        "operationId": "waiting",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0,
+              "maximum": 100000,
+              "minimum": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageResponseNameProposalResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/provider-applications": {
       "get": {
         "tags": [
@@ -1081,7 +1198,7 @@
           "Failed events (admin)"
         ],
         "summary": "Events that this service could not handle, oldest first",
-        "operationId": "waiting",
+        "operationId": "waiting_1",
         "parameters": [
           {
             "name": "page",
@@ -1127,7 +1244,7 @@
         "tags": [
           "Audit log (admin)"
         ],
-        "summary": "What staff did in this service, newest first; both dates are included, in Tunisian time",
+        "summary": "What staff did in this service, newest first; both dates are included, in Tunisian time. With the time and id of the last entry that you have, only older ones",
         "operationId": "find_3",
         "parameters": [
           {
@@ -1171,6 +1288,24 @@
             "schema": {
               "type": "string",
               "format": "date"
+            }
+          },
+          {
+            "name": "afterTime",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "afterId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
             }
           },
           {
@@ -1439,6 +1574,14 @@
           "businessName": {
             "type": "string"
           },
+          "proposedName": {
+            "type": "string",
+            "description": "A new name that waits for the team. Travelers do not see it yet."
+          },
+          "nameRefusalReason": {
+            "type": "string",
+            "description": "Why the last new name was refused"
+          },
           "contactEmail": {
             "type": "string"
           },
@@ -1459,7 +1602,8 @@
             "enum": [
               "APPLICANT",
               "ACTIVE",
-              "SUSPENDED"
+              "SUSPENDED",
+              "CLOSED"
             ]
           },
           "createdAt": {
@@ -1695,6 +1839,38 @@
           "reason"
         ]
       },
+      "RefuseNameRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 0
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "name",
+          "reason"
+        ]
+      },
+      "AcceptNameRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
       "DecisionRequest": {
         "type": "object",
         "properties": {
@@ -1891,6 +2067,8 @@
               "enum": [
                 "STAFF",
                 "PROVIDER",
+                "PROVIDER_BOOKINGS",
+                "PROVIDER_BALANCE",
                 "APPLICATION",
                 "UPCOMING_BOOKING",
                 "WAITING_FOR_PAYMENT",
@@ -1905,6 +2083,55 @@
           "restorableUntil": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "NameProposalResponse": {
+        "type": "object",
+        "properties": {
+          "providerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "proposedName": {
+            "type": "string"
+          },
+          "proposedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "PageResponseNameProposalResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NameProposalResponse"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hasNext": {
+            "type": "boolean"
           }
         }
       },

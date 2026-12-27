@@ -7,6 +7,7 @@ import { directionOf, languageNames } from '@shared/languages';
 import { nameOf } from '@shared/names';
 import { useLanguage } from '@shared/useLanguage';
 import { textFields } from '../lib/activityForm';
+import { useCancellation } from '../lib/useCancellation';
 import { useChoices } from './ActivityFacts';
 
 interface Props {
@@ -21,6 +22,7 @@ export function ActivityVersion({ content, photos, before }: Props) {
   const { t } = useTranslation();
   const language = useLanguage();
   const { categories, destinations } = useChoices();
+  const cancellation = useCancellation();
   /** The lists only have what can still be chosen. */
   const hidden = (loaded: unknown, id: string | undefined) => (loaded && id ? t('activity.hiddenChoice') : undefined);
   const facts: [string, (version: ActivityContent) => string | undefined][] = [
@@ -41,7 +43,7 @@ export function ActivityVersion({ content, photos, before }: Props) {
     ['tags', (version) => [...version.tags ?? []].sort().join(', ') || undefined],
     ['position', (version) => version.latitude == null ? undefined : `${version.latitude}, ${version.longitude}`],
     ['originalLanguage', (version) => languageNames[pageLanguage(version.originalLanguage)]],
-    ['cancellationPolicy', (version) => version.cancellationPolicy && t(`activity.policy.${version.cancellationPolicy}`)],
+    ['cancellationPolicy', (version) => version.cancellationPolicy && cancellation(version.cancellationPolicy)],
   ];
   const gallery = (version: ActivityContent) => version.photos.length === 0 ? undefined : (
     <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">

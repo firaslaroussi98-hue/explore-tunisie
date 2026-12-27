@@ -8,8 +8,11 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
+import tn.exploretunisia.booking.booking.domain.Booking;
 import tn.exploretunisia.booking.booking.domain.Travelers;
 
+import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 public record CreateBookingRequest(
@@ -23,12 +26,19 @@ public record CreateBookingRequest(
         @NotNull @Positive Long totalAmount,
         @Schema(description = "The cancellation policy the traveler saw. Another one answers 409 POLICY_CHANGED.")
         @Size(max = 16) String cancellationPolicy,
+        @Schema(description = "The numbers of that policy as the traveler saw them. Others answer 409 POLICY_CHANGED.")
+        @Size(max = 20) List<@NotNull CancellationStep> cancellationSteps,
         @Schema(description = "The language the traveler reads the site in. Messages about the booking use it.")
         @Pattern(regexp = "fr|ar|en") String language
 ) {
 
     public Travelers travelers() {
         return new Travelers(contactName.strip(), contactPhone.strip(), adults, children);
+    }
+
+    public boolean sawTheRuleOf(Booking booking) {
+        return Objects.equals(booking.getCancellationPolicy(), cancellationPolicy)
+                && (cancellationSteps == null || cancellationSteps.equals(CancellationStep.of(booking.getCancellationTerms())));
     }
 
     @Override

@@ -17,6 +17,7 @@ public class SecurityConfig {
                 .requestMatchers("/api/v1/provider/activities", "/api/v1/provider/activities/**").hasRole("PROVIDER")
                 .requestMatchers("/api/v1/admin/activities", "/api/v1/admin/activities/**").hasAnyRole("MODERATOR", "ADMIN")
                 .requestMatchers("/api/v1/admin/categories", "/api/v1/admin/categories/*", "/api/v1/admin/destinations",
-                        "/api/v1/admin/destinations/*").hasRole("ADMIN");
+                        "/api/v1/admin/destinations/*", "/api/v1/admin/destinations/*/photos",
+                        "/api/v1/admin/destinations/*/photos/*", "/api/v1/admin/destinations/*/photos/*/complete").hasRole("ADMIN");
     }
 }

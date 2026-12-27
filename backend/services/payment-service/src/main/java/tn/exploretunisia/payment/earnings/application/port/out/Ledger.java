@@ -6,6 +6,7 @@ import tn.exploretunisia.payment.earnings.domain.LedgerEntry.Type;
 import tn.exploretunisia.payment.earnings.domain.Sale;
 
 import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -20,12 +21,15 @@ public interface Ledger {
 
     boolean knowsBooking(UUID booking);
 
+    int countBookings(UUID provider);
+
     void add(Type type, long amount, String currency, UUID booking, Sale sale, Integer percent, Instant now);
 
     /** Payouts of one provider wait for each other until the transaction ends, so two never use the same balance. */
     void lock(UUID provider);
 
-    void addPayout(UUID provider, long amount, String note, String key, Instant now);
+    /** @param digits the end of the bank account it went to; empty when it was paid another way */
+    void addPayout(UUID provider, long amount, String note, String digits, String key, Instant now);
 
     Optional<LedgerEntry> findPayout(UUID provider, String key);
 
@@ -37,6 +41,11 @@ public interface Ledger {
 
     /** The newest first. */
     List<LedgerEntry> entries(UUID provider, int limit, long offset);
+
+    /** Written down in these months, the oldest first. */
+    List<LedgerEntry> entries(UUID provider, MonthRange range);
+
+    long balanceBefore(UUID provider, OffsetDateTime moment);
 
     long countEntries(UUID provider);
 

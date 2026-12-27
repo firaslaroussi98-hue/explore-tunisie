@@ -22,7 +22,7 @@ etx:
     max-holds-per-person: 3
     max-unpaid-per-day: ${MAX_UNPAID_PER_DAY:3} # places held and not paid; then no new booking until the first of them is a day old
     # What comes back when the traveler cancels: hours before the start, and the percentage. For new bookings only: each
-    # one keeps its own. The texts of both sites say the same rules in words (`policy` in their translations).
+    # one keeps its own. Both sites ask for these rules and write them in words.
     cancellation:
       flexible: "24h:100"
       moderate: "72h:100 24h:50"

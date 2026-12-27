@@ -15,7 +15,7 @@ class ProductionSettingsTest {
         try (var context = new GenericApplicationContext()) {
             new ConfigDataApplicationContextInitializer().initialize(context);
             assertThat(ProductionSettings.problems(context.getEnvironment()))
-                    .containsKeys("spring.datasource.password", "etx.identity.client-secret", "etx.site.url");
+                    .containsKeys("spring.datasource.password", "etx.identity.client-secret", "etx.site.url", "etx.site.contact-email");
         }
     }
 }

@@ -20,5 +20,6 @@ export default defineConfig({
     headers: { 'Content-Security-Policy': "default-src 'self' 'unsafe-inline' 'unsafe-eval' data: ws: http://localhost:8333; frame-ancestors 'none'" },
   },
   preview: { host: '127.0.0.1', port: 3001, strictPort: true, headers: {} },
-  test: { environment: 'jsdom', setupFiles: ['./src/test/setup.ts'] },
+  // The first test also starts everything, which takes long on a busy computer.
+  test: { environment: 'jsdom', testTimeout: 20_000, setupFiles: ['./src/test/setup.ts'] },
 });

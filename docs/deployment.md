@@ -27,6 +27,12 @@ tested backups and a tested rollback. This page lists what is already known.
 | `IMAGES_URL` | catalog, gateway | Address of imgproxy inside the server. Its storage key may only read the photo bucket |
 | `PUBLIC_URL` | web, payment, notification | Public address. Travelers come back to it after paying, and the links in emails start with it |
 | `SITE_NAME` | web, notification | Final name |
+| `CONTACT_EMAIL` | web, notification | The address that travelers and providers write to. On the Contact page and at the end of every email |
+| `CONTACT_PHONE` | web | Shown on the Contact page when it is set |
+| `OWNER_NAME`, `OWNER_ADDRESS`, `OWNER_REGISTRATION` | web | Who publishes the site, with the number in the business register |
+| `LEGAL_TEXTS_APPROVED` | web | The day on which the lawyer approved the terms and the privacy text, like `2027-01-31`. See [legal-questions.md](legal-questions.md) |
+| `PAYOUT_ACCOUNT_KEY` | payment | New random key for the bank details: `openssl rand -hex 32`. Keep a copy apart from the backups: without it nobody can read them again, and it cannot be changed later |
+| `NOTIFICATION_DIGEST_AFTER` | notification | Time in Tunisia from which the team gets the email about waiting work, `07:00` |
 | `PAYMENT_PROVIDER` | payment | `none` until a real payment company is connected: the site then says that nothing can be paid |
 | `COMMISSION_PERCENT` | payment | Part of the site in what is kept, 15. A change counts for new bookings |
 | `SCANNER_HOST`, `SCANNER_PORT` | identity, catalog | The virus scanner inside the server. It needs 1 GB of memory, 2 GB while it loads new signatures |

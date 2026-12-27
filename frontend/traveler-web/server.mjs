@@ -12,6 +12,15 @@ if (wrong.length) {
   process.exit(1);
 }
 
+if (production) {
+  // What the law asks a site that sells to say, and the day the lawyer approved the terms and the privacy text.
+  const missing = ['CONTACT_EMAIL', 'OWNER_NAME', 'OWNER_ADDRESS', 'OWNER_REGISTRATION'].filter((name) => !process.env[name]?.trim());
+  if (missing.length) console.error(`The site does not start: ${missing.join(', ')} must be filled in`);
+  const approved = /^20\d\d-\d\d-\d\d$/.test(process.env.LEGAL_TEXTS_APPROVED ?? '');
+  if (!approved) console.error('The site does not start: LEGAL_TEXTS_APPROVED must be the day on which the lawyer approved the legal texts, like 2027-01-31');
+  if (missing.length || !approved) process.exit(1);
+}
+
 let stopping = false;
 let started = false;
 

@@ -9,11 +9,11 @@ import java.util.UUID;
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record LedgerEntryResponse(UUID id, LedgerEntry.Type type, long amount, String currency, UUID bookingId, UUID scheduleId,
-                                  Instant activityAt, Integer percent, String note, Instant occurredAt, boolean reversed) {
+                                  Instant activityAt, Integer percent, String note, String accountDigits, Instant occurredAt, boolean reversed) {
 
     static PageResponse<LedgerEntryResponse> of(PageResponse<LedgerEntry> page) {
         return PageResponse.of(page.items().stream().map(one -> new LedgerEntryResponse(one.id(), one.type(), one.amount(), one.currency(),
-                one.bookingId(), one.scheduleId(), one.activityAt(), one.percent(), one.note(), one.occurredAt(), one.reversed())).toList(),
+                one.bookingId(), one.scheduleId(), one.activityAt(), one.percent(), one.note(), one.accountDigits(), one.occurredAt(), one.reversed())).toList(),
                 page.page(), page.size(), page.totalElements());
     }
 }

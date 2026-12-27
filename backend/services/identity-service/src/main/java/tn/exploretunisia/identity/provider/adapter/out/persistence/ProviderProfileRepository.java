@@ -1,5 +1,7 @@
 package tn.exploretunisia.identity.provider.adapter.out.persistence;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -21,6 +23,8 @@ public interface ProviderProfileRepository extends JpaRepository<ProviderProfile
     Optional<ProviderProfile> findByUserProfileKeycloakUserId(UUID keycloakUserId);
 
     List<ProviderProfile> findTop50ByAccessPendingTrueOrderByUpdatedAt();
+
+    Page<ProviderProfile> findByProposedNameNotNullOrderByNameProposedAt(Pageable pageable);
 
     /** @return 0 when the provider changed since it was read */
     @Modifying

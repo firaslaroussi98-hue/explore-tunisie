@@ -22,6 +22,8 @@ import tn.exploretunisia.identity.provider.application.ProviderApplicationServic
 import tn.exploretunisia.identity.provider.application.ProviderApplicationService.Business;
 import tn.exploretunisia.identity.provider.application.ProviderDocumentService;
 import tn.exploretunisia.identity.provider.application.ProviderDocumentService.AnnouncedUpload;
+import tn.exploretunisia.identity.provider.application.ForgottenDrafts;
+import tn.exploretunisia.identity.provider.application.ProviderNames;
 import tn.exploretunisia.identity.provider.application.ProviderService;
 import tn.exploretunisia.identity.user.application.UserService;
 import tn.exploretunisia.identity.provider.domain.DocumentType;
@@ -67,6 +69,10 @@ class ProviderApplicationIT {
     @Autowired
     private ProviderService providers;
     @Autowired
+    private ProviderNames names;
+    @Autowired
+    private ForgottenDrafts drafts;
+    @Autowired
     private PrivateStorage storage;
     @Autowired
     private JdbcClient jdbc;
@@ -110,14 +116,101 @@ class ProviderApplicationIT {
 
         signIn(applicant);
         providers.updateCurrentProvider("Djerba Kayak Club", null, null, null, null);
+        assertThat(providers.getPublic(provider.getId()).getBusinessName()).as("staff have not read it").isEqualTo("Djerba Kayak");
+        assertThatThrownBy(() -> names.accept(provider.getId(), "Djerba Kayak Club")).as("not by themselves")
+                .isInstanceOf(ProviderDomainException.class);
+        signIn(moderator);
+        names.accept(provider.getId(), "Djerba Kayak Club");
+        assertThat(providers.getPublic(provider.getId()).getBusinessName()).isEqualTo("Djerba Kayak Club");
+        assertThat(auditedBy(moderator, "PROVIDER_NAME_ACCEPTED", provider.getId())).isOne();
         assertThat(jdbc.sql("SELECT payload::json->'payload'->>'status' || ' ' || (payload::json->'payload'->>'businessName') "
                         + "FROM outbox_event WHERE topic = 'identity.provider.v1' AND aggregate_id = ? ORDER BY sequence")
                 .param(provider.getId().toString()).query(String.class).list())
                 .containsExactly("ACTIVE Djerba Kayak", "SUSPENDED Djerba Kayak", "ACTIVE Djerba Kayak",
-                        "ACTIVE Djerba Kayak Club");
+                        "ACTIVE Djerba Kayak", "ACTIVE Djerba Kayak Club");
         assertThat(jdbc.sql("SELECT (payload::json->>'aggregateVersion')::bigint FROM outbox_event "
                         + "WHERE aggregate_id = ? ORDER BY sequence")
                 .param(provider.getId().toString()).query(Long.class).list()).isSorted().doesNotHaveDuplicates();
+    }
+
+    @Test
+    void aNewNameIsDecidedAsItWasReadAndTheOldOneStaysWhenItIsRefused() throws Exception {
+        UUID application = submitted();
+        signIn(moderator);
+        UUID provider = applications.approve(application, version(application)).provider().getId();
+        signIn(applicant);
+        providers.updateCurrentProvider("Ministry of Tourism", null, null, null, null);
+        signIn(moderator);
+        assertThat(names.waiting(PageRequest.of(0, 100)).getContent()).extracting(ProviderProfile::getId).contains(provider);
+        signIn(applicant);
+        providers.updateCurrentProvider("Ministry of Tours", null, null, null, null);
+        signIn(moderator);
+        assertThatThrownBy(() -> names.accept(provider, "Ministry of Tourism")).isInstanceOf(ProviderDomainException.class)
+                .hasMessageContaining("any more");
+        names.refuse(provider, "Ministry of Tours", "You are not a ministry");
+        assertThatThrownBy(() -> names.accept(provider, "Ministry of Tours")).isInstanceOf(ProviderDomainException.class);
+        assertThat(events("provider.name-refused.v1", provider)).isOne();
+        assertThat(auditedBy(moderator, "PROVIDER_NAME_REFUSED", provider)).isOne();
+
+        signIn(applicant);
+        ProviderProfile mine = providers.getCurrentProvider();
+        assertThat(mine.getBusinessName()).isEqualTo("Djerba Kayak");
+        assertThat(mine.getNameRefusalReason()).isEqualTo("You are not a ministry");
+        providers.updateCurrentProvider("Another", null, null, null, null);
+        assertThat(providers.updateCurrentProvider("Djerba Kayak", null, null, null, null).getProposedName()).as("taken back").isNull();
+        assertThat(jdbc.sql("SELECT count(*) FROM record_history WHERE data::text LIKE '%Ministry%' OR data::text LIKE '%ministry%'")
+                .query(Long.class).single()).as("the history never keeps names").isZero();
+    }
+
+    @Test
+    void theDocumentsOfAForgottenDraftGoAfterAWarning() throws Exception {
+        UUID forgotten = saveAndUpload();
+        UUID provider = applications.getOwn().provider().getId();
+        String key = jdbc.sql("SELECT object_key FROM provider_document WHERE application_id = ? LIMIT 1").param(forgotten).query(String.class).single();
+        untouchedFor(forgotten, 59);
+        drafts.run();
+        assertThat(events("provider.application.reminder.v1", provider)).isZero();
+
+        // Never without a warning, also when nothing ran for a long time.
+        untouchedFor(forgotten, 200);
+        drafts.run();
+        drafts.run();
+        assertThat(events("provider.application.reminder.v1", provider)).isOne();
+        assertThat(rows(forgotten)).isEqualTo(2);
+
+        jdbc.sql("UPDATE provider_application SET reminded_at = now() - interval '29 days' WHERE id = ?").param(forgotten).update();
+        drafts.run();
+        assertThat(rows(forgotten)).isEqualTo(2);
+        jdbc.sql("UPDATE provider_application SET reminded_at = now() - interval '31 days' WHERE id = ?").param(forgotten).update();
+        drafts.run();
+        assertThat(rows(forgotten)).isZero();
+        assertThat(storage.size(key)).isEmpty();
+        assertThat(applications.getOwn().application().getStatus()).isEqualTo(ProviderApplication.Status.DRAFT);
+    }
+
+    @Test
+    void whoComesBackAfterTheWarningKeepsTheDocuments() throws Exception {
+        UUID draft = saveAndUpload();
+        untouchedFor(draft, 61);
+        drafts.run();
+        save(false);
+        jdbc.sql("UPDATE provider_application SET reminded_at = now() - interval '95 days', updated_at = now() - interval '92 days' WHERE id = ?")
+                .param(draft).update();
+        jdbc.sql("UPDATE provider_document SET created_at = now() - interval '92 days' WHERE application_id = ?").param(draft).update();
+        drafts.run();
+        assertThat(rows(draft)).as("warned before the last change: a new warning first").isEqualTo(2);
+        assertThat(events("provider.application.reminder.v1", applications.getOwn().provider().getId())).isEqualTo(2);
+        untouchedFor(draft, 100);
+        upload(DocumentType.IDENTITY);
+        jdbc.sql("UPDATE provider_application SET reminded_at = now() - interval '31 days' WHERE id = ?").param(draft).update();
+        drafts.run();
+        assertThat(rows(draft)).as("a new document is a change").isEqualTo(3);
+    }
+
+    private void untouchedFor(UUID application, int days) {
+        jdbc.sql("UPDATE provider_application SET updated_at = now() - make_interval(days => ?) WHERE id = ?").params(days, application).update();
+        jdbc.sql("UPDATE provider_document SET created_at = now() - make_interval(days => ?), upload_removed = true WHERE application_id = ?")
+                .params(days, application).update();
     }
 
     @Test

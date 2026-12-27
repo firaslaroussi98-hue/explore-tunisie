@@ -60,9 +60,10 @@ const book = (as) => call('/api/v1/bookings', { method: 'POST', as, headers: { '
 
 const application = '/api/v1/me/provider-application';
 async function startUpload(as) {
-  await call(application, { method: 'PUT', as, body: { businessName: 'Panne', contactEmail: 'contact@example.test', phone: '+216 20 000 000', address: 'Tunis', registrationNumber: '0000000A', description: '', offersSeaActivities: false } });
+  const draft = await call(application, { method: 'PUT', as, body: { businessName: 'Panne', contactEmail: 'contact@example.test', phone: '+216 20 000 000', address: 'Tunis', registrationNumber: '0000000A', description: '', offersSeaActivities: false } });
   const file = Buffer.from('%PDF-1.7 test document');
   const upload = await call(`${application}/documents`, { method: 'POST', as, body: { type: 'IDENTITY', contentType: 'application/pdf', sizeBytes: file.length } });
+  if (upload.status !== 201) throw new Error(`no upload: the application answers ${draft.status}, the document ${upload.status} ${upload.body?.code ?? ''}`);
   return { file, upload, send: () => fetch(upload.body.url, { method: 'PUT', headers: upload.body.headers, body: file }),
     complete: () => call(`${application}/documents/${upload.body.document.id}/complete`, { method: 'POST', as }) };
 }
@@ -88,7 +89,11 @@ const parts = {
   async keycloak(person) {
     expect('a page', await page(), 200);
     expect('own bookings of somebody signed in', await mine(person), 200);
-    return () => soon('the login', () => call('/login?returnTo=/fr'), 302);
+    // Our own answer comes at once. The page of Keycloak itself says that it is back.
+    return () => soon('the login', async () => {
+      const login = await fetch(`${site}/login?returnTo=/fr`, { signal: AbortSignal.timeout(15_000) });
+      return { status: login.url.includes('/realms/') ? login.status : 0 };
+    });
   },
   async scanner(person) {
     const { send, complete } = await startUpload(person);

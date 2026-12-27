@@ -24,6 +24,9 @@ class BookingEvents {
     static final String EXPIRED = "booking.expired.v1";
     static final String COMPLETED = "booking.completed.v1";
     static final String NO_SHOW = "booking.no-show.v1";
+    /** Its activity or provider was suspended: support decides whether the date takes place. The booking itself did not change. */
+    static final String IN_DOUBT = "booking.in-doubt.v1";
+    static final String BACK_ON = "booking.back-on.v1";
     /** Money came for a booking that cannot be honoured any more: payment-service gives it back. */
     static final String REFUND_REQUIRED = "booking.refund-required.v1";
 

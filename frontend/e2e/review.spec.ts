@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { expect, test, type Page } from '@playwright/test';
-import { expectAccessible, mailTo, newPerson, newProvider, openSession, publishActivity, send, setUpSecondFactor, signIn } from './people';
+import { expectAccessible, expectOnSite, mailTo, newPerson, newProvider, openSession, publishActivity, send, setUpSecondFactor, signIn } from './people';
 
 test.use({ actionTimeout: 15_000 });
 const day = new Date(Date.now() + 9 * 86_400_000).toISOString().slice(0, 10);
@@ -94,9 +94,8 @@ test('travelers review an outing in French and in Arabic, the provider answers, 
   }
 
   // Everybody sees both, and the search shows the average.
-  await visitor.reload();
+  await expectOnSite(visitor, visitor.getByText(words.ar.text));
   await expect(visitor.getByText(words.fr.text)).toBeVisible();
-  await expect(visitor.getByText(words.ar.text)).toBeVisible();
   await expect(visitor.getByText(/^Voyageur vérifié · /)).toHaveCount(2);
   await expect(visitor.getByText('Amel')).toHaveCount(0);
   for (const [language, rating] of [['fr', /Note : 4,5 sur 5 · Avis : 2/], ['ar', /4[.,]5 من 5 · عدد التقييمات: 2/]] as const) {
@@ -133,7 +132,7 @@ test('travelers review an outing in French and in Arabic, the provider answers, 
   await answer.getByRole('button', { name: 'Accepter' }).click();
   await expect(answer).toHaveCount(0);
   await visitor.goto(`/fr/activities/${activity}/reviews`);
-  await expect(visitor.getByText('Merci, revenez au printemps !')).toBeVisible();
+  await expectOnSite(visitor, visitor.getByText('Merci, revenez au printemps !'));
   await expectAccessible(visitor);
 
   // Somebody else reports the Arabic review. It stays online until staff decide.
@@ -158,8 +157,7 @@ test('travelers review an outing in French and in Arabic, the provider answers, 
   await staff.getByRole('dialog').getByLabel(/^Motif/).fill('Faux avis');
   await staff.getByRole('dialog').getByRole('button', { name: 'Retirer l’avis' }).click();
   await expect(complaint).toHaveCount(0);
-  await visitor.reload();
-  await expect(visitor.getByText(words.ar.text)).toHaveCount(0);
+  await expectOnSite(visitor, visitor.getByText(words.ar.text), 0);
   await expect(visitor.getByText('Note : 4 sur 5 · Avis : 1')).toBeVisible();
 
   // The author sees the state, never the notes of the staff, and can take a review back.
@@ -181,4 +179,16 @@ test('travelers review an outing in French and in Arabic, the provider answers, 
     await expect(visitor.getByText('Pas encore d’avis.')).toBeVisible({ timeout: 2_000 });
     await expect(visitor.getByText(/Note :/)).toHaveCount(0);
   }).toPass({ timeout: 20_000 });
+
+  // The report was wrong after all: what was taken down can come back, with a reason.
+  await staff.goto('/backoffice/ar/staff/reviews?status=REFUSED');
+  await expect(complaint.getByText('Faux avis')).toBeVisible();
+  await expectAccessible(staff);
+  await staff.goto('/backoffice/fr/staff/reviews?status=REFUSED');
+  await complaint.getByRole('button', { name: 'Publier l’avis' }).click();
+  await staff.getByRole('dialog').getByLabel(/^Motif/).fill('Le voyageur était bien là');
+  await staff.getByRole('dialog').getByRole('button', { name: 'Publier l’avis' }).click();
+  await expect(complaint).toHaveCount(0);
+  await visitor.goto(`/ar/activities/${activity}`);
+  await expectOnSite(visitor, visitor.getByText(words.ar.text));
 });

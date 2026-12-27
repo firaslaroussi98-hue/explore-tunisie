@@ -81,4 +81,35 @@ public interface AuditLogContract {
         assertThat(log.find(new AuditLog.Filter(moderator, null, null, now.plusSeconds(3600), null), 0, 10).items()).isEmpty();
         assertThat(log.find(new AuditLog.Filter(moderator, null, null, null, now.minusSeconds(3600)), 0, 10).items()).isEmpty();
     }
+
+    /** Two decisions of one transaction have the same time: neither may be lost between two pages. */
+    @Test
+    default void theAuditLogContinuesAfterTheLastEntryThatWasRead() {
+        Tools tools = auditTools();
+        AuditLog log = new AuditLog(tools.jdbc());
+        UUID moderator = UUID.randomUUID();
+        signIn(moderator);
+        try {
+            for (int i = 0; i < 2; i++) {
+                new TransactionTemplate(tools.transactions()).executeWithoutResult(status -> {
+                    for (int decision = 0; decision < 3; decision++) {
+                        tools.audit().record("TEST_DECISION", "Test", UUID.randomUUID(), null);
+                    }
+                });
+            }
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
+        List<AuditLog.Entry> all = log.find(new AuditLog.Filter(moderator, null, null, null, null), 0, 10).items();
+        assertThat(all).hasSize(6);
+        List<AuditLog.Entry> read = new java.util.ArrayList<>();
+        AuditLog.Position last = null;
+        for (int i = 0; i < 6; i++) {
+            AuditLog.Entry next = log.find(new AuditLog.Filter(moderator, null, null, null, null, last), 0, 1).items().getFirst();
+            read.add(next);
+            last = new AuditLog.Position(next.occurredAt(), next.id());
+        }
+        assertThat(read).isEqualTo(all);
+        assertThat(log.find(new AuditLog.Filter(moderator, null, null, null, null, last), 0, 1).items()).isEmpty();
+    }
 }

@@ -3,6 +3,9 @@ package tn.exploretunisia.payment.earnings.adapter.in.web;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Pattern;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -39,6 +42,14 @@ public class ProviderEarningsController {
     public PageResponse<LedgerEntryResponse> entries(@RequestParam(defaultValue = "0") @Min(0) @Max(100_000) int page,
                                                      @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
         return LedgerEntryResponse.of(earnings.entries(principal.providerId(), page, size));
+    }
+
+    @GetMapping(value = "/statement", produces = "text/csv;charset=UTF-8")
+    @Operation(summary = "Every line of these months, for my accountant. At most 24 months.")
+    public ResponseEntity<String> statement(@RequestParam YearMonth from, @RequestParam YearMonth to,
+                                            @RequestParam(defaultValue = "fr") @Pattern(regexp = "fr|ar|en") String language) {
+        String csv = StatementWriter.write(earnings.statement(principal.providerId(), new MonthRange(from, to)), language);
+        return ResponseEntity.ok().header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"statement-" + from + "-" + to + ".csv\"").body(csv);
     }
 
     /** @param currency of every amount */

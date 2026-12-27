@@ -17,8 +17,8 @@ class ProductionCheckTest {
                 .withProperty("etx.new-thing.client-secret", "dev-only-added-later")
                 .withProperty("spring.datasource.url", "jdbc:postgresql://localhost/x").withProperty("etx.site.url", "http://site.tn")
                 .withProperty("server.reactive.session.cookie.secure", "false").withProperty("etx.scanner.enabled", "false")
-                .withProperty("spring.mail.password", ""));
-        assertThat(problems).hasSize(10);
+                .withProperty("spring.mail.password", "").withProperty("etx.site.contact-email", ""));
+        assertThat(problems).hasSize(11);
         assertThat(problems.toString()).doesNotContain("dev-only", "booking_pw", "6465");
     }
 
@@ -27,7 +27,7 @@ class ProductionCheckTest {
         assertThat(ProductionSettings.problems(new MockEnvironment()
                 .withProperty("etx.storage.secret-key", "k3Jd93kfL2").withProperty("etx.images.key", "a8f1c2")
                 .withProperty("spring.datasource.password", "Zk39dk3").withProperty("spring.datasource.url", "jdbc:postgresql://postgres/x")
-                .withProperty("etx.site.url", "https://site.tn").withProperty("server.reactive.session.cookie.secure", "true")
+                .withProperty("etx.site.url", "https://site.tn").withProperty("etx.site.contact-email", "contact@site.tn").withProperty("server.reactive.session.cookie.secure", "true")
                 .withProperty("etx.scanner.enabled", "true").withProperty("etx.email.enabled", "false").withProperty("spring.mail.password", "")
                 .withProperty("etx.payment.sandbox.secret", "").withProperty("some.other", "localhost"))).isEmpty();
     }

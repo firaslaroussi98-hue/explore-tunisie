@@ -11,6 +11,8 @@
 | Whole system in a browser | `frontend/e2e` | `npm run e2e` | System running |
 | Many people at once, and each part stopped in turn | [load/README.md](../load/README.md) | k6, `node load/failures.mjs` | System running |
 
+- `LoginKeysTest`: a login is still known while Keycloak restarts, no key is trusted for more than ten minutes without it, and forged or
+  ended logins are always refused.
 - `BookingConcurrencyIT`: 50 requests for the last place, exactly one succeeds; the same request sent
   20 times creates one booking; the end of the hold, a payment and a cancellation at the same moment leave the
   places right.
@@ -35,6 +37,10 @@
 - `AccountClosingIT`: a real Keycloak; what keeps an account open, closing, restoring, erasing. `CustomerClosingIT`: bookings and payments of a
   closed account, also when they arrive at the same moment. `account.spec.ts` does it in the browser, with the new password and email.
 - `HistoryContract`: every service keeps the earlier version of a record without personal details, and nobody can change it.
+- `DatesInDoubtIT`: who paid hears once of a suspension and of its end, also when the payment arrives later.
+- `PayoutAccountIT`, `BankAccountTest`: nothing readable in the database, only finance opens, a wrong digit is refused, a changed account stops a transfer.
+  `StatementWriterTest`: no text of a stranger becomes a formula.
+- `DestinationPhotoIT`: who may add one, what is refused, and what travelers see. `provider.spec.ts`: a new name, and closing a provider account.
 - `BookingFiguresIT`: the figures of a provider and the suspended dates.
 - `ProviderApplicationIT`: a document of another size, another type or another person is refused.
 - `ActivityReviewIT`: an edit stays invisible until it is approved, and only the version that was read can be.

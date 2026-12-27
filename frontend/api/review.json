@@ -202,6 +202,48 @@
         }
       }
     },
+    "/api/v1/admin/reviews/{reviewId}/publication": {
+      "post": {
+        "tags": [
+          "Review Moderation (staff)"
+        ],
+        "summary": "Publish a review or an answer that was refused or removed",
+        "operationId": "publishLater",
+        "parameters": [
+          {
+            "name": "reviewId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LaterPublicationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffReviewResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/reviews/{reviewId}/moderation": {
       "post": {
         "tags": [
@@ -687,6 +729,49 @@
         }
       }
     },
+    "/api/v1/admin/reviews/refused": {
+      "get": {
+        "tags": [
+          "Review Moderation (staff)"
+        ],
+        "summary": "List what was refused or removed, the latest decision first",
+        "operationId": "listRefused",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageResponseStaffReviewResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/reviews/pending": {
       "get": {
         "tags": [
@@ -872,7 +957,7 @@
         "tags": [
           "Audit log (admin)"
         ],
-        "summary": "What staff did in this service, newest first; both dates are included, in Tunisian time",
+        "summary": "What staff did in this service, newest first; both dates are included, in Tunisian time. With the time and id of the last entry that you have, only older ones",
         "operationId": "find_1",
         "parameters": [
           {
@@ -916,6 +1001,24 @@
             "schema": {
               "type": "string",
               "format": "date"
+            }
+          },
+          {
+            "name": "afterTime",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "afterId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
             }
           },
           {
@@ -1360,6 +1463,12 @@
           "reply": {
             "$ref": "#/components/schemas/ReplyResponse"
           },
+          "notes": {
+            "type": "string"
+          },
+          "replyNotes": {
+            "type": "string"
+          },
           "reports": {
             "type": "array",
             "items": {
@@ -1388,6 +1497,27 @@
         },
         "required": [
           "status"
+        ]
+      },
+      "LaterPublicationRequest": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "enum": [
+              "REVIEW",
+              "REPLY"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "reason",
+          "target"
         ]
       },
       "GiveUpRequest": {

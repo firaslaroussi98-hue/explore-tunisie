@@ -29,7 +29,15 @@ export async function api<T>(path: string, init: Init = {}): Promise<T> {
   return onServer && init.method === undefined ? siteServer.answer(path, () => call<T>(path, init, onServer)) : call<T>(path, init, onServer);
 }
 
+/** A file that a person downloads, such as a statement. In the browser only. */
+export const apiFile = async (path: string): Promise<Blob> => (await ask(path, { headers: { Accept: '*/*' } }, false)).blob();
+
 async function call<T>(path: string, init: Init, onServer: boolean): Promise<T> {
+  const text = await (await ask(path, init, onServer)).text();
+  return (text ? JSON.parse(text) : undefined) as T;
+}
+
+async function ask(path: string, init: Init, onServer: boolean): Promise<Response> {
   const base = onServer ? (process.env.GATEWAY_URL ?? 'http://localhost:8080') : '';
   const write = init.method !== undefined && init.method !== 'GET';
   let response: Response;
@@ -38,9 +46,9 @@ async function call<T>(path: string, init: Init, onServer: boolean): Promise<T> 
       ...init,
       signal: AbortSignal.timeout(onServer ? 4000 : 15000),
       headers: {
+        Accept: 'application/json',
         ...init.headers,
         ...(onServer ? siteServer.headers() : {}),
-        Accept: 'application/json',
         ...(init.body ? { 'Content-Type': 'application/json' } : {}),
         ...(write && !onServer ? { 'X-XSRF-TOKEN': csrfToken() } : {}),
       },
@@ -52,8 +60,7 @@ async function call<T>(path: string, init: Init, onServer: boolean): Promise<T> 
     const problem: { code?: string; [fact: string]: unknown } = await response.json().catch(() => ({}));
     throw new ApiError(response.status, problem.code ?? `HTTP_${response.status}`, problem);
   }
-  const text = await response.text();
-  return (text ? JSON.parse(text) : undefined) as T;
+  return response;
 }
 
 /** For loaders: a missing object is a 404 page, anything else a temporary failure. */

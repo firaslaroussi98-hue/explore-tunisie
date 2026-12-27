@@ -9,6 +9,7 @@ import tn.exploretunisia.payment.earnings.domain.LedgerEntry.Type;
 import tn.exploretunisia.payment.earnings.domain.Sale;
 
 import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
@@ -18,7 +19,7 @@ import java.util.UUID;
 class JdbcLedger implements Ledger {
 
     private static final String SELECT = """
-            SELECT e.id, e.provider_id, e.type, e.amount, e.currency, e.booking_id, e.schedule_id, e.activity_at, e.percent, e.note,
+            SELECT e.id, e.provider_id, e.type, e.amount, e.currency, e.booking_id, e.schedule_id, e.activity_at, e.percent, e.note, e.account_digits,
                    e.occurred_at, EXISTS (SELECT 1 FROM ledger_entry r WHERE r.reverses = e.id) AS reversed
               FROM ledger_entry e""";
 
@@ -31,6 +32,11 @@ class JdbcLedger implements Ledger {
     @Override
     public boolean knowsBooking(UUID booking) {
         return jdbc.sql("SELECT EXISTS (SELECT 1 FROM ledger_entry WHERE booking_id = ?)").param(booking).query(Boolean.class).single();
+    }
+
+    @Override
+    public int countBookings(UUID provider) {
+        return jdbc.sql("SELECT count(DISTINCT booking_id) FROM ledger_entry WHERE provider_id = ?").param(provider).query(Integer.class).single();
     }
 
     @Override
@@ -49,11 +55,11 @@ class JdbcLedger implements Ledger {
     }
 
     @Override
-    public void addPayout(UUID provider, long amount, String note, String key, Instant now) {
+    public void addPayout(UUID provider, long amount, String note, String digits, String key, Instant now) {
         jdbc.sql("""
-                        INSERT INTO ledger_entry (id, provider_id, type, amount, currency, note, request_key, occurred_at)
-                        VALUES (?, ?, 'PAYOUT', ?, ?, ?, ?, ?)""")
-                .params(UUID.randomUUID(), provider, -amount, CURRENCY, note, key, now.atOffset(ZoneOffset.UTC)).update();
+                        INSERT INTO ledger_entry (id, provider_id, type, amount, currency, note, account_digits, request_key, occurred_at)
+                        VALUES (?, ?, 'PAYOUT', ?, ?, ?, ?, ?, ?)""")
+                .params(UUID.randomUUID(), provider, -amount, CURRENCY, note, digits, key, now.atOffset(ZoneOffset.UTC)).update();
     }
 
     @Override
@@ -84,6 +90,18 @@ class JdbcLedger implements Ledger {
     public List<LedgerEntry> entries(UUID provider, int limit, long offset) {
         return jdbc.sql(SELECT + " WHERE e.provider_id = ? ORDER BY e.sequence DESC LIMIT ? OFFSET ?").params(provider, limit, offset)
                 .query(LedgerEntry.class).list();
+    }
+
+    @Override
+    public List<LedgerEntry> entries(UUID provider, MonthRange range) {
+        return jdbc.sql(SELECT + " WHERE e.provider_id = ? AND e.occurred_at >= ? AND e.occurred_at < ? ORDER BY e.occurred_at, e.sequence")
+                .params(provider, range.start(), range.end()).query(LedgerEntry.class).list();
+    }
+
+    @Override
+    public long balanceBefore(UUID provider, OffsetDateTime moment) {
+        return jdbc.sql("SELECT coalesce(sum(amount), 0) FROM ledger_entry WHERE provider_id = ? AND occurred_at < ?")
+                .params(provider, moment).query(Long.class).single();
     }
 
     @Override

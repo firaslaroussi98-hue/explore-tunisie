@@ -29,6 +29,7 @@ import tn.exploretunisia.booking.customer.adapter.out.persistence.CustomerClosur
 import tn.exploretunisia.booking.schedule.adapter.out.persistence.ActivityScheduleRepository;
 import tn.exploretunisia.booking.schedule.application.SessionEvents;
 import tn.exploretunisia.booking.schedule.domain.ActivitySchedule;
+import tn.exploretunisia.booking.provider.adapter.out.persistence.ProviderPauses;
 import tn.exploretunisia.commons.audit.AuditRecorder;
 import tn.exploretunisia.commons.security.CurrentPrincipal;
 import tn.exploretunisia.commons.error.ResourceNotFoundException;
@@ -39,7 +40,6 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -50,7 +50,7 @@ import java.util.function.Predicate;
 
 /**
  * Booking use cases. Places are taken by the conditional SQL update in {@link ActivityScheduleRepository}.
- * Whatever changes a booking locks its session first and then the booking, so two changes at the same
+ * A new booking first locks its customer and its provider. Whatever changes a booking locks its session and then the booking, so two changes at the same
  * moment happen one after the other and never wait for each other in a circle.
  */
 @Service
@@ -74,7 +74,9 @@ public class BookingService {
     private final AuditRecorder audit;
     private final SessionEvents sessionEvents;
     private final BookingEvents events;
+    private final DatesInDoubt datesInDoubt;
     private final CustomerClosures closures;
+    private final ProviderPauses providers;
     private final ProcessedEvents processed;
     private final TransactionOperations transaction;
     private final Clock clock;
@@ -86,8 +88,9 @@ public class BookingService {
     BookingService(BookingRepository bookings, BookingStatusHistoryRepository history,
                           BookingCancellationRepository cancellations, ActivityScheduleRepository schedules,
                           ActivityCopies activities, CancellationPolicies policies, CurrentPrincipal principal,
-                          AuditRecorder audit, SessionEvents sessionEvents, BookingEvents events, CustomerClosures closures,
-                          ProcessedEvents processed, TransactionOperations transaction, Clock clock,
+                          AuditRecorder audit, SessionEvents sessionEvents, BookingEvents events, DatesInDoubt datesInDoubt,
+                          CustomerClosures closures,
+                          ProviderPauses providers, ProcessedEvents processed, TransactionOperations transaction, Clock clock,
                           @Value("${etx.booking.hold-duration:PT15M}") Duration holdDuration,
                           @Value("${etx.booking.max-holds-per-person:3}") int maxHolds,
                           @Value("${etx.booking.max-unpaid-per-day:3}") int maxUnpaid,
@@ -102,7 +105,9 @@ public class BookingService {
         this.audit = audit;
         this.sessionEvents = sessionEvents;
         this.events = events;
+        this.datesInDoubt = datesInDoubt;
         this.closures = closures;
+        this.providers = providers;
         this.processed = processed;
         this.transaction = transaction;
         this.clock = clock;
@@ -134,6 +139,7 @@ public class BookingService {
 
         ActivitySchedule session = schedules.findById(request.scheduleId())
                 .orElseThrow(() -> new ResourceNotFoundException("Schedule", request.scheduleId()));
+        providers.share(session.getProviderId());
         ActivityCopy activity = activities.find(session.getActivityId()).filter(ActivityCopy::isBookable)
                 .orElseThrow(() -> new ActivityNotAvailableException(session.getActivityId()));
         Booking hold = Booking.createHold(customerId, session, activity,
@@ -142,7 +148,7 @@ public class BookingService {
         if (hold.getTotalAmount() != request.totalAmount()) {
             throw BookingDomainException.priceChanged(hold.getTotalAmount(), hold.getTotalCurrency());
         }
-        if (!Objects.equals(hold.getCancellationPolicy(), request.cancellationPolicy())) {
+        if (!request.sawTheRuleOf(hold)) {
             throw BookingDomainException.policyChanged();
         }
         if (schedules.reserveCapacity(session.getId(), hold.getParticipantsCount(), activity.maxParticipants(), now) == 0) {
@@ -287,9 +293,10 @@ public class BookingService {
         if (!processed.isNew(eventId)) {
             return;
         }
-        // Like a new booking: first the customer, then the session.
+        // Like a new booking: first the customer and the provider, then the session.
         UUID customer = bookings.findCustomerId(bookingId).orElseThrow(() -> notFound(bookingId));
         bookings.lockCustomer(customer);
+        providers.share(bookings.findProviderId(bookingId).orElseThrow());
         Booking booking = lock(bookingId, one -> true);
         if (booking.getStatus().isPaid()) {
             return;
@@ -298,6 +305,7 @@ public class BookingService {
         BookingStatus before = booking.getStatus();
         if (before == BookingStatus.PENDING_PAYMENT || before == BookingStatus.EXPIRED && !closures.isStopped(customer) && takePlacesAgain(booking, now)) {
             change(booking, SYSTEM, reason, BookingEvents.CONFIRMED, one -> one.confirm(now));
+            datesInDoubt.confirmed(booking);
             return;
         }
         String refund = BookingRepository.LATE_PAYMENT + before;
@@ -448,7 +456,7 @@ public class BookingService {
     private static void requireSameRequest(Booking existing, CreateBookingRequest request) {
         if (!existing.getScheduleId().equals(request.scheduleId()) || !existing.getTravelers().equals(request.travelers())
                 || existing.getTotalAmount() != request.totalAmount()
-                || !Objects.equals(existing.getCancellationPolicy(), request.cancellationPolicy())) {
+                || !request.sawTheRuleOf(existing)) {
             throw BookingDomainException.idempotencyKeyReused();
         }
     }

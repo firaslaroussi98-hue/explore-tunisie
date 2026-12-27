@@ -10,6 +10,7 @@ import tn.exploretunisia.commons.security.CurrentPrincipal;
 import tn.exploretunisia.commons.web.MonthRange;
 import tn.exploretunisia.commons.web.PageResponse;
 import tn.exploretunisia.payment.earnings.application.port.out.Ledger;
+import tn.exploretunisia.payment.earnings.application.port.out.PayoutAccounts;
 import tn.exploretunisia.payment.earnings.domain.EarningsException;
 import tn.exploretunisia.payment.earnings.domain.LedgerEntry;
 import tn.exploretunisia.payment.earnings.domain.LedgerEntry.Type;
@@ -25,18 +26,23 @@ import java.util.UUID;
 @Service
 public class EarningsService {
 
-    /** @param businessName empty until identity-service has told it */
-    public record Account(UUID providerId, String businessName, long balance, String currency) {
+    /**
+     * @param businessName  empty until identity-service has told it
+     * @param accountDigits the end of the bank account; empty without one, and in the list
+     */
+    public record Account(UUID providerId, String businessName, long balance, String currency, String accountDigits) {
     }
 
     private final Ledger ledger;
+    private final PayoutAccounts payoutAccounts;
     private final ProcessedEvents processed;
     private final CurrentPrincipal principal;
     private final AuditRecorder audit;
     private final Clock clock;
 
-    EarningsService(Ledger ledger, ProcessedEvents processed, CurrentPrincipal principal, AuditRecorder audit, Clock clock) {
+    EarningsService(Ledger ledger, PayoutAccounts payoutAccounts, ProcessedEvents processed, CurrentPrincipal principal, AuditRecorder audit, Clock clock) {
         this.ledger = ledger;
+        this.payoutAccounts = payoutAccounts;
         this.processed = processed;
         this.principal = principal;
         this.audit = audit;
@@ -73,9 +79,39 @@ public class EarningsService {
         }
     }
 
+    /** One year after the account was closed. The amounts stay: they are the books of the site, and name nobody. */
+    @Transactional
+    public void providerErased(UUID eventId, long version, UUID provider, String businessName) {
+        if (processed.isNew(eventId)) {
+            ledger.saveNameUnlessOlder(provider, businessName, version);
+            payoutAccounts.erase(provider);
+        }
+    }
+
+    /** @param before what was owed at the start of the period */
+    public record Statement(long before, List<LedgerEntry> entries) {
+    }
+
+    @Transactional(readOnly = true)
+    public Statement statement(UUID provider, MonthRange range) {
+        return new Statement(ledger.balanceBefore(provider, range.start()), ledger.entries(provider, range));
+    }
+
     @Transactional(readOnly = true)
     public Account account(UUID provider) {
-        return new Account(provider, ledger.nameOf(provider).orElse(null), ledger.balance(provider), Ledger.CURRENCY);
+        return new Account(provider, ledger.nameOf(provider).orElse(null), ledger.balance(provider), Ledger.CURRENCY,
+                payoutAccounts.summary(provider).map(PayoutAccounts.Summary::lastDigits).orElse(null));
+    }
+
+    /** @param settledBookings how many bookings are in the balance */
+    public record Obligations(long balance, int settledBookings) {
+    }
+
+    /** The bookings are counted first, so the balance never misses one of them. */
+    @Transactional(readOnly = true)
+    public Obligations obligations(UUID provider) {
+        int settled = ledger.countBookings(provider);
+        return new Obligations(ledger.balance(provider), settled);
     }
 
     /** For finance: a number nobody knows is an error, not an empty account. */
@@ -101,13 +137,17 @@ public class EarningsService {
     @Transactional(readOnly = true)
     public PageResponse<Account> accounts(int page, int size) {
         return PageResponse.of(ledger.balances(size, (long) page * size).stream()
-                .map(one -> new Account(one.providerId(), one.businessName(), one.balance(), Ledger.CURRENCY)).toList(),
+                .map(one -> new Account(one.providerId(), one.businessName(), one.balance(), Ledger.CURRENCY, null)).toList(),
                 page, size, ledger.countProviders());
     }
 
-    /** Finance has sent the money. The same key counts once, however often the button is pressed. */
+    /**
+     * Finance has sent the money. The same key counts once, however often the button is pressed.
+     *
+     * @param accountVersion of the bank details that were opened; empty when it was paid another way
+     */
     @Transactional
-    public void payOut(UUID provider, long amount, String note, String key) {
+    public void payOut(UUID provider, long amount, String note, Long accountVersion, String key) {
         requireOthers(provider);
         ledger.lock(provider);
         LedgerEntry before = ledger.findPayout(provider, key).orElse(null);
@@ -120,7 +160,12 @@ public class EarningsService {
         if (amount > ledger.balance(provider)) {
             throw EarningsException.aboveBalance();
         }
-        ledger.addPayout(provider, amount, note, key, Instant.now(clock));
+        String digits = null;
+        if (accountVersion != null) {
+            digits = payoutAccounts.summary(provider).filter(account -> account.version() == accountVersion)
+                    .orElseThrow(EarningsException::accountChanged).lastDigits();
+        }
+        ledger.addPayout(provider, amount, note, digits, key, Instant.now(clock));
         audit.record("PAYOUT_RECORDED", "Provider", provider, amount + " " + Ledger.CURRENCY + ": " + note);
     }
 

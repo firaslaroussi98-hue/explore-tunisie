@@ -18,6 +18,9 @@ public enum NotificationType {
     REVIEW_REMINDER(TRAVELER, true),
     /** By email only: nobody can sign in to read it. */
     ACCOUNT_CLOSED(TRAVELER, true),
+    /** The activity or its provider was suspended: support decides whether the date takes place. */
+    BOOKING_IN_DOUBT(TRAVELER, true),
+    BOOKING_BACK_ON(TRAVELER, true),
 
     PROVIDER_BOOKING_CONFIRMED(PROVIDER, true),
     PROVIDER_BOOKING_CANCELLED(PROVIDER, true),
@@ -26,6 +29,12 @@ public enum NotificationType {
     PROVIDER_CHANGES_REQUESTED(PROVIDER, true),
     PROVIDER_SUSPENDED(PROVIDER, true),
     PROVIDER_REACTIVATED(PROVIDER, true),
+    PROVIDER_NAME_ACCEPTED(PROVIDER, true),
+    PROVIDER_NAME_REFUSED(PROVIDER, true),
+    /** The documents of an application that was never sent are deleted soon. */
+    PROVIDER_DOCUMENTS_REMINDER(PROVIDER, true),
+    /** If it was not them, a thief would get the next payout. */
+    PROVIDER_BANK_DETAILS_CHANGED(PROVIDER, true),
     ACTIVITY_APPROVED(PROVIDER, true),
     ACTIVITY_REJECTED(PROVIDER, true),
     ACTIVITY_SUSPENDED(PROVIDER, true),
@@ -37,7 +46,9 @@ public enum NotificationType {
     STAFF_EMAIL_GIVEN_UP(STAFF, true),
     STAFF_REFUND_TO_HANDLE(STAFF, true),
     STAFF_PAYMENT_TO_CHECK(STAFF, true),
-    STAFF_DISK_NEARLY_FULL(STAFF, true);
+    STAFF_DISK_NEARLY_FULL(STAFF, true),
+    /** Once a day. */
+    STAFF_WORK_WAITING(STAFF, true);
 
     private final Audience audience;
     private final boolean emailed;

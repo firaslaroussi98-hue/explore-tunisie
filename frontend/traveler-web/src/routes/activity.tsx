@@ -1,11 +1,13 @@
 import { useTranslation } from 'react-i18next';
 import { Link, useRevalidator } from 'react-router';
 import { ActivityDates } from '@/components/ActivityDates';
+import { Directions } from '@/components/Directions';
 import { Hero, heroPhoto, heroSizes, overPhoto } from '@/components/Hero';
 import { RatingLine, ReviewList } from '@/components/Reviews';
 import { absolute, pageMeta, shorten, stars } from '@/lib/pageMeta';
 import { pageLanguage, photoWidths, spokenLanguage, textFor } from '@shared/activity';
 import { loadOrFail, loadOrNull } from '@shared/api/client';
+import { cancellationText, type CancellationRules } from '@shared/cancellation';
 import type { ActivityDetail, Destination, Page, PublicReview, Schedule } from '@shared/api/types';
 import { Notice } from '@shared/components/Notice';
 import { SeaChart } from '@shared/components/SeaChart';
@@ -21,11 +23,12 @@ export const handle = overPhoto;
 export async function loader({ params }: Route.LoaderArgs) {
   const path = `/activities/${encodeURIComponent(params.id)}`;
   const activity = await loadOrFail<ActivityDetail>(path);
-  const [destinations, schedules, reviews] = await Promise.all([
+  const [destinations, schedules, reviews, rules] = await Promise.all([
     loadOrNull<Destination[]>('/destinations'), loadOrNull<Schedule[]>(`${path}/schedules`),
-    loadOrNull<Page<PublicReview>>(`${path}/reviews?size=5`),
+    loadOrNull<Page<PublicReview>>(`${path}/reviews?size=5`), loadOrNull<CancellationRules>('/cancellation-policies'),
   ]);
-  return { activity, destination: destinations?.find(({ id }) => id === activity.destinationId), schedules, reviews };
+  const steps = rules?.find(({ policy }) => policy === activity.cancellationPolicy)?.steps;
+  return { activity, destination: destinations?.find(({ id }) => id === activity.destinationId), schedules, reviews, steps };
 }
 
 export function meta({ loaderData, params, matches, location }: Route.MetaArgs) {
@@ -56,7 +59,7 @@ export function meta({ loaderData, params, matches, location }: Route.MetaArgs) 
 }
 
 
-export default function Activity({ loaderData: { activity, destination, schedules, reviews } }: Route.ComponentProps) {
+export default function Activity({ loaderData: { activity, destination, schedules, reviews, steps } }: Route.ComponentProps) {
   const { t } = useTranslation();
   const language = useLanguage();
   const { revalidate } = useRevalidator();
@@ -66,7 +69,7 @@ export default function Activity({ loaderData: { activity, destination, schedule
   const title = text?.title ?? activity.title;
   const [cover, ...photos] = activity.photos;
   const price = formatMoney(activity.priceAmount, activity.priceCurrency, language);
-  const cancellation = activity.cancellationPolicy && t(`activity.policy.${activity.cancellationPolicy}`);
+  const cancellation = activity.cancellationPolicy && (steps ? cancellationText(steps, language) : t('activity.policyUnavailable'));
   const place = placeOf(destination?.slug);
   const { latitude, longitude } = activity;
   const position = place && latitude != null && longitude != null && isOnChart(place, latitude, longitude)
@@ -123,6 +126,7 @@ export default function Activity({ loaderData: { activity, destination, schedule
             <h2 className="display text-3xl">{t('activity.meetingPoint')}</h2>
             <p className="mt-3 whitespace-pre-line text-lg" {...inWritten}>{text?.meetingPoint}</p>
             {position && <div className="mt-6"><SeaChart place={position.place} language={language} marks={[position.mark]} /></div>}
+            {latitude != null && longitude != null && <div className="mt-4"><Directions latitude={latitude} longitude={longitude} /></div>}
           </section>
           <section id="dates" className="mt-14 scroll-mt-4">
             <h2 className="display mb-4 text-3xl">{t('activity.dates')}</h2>

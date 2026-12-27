@@ -12,13 +12,14 @@ public class SecurityConfig {
     @Bean
     EndpointRules endpointRules() {
         return requests -> requests
-                .requestMatchers(HttpMethod.GET, "/api/v1/activities/*/schedules", "/api/v1/activities/*/schedules/*").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/v1/activities/*/schedules", "/api/v1/activities/*/schedules/*",
+                        "/api/v1/cancellation-policies").permitAll()
                 .requestMatchers("/api/v1/bookings", "/api/v1/bookings/**", "/api/v1/me/bookings").authenticated()
                 .requestMatchers("/api/v1/provider/activities/*/schedules", "/api/v1/provider/schedules",
                         "/api/v1/provider/schedules/**", "/api/v1/provider/bookings",
                         "/api/v1/provider/bookings/**").hasRole("PROVIDER")
                 .requestMatchers("/api/v1/admin/bookings/**", "/api/v1/admin/schedules/**").hasAnyRole("SUPPORT", "ADMIN")
-                .requestMatchers(HttpMethod.GET, "/internal/customers/*/obligations").hasRole("ACCOUNT_CHECKER")
-                .requestMatchers(HttpMethod.POST, "/internal/customers/*/closing").hasRole("ACCOUNT_CHECKER");
+                .requestMatchers(HttpMethod.GET, "/internal/customers/*/obligations", "/internal/providers/*/obligations").hasRole("ACCOUNT_CHECKER")
+                .requestMatchers(HttpMethod.POST, "/internal/customers/*/closing", "/internal/providers/*/closing").hasRole("ACCOUNT_CHECKER");
     }
 }

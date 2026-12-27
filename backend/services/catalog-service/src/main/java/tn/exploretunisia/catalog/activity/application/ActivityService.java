@@ -51,7 +51,7 @@ public class ActivityService {
     public ActivityDetailResponse getPublic(UUID activityId) {
         Activity a = activities.findById(activityId)
                 .filter(found -> found.getStatus().isPubliclyVisible())
-                .filter(found -> providers.findById(found.getProviderId()).filter(ProviderCopy::isSuspended).isEmpty())
+                .filter(found -> providers.findById(found.getProviderId()).filter(ProviderCopy::isAway).isEmpty())
                 .orElseThrow(() -> new ResourceNotFoundException("Activity", activityId));
         ActivityContent live = revisions.findById(a.getLiveRevisionId()).orElseThrow().getContent();
         return new ActivityDetailResponse(a.getId(), a.getProviderId(), work.providerName(a), a.getSlug(), a.getTitle(),

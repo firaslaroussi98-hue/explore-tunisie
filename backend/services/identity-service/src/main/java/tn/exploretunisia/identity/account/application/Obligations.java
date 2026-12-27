@@ -19,12 +19,33 @@ public interface Obligations {
     record Payments(int openPayments, int openRefunds) {
     }
 
+    /**
+     * @param open   not over, or changed so recently that their money may not be written down yet
+     * @param earned over, and the traveler did not get everything back
+     */
+    record Sales(int open, int earned) {
+    }
+
+    /**
+     * @param balance what the site owes the provider, in minor units; below 0 it is the other way round
+     * @param settled how many bookings are in it. Fewer than were earned: the balance is not the last word yet
+     */
+    record Account(long balance, int settled) {
+    }
+
     Bookings bookings(UUID userId);
 
     /** The same answer. When nothing is open, this person cannot book for the next minutes: long enough to close the account. */
     Bookings stopBooking(UUID userId);
 
     Payments payments(UUID userId);
+
+    Sales sales(UUID providerId);
+
+    /** The same answer. When nothing is open, nobody can book with this provider for the next minutes. */
+    Sales stopSelling(UUID providerId);
+
+    Account account(UUID providerId);
 
     /** One of them did not answer, or not clearly. Nothing may be closed then. */
     class UnavailableException extends RuntimeException {

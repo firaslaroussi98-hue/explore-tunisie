@@ -67,8 +67,9 @@ class GatewayValkeyIT {
     void oneVisitorCannotUseUpTheSiteForTheOthers() throws Exception {
         assertThat(get("/fr", null)).isEqualTo(200);
         String visitor = VISITOR.get();
+        // The one above was the first of the 60: when all of these arrive within a second, 59 pass and 141 are refused.
         long refused = IntStream.range(0, 200).parallel().filter(n -> get("/fr", null) == 429).count();
-        assertThat(refused).as("60 at once, then 10 a second").isBetween(50L, 140L);
+        assertThat(refused).as("60 at once, then 10 a second").isBetween(50L, 141L);
         assertThat(get("/api/v1/activities", null)).as("another kind of request").isEqualTo(200);
 
         long busy = IntStream.range(0, 300).parallel().filter(n -> get("/api/v1/activities", visitor + "x") == 429).count();

@@ -48,7 +48,7 @@
 | GET | `/activities` | Search **published** activities. Query: `categoryId`, `destinationId`, `providerId`, `minPrice`, `maxPrice` (millimes), `minDuration`, `maxDuration` (minutes), `people`, `language`, `date` (a day in Tunisia with enough free places), `q` (at most 100 characters), `page`, `size`. With `q` the best match first, otherwise the newest. See [ADR-0019](adr/0019-search-and-free-dates.md). |
 | GET | `/activities/{id}` | Published activity detail with its texts per language and photos. |
 | GET | `/categories` | Active categories (localized names). |
-| GET | `/destinations` | Active destinations. |
+| GET | `/destinations` | Active destinations with their photos, author and licence. |
 | GET | `/destinations/{slug}` | Destination by slug. |
 
 ### Provider — `/api/v1/provider/activities` (role `PROVIDER`, own activities only)
@@ -86,6 +86,9 @@
 | --- | --- | --- |
 | GET | `/categories`, `/destinations` | All that have not ended, also those that begin later, with the number of published activities. |
 | POST | `/categories`, `/destinations` | `{ code, content }` or `{ slug, content }`. `201`. `ADDRESS_TAKEN` when it exists. |
+| GET, POST | `/destinations/{id}/photos` | The photos; announce one with `{ contentType, sizeBytes, content }`: `altFr`, `altAr`, `altEn`, `author`, `licence`, `licenceUrl`, `sourceUrl`, `sortOrder`. Returns an upload link. |
+| POST | `/destinations/{id}/photos/{photoId}/complete` | Check the uploaded photo and show it. |
+| PUT, DELETE | `/destinations/{id}/photos/{photoId}` | `{ version, content }`; take it off the site, into the archive. |
 | PUT | `/categories/{id}`, `/destinations/{id}` | `{ version, content }`: names, summaries, position, order, `validFrom` (empty: today), `validTo` (the first day on which it no longer counts; empty: no end). `RECORD_ENDED` once it is in the archive. |
 
 ### Archive: `/api/v1/admin/archive` (role `SUPER_ADMIN`)
@@ -103,7 +106,7 @@ The same paths exist for what other services keep, see there. A reason is requir
 
 | Method | Path | Description |
 | --- | --- | --- |
-| GET | `/audit-log/<service>` | Newest first. Query: `actor`, `action`, `target`, `from`, `to` (days in Tunisia, both included). |
+| GET | `/audit-log/<service>` | Newest first. Query: `actor`, `action`, `target`, `from`, `to` (days in Tunisia, both included); `afterTime` and `afterId` of the last entry that was read, for the older ones. |
 | GET | `/failed-events/<service>` | Events this service could not handle, oldest first. |
 | POST | `/failed-events/<service>/{id}/retry` | Handle it again, here only. `204`, or `EVENT_FAILED_AGAIN`. |
 | POST | `/failed-events/<service>/{id}/give-up` | `{ reason }`. `204`. |
@@ -125,6 +128,7 @@ The same paths exist for what other services keep, see there. A reason is requir
 | --- | --- | --- |
 | GET | `/activities/{activityId}/schedules` | Sessions that can be booked, with free places and price. At most 200, from the day `from`. |
 | GET | `/activities/{activityId}/schedules/{id}` | One of them. |
+| GET | `/cancellation-policies` | `[{ policy, steps: [{ hours, percent }] }]`: what comes back until so many hours before the start, for new bookings. A booking has its own `cancellationSteps`. |
 
 ### Traveler: `/api/v1` (signed in)
 
@@ -182,7 +186,9 @@ The same paths exist for what other services keep, see there. A reason is requir
 | GET | `/api/v1/admin/archive/accounts` | SUPER_ADMIN | Closed accounts, the latest first. |
 | POST | `/api/v1/admin/archive/accounts/find` | SUPER_ADMIN | `{ email }`, the whole address of a closed account. |
 | POST | `/api/v1/admin/archive/accounts/{id}/restore` | SUPER_ADMIN | `{ reason }`. `204`, `ACCOUNT_NOT_CLOSED`, `ACCOUNT_ERASED`. |
-| GET, PATCH | `/api/v1/provider/profile` | PROVIDER | Business profile of an approved provider. |
+| GET, PATCH | `/api/v1/provider/profile` | PROVIDER | Business profile of an approved provider. A new name becomes `proposedName` until staff decide. |
+| GET | `/api/v1/admin/provider-names` | MODERATOR, ADMIN | New names that wait, oldest first. |
+| POST | `/api/v1/admin/providers/{id}/name/accept`, `/refuse` | MODERATOR, ADMIN | `{ name }`, with `reason` to refuse. `204`, or `NAME_CHANGED`. |
 | GET | `/api/v1/providers/{id}` | public | Name and description of an approved provider. `404` for an applicant or a suspended one. |
 | GET | `/api/v1/me/provider-application` | authenticated | My latest application with its documents. |
 | PUT | `/api/v1/me/provider-application` | authenticated | Create or change my draft. A new one starts after a rejection. |
@@ -222,13 +228,17 @@ Codes: `STAFF_ACCOUNT` (also for oneself), `ACCOUNT_STATE_CONFLICT`, `ACCOUNT_CL
 | POST | `/api/v1/admin/refunds/{refundId}/complete` | FINANCE, ADMIN | `{"note": "..."}`: the money went back. |
 | GET | `/api/v1/provider/earnings`, `/entries` | PROVIDER | What the site owes me, and how it came about. |
 | GET | `/api/v1/provider/earnings/months?from=&to=` | PROVIDER | Sales, commission and what is earned, by the month of the outing. |
+| GET | `/api/v1/provider/earnings/statement?from=&to=&language=` | PROVIDER | Every line of at most 24 months, as CSV. |
+| GET, PUT | `/api/v1/provider/payout-account` | PROVIDER | `{ lastDigits, changedAt, freshLogin }`; change it with `{ holder, number }`, a RIB or a Tunisian IBAN. |
+| POST | `/api/v1/admin/earnings/{providerId}/payout-account/opening` | FINANCE | `{ holder, iban, version, changedAt }`. In the audit log. |
 | GET | `/api/v1/admin/earnings`, `/{providerId}`, `/{providerId}/entries` | FINANCE, ADMIN | The same for each provider. |
-| POST | `/api/v1/admin/earnings/{providerId}/payouts` | FINANCE, ADMIN | `{"amount": 40500, "note": "..."}`: money was sent. `Idempotency-Key` is required. `204`. |
+| POST | `/api/v1/admin/earnings/{providerId}/payouts` | FINANCE, ADMIN | `{"amount": 40500, "note": "...", "accountVersion": 3}`: money was sent, to the bank details with this version. `Idempotency-Key` is required. `204`. |
 | POST | `/api/v1/admin/earnings/payouts/{entryId}/reversal` | FINANCE, ADMIN | `{"note": "..."}`: it was a mistake, or came back. `204`. |
 
 Codes: `PAYMENT_NOT_OPEN`, `PAYMENT_IN_PROGRESS` (a second attempt could make the traveler pay twice), `TOO_MANY_PAYMENT_ATTEMPTS`,
 `PAYMENT_PROVIDER_UNAVAILABLE` (503), `ATTEMPT_ALREADY_CLEAR`, `REFUND_STATE_CONFLICT`, `OWN_PAYMENT`,
-`PAYOUT_ABOVE_BALANCE`, `PAYOUT_ALREADY_REVERSED`, `IDEMPOTENCY_KEY_REUSED`, `OWN_EARNINGS`.
+`PAYOUT_ABOVE_BALANCE`, `PAYOUT_ALREADY_REVERSED`, `IDEMPOTENCY_KEY_REUSED`, `OWN_EARNINGS`, `LOGIN_AGAIN`,
+`INVALID_ACCOUNT_HOLDER`, `INVALID_ACCOUNT_NUMBER`, `PAYOUT_ACCOUNT_CHANGED`.
 
 The simulator signs `X-Sandbox-Signature: t=<seconds>,v1=<hex HMAC-SHA256 of "seconds.body">` over
 `{"eventId", "type", "reference", "attemptId"}`. A message older than five minutes is refused.
@@ -249,6 +259,8 @@ The simulator signs `X-Sandbox-Signature: t=<seconds>,v1=<hex HMAC-SHA256 of "se
 | POST | `/api/v1/provider/reviews/{id}/reply` | PROVIDER | `{ text }`, once. |
 | GET | `/api/v1/admin/reviews/pending`, `/replies/pending`, `/reported` | MODERATOR, ADMIN | What waits for a decision, without author or reporter. |
 | POST | `/api/v1/admin/reviews/{id}/moderation`, `/{id}/reply/moderation` | MODERATOR, ADMIN | `{ status: APPROVED or REJECTED, moderatorNotes }`, only while it is `PENDING`. Notes are for staff only. |
+| GET | `/api/v1/admin/reviews/refused` | MODERATOR, ADMIN | What was refused or removed, the latest decision first. |
+| POST | `/api/v1/admin/reviews/{id}/publication` | MODERATOR, ADMIN | `{ target: REVIEW or REPLY, reason }`: publish it after all. |
 | POST | `/api/v1/admin/reviews/{id}/reports/decision` | MODERATOR, ADMIN | `{ target, reportIds, decision: KEEP or REMOVE, moderatorNotes }`, for the listed reports. |
 | GET | `/api/v1/admin/archive/reviews` | SUPER_ADMIN | Archived reviews, the latest first. |
 | POST | `/api/v1/admin/archive/reviews/{id}/restore` | SUPER_ADMIN | `{ reason }`. `204`, `NOT_ENDED`, `REVIEW_ERASED`, `ACCOUNT_CLOSED`. |
@@ -285,7 +297,8 @@ Content-Type: application/json
   "contactName": "Name of the person who books",
   "contactPhone": "+216 00 000 000",
   "totalAmount": 90000,
-  "cancellationPolicy": "FLEXIBLE"
+  "cancellationPolicy": "FLEXIBLE",
+  "cancellationSteps": [{ "hours": 24, "percent": 100 }]
 }
 ```
 

@@ -130,6 +130,89 @@
         }
       }
     },
+    "/api/v1/admin/destinations/{destinationId}/photos/{photoId}": {
+      "put": {
+        "tags": [
+          "Destinations (admin)"
+        ],
+        "summary": "Change the texts or the order of a photo",
+        "operationId": "describe",
+        "parameters": [
+          {
+            "name": "destinationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "photoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDestinationPhotoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DestinationPhotoResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Destinations (admin)"
+        ],
+        "summary": "Take a photo off the site; it stays in the archive",
+        "operationId": "end",
+        "parameters": [
+          {
+            "name": "destinationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "photoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/v1/admin/categories/{id}": {
       "put": {
         "tags": [
@@ -608,13 +691,129 @@
         }
       }
     },
+    "/api/v1/admin/destinations/{destinationId}/photos": {
+      "get": {
+        "tags": [
+          "Destinations (admin)"
+        ],
+        "summary": "The photos of a destination, in their order; the first one is the cover",
+        "operationId": "list_2",
+        "parameters": [
+          {
+            "name": "destinationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DestinationPhotoResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Destinations (admin)"
+        ],
+        "summary": "Announce a photo; the answer says where the browser sends it",
+        "operationId": "announce_1",
+        "parameters": [
+          {
+            "name": "destinationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnnounceDestinationPhotoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoUploadResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/destinations/{destinationId}/photos/{photoId}/complete": {
+      "post": {
+        "tags": [
+          "Destinations (admin)"
+        ],
+        "summary": "Check the photo that arrived; from then on travelers see it",
+        "operationId": "complete_1",
+        "parameters": [
+          {
+            "name": "destinationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "photoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DestinationPhotoResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/categories": {
       "get": {
         "tags": [
           "Categories (admin)"
         ],
         "summary": "All categories that have not ended, also those that begin later",
-        "operationId": "list_2",
+        "operationId": "list_3",
         "responses": {
           "200": {
             "description": "OK",
@@ -895,7 +1094,7 @@
           "Destinations"
         ],
         "summary": "List active destinations",
-        "operationId": "list_3",
+        "operationId": "list_4",
         "responses": {
           "200": {
             "description": "OK",
@@ -950,7 +1149,7 @@
           "Categories"
         ],
         "summary": "List active activity categories",
-        "operationId": "list_4",
+        "operationId": "list_5",
         "responses": {
           "200": {
             "description": "OK",
@@ -1110,7 +1309,7 @@
         "tags": [
           "Audit log (admin)"
         ],
-        "summary": "What staff did in this service, newest first; both dates are included, in Tunisian time",
+        "summary": "What staff did in this service, newest first; both dates are included, in Tunisian time. With the time and id of the last entry that you have, only older ones",
         "operationId": "find_1",
         "parameters": [
           {
@@ -1154,6 +1353,24 @@
             "schema": {
               "type": "string",
               "format": "date"
+            }
+          },
+          {
+            "name": "afterTime",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "afterId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
             }
           },
           {
@@ -1249,7 +1466,7 @@
           "Activities (staff)"
         ],
         "summary": "List activities; PENDING_REVIEW is the queue of new versions, oldest first",
-        "operationId": "list_5",
+        "operationId": "list_6",
         "parameters": [
           {
             "name": "status",
@@ -2066,6 +2283,130 @@
           }
         }
       },
+      "DestinationPhotoContent": {
+        "type": "object",
+        "properties": {
+          "altFr": {
+            "type": "string",
+            "maxLength": 250,
+            "minLength": 0,
+            "pattern": "[^\\r\\n]*"
+          },
+          "altAr": {
+            "type": "string",
+            "maxLength": 250,
+            "minLength": 0,
+            "pattern": "[^\\r\\n]*"
+          },
+          "altEn": {
+            "type": "string",
+            "maxLength": 250,
+            "minLength": 0,
+            "pattern": "[^\\r\\n]*"
+          },
+          "author": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 0,
+            "pattern": "[^\\r\\n]*"
+          },
+          "licence": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 0,
+            "pattern": "[^\\r\\n]*"
+          },
+          "licenceUrl": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 0,
+            "pattern": "(https://[^\\s\"'<>\\\\]+)?"
+          },
+          "sourceUrl": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 0,
+            "pattern": "(https://[^\\s\"'<>\\\\]+)?"
+          },
+          "sortOrder": {
+            "type": "integer",
+            "format": "int32",
+            "maximum": 1000,
+            "minimum": 0
+          }
+        },
+        "required": [
+          "altAr",
+          "altEn",
+          "altFr",
+          "author",
+          "licence",
+          "sortOrder"
+        ]
+      },
+      "UpdateDestinationPhotoRequest": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "content": {
+            "$ref": "#/components/schemas/DestinationPhotoContent"
+          }
+        },
+        "required": [
+          "content",
+          "version"
+        ]
+      },
+      "DestinationPhotoResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "small": {
+            "type": "string"
+          },
+          "medium": {
+            "type": "string"
+          },
+          "large": {
+            "type": "string"
+          },
+          "altFr": {
+            "type": "string"
+          },
+          "altAr": {
+            "type": "string"
+          },
+          "altEn": {
+            "type": "string"
+          },
+          "author": {
+            "type": "string"
+          },
+          "licence": {
+            "type": "string"
+          },
+          "licenceUrl": {
+            "type": "string"
+          },
+          "sourceUrl": {
+            "type": "string"
+          },
+          "sortOrder": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
       "CategoryContent": {
         "type": "object",
         "properties": {
@@ -2249,6 +2590,27 @@
         "required": [
           "content",
           "slug"
+        ]
+      },
+      "AnnounceDestinationPhotoRequest": {
+        "type": "object",
+        "properties": {
+          "contentType": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "content": {
+            "$ref": "#/components/schemas/DestinationPhotoContent"
+          }
+        },
+        "required": [
+          "content",
+          "contentType",
+          "sizeBytes"
         ]
       },
       "CreateCategoryRequest": {
@@ -2438,6 +2800,12 @@
           },
           "longitude": {
             "type": "number"
+          },
+          "photos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DestinationPhotoResponse"
+            }
           }
         }
       },

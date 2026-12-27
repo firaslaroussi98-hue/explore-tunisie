@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { ActivityContent, ActivityWork, ProviderApplication, ProviderBooking, ProviderSession, SupportBooking } from '@shared/api/types';
+import en from './i18n/en.json';
 import { routes } from './routes';
 
 const draft: ProviderApplication = {
@@ -552,4 +553,41 @@ it('offers no decision about a closed account', async () => {
   open(`/en/admin/users?id=${account.id}`, ['ADMIN'], { [`GET /admin/users/${account.id}`]: { ...account, blocked: true, closed: true } });
   expect(await screen.findByRole('heading', { name: /a@example.test/ })).toHaveTextContent('Closed');
   expect(screen.queryByRole('button', { name: /lock the account/ })).toBeNull();
+});
+
+it('accepts exactly the business name that was read', async () => {
+  open('/en/staff/names', ['MODERATOR'], {
+    'GET /admin/provider-names': { items: [{ providerId: 'p1', name: 'Djerba Kayak', proposedName: 'Djerba Sea', proposedAt: '2026-12-25T10:00:00Z' }], page: 0, totalPages: 1, totalElements: 1 },
+    'POST /admin/providers/p1/name/accept': {},
+  });
+  fireEvent.click(await screen.findByRole('button', { name: 'Approve' }));
+  await waitFor(() => expect(requests).toContain('POST /admin/providers/p1/name/accept'));
+  expect(bodies).toEqual(['{"name":"Djerba Sea"}']);
+});
+
+it('asks for a new login before bank details can be changed', async () => {
+  const answers: Record<string, unknown> = { 'GET /provider/payout-account': { lastDigits: '1234', changedAt: '2026-12-25T10:00:00Z', freshLogin: false } };
+  open('/en/earnings', ['PROVIDER'], answers);
+  expect(await screen.findByRole('link', { name: 'Sign in again' })).toHaveAttribute('href', '/login?action=login&returnTo=%2Fbackoffice%2Fen%2Fearnings');
+  expect(screen.queryByLabelText('Account holder')).toBeNull();
+});
+
+it('opens bank details for finance only, and names their version in the transfer', async () => {
+  const answers = {
+    'GET /admin/earnings/p1': { id: 'p1', businessName: 'Djerba Kayak', balance: 40500, currency: 'TND', accountDigits: '1234' },
+    'POST /admin/earnings/p1/payout-account/opening': { holder: 'Amel', iban: 'TN5910006035183598478831', version: 3, changedAt: '2026-12-25T10:00:00Z' },
+    'POST /admin/earnings/p1/payouts': {},
+  };
+  open('/en/finance/earnings/p1', ['ADMIN'], answers);
+  expect(await screen.findByText(/1234/)).toBeVisible();
+  expect(screen.queryByRole('button', { name: en.payouts.open })).toBeNull();
+  cleanup();
+
+  open('/en/finance/earnings/p1', ['FINANCE'], answers);
+  fireEvent.click(await screen.findByRole('button', { name: en.payouts.open }));
+  expect(await screen.findByText('TN59 1000 6035 1835 9847 8831')).toBeVisible();
+  fireEvent.change(screen.getByLabelText(en.payouts.amount), { target: { value: '40.5' } });
+  fireEvent.change(screen.getByLabelText(en.payouts.note), { target: { value: 'Transfer 12' } });
+  fireEvent.click(screen.getByRole('button', { name: en.payouts.record }));
+  await waitFor(() => expect(bodies).toEqual(['{"amount":40500,"note":"Transfer 12","accountVersion":3}']));
 });

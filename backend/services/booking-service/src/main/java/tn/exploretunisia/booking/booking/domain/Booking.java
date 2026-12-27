@@ -185,12 +185,12 @@ public class Booking {
 
     /** What comes back when the traveler cancels at this moment. */
     public long refundAt(Instant now) {
-        return CancellationTerms.parse(cancellationTerms).refund(totalAmount, sessionStartAt, now);
+        return getCancellationTerms().refund(totalAmount, sessionStartAt, now);
     }
 
     /** Until when {@link #refundAt} stays the same; null once nothing comes back. */
     public Instant refundFalls(Instant now) {
-        return CancellationTerms.parse(cancellationTerms).refundFalls(sessionStartAt, now);
+        return getCancellationTerms().refundFalls(sessionStartAt, now);
     }
 
     public boolean isOwnedBy(UUID candidateCustomerId) {
@@ -247,6 +247,11 @@ public class Booking {
 
     public String getCancellationPolicy() {
         return cancellationPolicy;
+    }
+
+    /** The rule of the day it was booked. */
+    public CancellationTerms getCancellationTerms() {
+        return CancellationTerms.parse(cancellationTerms);
     }
 
     public Instant getSessionStartAt() {

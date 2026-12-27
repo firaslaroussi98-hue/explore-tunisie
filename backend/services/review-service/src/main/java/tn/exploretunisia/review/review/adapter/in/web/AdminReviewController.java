@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import tn.exploretunisia.commons.web.PageResponse;
+import tn.exploretunisia.review.review.adapter.in.web.dto.LaterPublicationRequest;
 import tn.exploretunisia.review.review.adapter.in.web.dto.ModerationDecisionRequest;
 import tn.exploretunisia.review.review.adapter.in.web.dto.ReportDecisionRequest;
 import tn.exploretunisia.review.review.adapter.in.web.dto.StaffReviewResponse;
@@ -49,6 +50,19 @@ public class AdminReviewController {
     public PageResponse<StaffReviewResponse> listReported(@RequestParam(defaultValue = "0") int page,
                                                           @RequestParam(defaultValue = "20") int size) {
         return moderation.listReported(ReviewController.page(page, size));
+    }
+
+    @GetMapping("/refused")
+    @Operation(summary = "List what was refused or removed, the latest decision first")
+    public PageResponse<StaffReviewResponse> listRefused(@RequestParam(defaultValue = "0") int page,
+                                                         @RequestParam(defaultValue = "20") int size) {
+        return moderation.listRefused(ReviewController.page(page, size));
+    }
+
+    @PostMapping("/{reviewId}/publication")
+    @Operation(summary = "Publish a review or an answer that was refused or removed")
+    public StaffReviewResponse publishLater(@PathVariable UUID reviewId, @Valid @RequestBody LaterPublicationRequest request) {
+        return moderation.publishLater(reviewId, request.target(), request.reason());
     }
 
     @PostMapping("/{reviewId}/moderation")

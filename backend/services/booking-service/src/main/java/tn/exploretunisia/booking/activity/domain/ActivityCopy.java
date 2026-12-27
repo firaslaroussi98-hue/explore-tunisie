@@ -2,13 +2,17 @@ package tn.exploretunisia.booking.activity.domain;
 
 import java.util.UUID;
 
-/** What catalog-service last said about a public activity, and whether its provider may work. */
+/**
+ * What catalog-service last said about a public activity.
+ *
+ * @param providerAway suspended, closed, or just closing the account
+ */
 public record ActivityCopy(UUID activityId, UUID providerId, String status, String title, int durationMinutes,
                            int minParticipants, int maxParticipants, long priceAmount, String priceCurrency,
-                           String cancellationPolicy, boolean providerSuspended) {
+                           String cancellationPolicy, boolean providerAway) {
 
     public boolean isBookable() {
-        return "PUBLISHED".equals(status) && !providerSuspended;
+        return "PUBLISHED".equals(status) && !providerAway;
     }
 
     /** Staff approved the price, so a session is never dearer: also not when the approved price fell later. */

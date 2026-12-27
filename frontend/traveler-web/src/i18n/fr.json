@@ -12,7 +12,7 @@
     "account": "Mon compte"
   },
   "footer": {
-    "note": "Projet en cours de développement.",
+    "note": "Activités avec des prestataires locaux vérifiés.",
     "provider": "Proposer vos activités"
   },
   "home": {
@@ -42,8 +42,9 @@
   },
   "credits": {
     "title": "Crédits photos et carte",
-    "changes": "Ces photos viennent de Wikimedia Commons. Nous en avons réduit la taille, et certaines sont recadrées à l’écran. Elles restent sous la licence indiquée.",
-    "coast": "Trait de côte simplifié :"
+    "changes": "Ces photos sont de leurs auteurs, nommés ici ; beaucoup viennent de Wikimedia Commons. Nous en avons réduit la taille, et certaines sont recadrées à l’écran. Elles restent sous la licence indiquée.",
+    "coast": "Trait de côte simplifié :",
+    "source": "Voir l’original"
   },
   "activities": {
     "title": "Activités",
@@ -96,17 +97,14 @@
     "rating": "Note : {{rating}} sur 5",
     "by": "Proposé par",
     "cancellation": "En cas d’annulation",
-    "policy": {
-      "FLEXIBLE": "Remboursement complet jusqu’à 24 h avant",
-      "MODERATE": "Remboursement complet jusqu’à 72 h avant, puis de moitié jusqu’à 24 h avant",
-      "STRICT": "Remboursement de moitié jusqu’à 7 jours avant"
-    },
     "photo": "Photo {{number}} : {{title}}",
     "verified": "Documents vérifiés",
     "price": "Prix",
     "seeDates": "Voir les dates",
     "full": "Complet",
-    "moreDates": "Voir d’autres dates"
+    "moreDates": "Voir d’autres dates",
+    "policyUnavailable": "Les règles d’annulation ne sont pas disponibles pour le moment. Vous les verrez avant de réserver.",
+    "directions": "Voir l’itinéraire sur :"
   },
   "provider": {
     "since": "Prestataire depuis {{date}}",
@@ -148,7 +146,9 @@
       },
       "REFUND_COMPLETED": "Votre remboursement est fait",
       "BOOKING_REMINDER": "Rappel : votre activité approche",
-      "REVIEW_REMINDER": "Donnez votre avis"
+      "REVIEW_REMINDER": "Donnez votre avis",
+      "BOOKING_IN_DOUBT": "Votre activité est suspendue pour le moment. Votre réservation et votre paiement sont gardés, et nous vous écrivons dès que c’est décidé.",
+      "BOOKING_BACK_ON": "Votre activité a bien lieu à la date prévue"
     }
   },
   "common": {
@@ -160,7 +160,8 @@
     "next": "Suivant",
     "page": "Page {{page}} sur {{pages}}",
     "original": "Texte original",
-    "cancel": "Retour"
+    "cancel": "Retour",
+    "newTab": "(nouvel onglet)"
   },
   "error": {
     "notFound": "Cette page n’existe pas",
@@ -186,7 +187,8 @@
     "sum": "{{people}} × {{price}}",
     "total": "Total",
     "submit": "Réserver ces places",
-    "hold": "Vos places sont ensuite gardées pendant 15 minutes. Rien n’est débité à cette étape."
+    "hold": "Vos places sont ensuite gardées pendant 15 minutes. Rien n’est débité à cette étape.",
+    "accept": "En réservant, vous acceptez :"
   },
   "booking": {
     "title": "Votre réservation",
@@ -335,7 +337,8 @@
       "provider": "Les prestataires ne voient plus votre nom ni votre téléphone.",
       "restore": "Votre compte reste dans nos archives. Vous pouvez demander à notre équipe de le rétablir jusqu’au {{date}}.",
       "erased": "Après cette date, vos données personnelles sont effacées pour toujours : nom, e-mail, téléphone et textes de vos avis.",
-      "kept": "Les réservations, les paiements et le journal de sécurité restent, sans votre nom, pour la comptabilité et les statistiques."
+      "kept": "Les réservations, les paiements et le journal de sécurité restent, sans votre nom, pour la comptabilité et les statistiques.",
+      "business": "Si vous êtes prestataire, vos activités quittent le site et votre espace se ferme."
     },
     "signInAgain": "Pour protéger votre compte, connectez-vous de nouveau. Vous avez ensuite cinq minutes pour confirmer.",
     "signIn": "Se connecter de nouveau",
@@ -347,11 +350,35 @@
     "notNow": "Votre compte ne peut pas être fermé pour le moment :",
     "obstacle": {
       "STAFF": "C’est un compte de l’équipe. Le responsable du site le gère.",
-      "PROVIDER": "C’est aussi un compte de prestataire. Contactez notre équipe pour arrêter votre activité.",
+      "PROVIDER": "Votre compte de prestataire est suspendu. Écrivez-nous d’abord.",
       "APPLICATION": "Votre demande de prestataire est en cours de vérification. Attendez la réponse.",
       "UPCOMING_BOOKING": "Vous avez une réservation payée à venir. Annulez-la ou attendez la fin de la sortie.",
       "WAITING_FOR_PAYMENT": "Une réservation attend son paiement, ou un paiement est en cours de vérification. Annulez-la ou attendez son résultat.",
-      "OPEN_REFUND": "Un remboursement est en route. Attendez de l’avoir reçu."
-    }
+      "OPEN_REFUND": "Un remboursement est en route. Attendez de l’avoir reçu.",
+      "PROVIDER_BOOKINGS": "Des voyageurs ont réservé chez vous. Attendez la fin de ces sorties, ou annulez les dates.",
+      "PROVIDER_BALANCE": "Le compte entre vous et le site n’est pas à zéro. Attendez le virement de votre solde, ou écrivez-nous."
+    },
+    "help": "Besoin d’aide ?",
+    "space": "Ouvrir mon espace prestataire"
+  },
+  "legal": {
+    "terms": "Conditions d’utilisation",
+    "privacy": "Données personnelles",
+    "parts": "Sommaire",
+    "version": "Version du {{date}}",
+    "draft": "Ceci est un projet : un avocat ne l’a pas encore approuvé.",
+    "ownerMissing": "(responsable à compléter)"
+  },
+  "contact": {
+    "title": "Contact",
+    "intro": "Une question, un problème avec une réservation ou vos données ? Écrivez-nous, en français, en arabe ou en anglais.",
+    "booking": "Pour une réservation, donnez son numéro. Il est sur sa page :",
+    "email": "E-mail",
+    "phone": "Téléphone",
+    "publisher": "Qui publie ce site",
+    "name": "Nom",
+    "address": "Adresse",
+    "registration": "Registre national des entreprises",
+    "missing": "Pas encore renseigné"
   }
 }

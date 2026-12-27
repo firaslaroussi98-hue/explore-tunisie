@@ -10,6 +10,7 @@ import tn.exploretunisia.booking.schedule.domain.ActivitySchedule;
 import tn.exploretunisia.booking.schedule.domain.ScheduleStatus;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 /** For support staff. It says nothing about who booked. */
@@ -25,6 +26,7 @@ public record SupportBookingResponse(
         long totalAmount,
         String totalCurrency,
         String cancellationPolicy,
+        @Schema(description = "The rule of this booking, the earliest step first") List<CancellationStep> cancellationSteps,
         Instant createdAt,
         @Schema(description = "What the rule gives back now. Only for a paid booking that can be cancelled.") Long refundByRule,
         CancelledBy cancelledBy,
@@ -38,6 +40,7 @@ public record SupportBookingResponse(
     public static SupportBookingResponse of(Booking b, BookingCancellation cancelled, ActivitySchedule session, int paidBookings, Instant now) {
         return new SupportBookingResponse(b.getId(), b.getScheduleId(), b.getActivityTitle(), b.getStatus(), b.getSessionStartAt(),
                 b.getSessionEndAt(), b.getParticipantsCount(), b.getTotalAmount(), b.getTotalCurrency(), b.getCancellationPolicy(),
+                CancellationStep.of(b.getCancellationTerms()),
                 b.getCreatedAt(), b.getStatus() == BookingStatus.CONFIRMED ? b.refundAt(now) : null,
                 cancelled == null ? null : cancelled.getCancelledBy(), cancelled == null ? null : cancelled.getCancelledAt(),
                 cancelled == null ? null : cancelled.getRefundAmount(), session.getStatus(), session.canBeCancelled(now), paidBookings);

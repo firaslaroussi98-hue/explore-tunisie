@@ -60,6 +60,8 @@ class AccountClosingIT {
     /** What booking-service and payment-service answer; empty: they are down. */
     private static volatile String booking;
     private static volatile String payment;
+    private static volatile String sales;
+    private static volatile String owed;
     private static final ConcurrentLinkedQueue<String> ASKED = new ConcurrentLinkedQueue<>();
     private static final HttpServer SERVICES = services();
 
@@ -92,6 +94,8 @@ class AccountClosingIT {
     void nothingIsOpen() {
         booking = NOTHING_BOOKED;
         payment = NOTHING_PAID;
+        sales = "{\"openBookings\": 0, \"earnedBookings\": 0}";
+        owed = "{\"balance\": 0, \"settledBookings\": 0}";
         ASKED.clear();
     }
 
@@ -152,7 +156,7 @@ class AccountClosingIT {
     }
 
     @Test
-    void staffAndProvidersCannotCloseTheirAccountThemselves() throws Exception {
+    void staffSuspendedProvidersAndWaitingApplicantsCannotCloseTheirAccount() throws Exception {
         UUID staff = byName("support1");
         close(as(staff, "SUPPORT", Instant.now(), "support1@example.tn")).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("ACCOUNT_IN_USE"));
@@ -162,10 +166,10 @@ class AccountClosingIT {
             http.perform(post("/api/v1/users/register").with(as(id, "TRAVELER", Instant.now(), id + "@example.test"))
                     .contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isCreated());
             applicant(id, state);
-            boolean free = state.equals("DRAFT") || state.equals("REJECTED");
+            boolean free = List.of("DRAFT", "REJECTED", "ACTIVE").contains(state);
             var answer = http.perform(get(CLOSURE).with(me)).andReturn().getResponse().getContentAsString();
             assertThat(answer).as(state).contains(free ? "\"obstacles\":[]"
-                    : state.equals("ACTIVE") || state.equals("SUSPENDED") ? "\"obstacles\":[\"PROVIDER\"]" : "\"obstacles\":[\"APPLICATION\"]");
+                    : state.equals("SUSPENDED") ? "\"obstacles\":[\"PROVIDER\"]" : "\"obstacles\":[\"APPLICATION\"]");
         }
     }
 
@@ -212,6 +216,51 @@ class AccountClosingIT {
                 .allSatisfy(payload -> assertThat(payload).doesNotContain(email, "Amel"));
         assertThat(jdbc.sql("SELECT action || ' ' || coalesce(detail, '') FROM audit_log WHERE target_id = ? ORDER BY occurred_at")
                 .param(id.toString()).query(String.class).list()).containsExactly("ACCOUNT_CLOSED ", "ACCOUNT_RESTORED Asked by phone");
+    }
+
+    @Test
+    void aProviderLeavesOnceNothingIsBookedAndNothingIsOwed() throws Exception {
+        UUID id = register();
+        RequestPostProcessor me = traveler(id, Instant.now());
+        http.perform(post("/api/v1/users/register").with(me).contentType(MediaType.APPLICATION_JSON).content("{}"));
+        applicant(id, "ACTIVE");
+        sales = "{\"openBookings\": 2, \"earnedBookings\": 0}";
+        owed = "{\"balance\": 85000, \"settledBookings\": 0}";
+        http.perform(get(CLOSURE).with(me)).andExpect(jsonPath("$.obstacles",
+                org.hamcrest.Matchers.containsInAnyOrder("PROVIDER_BOOKINGS", "PROVIDER_BALANCE")));
+        close(me).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ACCOUNT_IN_USE"));
+        sales = "{\"openBookings\": 0, \"earnedBookings\": 3}";
+        owed = "{\"balance\": -5, \"settledBookings\": 3}";
+        close(me).andExpect(status().isConflict());
+        // Nothing is owed only because payment-service has not heard of the third outing yet.
+        owed = "{\"balance\": 0, \"settledBookings\": 2}";
+        close(me).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ACCOUNT_IN_USE"));
+        http.perform(get(CLOSURE).with(me)).andExpect(jsonPath("$.obstacles", org.hamcrest.Matchers.contains("PROVIDER_BALANCE")));
+        for (String unclear : new String[]{null, "{}", "{\"balance\": 0}"}) {
+            owed = unclear;
+            close(me).andExpect(status().isServiceUnavailable());
+        }
+        assertThat(ASKED).as("sales stop only once nothing else is in the way").noneMatch(question -> question.startsWith("POST"));
+        assertThat(providerOf(id)).isEqualTo("ACTIVE");
+
+        owed = "{\"balance\": 0, \"settledBookings\": 3}";
+        close(me).andExpect(status().isOk());
+        assertThat(ASKED).filteredOn(question -> question.startsWith("POST")).hasSize(2).first().asString().contains("/internal/providers/");
+        assertThat(providerOf(id)).isEqualTo("CLOSED");
+        restore(id, "Asked by phone", superAdmin).andExpect(status().isNoContent());
+        assertThat(providerOf(id)).isEqualTo("ACTIVE");
+        close(me).andExpect(status().isOk());
+
+        jdbc.sql("UPDATE user_profile SET valid_from = now() - interval '2 years', valid_to = now() - interval '1 year 1 hour' WHERE keycloak_user_id = ?").param(id).update();
+        erasure.run();
+        assertThat(jdbc.sql("""
+                SELECT concat_ws('|', p.status, p.business_name, p.contact_email, p.phone, p.address, p.registration_number, p.description)
+                  FROM user_profile u JOIN provider_profile p ON p.user_profile_id = u.id WHERE u.keycloak_user_id = ?""").param(id)
+                .query(String.class).single()).isEqualTo("CLOSED|-");
+        assertThat(jdbc.sql("""
+                SELECT o.event_type FROM outbox_event o JOIN provider_profile p ON p.id::text = o.aggregate_id JOIN user_profile u ON u.id = p.user_profile_id
+                 WHERE u.keycloak_user_id = ? ORDER BY o.sequence""").param(id).query(String.class).list())
+                .containsExactly("provider.closed.v1", "provider.reopened.v1", "provider.closed.v1", "provider.erased.v1");
     }
 
     @Test
@@ -278,6 +327,11 @@ class AccountClosingIT {
                 .andExpect(status().isOk());
         assertThat(jdbc.sql("SELECT email FROM user_profile WHERE keycloak_user_id = ?").param(id).query(String.class).single())
                 .isEqualTo("new-" + email);
+    }
+
+    private String providerOf(UUID user) {
+        return jdbc.sql("SELECT p.status FROM provider_profile p JOIN user_profile u ON u.id = p.user_profile_id WHERE u.keycloak_user_id = ?")
+                .param(user).query(String.class).single();
     }
 
     private void applicant(UUID user, String state) {
@@ -369,7 +423,8 @@ class AccountClosingIT {
             server.createContext("/", exchange -> {
                 String path = exchange.getRequestURI().getPath();
                 ASKED.add(exchange.getRequestMethod() + " " + path);
-                String answer = path.startsWith("/booking/internal/customers/") ? booking : payment;
+                boolean aboutProvider = path.contains("/internal/providers/");
+                String answer = path.startsWith("/booking/") ? aboutProvider ? sales : booking : aboutProvider ? owed : payment;
                 boolean allowed = exchange.getRequestHeaders().getFirst("Authorization").startsWith("Bearer ey");
                 byte[] body = (answer == null ? "" : answer).getBytes(StandardCharsets.UTF_8);
                 exchange.getResponseHeaders().set("Content-Type", "application/json");

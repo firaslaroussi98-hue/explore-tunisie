@@ -32,6 +32,7 @@ the decision, and its consequences.
 | [0025](0025-pages-for-administrators.md) | Failed events wait in the service that could not handle them, and administrators run the site without the database | Accepted |
 | [0026](0026-end-dates-instead-of-deletion.md) | Things end on a date instead of being deleted, can be restored for a year, and every change is kept | Accepted |
 | [0027](0027-security-and-reliability.md) | Several layers of protection, and the team hears of a problem first | Accepted |
+| [0028](0028-remaining-limits.md) | Nothing that a visitor, a provider or the team needs is left to a developer | Accepted |
 
 ## Adding an ADR
 

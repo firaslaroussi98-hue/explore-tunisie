@@ -4,8 +4,10 @@ import { api } from '@shared/api/client';
 import type { Earnings } from '@shared/api/types';
 import { formatMoney } from '@shared/format';
 import { useLanguage } from '@shared/useLanguage';
+import { BankDetails } from '../components/BankDetails';
 import { EarningsLines } from '../components/EarningsLines';
 import { Loaded } from '../components/Loaded';
+import { Statement } from '../components/Statement';
 
 const path = '/provider/earnings';
 
@@ -20,6 +22,8 @@ export function EarningsPage() {
         {({ balance, currency }) => <p>{t('earnings.balance')}<strong className="mt-1 block text-4xl font-semibold tabular-nums">{formatMoney(balance, currency, language)}</strong></p>}
       </Loaded>
       <p className="mt-4 max-w-prose">{t('earnings.hint')}</p>
+      <BankDetails />
+      <Statement />
       <EarningsLines path={`${path}/entries`} />
     </div>
   );

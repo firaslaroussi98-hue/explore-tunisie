@@ -47,7 +47,8 @@ public class RouteConfig {
         RouteLocatorBuilder.Builder routes = builder.routes();
         api.route(routes, "payment", to.payment(), "/api/v1/payments/**", "/api/v1/webhooks/payments/*",
                 "/api/v1/admin/payments/**", "/api/v1/admin/refunds", "/api/v1/admin/refunds/**",
-                "/api/v1/provider/earnings", "/api/v1/provider/earnings/entries", "/api/v1/provider/earnings/months", "/api/v1/admin/earnings",
+                "/api/v1/provider/earnings", "/api/v1/provider/earnings/entries", "/api/v1/provider/earnings/months",
+                "/api/v1/provider/earnings/statement", "/api/v1/provider/payout-account", "/api/v1/admin/earnings",
                 "/api/v1/admin/earnings/**");
         api.route(routes, "review", to.review(), "/api/v1/activities/*/reviews",
                 "/api/v1/activities/*/reviews/summary", "/api/v1/reviews", "/api/v1/reviews/**",
@@ -56,7 +57,7 @@ public class RouteConfig {
                 "/api/v1/admin/reviews/**", "/api/v1/admin/archive/reviews", "/api/v1/admin/archive/reviews/**");
         api.route(routes, "notification", to.notification(), "/api/v1/notifications", "/api/v1/notifications/**",
                 "/api/v1/admin/failed-emails", "/api/v1/admin/failed-emails/**");
-        api.route(routes, "booking", to.booking(), "/api/v1/activities/*/schedules", "/api/v1/activities/*/schedules/*",
+        api.route(routes, "booking", to.booking(), "/api/v1/activities/*/schedules", "/api/v1/activities/*/schedules/*", "/api/v1/cancellation-policies",
                 "/api/v1/provider/activities/*/schedules", "/api/v1/provider/schedules",
                 "/api/v1/provider/schedules/**", "/api/v1/provider/bookings",
                 "/api/v1/provider/bookings/**", "/api/v1/me/bookings", "/api/v1/bookings", "/api/v1/bookings/**",
@@ -65,14 +66,16 @@ public class RouteConfig {
                 "/api/v1/categories", "/api/v1/destinations", "/api/v1/destinations/*",
                 "/api/v1/provider/activities", "/api/v1/provider/activities/**", "/api/v1/admin/activities",
                 "/api/v1/admin/activities/**", "/api/v1/admin/categories", "/api/v1/admin/categories/*",
-                "/api/v1/admin/destinations", "/api/v1/admin/destinations/*",
+                "/api/v1/admin/destinations", "/api/v1/admin/destinations/*", "/api/v1/admin/destinations/*/photos",
+                "/api/v1/admin/destinations/*/photos/*", "/api/v1/admin/destinations/*/photos/*/complete",
                 "/api/v1/admin/archive/categories", "/api/v1/admin/archive/categories/**",
                 "/api/v1/admin/archive/destinations", "/api/v1/admin/archive/destinations/**");
         api.route(routes, "identity", to.identity(), "/api/v1/me", "/api/v1/me/closure", "/api/v1/users/register",
                 "/api/v1/me/provider-application", "/api/v1/me/provider-application/**",
                 "/api/v1/providers/*", "/api/v1/provider/profile", "/api/v1/admin/provider-applications",
                 "/api/v1/admin/provider-applications/**", "/api/v1/admin/providers/*/suspend",
-                "/api/v1/admin/providers/*/reactivate", "/api/v1/admin/users/**",
+                "/api/v1/admin/providers/*/reactivate", "/api/v1/admin/provider-names",
+                "/api/v1/admin/providers/*/name/*", "/api/v1/admin/users/**",
                 "/api/v1/admin/archive/accounts", "/api/v1/admin/archive/accounts/**");
         // Front-end servers never receive the session cookie.
         routes.route("backoffice", r -> r.path("/backoffice", "/backoffice/**")

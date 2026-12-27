@@ -32,6 +32,7 @@ import tn.exploretunisia.notification.application.EmailSender;
 import tn.exploretunisia.notification.application.NotificationService;
 import tn.exploretunisia.notification.application.RecipientContacts;
 import tn.exploretunisia.notification.application.StaffAlerts;
+import tn.exploretunisia.notification.application.StaffDigest;
 import tn.exploretunisia.notification.application.StaffDirectory;
 import tn.exploretunisia.notification.application.RecipientContacts.Contact;
 import tn.exploretunisia.notification.domain.Audience;
@@ -69,7 +70,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /** Events from a real Kafka, messages in a real database, and a mail server that can be switched off. */
 @SpringBootTest(properties = {"etx.email.enabled=true", "etx.notification.delivery-interval-ms=3600000",
         "etx.notification.reminder-interval-ms=3600000",
-        "etx.notification.staff-interval-ms=3600000", "etx.disk.interval-ms=3600000", "etx.disk.warn-below-percent=101"})
+        "etx.notification.staff-interval-ms=3600000", "etx.notification.digest-interval-ms=3600000", "etx.notification.digest-after=00:00", "etx.disk.interval-ms=3600000", "etx.disk.warn-below-percent=101"})
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Tag("integration")
@@ -112,6 +113,8 @@ class NotificationServiceIT implements AuditLogContract, FailedEventsContract {
     @Autowired
     private StaffAlerts alerts;
     @Autowired
+    private StaffDigest digest;
+    @Autowired
     private DiskWatch disk;
 
     private final List<Sent> sent = new CopyOnWriteArrayList<>();
@@ -127,7 +130,9 @@ class NotificationServiceIT implements AuditLogContract, FailedEventsContract {
     @BeforeEach
     void people() {
         jdbc.sql("UPDATE notification SET status = 'SKIPPED' WHERE status IN ('PENDING', 'RETRYING')").update();
-        jdbc.sql("DELETE FROM staff_alert").update();
+        for (String table : List.of("staff_alert", "waiting_work", "staff_digest")) {
+            jdbc.sql("DELETE FROM " + table).update();
+        }
         when(staff.membersOf("ADMIN")).thenReturn(Set.of(administrator));
         when(contacts.find(any(), anyBoolean())).thenAnswer(call -> Optional.of(new Contact(call.getArgument(0) + "@example.test", null)));
         doAnswer(call -> {
@@ -483,6 +488,71 @@ class NotificationServiceIT implements AuditLogContract, FailedEventsContract {
         assertThat(waiting("DISK_NEARLY_FULL")).isEqualTo(1);
         alerts.solved(StaffProblem.DISK_NEARLY_FULL);
         assertThat(waiting("DISK_NEARLY_FULL")).as("no email tomorrow about a disk that was enlarged today").isZero();
+    }
+
+    @Test
+    void onceADayEachPartOfTheTeamReadsWhatWaitsForIt() {
+        UUID moderator = UUID.randomUUID();
+        when(staff.membersOf("MODERATOR")).thenReturn(Set.of(moderator));
+        jdbc.sql("UPDATE failed_event SET status = 'GIVEN_UP', closed_at = now() WHERE status = 'OPEN'").update();
+        jdbc.sql("DELETE FROM notification WHERE status = 'FAILED'").update();
+        waits("review-service", "reviews", 3, Instant.now());
+        waits("review-service", "reviews", 9, Instant.now().minus(Duration.ofHours(3))); // counted before, arrives later
+        waits("catalog-service", "activities", 0, Instant.now());
+        waits("booking-service", "dates-in-doubt", 2, Instant.now().minus(Duration.ofDays(2)));
+        waits("identity-service", "provider-names", 1, Instant.now());
+        await().atMost(Duration.ofSeconds(30)).until(() -> jdbc.sql("SELECT count(*) FROM waiting_work WHERE service <> 'notification-service'")
+                .query(Long.class).single() == 4);
+        when(staff.membersOf("MODERATOR")).thenThrow(new EmailSendException("identity-service is down"));
+        digest.tell();
+        doReturn(Set.of(moderator)).when(staff).membersOf("MODERATOR");
+        digest.tell();
+        digest.tell();
+        delivery.sendWaiting();
+        assertThat(sent).as("nothing waits for the others").extracting(Sent::to).containsExactly(moderator + "@example.test");
+        assertThat(sentTo(moderator).text()).contains("Avis et réponses à vérifier : 3", "Nouveaux noms à vérifier : 1", "/backoffice/fr")
+                .doesNotContain("Activités");
+
+        jdbc.sql("UPDATE staff_digest SET sent_on = sent_on - 1").update();
+        digest.tell();
+        assertThat(emailStatus(moderator)).as("the next day").hasSize(2);
+    }
+
+    private void waits(String service, String work, int count, Instant at) {
+        kafka.send("operations.waiting.v1", service + ":" + work, event("work.counted.v1", 1, at,
+                "{\"service\":\"%s\",\"work\":\"%s\",\"count\":%d}".formatted(service, work, count)));
+    }
+
+    @Test
+    void aSuspensionIsToldToWhoPaidUnlessTheBookingIsCancelled() {
+        send(booking("booking.confirmed.v1", 2, "CONFIRMED", ""));
+        send(booking("booking.in-doubt.v1", 2, "CONFIRMED", "")); // the booking itself did not change
+        send(booking("booking.back-on.v1", 2, "CONFIRMED", ""));
+        awaitMessages(traveler, Audience.TRAVELER, NotificationType.BOOKING_CONFIRMED, NotificationType.BOOKING_IN_DOUBT,
+                NotificationType.BOOKING_BACK_ON);
+        delivery.sendWaiting();
+        assertThat(sent).filteredOn(one -> one.to().startsWith(traveler.toString())).hasSize(3);
+
+        send(booking("booking.cancelled.v1", 3, "CANCELLED", ",\"cancelledBy\":\"SUPPORT\",\"refundAmount\":91000"));
+        send(booking("booking.in-doubt.v1", 2, "CONFIRMED", ""));
+        send(booking("booking.completed.v1", 4, "COMPLETED", ""));
+        awaitMessages(traveler, Audience.TRAVELER, NotificationType.BOOKING_CONFIRMED, NotificationType.BOOKING_IN_DOUBT,
+                NotificationType.BOOKING_BACK_ON, NotificationType.BOOKING_CANCELLED, NotificationType.REVIEW_REMINDER);
+        assertThat(types(providerUser, Audience.PROVIDER)).doesNotContain(NotificationType.BOOKING_IN_DOUBT);
+    }
+
+    @Test
+    void aProviderHearsAboutTheNameAndTheForgottenApplication() {
+        identity("provider.name-accepted.v1", 2);
+        identity("provider.name-refused.v1", 3);
+        kafka.send("identity.provider.v1", provider.toString(), event("provider.application.reminder.v1", 3, Instant.now(),
+                "{\"providerId\":\"%s\",\"userId\":\"%s\",\"documentsUntil\":\"2027-12-27T10:00:00Z\"}".formatted(provider, providerUser)));
+        kafka.send("payment.provider.v1", provider.toString(), event("provider.payout-account-changed.v1", 1, Instant.now(), "{\"providerId\":\"" + provider + "\"}"));
+        awaitMessages(providerUser, Audience.PROVIDER, NotificationType.PROVIDER_NAME_ACCEPTED, NotificationType.PROVIDER_NAME_REFUSED,
+                NotificationType.PROVIDER_BANK_DETAILS_CHANGED,
+                NotificationType.PROVIDER_DOCUMENTS_REMINDER);
+        delivery.sendWaiting();
+        assertThat(sent).hasSize(4).anySatisfy(one -> assertThat(one.email().text()).contains("décembre 2027"));
     }
 
     private void awaitProblem(String problem, int count) {

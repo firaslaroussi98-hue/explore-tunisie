@@ -23,6 +23,7 @@ export function EarningsLines({ path, action }: { path: string; action?: (line: 
             </p>
             {line.activityAt && <p>{t('earnings.outing', { date: formatDateTime(line.activityAt, language) })}</p>}
             {line.bookingId && <p className="text-sm text-muted">{t('finance.booking')} <span dir="ltr" className="break-all">{line.bookingId}</span></p>}
+            {line.accountDigits && <p>{t('earnings.sentTo')} <span dir="ltr">•••• {line.accountDigits}</span></p>}
             {line.note && <p><bdi>{line.note}</bdi></p>}
             <p className="text-sm text-muted">{formatDateTime(line.occurredAt, language)}</p>
             {action?.(line)}

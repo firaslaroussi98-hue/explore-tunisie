@@ -1,10 +1,21 @@
 package tn.exploretunisia.commons.security;
 
+import java.util.Set;
+import java.util.stream.Collectors;
+
+import com.nimbusds.jose.JWSAlgorithm;
+import com.nimbusds.jose.jwk.source.JWKSetBasedJWKSource;
+import com.nimbusds.jose.proc.JWSVerificationKeySelector;
+import com.nimbusds.jose.proc.SecurityContext;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.security.autoconfigure.actuate.web.servlet.ManagementWebSecurityAutoConfiguration;
+import org.springframework.boot.security.oauth2.server.resource.autoconfigure.JwkSetUriJwtDecoderBuilderCustomizer;
 import org.springframework.boot.security.oauth2.server.resource.autoconfigure.OAuth2ResourceServerAutoConfiguration;
+import org.springframework.boot.security.oauth2.server.resource.autoconfigure.OAuth2ResourceServerProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -22,6 +33,7 @@ import org.springframework.security.web.SecurityFilterChain;
  */
 @AutoConfiguration(before = {OAuth2ResourceServerAutoConfiguration.class, ManagementWebSecurityAutoConfiguration.class})
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
+@EnableConfigurationProperties(OAuth2ResourceServerProperties.class)
 @EnableWebSecurity
 @EnableMethodSecurity
 public class ServiceSecurityAutoConfiguration {
@@ -49,6 +61,24 @@ public class ServiceSecurityAutoConfiguration {
                 .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt ->
                         jwt.jwtAuthenticationConverter(new KeycloakJwtConverter())))
                 .build();
+    }
+
+    /** Closed with the application, because it fetches the keys in the background. */
+    @Bean(destroyMethod = "close")
+    @ConditionalOnProperty("spring.security.oauth2.resourceserver.jwt.jwk-set-uri")
+    JWKSetBasedJWKSource<SecurityContext> loginKeys(OAuth2ResourceServerProperties properties) {
+        return LoginKeys.from(properties.getJwt().getJwkSetUri());
+    }
+
+    /** Only changes where the keys come from. Issuer, audience, type and times are still checked as Spring does. */
+    @Bean
+    @ConditionalOnProperty("spring.security.oauth2.resourceserver.jwt.jwk-set-uri")
+    JwkSetUriJwtDecoderBuilderCustomizer loginKeysCustomizer(JWKSetBasedJWKSource<SecurityContext> loginKeys,
+                                                             OAuth2ResourceServerProperties properties) {
+        Set<JWSAlgorithm> algorithms = properties.getJwt().getJwsAlgorithms().stream()
+                .map(JWSAlgorithm::parse).collect(Collectors.toSet());
+        return decoder -> decoder.jwtProcessorCustomizer(processor ->
+                processor.setJWSKeySelector(new JWSVerificationKeySelector<>(algorithms, loginKeys)));
     }
 
     @Bean

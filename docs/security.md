@@ -17,7 +17,8 @@ token that it sends back in `X-XSRF-TOKEN` on every write. See [ADR-0010](adr/00
 ## Who may do what
 
 Each service validates the token (signature, issuer, audience) and checks access again. The gateway's
-checks are only a first filter.
+checks are only a first filter. While Keycloak does not answer, a service uses its last known public keys, at most ten minutes after
+it got them ([ADR-0028](adr/0028-remaining-limits.md)).
 
 - **Role:** every endpoint is denied unless the service lists it in `EndpointRules`. A test fails when a
   controller method has no rule ([ADR-0011](adr/0011-no-security-switch.md)).
@@ -78,12 +79,15 @@ or the name of the photographer; the original stays private. See [ADR-0017](adr/
 
 - Reviews show no name: only the month of the outing. Neither the provider nor the staff see who wrote or reported one, and its author never sees
   the notes of the staff. A review that its author takes back leaves the site at once, and its words are erased after a year.
-- A traveler can close the account, after signing in again. The login stops at once. The personal details stay in the archive for a year, then a
+- A traveler or a provider can close the account, after signing in again. The login stops at once. The personal details stay in the archive for a year, then a
   job erases them; bookings, payments and logs stay with only the number of the account. Backups keep erased data until they expire.
 - The site never sees a password: Keycloak's own pages change the password and the email, and a new email counts once its link is opened.
 - The email of a profile is the one Keycloak verified. It cannot be sent in a request.
 - Only notification-service may ask for the address of someone or for the members of the team (`/internal/contacts`, `/internal/staff`, role `CONTACT_READER`), and the gateway
   never forwards those paths. It does not store or log the address. Emails to providers never name a traveler.
+- Bank details of providers are encrypted one by one, with a key outside the database. The provider sees the last digits, only finance opens the rest, and every
+  opening is in the audit log. A change needs a fresh login and is told by email. See [ADR-0028](adr/0028-remaining-limits.md).
+- The documents of a refused application are deleted after 90 days, and those of one that was never sent after 90 days without a change.
 - A draft is visible to its provider and to staff. Public answers and events contain approved content only.
 - Tokens, personal data and payment payloads are never logged. Logs carry a correlation ID.
 - Passwords in the Compose file and the realm are for development only.
@@ -93,6 +97,9 @@ or the name of the photographer; the original stays private. See [ADR-0017](adr/
 Trivy looks for known vulnerabilities in the libraries and in our images, and for secrets in the code; `npm audit` checks the sites; CodeQL reads our
 code for dangerous patterns. Any finding that has a repair stops the pipeline. Dependabot proposes updates. The actions of the pipeline are
 fixed to one exact version each.
+
+GitHub protects `main` (ruleset "Protect main"): nobody can delete it or rewrite its history, and a commit gets in only when all five jobs of the
+pipeline passed on exactly that commit. So a merge goes to its milestone branch first. Who renames a job changes the ruleset too.
 
 ## Not done yet
 

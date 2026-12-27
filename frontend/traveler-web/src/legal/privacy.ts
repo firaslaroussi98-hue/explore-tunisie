@@ -1,0 +1,75 @@
+import type { Language } from '@shared/languages';
+import type { Part } from '.';
+
+/** What the site really keeps. Change it together with docs/security.md. A lawyer must approve it: see docs/legal-questions.md. */
+export const privacy: Record<Language, Part[]> = {
+  fr: [
+    { title: 'Qui est responsable', text: ['{owner} est responsable des données personnelles sur {site}. La page Contact dit comment nous écrire.'] },
+    { title: 'Ce que nous gardons, et pourquoi', points: [
+      'Votre compte : nom, e-mail et langue, pour vous reconnaître et vous écrire.',
+      'Vos réservations : la date, le nombre de personnes, et le nom et le téléphone de la personne à contacter, pour que la sortie ait lieu.',
+      'Vos paiements : le montant, la date et le résultat. Le numéro de votre carte reste chez le partenaire de paiement.',
+      'Vos avis : la note et le texte, publiés sans votre nom.',
+      'Pour les prestataires : les informations de l’entreprise, les documents de vérification et les coordonnées bancaires, pour vérifier l’activité et envoyer les revenus.',
+      'Un journal de sécurité : les connexions et les décisions de l’équipe, pour trouver les abus.'] },
+    { title: 'Qui peut les voir', points: [
+      'Le prestataire voit le nom et le téléphone de la personne à contacter, seulement quand la réservation est confirmée.',
+      'Dans notre équipe, chacun ne voit que ce que demande son travail. Seules les personnes des finances ouvrent les coordonnées bancaires, et chaque ouverture est notée.',
+      'Le partenaire de paiement et la société qui achemine nos e-mails reçoivent ce qu’il leur faut, rien de plus.',
+      'Nous ne vendons aucune donnée. Le site n’a ni publicité ni outil qui vous suit.'] },
+    { title: 'Cookies', text: ['Le site utilise seulement les cookies nécessaires pour rester connecté et protéger les formulaires. Le lien vers une carte ouvre un autre site, avec ses propres règles ; rien ne lui est envoyé avant votre clic.'] },
+    { title: 'Combien de temps', points: [
+      'Quand vous fermez votre compte, il part dans nos archives pendant un an, pour pouvoir être rétabli. Ensuite votre nom, votre e-mail, votre téléphone et les textes de vos avis sont effacés. Les réservations et les paiements restent sans votre nom.',
+      'Un avis que vous retirez quitte le site tout de suite ; son texte est effacé après un an.',
+      'Les documents d’une demande refusée sont supprimés après 90 jours, et ceux d’une demande jamais envoyée après 90 jours sans changement.',
+      'Les traces de connexion sont gardées 90 jours.'] },
+    { title: 'Vos droits', text: ['Vous pouvez voir et corriger vos données, vous opposer à leur usage et demander leur effacement. Votre nom, votre e-mail et votre mot de passe se changent dans « Mon compte », où vous pouvez aussi fermer le compte. Pour le reste, écrivez-nous. Vous pouvez aussi saisir l’Instance nationale de protection des données personnelles (INPDP).'] },
+    { title: 'Comment nous les protégeons', text: ['Les échanges avec le site sont chiffrés, l’équipe se connecte en deux étapes, et les documents et coordonnées bancaires sont gardés à part. Les coordonnées bancaires sont en plus chiffrées une par une.'] },
+  ],
+  ar: [
+    { title: 'من المسؤول', text: ['{owner} هو المسؤول عن المعطيات الشخصية على {site}. تبيّن صفحة الاتصال كيف تكتب إلينا.'] },
+    { title: 'ما نحتفظ به ولماذا', points: [
+      'حسابك: الاسم والبريد الإلكتروني واللغة، للتعرف عليك والكتابة إليك.',
+      'حجوزاتك: الموعد وعدد الأشخاص واسم وهاتف الشخص الذي نتصل به، حتى تتم الرحلة.',
+      'مدفوعاتك: المبلغ والتاريخ والنتيجة. يبقى رقم بطاقتك عند شريك الدفع.',
+      'تقييماتك: الدرجة والنص، ويُنشران دون اسمك.',
+      'لمقدمي الأنشطة: معلومات المؤسسة ووثائق التحقق والبيانات البنكية، للتحقق من النشاط وإرسال المداخيل.',
+      'سجل أمان: عمليات الدخول وقرارات الفريق، لكشف التجاوزات.'] },
+    { title: 'من يمكنه رؤيتها', points: [
+      'يرى مقدم النشاط اسم وهاتف الشخص الذي نتصل به، فقط بعد تأكيد الحجز.',
+      'في فريقنا لا يرى كل شخص إلا ما يتطلبه عمله. لا يفتح البيانات البنكية إلا المكلفون بالمالية، وتُسجَّل كل عملية فتح.',
+      'يستلم شريك الدفع والشركة التي توصل رسائلنا ما يحتاجان إليه فقط.',
+      'لا نبيع أي معطيات. لا توجد في الموقع إعلانات ولا أدوات تتبع.'] },
+    { title: 'ملفات تعريف الارتباط', text: ['لا يستعمل الموقع إلا الملفات اللازمة لإبقائك متصلًا وحماية الاستمارات. رابط الخريطة يفتح موقعًا آخر له قواعده، ولا يُرسل إليه شيء قبل أن تضغط عليه.'] },
+    { title: 'إلى متى', points: [
+      'عندما تغلق حسابك ينتقل إلى أرشيفنا لمدة سنة حتى تمكن استعادته. بعد ذلك يُمحى اسمك وبريدك الإلكتروني وهاتفك ونصوص تقييماتك. وتبقى الحجوزات والمدفوعات دون اسمك.',
+      'التقييم الذي تسحبه يختفي من الموقع فورًا، ويُمحى نصه بعد سنة.',
+      'تُحذف وثائق الطلب المرفوض بعد 90 يومًا، ووثائق الطلب الذي لم يُرسل بعد 90 يومًا دون تغيير.',
+      'تُحفظ آثار الدخول 90 يومًا.'] },
+    { title: 'حقوقك', text: ['يمكنك الاطلاع على معطياتك وتصحيحها والاعتراض على استعمالها وطلب محوها. تغيّر اسمك وبريدك وكلمة السر في «حسابي»، حيث يمكنك أيضًا إغلاق الحساب. ولما عدا ذلك اكتب إلينا. ويمكنك أيضًا اللجوء إلى الهيئة الوطنية لحماية المعطيات الشخصية.'] },
+    { title: 'كيف نحميها', text: ['الاتصال بالموقع مشفّر، ويسجّل الفريق دخوله على مرحلتين، وتُحفظ الوثائق والبيانات البنكية منفصلة. والبيانات البنكية مشفّرة أيضًا واحدة بواحدة.'] },
+  ],
+  en: [
+    { title: 'Who is responsible', text: ['{owner} is responsible for the personal data on {site}. The Contact page says how to write to us.'] },
+    { title: 'What we keep, and why', points: [
+      'Your account: name, email and language, to recognise you and write to you.',
+      'Your bookings: the date, the number of people, and the name and phone of the contact person, so that the outing can take place.',
+      'Your payments: the amount, the date and the result. The number of your card stays with the payment partner.',
+      'Your reviews: the rating and the text, published without your name.',
+      'For providers: the details of the business, the documents for our check and the bank details, to check the activity and send the earnings.',
+      'A security log: logins and decisions of the team, to find abuse.'] },
+    { title: 'Who can see it', points: [
+      'The provider sees the name and phone of the contact person, only once the booking is confirmed.',
+      'In our team, everyone sees only what their work needs. Only finance opens bank details, and each opening is written down.',
+      'The payment partner and the company that carries our emails receive what they need, nothing more.',
+      'We sell no data. The site has no advertising and no tool that follows you.'] },
+    { title: 'Cookies', text: ['The site uses only the cookies that keep you signed in and protect the forms. The link to a map opens another site with its own rules; nothing is sent to it before you click.'] },
+    { title: 'For how long', points: [
+      'When you close your account, it stays in our archive for a year so that it can be restored. Then your name, email, phone and the texts of your reviews are erased. Bookings and payments stay without your name.',
+      'A review that you take back leaves the site at once; its text is erased after a year.',
+      'The documents of a refused application are deleted after 90 days, and those of an application that was never sent after 90 days without a change.',
+      'Traces of logins are kept for 90 days.'] },
+    { title: 'Your rights', text: ['You can see and correct your data, object to its use and ask us to erase it. You change your name, email and password in “My account”, where you can also close the account. For anything else, write to us. You can also turn to the Tunisian data protection authority (INPDP).'] },
+    { title: 'How we protect it', text: ['The connection to the site is encrypted, the team signs in with two steps, and documents and bank details are kept apart. Bank details are also encrypted one by one.'] },
+  ],
+};

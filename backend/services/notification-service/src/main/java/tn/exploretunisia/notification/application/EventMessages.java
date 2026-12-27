@@ -53,6 +53,18 @@ public class EventMessages {
         if (!processed.isNew(fact.eventId())) {
             return;
         }
+        NotificationType doubt = switch (fact.type()) {
+            case "booking.in-doubt.v1" -> NotificationType.BOOKING_IN_DOUBT;
+            case "booking.back-on.v1" -> NotificationType.BOOKING_BACK_ON;
+            default -> null;
+        };
+        if (doubt != null) {
+            // The booking itself did not change. It may have been cancelled in the same moment.
+            if (copies.booking(booking.bookingId()).map(BookingCopy::status).filter(status -> !CONFIRMED.equals(status)).isEmpty()) {
+                tell(fact, booking, doubt, NotificationDetails.ofBooking(booking));
+            }
+            return;
+        }
         // Who books in the last hours has just read the confirmation: no reminder.
         Instant remindAt = booking.startAt().minus(remindBefore);
         boolean remind = CONFIRMED.equals(booking.status()) && fact.occurredAt().isBefore(remindAt);
@@ -110,7 +122,8 @@ public class EventMessages {
                 details.withAmount(amount, currency), until(fact));
     }
 
-    public void providerChanged(Fact fact, UUID providerId, long version, UUID userId) {
+    /** @param documentsUntil only of a reminder */
+    public void providerChanged(Fact fact, UUID providerId, long version, UUID userId, Instant documentsUntil) {
         if (!processed.isNew(fact.eventId()) || !copies.saveProvider(providerId, version, userId)) {
             return;
         }
@@ -120,10 +133,20 @@ public class EventMessages {
             case "provider.application.changes-requested.v1" -> NotificationType.PROVIDER_CHANGES_REQUESTED;
             case "provider.suspended.v1" -> NotificationType.PROVIDER_SUSPENDED;
             case "provider.reactivated.v1" -> NotificationType.PROVIDER_REACTIVATED;
+            case "provider.name-accepted.v1" -> NotificationType.PROVIDER_NAME_ACCEPTED;
+            case "provider.name-refused.v1" -> NotificationType.PROVIDER_NAME_REFUSED;
+            case "provider.application.reminder.v1" -> NotificationType.PROVIDER_DOCUMENTS_REMINDER;
             default -> null; // they changed it themselves
         };
         if (type != null) {
-            notifications.tell(userId, type, null, NotificationDetails.none(), until(fact));
+            notifications.tell(userId, type, null, documentsUntil == null ? NotificationDetails.none()
+                    : NotificationDetails.ofDeadline(documentsUntil), until(fact));
+        }
+    }
+
+    public void bankDetailsChanged(Fact fact, UUID providerId) {
+        if (processed.isNew(fact.eventId())) {
+            tellProvider(fact, providerId, NotificationType.PROVIDER_BANK_DETAILS_CHANGED, NotificationDetails.none());
         }
     }
 
@@ -158,7 +181,7 @@ public class EventMessages {
             return;
         }
         switch (fact.type()) {
-            case "account.closed.v1" -> notifications.sayGoodbye(user, language, NotificationDetails.ofClosure(until), until(fact));
+            case "account.closed.v1" -> notifications.sayGoodbye(user, language, NotificationDetails.ofDeadline(until), until(fact));
             case "account.erased.v1" -> notifications.forget(user);
             case "account.restored.v1" -> {
                 // They asked for it and are told by whoever did it.

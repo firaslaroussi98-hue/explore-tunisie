@@ -272,6 +272,7 @@ services:
       COMMISSION_PERCENT: ${COMMISSION_PERCENT:-15}
       PAYMENT_SANDBOX_REFUNDS_IN_PART: ${PAYMENT_SANDBOX_REFUNDS_IN_PART:-true}
       PAYMENT_SANDBOX_SECRET: ${PAYMENT_SANDBOX_SECRET:-local-simulator-only}
+      PAYOUT_ACCOUNT_KEY: ${PAYOUT_ACCOUNT_KEY:-6465762d6f6e6c792d7061796f75742d6163636f756e742d6b65792d33326279}
 
   review-service:
     <<: *service
@@ -297,6 +298,7 @@ services:
       SMTP_HOST: mailpit
       PUBLIC_URL: http://localhost:8080
       SITE_NAME: ${SITE_NAME:-Explore Tunisia}
+      CONTACT_EMAIL: ${CONTACT_EMAIL:-contact@example.test}
       IDENTITY_SERVICE_URL: http://identity-service:8084
       KEYCLOAK_TOKEN_URL: http://keycloak:8080/realms/explore-tunisia/protocol/openid-connect/token
 
@@ -341,6 +343,12 @@ services:
       KEYCLOAK_PUBLIC_URL: http://localhost:${KEYCLOAK_PORT:-8081}
       PUBLIC_URL: http://localhost:8080
       SITE_NAME: ${SITE_NAME:-Explore Tunisia}
+      CONTACT_EMAIL: ${CONTACT_EMAIL:-contact@example.test}
+      CONTACT_PHONE: ${CONTACT_PHONE:-}
+      OWNER_NAME: ${OWNER_NAME:-}
+      OWNER_ADDRESS: ${OWNER_ADDRESS:-}
+      OWNER_REGISTRATION: ${OWNER_REGISTRATION:-}
+      LEGAL_TEXTS_APPROVED: ${LEGAL_TEXTS_APPROVED:-}
 
   # For providers and staff: static files.
   backoffice:

@@ -1,6 +1,6 @@
 import { createHmac } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 const keycloak = process.env.E2E_KEYCLOAK_URL ?? 'http://localhost:8081';
 const password = 'Dev-password-1';
@@ -186,6 +186,18 @@ export async function openSession(provider: Page, activity: string, day: string,
     [{ id }] = await send<[{ id: string }]>(provider, 'POST', `/provider/activities/${activity}/schedules`, { startAt: `${day}T09:30:00`, capacity, repeatWeeks: 0 });
   }).toPass({ timeout: 30_000 });
   return id;
+}
+
+/** What was just changed. The public pages share their answers for a second, so the first look may still be the old one. */
+export async function expectOnSite(page: Page, text: Locator, count = 1) {
+  await expect(async () => {
+    await page.reload();
+    await expect(text).toHaveCount(count, { timeout: 1_000 });
+  }).toPass({ timeout: 20_000 });
+}
+
+export async function expectGone(page: Page, address: string) {
+  await expect.poll(async () => (await page.request.get(address)).status(), { timeout: 10_000 }).toBe(404);
 }
 
 export async function expectAccessible(page: Page) {
