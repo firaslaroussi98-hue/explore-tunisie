@@ -9,7 +9,7 @@ import java.util.UUID;
 /**
  * The whole state, without the words and without the traveler.
  *
- * @param rating empty once the review is deleted
+ * @param rating empty while the review is DELETED
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record ReviewEventPayload(
@@ -22,6 +22,6 @@ public record ReviewEventPayload(
 ) {
     public static ReviewEventPayload of(Review review) {
         return new ReviewEventPayload(review.getId(), review.getActivityId(), review.getProviderId(),
-                review.getActivityTitle(), review.getRating(), review.getModerationStatus());
+                review.getActivityTitle(), review.isDeleted() ? null : review.getRating(), review.getModerationStatus());
     }
 }

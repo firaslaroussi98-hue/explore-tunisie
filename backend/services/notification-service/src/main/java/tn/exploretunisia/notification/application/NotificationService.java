@@ -50,14 +50,36 @@ public class NotificationService {
             log.info("A message {} is too old to be told", type);
             return;
         }
+        if (copies.isClosed(recipient)) {
+            return; // nobody could read it, and they asked to be left alone
+        }
         notifications.save(Notification.inApp(recipient, type, details, now));
         if (type.isEmailed()) {
-            Notification email = Notification.email(recipient, type, language, details, until, now);
-            if (!emailEnabled) {
-                email.skip("Emails are switched off", now);
-            }
-            notifications.save(email);
+            saveEmail(recipient, type, language, details, until, now);
         }
+    }
+
+    private void saveEmail(UUID recipient, NotificationType type, String language, NotificationDetails details, Instant until, Instant now) {
+        Notification email = Notification.email(recipient, type, language, details, until, now);
+        if (!emailEnabled) {
+            email.skip("Emails are switched off", now);
+        }
+        notifications.save(email);
+    }
+
+    /** One last email; what was still waiting is not sent any more. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void sayGoodbye(UUID user, String language, NotificationDetails details, Instant until) {
+        Instant now = Instant.now(clock);
+        notifications.skipWaiting(user, "The account was closed", now);
+        if (now.isBefore(until)) {
+            saveEmail(user, NotificationType.ACCOUNT_CLOSED, language, details, until, now);
+        }
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void forget(UUID user) {
+        notifications.deleteOf(user);
     }
 
     @Transactional(readOnly = true)

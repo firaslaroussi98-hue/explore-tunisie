@@ -388,6 +388,45 @@
         }
       }
     },
+    "/api/v1/provider/earnings/months": {
+      "get": {
+        "tags": [
+          "provider-earnings-controller"
+        ],
+        "summary": "What I earned, by the month of the outing. At most 24 months; those without earnings are left out.",
+        "operationId": "months",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/EarningsMonthsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/provider/earnings/entries": {
       "get": {
         "tags": [
@@ -568,6 +607,96 @@
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/PageResponseAttemptResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/history/payment-service": {
+      "get": {
+        "tags": [
+          "History (super administrator)"
+        ],
+        "summary": "Earlier versions of the records of this service, newest first; both dates are included, in Tunisian time",
+        "operationId": "find",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "record",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "actor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0,
+              "maximum": 100000,
+              "minimum": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageResponseVersion"
                 }
               }
             }
@@ -763,7 +892,7 @@
           "Audit log (admin)"
         ],
         "summary": "What staff did in this service, newest first; both dates are included, in Tunisian time",
-        "operationId": "find",
+        "operationId": "find_1",
         "parameters": [
           {
             "name": "actor",
@@ -1018,6 +1147,40 @@
           }
         }
       },
+      "EarningsMonthsResponse": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "months": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Month"
+            }
+          }
+        }
+      },
+      "Month": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string"
+          },
+          "sales": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "commission": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "earned": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
       "LedgerEntryResponse": {
         "type": "object",
         "properties": {
@@ -1255,6 +1418,72 @@
           },
           "hasNext": {
             "type": "boolean"
+          }
+        }
+      },
+      "PageResponseVersion": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Version"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hasNext": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Version": {
+        "type": "object",
+        "properties": {
+          "table": {
+            "type": "string"
+          },
+          "recordId": {
+            "type": "string"
+          },
+          "operation": {
+            "type": "string"
+          },
+          "validFrom": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "validTo": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "changedBy": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "changed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": {}
           }
         }
       },

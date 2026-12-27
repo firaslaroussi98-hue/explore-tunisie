@@ -41,6 +41,8 @@ public class ServiceSecurityAutoConfiguration {
                             "/swagger-ui.html").permitAll();
                     // The pages that every service has for the administrators, see AuditLogController and FailedEventController.
                     requests.requestMatchers("/api/v1/admin/audit-log/**", "/api/v1/admin/failed-events/**").hasRole("ADMIN");
+                    // What has ended, and the earlier versions of every record.
+                    requests.requestMatchers("/api/v1/admin/archive/**", "/api/v1/admin/history/**").hasRole("SUPER_ADMIN");
                     rules.apply(requests);
                     requests.anyRequest().denyAll();
                 })

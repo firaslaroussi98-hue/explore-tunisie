@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
 const good = ['APPROVED', 'ACTIVE', 'READY', 'PUBLISHED', 'CONFIRMED', 'COMPLETED', 'OPEN'];
-const bad = ['REJECTED', 'SUSPENDED', 'CANCELLED', 'EXPIRED', 'NO_SHOW', 'FAILED', 'MANUAL_REQUIRED', 'BLOCKED'];
+const bad = ['REJECTED', 'SUSPENDED', 'CANCELLED', 'EXPIRED', 'NO_SHOW', 'FAILED', 'MANUAL_REQUIRED', 'BLOCKED', 'CLOSED'];
 
 /** The words carry the meaning; the colour only repeats it. */
 export function Status({ of, value }: { of: 'application' | 'provider' | 'document' | 'activity' | 'change' | 'booking' | 'session' | 'refund' | 'reply' | 'account'; value: string | undefined }) {

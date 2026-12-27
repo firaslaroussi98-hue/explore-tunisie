@@ -38,13 +38,13 @@ public class RouteConfig {
         RouteLocatorBuilder.Builder routes = builder.routes();
         api.route(routes, "payment", to.payment(), "/api/v1/payments/**", "/api/v1/webhooks/payments/*",
                 "/api/v1/admin/payments/**", "/api/v1/admin/refunds", "/api/v1/admin/refunds/**",
-                "/api/v1/provider/earnings", "/api/v1/provider/earnings/entries", "/api/v1/admin/earnings",
+                "/api/v1/provider/earnings", "/api/v1/provider/earnings/entries", "/api/v1/provider/earnings/months", "/api/v1/admin/earnings",
                 "/api/v1/admin/earnings/**");
         api.route(routes, "review", to.review(), "/api/v1/activities/*/reviews",
                 "/api/v1/activities/*/reviews/summary", "/api/v1/reviews", "/api/v1/reviews/**",
                 "/api/v1/me/reviews", "/api/v1/bookings/*/review", "/api/v1/providers/*/reviews",
                 "/api/v1/providers/*/reviews/summary", "/api/v1/provider/reviews", "/api/v1/provider/reviews/**",
-                "/api/v1/admin/reviews/**");
+                "/api/v1/admin/reviews/**", "/api/v1/admin/archive/reviews", "/api/v1/admin/archive/reviews/**");
         api.route(routes, "notification", to.notification(), "/api/v1/notifications", "/api/v1/notifications/**",
                 "/api/v1/admin/failed-emails", "/api/v1/admin/failed-emails/**");
         api.route(routes, "booking", to.booking(), "/api/v1/activities/*/schedules", "/api/v1/activities/*/schedules/*",
@@ -56,12 +56,15 @@ public class RouteConfig {
                 "/api/v1/categories", "/api/v1/destinations", "/api/v1/destinations/*",
                 "/api/v1/provider/activities", "/api/v1/provider/activities/**", "/api/v1/admin/activities",
                 "/api/v1/admin/activities/**", "/api/v1/admin/categories", "/api/v1/admin/categories/*",
-                "/api/v1/admin/destinations", "/api/v1/admin/destinations/*");
-        api.route(routes, "identity", to.identity(), "/api/v1/me", "/api/v1/users/register",
+                "/api/v1/admin/destinations", "/api/v1/admin/destinations/*",
+                "/api/v1/admin/archive/categories", "/api/v1/admin/archive/categories/**",
+                "/api/v1/admin/archive/destinations", "/api/v1/admin/archive/destinations/**");
+        api.route(routes, "identity", to.identity(), "/api/v1/me", "/api/v1/me/closure", "/api/v1/users/register",
                 "/api/v1/me/provider-application", "/api/v1/me/provider-application/**",
                 "/api/v1/providers/*", "/api/v1/provider/profile", "/api/v1/admin/provider-applications",
                 "/api/v1/admin/provider-applications/**", "/api/v1/admin/providers/*/suspend",
-                "/api/v1/admin/providers/*/reactivate", "/api/v1/admin/users/**");
+                "/api/v1/admin/providers/*/reactivate", "/api/v1/admin/users/**",
+                "/api/v1/admin/archive/accounts", "/api/v1/admin/archive/accounts/**");
         page(routes, "backoffice", to.backoffice(), "/backoffice", "/backoffice/**");
         // Resized photos. imgproxy only answers addresses that catalog-service signed.
         routes.route("images", r -> r.path("/images/**").and().method(HttpMethod.GET, HttpMethod.HEAD)
@@ -84,9 +87,10 @@ public class RouteConfig {
 
     private record Api(TokenRelayGatewayFilterFactory tokenRelay, RedisRateLimiter limiter, KeyResolver caller) {
 
-        /** Every service also answers for its own audit log and failed events. */
+        /** Every service also answers for its own audit log, history and failed events. */
         void route(RouteLocatorBuilder.Builder routes, String id, String uri, String... paths) {
             String[] all = Stream.concat(Stream.of("/api/v1/admin/audit-log/" + id + "-service",
+                    "/api/v1/admin/history/" + id + "-service",
                     "/api/v1/admin/failed-events/" + id + "-service",
                     "/api/v1/admin/failed-events/" + id + "-service/**"), Stream.of(paths)).toArray(String[]::new);
             routes.route(id, r -> r.path(all)

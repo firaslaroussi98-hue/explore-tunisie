@@ -30,7 +30,9 @@ This deletes the local data. Never edit a merged migration.
 **Login shows "invalid redirect"**: open the site at http://localhost:8080. Keycloak accepts only that
 address.
 
-**The realm did not change**: Keycloak imports it only at the first start. Recreate its database.
+**The realm did not change**: Keycloak imports it only at the first start. Recreate its database. Or add by hand
+what is new in `infra/keycloak/realm-export.json`: with milestone 10b the roles `SUPER_ADMIN` and `ACCOUNT_CHECKER`, the client `etx-accounts`, and the
+required action "Update Email". Without them nobody can close an account or change an email.
 
 **A Kafka event does not arrive**: look for rows with an empty `published_at` in `outbox_event`, then at
 "Failed messages" in the back office as an administrator (table `failed_event` of the service that listens).

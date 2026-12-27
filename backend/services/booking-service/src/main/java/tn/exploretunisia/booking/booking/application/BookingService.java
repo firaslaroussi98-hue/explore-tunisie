@@ -25,6 +25,7 @@ import tn.exploretunisia.booking.booking.domain.BookingDomainException;
 import tn.exploretunisia.booking.booking.domain.BookingStatus;
 import tn.exploretunisia.booking.booking.domain.CancelledBy;
 import tn.exploretunisia.booking.booking.domain.BookingStatusHistory;
+import tn.exploretunisia.booking.customer.adapter.out.persistence.CustomerClosures;
 import tn.exploretunisia.booking.schedule.adapter.out.persistence.ActivityScheduleRepository;
 import tn.exploretunisia.booking.schedule.application.SessionEvents;
 import tn.exploretunisia.booking.schedule.domain.ActivitySchedule;
@@ -40,6 +41,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
@@ -69,6 +71,7 @@ public class BookingService {
     private final AuditRecorder audit;
     private final SessionEvents sessionEvents;
     private final BookingEvents events;
+    private final CustomerClosures closures;
     private final ProcessedEvents processed;
     private final TransactionOperations transaction;
     private final Clock clock;
@@ -79,7 +82,7 @@ public class BookingService {
     BookingService(BookingRepository bookings, BookingStatusHistoryRepository history,
                           BookingCancellationRepository cancellations, ActivityScheduleRepository schedules,
                           ActivityCopies activities, CancellationPolicies policies, CurrentPrincipal principal,
-                          AuditRecorder audit, SessionEvents sessionEvents, BookingEvents events,
+                          AuditRecorder audit, SessionEvents sessionEvents, BookingEvents events, CustomerClosures closures,
                           ProcessedEvents processed, TransactionOperations transaction, Clock clock,
                           @Value("${etx.booking.hold-duration:PT15M}") Duration holdDuration,
                           @Value("${etx.booking.max-holds-per-person:3}") int maxHolds,
@@ -94,6 +97,7 @@ public class BookingService {
         this.audit = audit;
         this.sessionEvents = sessionEvents;
         this.events = events;
+        this.closures = closures;
         this.processed = processed;
         this.transaction = transaction;
         this.clock = clock;
@@ -109,6 +113,9 @@ public class BookingService {
         if (existing.isPresent()) {
             requireSameRequest(existing.get(), request);
             return BookingResponse.of(existing.get());
+        }
+        if (closures.isStopped(customerId)) {
+            throw BookingDomainException.accountClosed();
         }
         if (bookings.countByCustomerIdAndStatus(customerId, BookingStatus.PENDING_PAYMENT) >= maxHolds) {
             throw BookingDomainException.tooManyHolds();
@@ -150,7 +157,7 @@ public class BookingService {
 
     @Transactional(readOnly = true)
     public ProviderBookingResponse getForProvider(UUID bookingId, UUID providerId) {
-        return ProviderBookingResponse.of(bookings.findById(bookingId)
+        return forProvider(bookings.findById(bookingId)
                 .filter(booking -> booking.belongsToProvider(providerId)).orElseThrow(() -> notFound(bookingId)));
     }
 
@@ -161,14 +168,16 @@ public class BookingService {
 
     @Transactional(readOnly = true)
     public PageResponse<ProviderBookingResponse> listForProvider(UUID providerId, Pageable pageable) {
-        return page(bookings.findByProviderIdOrderByCreatedAtDesc(providerId, pageable), ProviderBookingResponse::of);
+        Page<Booking> found = bookings.findByProviderIdOrderByCreatedAtDesc(providerId, pageable);
+        return page(found, forProvider(found.getContent()));
     }
 
     @Transactional(readOnly = true)
     public List<ProviderBookingResponse> listOfSession(UUID scheduleId, UUID providerId) {
         schedules.findById(scheduleId).filter(session -> session.belongsTo(providerId))
                 .orElseThrow(() -> new ResourceNotFoundException("Schedule", scheduleId));
-        return bookings.findByScheduleIdOrderByCreatedAtAsc(scheduleId).stream().map(ProviderBookingResponse::of).toList();
+        List<Booking> found = bookings.findByScheduleIdOrderByCreatedAtAsc(scheduleId);
+        return found.stream().map(forProvider(found)).toList();
     }
 
     /** @param expectedRefund what the traveler was told comes back; it must still be true for a paid booking */
@@ -268,13 +277,16 @@ public class BookingService {
         if (!processed.isNew(eventId)) {
             return;
         }
+        // Like a new booking: first the customer, then the session.
+        UUID customer = bookings.findCustomerId(bookingId).orElseThrow(() -> notFound(bookingId));
+        bookings.lockCustomer(customer);
         Booking booking = lock(bookingId, one -> true);
         if (booking.getStatus().isPaid()) {
             return;
         }
         Instant now = Instant.now(clock);
         BookingStatus before = booking.getStatus();
-        if (before == BookingStatus.PENDING_PAYMENT || before == BookingStatus.EXPIRED && takePlacesAgain(booking, now)) {
+        if (before == BookingStatus.PENDING_PAYMENT || before == BookingStatus.EXPIRED && !closures.isStopped(customer) && takePlacesAgain(booking, now)) {
             change(booking, SYSTEM, reason, BookingEvents.CONFIRMED, one -> one.confirm(now));
             return;
         }
@@ -294,14 +306,14 @@ public class BookingService {
 
     @Transactional
     public ProviderBookingResponse markCompleted(UUID bookingId, UUID providerId) {
-        return ProviderBookingResponse.of(finish(bookingId, providerId, BookingEvents.COMPLETED, Booking::complete,
+        return forProvider(finish(bookingId, providerId, BookingEvents.COMPLETED, Booking::complete,
                 BookingStatus.COMPLETED));
     }
 
     /** The travelers did not come. */
     @Transactional
     public ProviderBookingResponse markNoShow(UUID bookingId, UUID providerId) {
-        return ProviderBookingResponse.of(finish(bookingId, providerId, BookingEvents.NO_SHOW, Booking::markNoShow,
+        return forProvider(finish(bookingId, providerId, BookingEvents.NO_SHOW, Booking::markNoShow,
                 BookingStatus.NO_SHOW));
     }
 
@@ -395,6 +407,15 @@ public class BookingService {
 
     private BookingResponse view(Booking booking) {
         return BookingResponse.of(booking, cancellations.findByBookingId(booking.getId()).orElse(null), Instant.now(clock));
+    }
+
+    private ProviderBookingResponse forProvider(Booking booking) {
+        return forProvider(List.of(booking)).apply(booking);
+    }
+
+    private Function<Booking, ProviderBookingResponse> forProvider(List<Booking> all) {
+        Set<UUID> left = closures.closedAmong(all.stream().map(Booking::getCustomerId).distinct().toList());
+        return booking -> ProviderBookingResponse.of(booking, left.contains(booking.getCustomerId()));
     }
 
     private SupportBookingResponse supportView(Booking booking) {

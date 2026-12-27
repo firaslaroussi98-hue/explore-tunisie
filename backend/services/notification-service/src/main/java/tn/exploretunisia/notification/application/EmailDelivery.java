@@ -9,6 +9,7 @@ import org.springframework.transaction.support.TransactionOperations;
 import tn.exploretunisia.notification.application.RecipientContacts.Contact;
 import tn.exploretunisia.notification.domain.BookingCopy;
 import tn.exploretunisia.notification.domain.Notification;
+import tn.exploretunisia.notification.domain.NotificationType;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -77,10 +78,11 @@ public class EmailDelivery {
                 return true;
             }
             if (isNoLongerTrue(claimed)) {
-                finish(id, (email, now) -> email.skip("The booking has changed since", now));
+                finish(id, (email, now) -> email.skip("It is no longer true", now));
                 return true;
             }
-            Optional<Contact> contact = contacts.find(claimed.getRecipientId());
+            Optional<Contact> contact = contacts.find(claimed.getRecipientId(),
+                    claimed.getType() == NotificationType.ACCOUNT_CLOSED);
             if (contact.isEmpty()) {
                 finish(id, (email, now) -> email.giveUp("The account has no verified address", now));
                 log.warn("Email {} has nobody to go to", id);
@@ -109,6 +111,7 @@ public class EmailDelivery {
             case BOOKING_REMINDER -> !"CONFIRMED".equals(bookingStatus(email));
             // It waited while the mail server was down, and the cancellation may already be sent.
             case BOOKING_CONFIRMED, PROVIDER_BOOKING_CONFIRMED -> "CANCELLED".equals(bookingStatus(email));
+            case ACCOUNT_CLOSED -> !copies.isClosed(email.getRecipientId());
             default -> false;
         };
     }
@@ -120,6 +123,8 @@ public class EmailDelivery {
 
     private void finish(UUID id, BiConsumer<Notification, Instant> change) {
         transaction.executeWithoutResult(status ->
-                notifications.findById(id).ifPresent(email -> change.accept(email, Instant.now(clock))));
+                notifications.findById(id)
+                        // Meanwhile the account was closed, and nobody writes to it any more.
+                        .filter(Notification::isPending).ifPresent(email -> change.accept(email, Instant.now(clock))));
     }
 }

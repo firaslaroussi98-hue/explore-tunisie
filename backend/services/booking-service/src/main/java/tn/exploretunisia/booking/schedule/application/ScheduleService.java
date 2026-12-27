@@ -1,6 +1,7 @@
 package tn.exploretunisia.booking.schedule.application;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.exploretunisia.booking.activity.adapter.out.persistence.ActivityCopies;
@@ -94,8 +95,17 @@ public class ScheduleService {
     /** @param to the last day, included */
     @Transactional(readOnly = true)
     public List<ProviderScheduleResponse> listForProvider(UUID providerId, LocalDate from, LocalDate to) {
-        List<ActivitySchedule> sessions = schedules.findForProvider(providerId,
-                from.atStartOfDay(TUNISIA).toInstant(), to.plusDays(1).atStartOfDay(TUNISIA).toInstant());
+        return show(schedules.findForProvider(providerId,
+                from.atStartOfDay(TUNISIA).toInstant(), to.plusDays(1).atStartOfDay(TUNISIA).toInstant()));
+    }
+
+    /** What is not over yet, the nearest first. */
+    @Transactional(readOnly = true)
+    public List<ProviderScheduleResponse> next(UUID providerId, int limit) {
+        return show(schedules.findNext(providerId, Instant.now(clock), Limit.of(limit)));
+    }
+
+    private List<ProviderScheduleResponse> show(List<ActivitySchedule> sessions) {
         Map<UUID, ActivityCopy> copies = activities
                 .findAll(sessions.stream().map(ActivitySchedule::getActivityId).distinct().toList()).stream()
                 .collect(Collectors.toMap(ActivityCopy::activityId, Function.identity()));

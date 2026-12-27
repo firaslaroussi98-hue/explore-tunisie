@@ -485,6 +485,10 @@
           },
           "cancelledBy": {
             "type": "string"
+          },
+          "until": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -506,6 +510,7 @@
               "REFUND_COMPLETED",
               "BOOKING_REMINDER",
               "REVIEW_REMINDER",
+              "ACCOUNT_CLOSED",
               "PROVIDER_BOOKING_CONFIRMED",
               "PROVIDER_BOOKING_CANCELLED",
               "PROVIDER_APPROVED",
@@ -651,6 +656,7 @@
               "REFUND_COMPLETED",
               "BOOKING_REMINDER",
               "REVIEW_REMINDER",
+              "ACCOUNT_CLOSED",
               "PROVIDER_BOOKING_CONFIRMED",
               "PROVIDER_BOOKING_CANCELLED",
               "PROVIDER_APPROVED",

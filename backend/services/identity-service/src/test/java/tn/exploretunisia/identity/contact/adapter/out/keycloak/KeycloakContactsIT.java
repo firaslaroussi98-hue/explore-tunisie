@@ -32,12 +32,14 @@ class KeycloakContactsIT {
     @Test
     void onlyAVerifiedAddressOfAnOpenAccountIsGiven() {
         String email = UUID.randomUUID() + "@example.test";
-        assertThat(contacts.find(user(email, true, true, Map.of("locale", List.of("ar"))))).contains(new Contact(email, "ar"));
+        assertThat(contacts.find(user(email, true, true, Map.of("locale", List.of("ar"))), false)).contains(new Contact(email, "ar"));
         String other = UUID.randomUUID() + "@example.test";
-        assertThat(contacts.find(user(other, true, true, Map.of()))).contains(new Contact(other, null));
-        assertThat(contacts.find(user(UUID.randomUUID() + "@example.test", false, true, Map.of()))).isEmpty();
-        assertThat(contacts.find(user(UUID.randomUUID() + "@example.test", true, false, Map.of()))).isEmpty();
-        assertThat(contacts.find(UUID.randomUUID())).isEmpty();
+        assertThat(contacts.find(user(other, true, true, Map.of()), false)).contains(new Contact(other, null));
+        assertThat(contacts.find(user(UUID.randomUUID() + "@example.test", false, true, Map.of()), false)).isEmpty();
+        assertThat(contacts.find(user(UUID.randomUUID() + "@example.test", true, false, Map.of()), false)).isEmpty();
+        assertThat(contacts.find(UUID.randomUUID(), false)).isEmpty();
+        String shut = UUID.randomUUID() + "@example.test";
+        assertThat(contacts.find(user(shut, true, false, Map.of()), true)).contains(new Contact(shut, null));
     }
 
     /** The realm gives notification-service what it needs to call us, and no staff role. */

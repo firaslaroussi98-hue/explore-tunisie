@@ -6,7 +6,7 @@ import java.util.Set;
 
 /**
  * Review moderation lifecycle. All reviews start as PENDING and require moderation before
- * appearing publicly. DELETED is final: the traveler took it back.
+ * appearing publicly. DELETED means archived: it left the site, see {@link EndedBy}.
  */
 public enum ReviewModerationStatus {
     PENDING,
@@ -19,7 +19,7 @@ public enum ReviewModerationStatus {
             APPROVED, EnumSet.of(REJECTED)
     );
 
-    /** What staff may decide. Only the traveler deletes, see {@link Review#delete}. */
+    /** What staff may decide. See also {@link Review#end} and {@link Review#restore}. */
     public boolean canTransitionTo(ReviewModerationStatus target) {
         return ALLOWED.getOrDefault(this, Set.of()).contains(target);
     }

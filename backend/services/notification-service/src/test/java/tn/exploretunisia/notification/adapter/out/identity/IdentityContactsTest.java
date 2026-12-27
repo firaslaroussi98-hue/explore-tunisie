@@ -37,14 +37,14 @@ class IdentityContactsTest {
     void aPersonWithoutAnAddressIsEmpty() {
         answer("/token", 200, "{\"access_token\":\"t\",\"expires_in\":300}");
         answer("/internal", 404, "{}");
-        assertThat(contacts.find(UUID.randomUUID())).isEmpty();
+        assertThat(contacts.find(UUID.randomUUID(), false)).isEmpty();
     }
 
     /** A wrong address of the login server must not look like a person without an address: the email would be given up. */
     @Test
     void aLoginServerThatAnswers404MakesTheEmailWait() {
         answer("/token", 404, "{}");
-        assertThatThrownBy(() -> contacts.find(UUID.randomUUID())).isInstanceOf(EmailSendException.class)
+        assertThatThrownBy(() -> contacts.find(UUID.randomUUID(), false)).isInstanceOf(EmailSendException.class)
                 .hasMessageContaining("login server").hasMessageContaining("404");
     }
 

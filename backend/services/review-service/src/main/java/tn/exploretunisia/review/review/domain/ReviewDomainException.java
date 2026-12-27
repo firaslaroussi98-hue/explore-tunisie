@@ -48,6 +48,18 @@ public class ReviewDomainException extends DomainException {
         return new ReviewDomainException("REVIEW_ALREADY_ANSWERED", "This review already has an answer");
     }
 
+    public static ReviewDomainException notEnded() {
+        return new ReviewDomainException("NOT_ENDED", "This review is not in the archive");
+    }
+
+    public static ReviewDomainException erased() {
+        return new ReviewDomainException("REVIEW_ERASED", "The words were erased, so it cannot be restored");
+    }
+
+    public static ReviewDomainException accountClosed() {
+        return new ReviewDomainException("ACCOUNT_CLOSED", "The account of the author is closed");
+    }
+
     public static ReviewDomainException nothingReported() {
         return new ReviewDomainException("REVIEW_NOTHING_REPORTED", "No report waits for a decision");
     }

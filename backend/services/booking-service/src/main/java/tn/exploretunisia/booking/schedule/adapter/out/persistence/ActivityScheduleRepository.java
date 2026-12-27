@@ -1,6 +1,7 @@
 package tn.exploretunisia.booking.schedule.adapter.out.persistence;
 
 import jakarta.persistence.LockModeType;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
@@ -70,6 +71,14 @@ public interface ActivityScheduleRepository extends JpaRepository<ActivitySchedu
             """)
     List<ActivitySchedule> findBookable(@Param("activityId") UUID activityId, @Param("from") Instant from,
                                         @Param("now") Instant now);
+
+    @Query("""
+            select s from ActivitySchedule s
+             where s.providerId = :providerId and s.endAt > :now
+               and s.status <> tn.exploretunisia.booking.schedule.domain.ScheduleStatus.CANCELLED
+             order by s.startAt asc, s.id asc
+            """)
+    List<ActivitySchedule> findNext(@Param("providerId") UUID providerId, @Param("now") Instant now, Limit limit);
 
     @Query("""
             select s from ActivitySchedule s

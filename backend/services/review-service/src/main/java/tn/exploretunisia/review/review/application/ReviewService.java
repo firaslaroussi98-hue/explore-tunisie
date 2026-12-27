@@ -11,17 +11,20 @@ import org.springframework.transaction.annotation.Transactional;
 import tn.exploretunisia.commons.error.ResourceNotFoundException;
 import tn.exploretunisia.commons.event.ProcessedEvents;
 import tn.exploretunisia.commons.security.CurrentPrincipal;
+import tn.exploretunisia.commons.web.MonthRange;
 import tn.exploretunisia.commons.web.PageResponse;
 import tn.exploretunisia.review.review.adapter.in.web.dto.BookingReviewResponse;
 import tn.exploretunisia.review.review.adapter.in.web.dto.MyReviewResponse;
 import tn.exploretunisia.review.review.adapter.in.web.dto.ProviderReviewResponse;
 import tn.exploretunisia.review.review.adapter.in.web.dto.PublicReviewResponse;
 import tn.exploretunisia.review.review.adapter.in.web.dto.ReviewSummaryResponse;
+import tn.exploretunisia.review.review.adapter.out.persistence.AccountClosures;
 import tn.exploretunisia.review.review.adapter.out.persistence.CompletedBookingRepository;
 import tn.exploretunisia.review.review.adapter.out.persistence.ReviewReportRepository;
 import tn.exploretunisia.review.review.adapter.out.persistence.ReviewRepository;
 import tn.exploretunisia.review.review.application.event.ReviewEventTypes;
 import tn.exploretunisia.review.review.domain.CompletedBooking;
+import tn.exploretunisia.review.review.domain.EndedBy;
 import tn.exploretunisia.review.review.domain.ReportTarget;
 import tn.exploretunisia.review.review.domain.Review;
 import tn.exploretunisia.review.review.domain.ReviewDomainException;
@@ -30,6 +33,7 @@ import tn.exploretunisia.review.review.domain.ReviewModerationStatus;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
@@ -45,6 +49,7 @@ public class ReviewService {
     private final ReviewRepository reviews;
     private final ReviewReportRepository reports;
     private final CompletedBookingRepository completedBookings;
+    private final AccountClosures accounts;
     private final ReviewEvents events;
     private final ProcessedEvents processed;
     private final CurrentPrincipal currentPrincipal;
@@ -52,11 +57,12 @@ public class ReviewService {
     private final Duration openFor;
 
     public ReviewService(ReviewRepository reviews, ReviewReportRepository reports,
-                         CompletedBookingRepository completedBookings, ReviewEvents events, ProcessedEvents processed,
+                         CompletedBookingRepository completedBookings, AccountClosures accounts, ReviewEvents events, ProcessedEvents processed,
                          CurrentPrincipal currentPrincipal, Clock clock, @Value("${etx.review.open-for}") Duration openFor) {
         this.reviews = reviews;
         this.reports = reports;
         this.completedBookings = completedBookings;
+        this.accounts = accounts;
         this.events = events;
         this.processed = processed;
         this.currentPrincipal = currentPrincipal;
@@ -69,6 +75,10 @@ public class ReviewService {
         CompletedBooking booking = requireBooking(bookingId);
         if (booking.providerId() != null && currentPrincipal.actsFor(booking.providerId())) {
             throw ReviewDomainException.ownActivity();
+        }
+        accounts.lock(currentPrincipal.userId());
+        if (accounts.isClosed(currentPrincipal.userId())) {
+            throw ReviewDomainException.accountClosed();
         }
         if (reviews.existsByBookingId(bookingId)) {
             throw ReviewDomainException.alreadyExists();
@@ -105,9 +115,9 @@ public class ReviewService {
         if (review.isDeleted()) {
             return;
         }
-        review.delete(Instant.now(clock));
+        review.end(EndedBy.AUTHOR, Instant.now(clock));
         events.publish(ReviewEventTypes.REVIEW_DELETED, reviews.saveAndFlush(review));
-        log.info("Review {} deleted by its author", reviewId);
+        log.info("Review {} archived by its author", reviewId);
     }
 
     @Transactional(readOnly = true)
@@ -142,6 +152,16 @@ public class ReviewService {
     public PageResponse<ProviderReviewResponse> listForProvider(Pageable pageable) {
         return page(reviews.findByProviderIdAndModerationStatusOrderByCreatedAtDescId(currentPrincipal.providerId(),
                 ReviewModerationStatus.APPROVED, pageable), ProviderReviewResponse::from);
+    }
+
+    @Transactional(readOnly = true)
+    public long countUnanswered() {
+        return reviews.countUnanswered(currentPrincipal.providerId());
+    }
+
+    @Transactional(readOnly = true)
+    public List<ReviewRepository.Month> months(MonthRange range) {
+        return reviews.months(currentPrincipal.providerId(), range.start(), range.end());
     }
 
     /** Of two answers at the same moment, the version of the review refuses the second. */

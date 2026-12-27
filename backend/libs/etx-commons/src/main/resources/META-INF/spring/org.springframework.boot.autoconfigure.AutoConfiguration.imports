@@ -2,6 +2,7 @@ tn.exploretunisia.commons.config.ServiceWebAutoConfiguration
 tn.exploretunisia.commons.security.ServiceSecurityAutoConfiguration
 tn.exploretunisia.commons.outbox.OutboxAutoConfiguration
 tn.exploretunisia.commons.audit.AuditAutoConfiguration
+tn.exploretunisia.commons.history.HistoryAutoConfiguration
 tn.exploretunisia.commons.kafka.KafkaErrorHandlingAutoConfiguration
 tn.exploretunisia.commons.storage.StorageAutoConfiguration
 tn.exploretunisia.commons.event.EventAutoConfiguration

@@ -33,5 +33,9 @@ public interface PaymentAttemptRepository extends JpaRepository<PaymentAttempt, 
             + "AND a.attentionSince IS NULL AND a.expiresAt < :before ORDER BY a.expiresAt")
     List<UUID> findOrphans(String provider, Instant before, Limit limit);
 
+    @Query("SELECT count(a) FROM PaymentAttempt a, Payment p WHERE p.id = a.paymentId AND p.customerId = :customer "
+            + "AND (a.nextCheckAt IS NOT NULL OR a.attentionSince IS NOT NULL)")
+    int countOpenOf(UUID customer);
+
     Page<PaymentAttempt> findByAttentionSinceIsNotNullOrderByAttentionSince(Pageable page);
 }

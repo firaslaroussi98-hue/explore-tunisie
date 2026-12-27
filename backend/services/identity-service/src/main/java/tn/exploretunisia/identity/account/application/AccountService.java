@@ -10,6 +10,7 @@ import tn.exploretunisia.identity.account.application.Accounts.Account;
 import tn.exploretunisia.identity.account.domain.AccountDomainException;
 import tn.exploretunisia.identity.provider.adapter.out.persistence.ProviderProfileRepository;
 import tn.exploretunisia.identity.provider.domain.ProviderProfile;
+import tn.exploretunisia.identity.user.domain.UserDomainException;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -21,8 +22,11 @@ import java.util.UUID;
 @Service
 public class AccountService {
 
-    /** @param changing a decision that the login server does not know yet */
-    public record Found(Account account, boolean blocked, boolean changing, Optional<ProviderProfile> provider) {
+    /**
+     * @param closed   by the person; only the archive brings it back
+     * @param changing a decision that the login server does not know yet
+     */
+    public record Found(Account account, boolean blocked, boolean closed, boolean changing, Optional<ProviderProfile> provider) {
     }
 
     private static final String TARGET = "User";
@@ -46,9 +50,12 @@ public class AccountService {
 
     public Found get(UUID id) {
         // Read first: a decision that is applied meanwhile is then still shown as waiting, and the page asks again.
-        Optional<AccountBlocks.Block> waiting = blocks.find(id).filter(AccountBlocks.Block::pending);
+        Optional<AccountBlocks.Block> decided = blocks.find(id);
+        boolean waiting = decided.filter(AccountBlocks.Block::pending).isPresent();
+        boolean closed = decided.filter(AccountBlocks.Block::closed).isPresent();
         Account account = accounts.find(id).orElseThrow(() -> new ResourceNotFoundException(TARGET, id));
-        return new Found(account, waiting.map(AccountBlocks.Block::blocked).orElse(!account.enabled()), waiting.isPresent(),
+        boolean blocked = waiting || closed ? decided.get().blocked() : !account.enabled();
+        return new Found(account, blocked, closed, waiting,
                 providers.findByUserProfileKeycloakUserId(id));
     }
 
@@ -70,13 +77,16 @@ public class AccountService {
         if (found.account().isStaff() || id.equals(currentPrincipal.userId())) {
             throw AccountDomainException.staff();
         }
+        if (found.closed()) {
+            throw UserDomainException.closed();
+        }
         if (found.blocked() == blocked) {
             throw AccountDomainException.unchanged();
         }
         transaction.executeWithoutResult(status -> {
-            blocks.decide(id, blocked);
+            blocks.block(id, blocked);
             audit.record(blocked ? "USER_BLOCKED" : "USER_UNBLOCKED", TARGET, id, reason);
         });
-        return new Found(found.account(), blocked, true, found.provider());
+        return new Found(found.account(), blocked, false, true, found.provider());
     }
 }

@@ -26,7 +26,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Change, order, hide or show a destination */
+        /** Change or order a destination, and say from when until when it counts */
         put: operations["update"];
         post?: never;
         delete?: never;
@@ -43,7 +43,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Change, order, hide or show a category */
+        /** Change or order a category, and say from when until when it counts */
         put: operations["update_1"];
         post?: never;
         delete?: never;
@@ -213,7 +213,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** All destinations, also the hidden ones */
+        /** All destinations that have not ended, also those that begin later */
         get: operations["list_1"];
         put?: never;
         /** Add a destination */
@@ -231,11 +231,45 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** All categories, also the hidden ones */
+        /** All categories that have not ended, also those that begin later */
         get: operations["list_2"];
         put?: never;
         /** Add a category */
         post: operations["create_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/archive/destinations/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remove the end of a destination: it counts again */
+        post: operations["restoreDestination"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/archive/categories/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remove the end of a category: it counts again */
+        post: operations["restoreCategory"];
         delete?: never;
         options?: never;
         head?: never;
@@ -361,6 +395,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/history/catalog-service": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Earlier versions of the records of this service, newest first; both dates are included, in Tunisian time */
+        get: operations["find"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/failed-events/catalog-service": {
         parameters: {
             query?: never;
@@ -386,7 +437,41 @@ export interface paths {
             cookie?: never;
         };
         /** What staff did in this service, newest first; both dates are included, in Tunisian time */
-        get: operations["find"];
+        get: operations["find_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/archive/destinations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Destinations that have ended, the latest first */
+        get: operations["destinations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/archive/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Categories that have ended, the latest first */
+        get: operations["categories"];
         put?: never;
         post?: never;
         delete?: never;
@@ -590,7 +675,16 @@ export interface components {
             longitude?: number;
             /** Format: int32 */
             sortOrder: number;
-            active: boolean;
+            /**
+             * Format: date
+             * @description The first day; empty for today
+             */
+            validFrom?: string;
+            /**
+             * Format: date
+             * @description The first day on which it no longer counts; empty for no end
+             */
+            validTo?: string;
         };
         UpdateDestinationRequest: {
             /** Format: int64 */
@@ -612,7 +706,10 @@ export interface components {
             longitude?: number;
             /** Format: int32 */
             sortOrder?: number;
-            active?: boolean;
+            /** Format: date */
+            validFrom?: string;
+            /** Format: date */
+            validTo?: string;
             /** Format: int64 */
             publishedActivities?: number;
             /** Format: int64 */
@@ -624,7 +721,16 @@ export interface components {
             nameEn: string;
             /** Format: int32 */
             sortOrder: number;
-            active: boolean;
+            /**
+             * Format: date
+             * @description The first day; empty for today
+             */
+            validFrom?: string;
+            /**
+             * Format: date
+             * @description The first day on which it no longer counts; empty for no end
+             */
+            validTo?: string;
         };
         UpdateCategoryRequest: {
             /** Format: int64 */
@@ -640,7 +746,10 @@ export interface components {
             nameEn?: string;
             /** Format: int32 */
             sortOrder?: number;
-            active?: boolean;
+            /** Format: date */
+            validFrom?: string;
+            /** Format: date */
+            validTo?: string;
             /** Format: int64 */
             publishedActivities?: number;
             /** Format: int64 */
@@ -676,6 +785,9 @@ export interface components {
         CreateCategoryRequest: {
             code: string;
             content: components["schemas"]["CategoryContent"];
+        };
+        RestoreRequest: {
+            reason: string;
         };
         ReasonRequest: {
             reason: string;
@@ -741,6 +853,33 @@ export interface components {
             /** Format: int32 */
             sortOrder?: number;
         };
+        PageResponseVersion: {
+            items?: components["schemas"]["Version"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
+            hasNext?: boolean;
+        };
+        Version: {
+            table?: string;
+            recordId?: string;
+            operation?: string;
+            /** Format: date-time */
+            validFrom?: string;
+            /** Format: date-time */
+            validTo?: string;
+            /** Format: uuid */
+            changedBy?: string;
+            changed?: string[];
+            data?: {
+                [key: string]: unknown;
+            };
+        };
         FailedEvent: {
             /** Format: uuid */
             id?: string;
@@ -788,6 +927,18 @@ export interface components {
             /** Format: int32 */
             totalPages?: number;
             hasNext?: boolean;
+        };
+        ArchivedResponse: {
+            /** Format: uuid */
+            id?: string;
+            address?: string;
+            nameFr?: string;
+            nameAr?: string;
+            nameEn?: string;
+            /** Format: date */
+            validFrom?: string;
+            /** Format: date */
+            validTo?: string;
         };
         ActivitySummaryResponse: {
             /** Format: uuid */
@@ -1318,6 +1469,54 @@ export interface operations {
             };
         };
     };
+    restoreDestination: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RestoreRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    restoreCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RestoreRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     suspend: {
         parameters: {
             query?: never;
@@ -1480,6 +1679,34 @@ export interface operations {
             };
         };
     };
+    find: {
+        parameters: {
+            query?: {
+                table?: string;
+                record?: string;
+                actor?: string;
+                from?: string;
+                to?: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseVersion"];
+                };
+            };
+        };
+    };
     waiting: {
         parameters: {
             query?: {
@@ -1503,7 +1730,7 @@ export interface operations {
             };
         };
     };
-    find: {
+    find_1: {
         parameters: {
             query?: {
                 actor?: string;
@@ -1527,6 +1754,46 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PageResponseEntry"];
+                };
+            };
+        };
+    };
+    destinations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ArchivedResponse"][];
+                };
+            };
+        };
+    };
+    categories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ArchivedResponse"][];
                 };
             };
         };

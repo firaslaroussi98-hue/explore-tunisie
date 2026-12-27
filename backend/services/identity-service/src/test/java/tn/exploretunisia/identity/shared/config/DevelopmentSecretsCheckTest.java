@@ -18,7 +18,8 @@ class DevelopmentSecretsCheckTest {
         var production = context.withSystemProperties("spring.profiles.active=prod");
         production.run(started -> assertThat(started).hasFailed());
         production.withSystemProperties("KEYCLOAK_IDENTITY_SECRET=a").run(started -> assertThat(started).hasFailed());
-        production.withSystemProperties("KEYCLOAK_IDENTITY_SECRET=a", "STORAGE_SECRET_KEY=b")
+        production.withSystemProperties("KEYCLOAK_IDENTITY_SECRET=a", "STORAGE_SECRET_KEY=b").run(started -> assertThat(started).hasFailed());
+        production.withSystemProperties("KEYCLOAK_IDENTITY_SECRET=a", "KEYCLOAK_ACCOUNTS_SECRET=c", "STORAGE_SECRET_KEY=b")
                 .run(started -> assertThat(started).hasNotFailed());
     }
 

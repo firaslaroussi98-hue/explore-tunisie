@@ -40,6 +40,15 @@ public interface NotificationRepository extends JpaRepository<Notification, UUID
     Optional<Notification> lockNextEmail(Instant now);
 
     @Modifying
+    @Query("UPDATE Notification n SET n.status = 'SKIPPED', n.failureReason = :reason, n.nextRetryAt = null, n.updatedAt = :now "
+            + "WHERE n.recipientId = :user AND n.channel = 'EMAIL' AND n.status IN ('PENDING', 'RETRYING')")
+    void skipWaiting(UUID user, String reason, Instant now);
+
+    @Modifying
+    @Query("DELETE FROM Notification n WHERE n.recipientId = :user")
+    void deleteOf(UUID user);
+
+    @Modifying
     @Query("DELETE FROM Notification n WHERE n.createdAt < :cutoff")
     int deleteOlderThan(Instant cutoff);
 }

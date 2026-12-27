@@ -43,9 +43,10 @@ function Frame() {
   const pages = [
     ...(moderates ? ['staff/applications', 'staff/activities', 'staff/reviews'] : []),
     ...(handlesMoney ? ['finance/payments', 'finance/refunds', 'finance/earnings'] : []),
-    ...(helps ? ['support/bookings'] : []),
+    ...(helps ? ['support/bookings', 'support/suspended'] : []),
     ...(roles.includes('ADMIN') ? ['admin/users', 'admin/categories', 'admin/destinations', 'admin/failures', 'admin/audit'] : []),
-    ...(roles.includes('PROVIDER') ? ['activities', 'sessions', 'bookings', 'reviews', 'earnings', 'profile', 'notifications'] : []),
+    ...(roles.includes('SUPER_ADMIN') ? ['super/archive', 'super/history'] : []),
+    ...(roles.includes('PROVIDER') ? ['overview', 'activities', 'sessions', 'bookings', 'reviews', 'earnings', 'profile', 'notifications'] : []),
     ...(session.data?.authenticated && !moderates && !handlesMoney && !helps && !roles.includes('PROVIDER') ? ['application', 'notifications'] : []),
   ];
   const unread = useUnread('PROVIDER', session.data?.authenticated === true && pages.includes('notifications'));
@@ -71,7 +72,7 @@ function Frame() {
               <a className={link} href={`/${language}`}>{t('nav.site')}</a>
               {session.data?.authenticated && (
                 <>
-                  <bdi>{session.data.name}</bdi>
+                  <a className={link} href={`/${language}/account`}><span className="sr-only">{t('nav.account')} </span><bdi>{session.data.name}</bdi></a>
                   <SignOut className="min-h-11 cursor-pointer underline-offset-8 hover:underline">{t('nav.signOut')}</SignOut>
                 </>
               )}

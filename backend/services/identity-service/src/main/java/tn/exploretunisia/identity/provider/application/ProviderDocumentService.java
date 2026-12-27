@@ -180,6 +180,16 @@ public class ProviderDocumentService {
         }
     }
 
+    /** For good. Fails when a file could not be removed, so that the caller tries again. */
+    public void removeAllOf(UUID user) {
+        for (UUID application : applications.idsOf(user)) {
+            for (ProviderDocument document : documents.findByApplicationIdOrderByCreatedAt(application)) {
+                removeFiles(document);
+                documents.deleteById(document.getId());
+            }
+        }
+    }
+
     /** False when the applicant finished this document since the list was read. */
     private boolean giveUp(ProviderDocument unfinished) {
         return Boolean.TRUE.equals(tx.execute(status -> {

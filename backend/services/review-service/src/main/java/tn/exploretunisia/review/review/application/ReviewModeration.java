@@ -85,7 +85,8 @@ public class ReviewModeration {
     @Transactional
     public StaffReviewResponse decideReports(UUID reviewId, ReportTarget target, List<UUID> reportIds, boolean remove, String notes) {
         Review review = require(reviewId);
-        if (reports.close(reviewId, target, reportIds, remove ? ReportStatus.REMOVED : ReportStatus.KEPT) == 0) {
+        // The words of an archived review are not for moderators.
+        if (review.isDeleted() || reports.close(reviewId, target, reportIds, remove ? ReportStatus.REMOVED : ReportStatus.KEPT) == 0) {
             throw ReviewDomainException.nothingReported();
         }
         String about = target == ReportTarget.REVIEW ? "REVIEW" : "REVIEW_REPLY";

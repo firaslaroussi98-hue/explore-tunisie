@@ -1,5 +1,6 @@
 package tn.exploretunisia.payment.earnings.application.port.out;
 
+import tn.exploretunisia.commons.web.MonthRange;
 import tn.exploretunisia.payment.earnings.domain.LedgerEntry;
 import tn.exploretunisia.payment.earnings.domain.LedgerEntry.Type;
 import tn.exploretunisia.payment.earnings.domain.Sale;
@@ -38,6 +39,13 @@ public interface Ledger {
     List<LedgerEntry> entries(UUID provider, int limit, long offset);
 
     long countEntries(UUID provider);
+
+    /** @param month such as 2027-05, of the outing and not of the transfer */
+    record Month(String month, long sales, long commission, long earned) {
+    }
+
+    /** Only months with earnings. Payouts do not count: they are how the money moves, not how it was earned. */
+    List<Month> months(UUID provider, MonthRange range);
 
     /** Every provider who ever earned something, the largest debt first. */
     List<Balance> balances(int limit, long offset);

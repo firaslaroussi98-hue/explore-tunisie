@@ -7,6 +7,7 @@ import { Failure } from '@shared/components/Failure';
 import { languageNames, languages, type Language } from '@shared/languages';
 import { nameOf } from '@shared/names';
 import { useLanguage } from '@shared/useLanguage';
+import { dayOf, formatDate } from '@shared/format';
 import { Loaded } from '../components/Loaded';
 
 type Item = ManagedCategory | ManagedDestination;
@@ -18,7 +19,7 @@ const addressOf = (item: Item) => ('slug' in item ? item.slug : item.code);
 export const CategoriesPage = () => <ManagedPage key="categories" kind="categories" />;
 export const DestinationsPage = () => <ManagedPage key="destinations" kind="destinations" />;
 
-/** Categories and destinations: added, changed, put in order and hidden. Nothing is deleted, because activities refer to them. */
+/** Categories and destinations: added, changed, put in order and ended on a date. Nothing is deleted: what has ended is in the archive. */
 function ManagedPage({ kind }: { kind: Kind }) {
   const { t } = useTranslation();
   const language = useLanguage();
@@ -36,6 +37,8 @@ function ManagedPage({ kind }: { kind: Kind }) {
     // The choices in the forms of activities.
     void queries.invalidateQueries({ queryKey: [`/${kind}`] });
   };
+  const badge = 'rounded bg-amber-100 px-2 text-sm font-normal text-amber-900';
+  const [today] = useState(() => dayOf(Date.now()));
   return (
     <div className="max-w-3xl">
       <h1 className="mb-4 text-4xl">{t(`nav.admin/${kind}`)}</h1>
@@ -55,7 +58,8 @@ function ManagedPage({ kind }: { kind: Kind }) {
                       <div>
                         <h2 className="flex flex-wrap items-center gap-3 text-lg">
                           <bdi>{nameOf(item, language)}</bdi>
-                          {!item.active && <span className="rounded bg-amber-100 px-2 text-sm font-normal text-amber-900">{t('managed.hidden')}</span>}
+                          {item.validFrom > today && <span className={badge}>{t('managed.begins', { date: formatDate(item.validFrom, language) })}</span>}
+                          {item.validTo && <span className={badge}>{t('managed.ends', { date: formatDate(item.validTo, language) })}</span>}
                         </h2>
                         <p className="text-sm text-muted"><bdi>{addressOf(item)}</bdi> · {t('managed.activities', { number: item.publishedActivities })}</p>
                       </div>
@@ -89,10 +93,10 @@ function Editor({ kind, item: current, order, onDone }: EditorProps) {
   const destination = item && 'slug' in item ? item : undefined;
   const save = useMutation({
     mutationFn: (form: FormData) => {
-      const { address, active, sortOrder, latitude, longitude, ...texts } =
+      const { address, validFrom, validTo, sortOrder, latitude, longitude, ...texts } =
         Object.fromEntries([...form].map(([name, value]) => [name, String(value).trim()]));
       const content = {
-        ...texts, active: active === 'on', sortOrder: Number(sortOrder),
+        ...texts, validFrom: validFrom || null, validTo: validTo || null, sortOrder: Number(sortOrder),
         ...(kind === 'destinations' && { latitude: latitude ? Number(latitude) : null, longitude: longitude ? Number(longitude) : null }),
       };
       return item
@@ -143,10 +147,11 @@ function Editor({ kind, item: current, order, onDone }: EditorProps) {
         </div>
       )}
       {input('sortOrder', t('managed.order'), order, { type: 'number', required: true, min: 0, max: 100000, dir: 'ltr' })}
-      <label className="flex min-h-11 items-center gap-3">
-        <input type="checkbox" name="active" defaultChecked={item?.active ?? false} className="size-5 accent-sea" /> {t('managed.active')}
-      </label>
-      <p className="max-w-prose text-sm text-muted">{t(`managed.activeHint.${kind}`)}</p>
+      <div className="grid gap-4 sm:grid-cols-2">
+        {input('validFrom', t('managed.validFrom'), item?.validFrom, { type: 'date', 'aria-describedby': 'dates-hint' })}
+        {input('validTo', `${t('managed.validTo')} (${t('common.optional')})`, item?.validTo, { type: 'date', 'aria-describedby': 'dates-hint' })}
+      </div>
+      <p id="dates-hint" className="max-w-prose text-sm text-muted">{t('managed.datesHint')} {t(`managed.endedHint.${kind}`)}</p>
       <div className="flex flex-wrap gap-3">
         <button className="button" disabled={save.isPending}>{t('common.save')}</button>
         <button type="button" className="button-quiet" onClick={() => onDone(false)}>{t('common.cancel')}</button>

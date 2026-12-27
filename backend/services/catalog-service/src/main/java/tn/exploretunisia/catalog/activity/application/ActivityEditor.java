@@ -19,12 +19,14 @@ import tn.exploretunisia.catalog.category.adapter.out.persistence.CategoryReposi
 import tn.exploretunisia.catalog.category.domain.Category;
 import tn.exploretunisia.catalog.destination.adapter.out.persistence.DestinationRepository;
 import tn.exploretunisia.catalog.destination.domain.Destination;
+import tn.exploretunisia.catalog.validity.domain.Validity;
 import tn.exploretunisia.commons.error.ResourceNotFoundException;
 import tn.exploretunisia.commons.security.CurrentPrincipal;
 import tn.exploretunisia.commons.web.PageResponse;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.UUID;
 
 /** What a provider does with their own activities. Nothing here changes what travelers see, except archiving. */
@@ -172,18 +174,19 @@ public class ActivityEditor {
     }
 
     /**
-     * What an administrator hid cannot be chosen, but a public activity may keep it: otherwise its provider could not even
+     * What has ended or not begun cannot be chosen, but a public activity may keep it: otherwise its provider could not even
      * correct a price.
      *
      * @param activity null when it does not exist yet
      */
     private void requireUsable(ActivityContent content, Activity activity) {
         boolean isPublic = activity != null && activity.wasPublished();
-        if (categories.findById(content.categoryId()).filter(category -> category.isActive()
+        LocalDate today = Validity.today(clock);
+        if (categories.findById(content.categoryId()).filter(category -> category.getValidity().isCurrent(today)
                 || isPublic && category.getId().equals(activity.getCategoryId())).isEmpty()) {
             throw new ActivityDomainException("CATEGORY_UNAVAILABLE", "This category cannot be chosen");
         }
-        if (destinations.findById(content.destinationId()).filter(destination -> destination.isActive()
+        if (destinations.findById(content.destinationId()).filter(destination -> destination.getValidity().isCurrent(today)
                 || isPublic && destination.getId().equals(activity.getDestinationId())).isEmpty()) {
             throw new ActivityDomainException("DESTINATION_UNAVAILABLE", "This destination cannot be chosen");
         }

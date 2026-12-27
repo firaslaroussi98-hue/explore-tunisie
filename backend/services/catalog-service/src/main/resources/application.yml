@@ -13,6 +13,8 @@ spring:
     password: ${CATALOG_DB_PASSWORD:catalog_pw}
 
 etx:
+  history:
+    enabled: true
   storage:
     endpoint: ${STORAGE_ENDPOINT:http://localhost:8333}
     # What browsers can reach. Links are signed for this address.

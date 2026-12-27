@@ -10,10 +10,14 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.transaction.PlatformTransactionManager;
 import tn.exploretunisia.commons.audit.AuditRecorder;
+import tn.exploretunisia.commons.history.HistoryLog;
 import tn.exploretunisia.commons.kafka.FailedEvents;
 import tn.exploretunisia.testsupport.AuditLogContract;
+import tn.exploretunisia.testsupport.HistoryContract;
 import tn.exploretunisia.testsupport.FailedEventsContract;
 import tn.exploretunisia.testsupport.TestInfrastructure;
+
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -21,7 +25,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @SpringBootTest
 @ActiveProfiles("test")
 @Tag("integration")
-class PaymentStartupIT implements AuditLogContract, FailedEventsContract {
+class PaymentStartupIT implements AuditLogContract, FailedEventsContract, HistoryContract {
 
     @DynamicPropertySource
     static void infrastructure(DynamicPropertyRegistry registry) {
@@ -29,6 +33,8 @@ class PaymentStartupIT implements AuditLogContract, FailedEventsContract {
         TestInfrastructure.kafka(registry);
     }
 
+    @Autowired
+    private HistoryLog historyLog;
     @Autowired
     private JdbcClient jdbc;
 
@@ -49,6 +55,11 @@ class PaymentStartupIT implements AuditLogContract, FailedEventsContract {
     @Override
     public FailedEventTools failedEventTools() {
         return new FailedEventTools(failedEvents, jdbc, "booking.booking.v1");
+    }
+
+    @Override
+    public HistoryTools historyTools() {
+        return new HistoryTools(historyLog, jdbc, transactions, Set.of("provider_copy", "ledger_entry", "payment_webhook_event"));
     }
 
     @Override

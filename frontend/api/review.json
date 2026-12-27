@@ -304,6 +304,41 @@
         }
       }
     },
+    "/api/v1/admin/archive/reviews/{id}/restore": {
+      "post": {
+        "tags": [
+          "Archive (super administrator)"
+        ],
+        "summary": "Bring a review back as it was",
+        "operationId": "restore",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RestoreReviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/v1/providers/{providerId}/reviews": {
       "get": {
         "tags": [
@@ -424,6 +459,66 @@
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/PageResponseProviderReviewResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/provider/reviews/overview": {
+      "get": {
+        "tags": [
+          "Reviews (provider)"
+        ],
+        "summary": "My rating, and how many reviews wait for my answer",
+        "operationId": "overview",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewOverviewResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/provider/reviews/months": {
+      "get": {
+        "tags": [
+          "Reviews (provider)"
+        ],
+        "summary": "Ratings by the month of the outing. At most 24 months; those without reviews are left out.",
+        "operationId": "months",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewMonthsResponse"
                 }
               }
             }
@@ -635,6 +730,96 @@
         }
       }
     },
+    "/api/v1/admin/history/review-service": {
+      "get": {
+        "tags": [
+          "History (super administrator)"
+        ],
+        "summary": "Earlier versions of the records of this service, newest first; both dates are included, in Tunisian time",
+        "operationId": "find",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "record",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "actor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0,
+              "maximum": 100000,
+              "minimum": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageResponseVersion"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/failed-events/review-service": {
       "get": {
         "tags": [
@@ -688,7 +873,7 @@
           "Audit log (admin)"
         ],
         "summary": "What staff did in this service, newest first; both dates are included, in Tunisian time",
-        "operationId": "find",
+        "operationId": "find_1",
         "parameters": [
           {
             "name": "actor",
@@ -765,6 +950,49 @@
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/PageResponseEntry"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/archive/reviews": {
+      "get": {
+        "tags": [
+          "Archive (super administrator)"
+        ],
+        "summary": "Reviews that left the site, the latest first",
+        "operationId": "list_1",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageResponseArchivedReviewResponse"
                 }
               }
             }
@@ -861,7 +1089,7 @@
         "tags": [
           "Reviews"
         ],
-        "summary": "Delete the caller's review for good",
+        "summary": "Take the caller's review off the site. It stays in the archive for a while, see etx.archive.keep-for",
         "operationId": "delete",
         "parameters": [
           {
@@ -1175,6 +1403,19 @@
           "reason"
         ]
       },
+      "RestoreReviewRequest": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
       "PageResponsePublicReviewResponse": {
         "type": "object",
         "properties": {
@@ -1277,6 +1518,50 @@
           }
         }
       },
+      "ReviewOverviewResponse": {
+        "type": "object",
+        "properties": {
+          "unanswered": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "averageRating": {
+            "type": "number",
+            "format": "double"
+          },
+          "totalReviews": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "Month": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string"
+          },
+          "reviews": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "averageRating": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "ReviewMonthsResponse": {
+        "type": "object",
+        "properties": {
+          "months": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Month"
+            }
+          }
+        }
+      },
       "PageResponseMyReviewResponse": {
         "type": "object",
         "properties": {
@@ -1356,6 +1641,72 @@
           },
           "hasNext": {
             "type": "boolean"
+          }
+        }
+      },
+      "PageResponseVersion": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Version"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hasNext": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Version": {
+        "type": "object",
+        "properties": {
+          "table": {
+            "type": "string"
+          },
+          "recordId": {
+            "type": "string"
+          },
+          "operation": {
+            "type": "string"
+          },
+          "validFrom": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "validTo": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "changedBy": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "changed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": {}
           }
         }
       },
@@ -1454,6 +1805,98 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/Entry"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hasNext": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ArchivedReviewResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "activityId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "activityTitle": {
+            "type": "string"
+          },
+          "rating": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "comment": {
+            "type": "string"
+          },
+          "reply": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "APPROVED",
+              "REJECTED",
+              "DELETED"
+            ]
+          },
+          "endedBy": {
+            "type": "string",
+            "enum": [
+              "AUTHOR",
+              "ACCOUNT"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "validTo": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "restorableUntil": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "erasedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "PageResponseArchivedReviewResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ArchivedReviewResponse"
             }
           },
           "page": {

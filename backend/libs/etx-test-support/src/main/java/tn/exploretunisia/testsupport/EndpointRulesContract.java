@@ -34,7 +34,7 @@ public abstract class EndpointRulesContract {
 
     private static final Authentication EVERY_ROLE = new TestingAuthenticationToken("user", "n/a",
             "ROLE_TRAVELER", "ROLE_PROVIDER", "ROLE_ADMIN", "ROLE_MODERATOR", "ROLE_SUPPORT", "ROLE_FINANCE",
-            "ROLE_SERVICE", "ROLE_CONTACT_READER");
+            "ROLE_SERVICE", "ROLE_CONTACT_READER", "ROLE_SUPER_ADMIN", "ROLE_ACCOUNT_CHECKER");
 
     private final Class<?> securityConfig;
     private final String basePackage;
@@ -89,6 +89,18 @@ public abstract class EndpointRulesContract {
             assertThat(allowed("ADMIN", endpoint.method(), endpoint.path())).as(endpoint.path()).isTrue();
             assertThat(List.of("MODERATOR", "SUPPORT", "FINANCE", "PROVIDER", "TRAVELER", "SERVICE", "CONTACT_READER"))
                     .as(endpoint.path()).noneMatch(role -> allowed(role, endpoint.method(), endpoint.path()));
+        }
+    }
+
+    /** A super administrator has the role ADMIN too, but an administrator is not a super administrator. */
+    @Test
+    void onlyTheSuperAdministratorOpensTheArchiveAndTheHistory() {
+        for (Endpoint endpoint : List.of(new Endpoint("GET", "/api/v1/admin/history/some-service"),
+                new Endpoint("GET", "/api/v1/admin/archive/things"),
+                new Endpoint("POST", "/api/v1/admin/archive/things/x/restore"))) {
+            assertThat(allowed("SUPER_ADMIN", endpoint.method(), endpoint.path())).as(endpoint.path()).isTrue();
+            assertThat(List.of("ADMIN", "MODERATOR", "SUPPORT", "FINANCE", "PROVIDER", "TRAVELER", "SERVICE", "CONTACT_READER",
+                    "ACCOUNT_CHECKER")).as(endpoint.path()).noneMatch(role -> allowed(role, endpoint.method(), endpoint.path()));
         }
     }
 

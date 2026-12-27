@@ -37,7 +37,7 @@ class KeycloakContacts implements Contacts {
     }
 
     @Override
-    public Optional<Contact> find(UUID userId) {
+    public Optional<Contact> find(UUID userId, boolean alsoShut) {
         User user;
         try {
             user = http.get().uri("/users/{id}", userId).headers(headers -> headers.setBearerAuth(token.value()))
@@ -45,7 +45,7 @@ class KeycloakContacts implements Contacts {
         } catch (HttpClientErrorException.NotFound ex) {
             return Optional.empty();
         }
-        if (user == null || !user.enabled() || !user.emailVerified() || user.email() == null) {
+        if (user == null || !user.enabled() && !alsoShut || !user.emailVerified() || user.email() == null) {
             return Optional.empty();
         }
         return Optional.of(new Contact(user.email(), language(user.attributes())));

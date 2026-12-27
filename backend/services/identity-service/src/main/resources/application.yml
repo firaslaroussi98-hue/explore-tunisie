@@ -13,11 +13,23 @@ spring:
     password: ${IDENTITY_DB_PASSWORD:identity_pw}
 
 etx:
+  history:
+    enabled: true
   keycloak:
     url: ${KEYCLOAK_ADMIN_URL:http://localhost:8081}
     realm: explore-tunisia
     client-id: etx-identity
     client-secret: ${KEYCLOAK_IDENTITY_SECRET:dev-only-identity-secret}
+  # Asked before an account is closed, with an account of its own that may do nothing else.
+  obligations:
+    booking-url: ${BOOKING_SERVICE_URL:http://localhost:8083}
+    payment-url: ${PAYMENT_SERVICE_URL:http://localhost:8085}
+    token-url: ${KEYCLOAK_ADMIN_URL:http://localhost:8081}/realms/explore-tunisia/protocol/openid-connect/token
+    client-id: etx-accounts
+    client-secret: ${KEYCLOAK_ACCOUNTS_SECRET:dev-only-accounts-secret}
+  archive:
+    # How long a closed account can be restored; then its personal details are erased for good. The same in review-service.
+    keep-for: ${ARCHIVE_KEEP_FOR:P1Y}
   storage:
     endpoint: ${STORAGE_ENDPOINT:http://localhost:8333}
     # What browsers can reach. Links are signed for this address.

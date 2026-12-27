@@ -133,9 +133,9 @@ class GatewaySecurityTest {
     }
 
     @Test
-    void everyServiceAnswersForItsOwnAuditLogAndFailedEvents() {
+    void everyServiceAnswersForItsOwnAuditLogHistoryAndFailedEvents() {
         for (String service : List.of("catalog", "booking", "identity", "payment", "review", "notification")) {
-            for (String path : List.of("audit-log/", "failed-events/")) {
+            for (String path : List.of("audit-log/", "history/", "failed-events/")) {
                 String uri = "/api/v1/admin/" + path + service + "-service";
                 client.get().uri(uri).exchange().expectStatus().isUnauthorized();
                 client.mutateWith(mockOidcLogin()).get().uri(uri).exchange().expectStatus().isOk();
@@ -194,6 +194,31 @@ class GatewaySecurityTest {
         client.get().uri("/oauth2/authorization/keycloak").exchange().expectStatus().isFound()
                 .expectHeader().value("Location", location -> assertThat(location)
                         .contains("code_challenge_method=S256").contains("client_id=explore-tunisia-gateway"));
+    }
+
+    @Test
+    void theLoginPageOpensForAKnownPurposeAndNothingElseIsPassedOn() {
+        for (var known : Map.of("login", "prompt=login", "password", "kc_action=UPDATE_PASSWORD", "email", "kc_action=UPDATE_EMAIL").entrySet()) {
+            client.get().uri("/login?returnTo=/fr/profile&action=" + known.getKey()).exchange().expectStatus().isFound()
+                    .expectHeader().location("/oauth2/authorization/keycloak?action=" + known.getKey());
+            client.get().uri("/oauth2/authorization/keycloak?action=" + known.getKey()).exchange()
+                    .expectHeader().value("Location", location -> assertThat(location).contains(known.getValue(), "code_challenge="));
+        }
+        client.get().uri("/login?action=delete_account").exchange().expectHeader().location("/oauth2/authorization/keycloak");
+        for (String other : List.of("action=delete_account", "kc_action=delete_account", "prompt=none", "action=")) {
+            client.get().uri("/oauth2/authorization/keycloak?" + other).exchange().expectHeader().value("Location",
+                    location -> assertThat(location).doesNotContain("kc_action", "prompt", "delete_account"));
+        }
+    }
+
+    @Test
+    void theArchiveAndTheClosingNeedASession() {
+        for (String path : List.of("/api/v1/me/closure", "/api/v1/admin/archive/accounts", "/api/v1/admin/archive/reviews/x/restore",
+                "/api/v1/admin/archive/categories", "/api/v1/admin/archive/destinations/x/restore", "/api/v1/provider/earnings/months",
+                "/api/v1/provider/reviews/months", "/api/v1/provider/bookings/overview", "/api/v1/admin/schedules/suspended")) {
+            client.get().uri(path).exchange().expectStatus().isUnauthorized();
+            client.mutateWith(mockOidcLogin()).get().uri(path).exchange().expectStatus().isOk();
+        }
     }
 
     @Test

@@ -80,6 +80,20 @@ class JdbcCopies implements Copies {
     }
 
     @Override
+    public boolean saveAccount(UUID userId, boolean closed, long version) {
+        return jdbc.sql("""
+                        INSERT INTO account_closure (user_id, closed, version) VALUES (?, ?, ?)
+                        ON CONFLICT (user_id) DO UPDATE SET closed = EXCLUDED.closed, version = EXCLUDED.version
+                         WHERE account_closure.version < EXCLUDED.version""").params(userId, closed, version).update() == 1;
+    }
+
+    @Override
+    public boolean isClosed(UUID userId) {
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM account_closure WHERE user_id = ? AND closed)").param(userId)
+                .query(Boolean.class).single();
+    }
+
+    @Override
     public int deleteBookingsBefore(Instant start) {
         return jdbc.sql("DELETE FROM booking_copy WHERE start_at < ?").param(at(start)).update();
     }

@@ -20,6 +20,7 @@ import tn.exploretunisia.identity.provider.adapter.in.web.dto.SaveApplicationReq
 import tn.exploretunisia.identity.provider.adapter.in.web.dto.UploadResponse;
 import tn.exploretunisia.identity.provider.application.ProviderApplicationService;
 import tn.exploretunisia.identity.provider.application.ProviderDocumentService;
+import tn.exploretunisia.identity.user.application.UserService;
 
 import java.util.UUID;
 
@@ -30,10 +31,13 @@ public class ProviderApplicationController {
 
     private final ProviderApplicationService applications;
     private final ProviderDocumentService documents;
+    private final UserService users;
 
-    public ProviderApplicationController(ProviderApplicationService applications, ProviderDocumentService documents) {
+    public ProviderApplicationController(ProviderApplicationService applications, ProviderDocumentService documents,
+                                         UserService users) {
         this.applications = applications;
         this.documents = documents;
+        this.users = users;
     }
 
     @GetMapping
@@ -45,6 +49,8 @@ public class ProviderApplicationController {
     @PutMapping
     @Operation(summary = "Create or change my draft")
     public ApplicationResponse save(@Valid @RequestBody SaveApplicationRequest request) {
+        // Before the transaction: it may write the profile that the transaction then holds.
+        users.registerCurrentUser(null, null, null);
         return ApplicationResponse.from(applications.saveOwn(request.toBusiness()));
     }
 

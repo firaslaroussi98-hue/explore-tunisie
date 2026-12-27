@@ -71,12 +71,13 @@ public class ProviderApplicationService {
         return details(own());
     }
 
-    /** Creates the draft the first time, and a new one after a rejection. */
+    /** Creates the draft the first time, and a new one after a rejection. The profile of the person must exist already. */
     public Details saveOwn(Business business) {
         Instant now = Instant.now(clock);
+        UserProfile user = users.holdOpen(currentPrincipal.userId())
+                .orElseThrow(() -> new ResourceNotFoundException("User", currentPrincipal.userId()));
         ProviderProfile provider = providers.findByUserProfileKeycloakUserId(currentPrincipal.userId()).orElse(null);
         if (provider == null) {
-            UserProfile user = users.registerCurrentUser(null, null, null);
             provider = ProviderProfile.create(user, business.name(), business.contactEmail(), business.phone(),
                     business.address(), business.registrationNumber(), now);
         }
@@ -96,6 +97,7 @@ public class ProviderApplicationService {
     }
 
     public Details submitOwn() {
+        users.holdOpen(currentPrincipal.userId());
         ProviderApplication application = lock(own().getId());
         Set<DocumentType> ready = documents.findByApplicationIdOrderByCreatedAt(application.getId()).stream()
                 .filter(ProviderDocument::isReady).map(ProviderDocument::getType)
@@ -117,19 +119,19 @@ public class ProviderApplicationService {
 
     public Details approve(UUID applicationId, long version) {
         Instant now = Instant.now(clock);
-        return decide(applicationId, version, "APPROVED", "provider.approved.v1", null, application -> {
+        return decide(applicationId, version, "APPROVED", "provider.approved.v1", application -> {
             application.approve(now);
             provider(application.getProviderId()).activate(now);
         });
     }
 
     public Details reject(UUID applicationId, long version, String reason) {
-        return decide(applicationId, version, "REJECTED", "provider.application.rejected.v1", reason,
+        return decide(applicationId, version, "REJECTED", "provider.application.rejected.v1",
                 application -> application.reject(reason, Instant.now(clock)));
     }
 
     public Details requestChanges(UUID applicationId, long version, String reason) {
-        return decide(applicationId, version, "CHANGES_REQUESTED", "provider.application.changes-requested.v1", reason,
+        return decide(applicationId, version, "CHANGES_REQUESTED", "provider.application.changes-requested.v1",
                 application -> application.requestChanges(reason, Instant.now(clock)));
     }
 
@@ -154,7 +156,7 @@ public class ProviderApplicationService {
         return provider;
     }
 
-    private Details decide(UUID applicationId, long version, String action, String eventType, String reason,
+    private Details decide(UUID applicationId, long version, String action, String eventType,
                            Consumer<ProviderApplication> decision) {
         ProviderApplication application = lock(applicationId);
         requireOtherPerson(provider(application.getProviderId()));
@@ -164,7 +166,8 @@ public class ProviderApplicationService {
             throw new OptimisticLockingFailureException("Application " + applicationId + " changed since it was read");
         }
         decision.accept(application);
-        audit.record("PROVIDER_APPLICATION_" + action, "ProviderApplication", applicationId, reason);
+        // Without the reason: it is about a person, stays with the application and is erased with the account. A log entry never could be.
+        audit.record("PROVIDER_APPLICATION_" + action, "ProviderApplication", applicationId, null);
         events.publish(eventType, provider(application.getProviderId()));
         return details(applications.saveAndFlush(application));
     }

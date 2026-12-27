@@ -203,6 +203,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/provider/earnings/months": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What I earned, by the month of the outing. At most 24 months; those without earnings are left out. */
+        get: operations["months"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/provider/earnings/entries": {
         parameters: {
             query?: never;
@@ -263,6 +280,23 @@ export interface paths {
         };
         /** Payments whose result is not clear, the oldest first. */
         get: operations["toCheck"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/history/payment-service": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Earlier versions of the records of this service, newest first; both dates are included, in Tunisian time */
+        get: operations["find"];
         put?: never;
         post?: never;
         delete?: never;
@@ -347,7 +381,7 @@ export interface paths {
             cookie?: never;
         };
         /** What staff did in this service, newest first; both dates are included, in Tunisian time */
-        get: operations["find"];
+        get: operations["find_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -419,6 +453,19 @@ export interface components {
              */
             balance?: number;
             currency?: string;
+        };
+        EarningsMonthsResponse: {
+            currency?: string;
+            months?: components["schemas"]["Month"][];
+        };
+        Month: {
+            month?: string;
+            /** Format: int64 */
+            sales?: number;
+            /** Format: int64 */
+            commission?: number;
+            /** Format: int64 */
+            earned?: number;
         };
         LedgerEntryResponse: {
             /** Format: uuid */
@@ -518,6 +565,33 @@ export interface components {
             /** Format: int32 */
             totalPages?: number;
             hasNext?: boolean;
+        };
+        PageResponseVersion: {
+            items?: components["schemas"]["Version"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
+            hasNext?: boolean;
+        };
+        Version: {
+            table?: string;
+            recordId?: string;
+            operation?: string;
+            /** Format: date-time */
+            validFrom?: string;
+            /** Format: date-time */
+            validTo?: string;
+            /** Format: uuid */
+            changedBy?: string;
+            changed?: string[];
+            data?: {
+                [key: string]: unknown;
+            };
         };
         FailedEvent: {
             /** Format: uuid */
@@ -858,6 +932,29 @@ export interface operations {
             };
         };
     };
+    months: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EarningsMonthsResponse"];
+                };
+            };
+        };
+    };
     entries: {
         parameters: {
             query?: {
@@ -946,6 +1043,34 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PageResponseAttemptResponse"];
+                };
+            };
+        };
+    };
+    find: {
+        parameters: {
+            query?: {
+                table?: string;
+                record?: string;
+                actor?: string;
+                from?: string;
+                to?: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseVersion"];
                 };
             };
         };
@@ -1043,7 +1168,7 @@ export interface operations {
             };
         };
     };
-    find: {
+    find_1: {
         parameters: {
             query?: {
                 actor?: string;

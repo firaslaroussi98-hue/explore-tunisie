@@ -63,7 +63,7 @@ function Found({ id }: { id: string }) {
       {(account) => (
         <div className="space-y-6">
           <h2 className="flex flex-wrap items-center gap-3 break-all text-2xl">
-            <bdi>{account.email ?? account.id}</bdi> <Status of="account" value={account.blocked ? 'BLOCKED' : 'ACTIVE'} />
+            <bdi>{account.email ?? account.id}</bdi> <Status of="account" value={account.closed ? 'CLOSED' : account.blocked ? 'BLOCKED' : 'ACTIVE'} />
           </h2>
           {account.changing && <p role="status" className="text-muted">{t('users.changing')}</p>}
           <dl className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
@@ -76,7 +76,7 @@ function Found({ id }: { id: string }) {
                 <dd className="font-medium"><bdi>{account.provider.businessName}</bdi> · {t(`users.providerStatus.${account.provider.status}`)}</dd></div>
             )}
           </dl>
-          {account.staff ? <p className="max-w-prose">{t('users.staff')}</p> : account.blocked
+          {account.staff ? <p className="max-w-prose">{t('users.staff')}</p> : account.closed ? <p className="max-w-prose">{t('users.closed')}</p> : account.blocked
             ? <ReasonDialog action={t('users.unblock')} hint={t('users.reason')} maxLength={500} disabled={act.isPending}
                             onConfirm={(reason) => act.mutate({ action: 'unblock', reason })} />
             : <ReasonDialog action={t('users.block')} hint={t('users.reason')} warning={t('users.blockWarning')} maxLength={500} disabled={act.isPending}

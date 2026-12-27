@@ -14,6 +14,9 @@ tested backups and a tested rollback. This page lists what is already known.
 | `KEYCLOAK_PUBLIC_URL`, `KEYCLOAK_ISSUER_URI` | gateway, services | Public HTTPS address |
 | `FORWARD_HEADERS_STRATEGY` | gateway | `framework`, only behind Caddy |
 | `KEYCLOAK_IDENTITY_SECRET` | identity | New secret, also set in Keycloak. It can change every user: protect it like an administrator password |
+| `KEYCLOAK_ACCOUNTS_SECRET` | identity | New secret, also set in Keycloak for the client `etx-accounts`. Asks booking-service and payment-service before an account is closed |
+| `BOOKING_SERVICE_URL`, `PAYMENT_SERVICE_URL` | identity | Addresses inside the server |
+| `ARCHIVE_KEEP_FOR` | identity, review | How long personal details stay after an account or a review has ended, `P1Y`. The same in both |
 | `KEYCLOAK_NOTIFICATION_SECRET` | notification | New secret, also set in Keycloak. It can read the address of every user |
 | `KEYCLOAK_TOKEN_URL`, `IDENTITY_SERVICE_URL` | notification | Addresses inside the server |
 | `EMAIL_ENABLED`, `EMAIL_FROM`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_AUTH`, `SMTP_STARTTLS` | notification | `true`, an address of our own domain, and the account at the email company. `SMTP_STARTTLS=true` refuses to send in clear text |

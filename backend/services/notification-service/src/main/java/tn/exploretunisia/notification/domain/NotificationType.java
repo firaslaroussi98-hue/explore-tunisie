@@ -15,6 +15,8 @@ public enum NotificationType {
     BOOKING_REMINDER(TRAVELER, true),
     /** After the outing, once: how was it? */
     REVIEW_REMINDER(TRAVELER, true),
+    /** By email only: nobody can sign in to read it. */
+    ACCOUNT_CLOSED(TRAVELER, true),
 
     PROVIDER_BOOKING_CONFIRMED(PROVIDER, true),
     PROVIDER_BOOKING_CANCELLED(PROVIDER, true),

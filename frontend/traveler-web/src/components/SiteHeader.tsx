@@ -35,6 +35,7 @@ export function SiteHeader({ siteName, overPhoto }: { siteName: string; overPhot
             <>
               <NavLink className={link} to={`/${language}/bookings`}>{t('nav.bookings')}</NavLink>
               <NavLink className={link} to={`/${language}/notifications`}>{unread > 0 ? t('nav.unread', { unread }) : t('nav.notifications')}</NavLink>
+              <NavLink className={link} to={`/${language}/account`}>{t('nav.account')}</NavLink>
             </>
           )}
           <span className="ms-auto flex min-h-11 items-center gap-4">

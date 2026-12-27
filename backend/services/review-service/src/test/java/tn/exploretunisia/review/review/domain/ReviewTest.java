@@ -167,14 +167,26 @@ class ReviewTest {
     }
 
     @Test
-    void nothingAnybodyWroteStaysAfterDeletion() {
+    void anArchivedReviewComesBackAsItWasUntilItIsErased() {
         var now = Instant.now();
         var review = Review.create(booking(), 4, "Good", 2000, now);
         review.moderate(ReviewModerationStatus.APPROVED, UUID.randomUUID(), "Notes", now);
         review.reply("Thanks", now);
 
-        review.delete(now);
+        review.end(EndedBy.AUTHOR, now);
+        assertThat(review.isPublic()).isFalse();
+        assertThat(review.getPublicReply()).isNull();
+        assertThatThrownBy(() -> review.end(EndedBy.ACCOUNT, now)).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> review.moderateReply(ReviewModerationStatus.APPROVED, null, now)).isInstanceOf(ReviewDomainException.class);
+        review.restore(now);
+        assertThat(review.isPublic()).isTrue();
+        assertThat(review.getValidTo()).isNull();
+        assertThatThrownBy(() -> review.restore(now)).isInstanceOf(ReviewDomainException.class);
+        assertThatThrownBy(() -> review.erase(now)).isInstanceOf(IllegalStateException.class);
 
+        review.end(EndedBy.AUTHOR, now);
+        review.erase(now);
+        assertThatThrownBy(() -> review.restore(now)).isInstanceOf(ReviewDomainException.class);
         assertThat(review.getRating()).isNull();
         assertThat(review.getComment()).isNull();
         assertThat(review.getReplyText()).isNull();

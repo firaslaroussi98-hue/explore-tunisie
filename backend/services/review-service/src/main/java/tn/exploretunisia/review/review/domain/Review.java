@@ -14,7 +14,7 @@ import java.util.UUID;
 
 /**
  * Review aggregate, with the one answer of the provider. Users can review completed bookings once; reviews and
- * answers require moderation before publication. The words never change: they can only be deleted.
+ * answers require moderation before publication. The words never change: they can only be archived, and erased later.
  */
 @Entity
 @Table(name = "review")
@@ -43,7 +43,7 @@ public class Review {
     @Column(name = "outing_at", updatable = false)
     private Instant outingAt;
 
-    /** Empty once the review is deleted. */
+    /** Empty once the review is erased. */
     @Column(name = "rating")
     private Integer rating;
 
@@ -76,6 +76,21 @@ public class Review {
 
     @Column(name = "replied_at")
     private Instant repliedAt;
+
+    /** Since when it is in the archive. Empty for all others. */
+    @Column(name = "valid_to")
+    private Instant validTo;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "ended_by", length = 8)
+    private EndedBy endedBy;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status_before", length = 32)
+    private ReviewModerationStatus statusBefore;
+
+    @Column(name = "erased_at")
+    private Instant erasedAt;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
@@ -149,7 +164,8 @@ public class Review {
     }
 
     public void moderateReply(ReviewModerationStatus newStatus, String notes, Instant now) {
-        if (replyStatus == null || newStatus == null || !replyStatus.canTransitionTo(newStatus)) {
+        // The words of an archived review are not for moderators, and would be public once it is restored.
+        if (isDeleted() || replyStatus == null || newStatus == null || !replyStatus.canTransitionTo(newStatus)) {
             throw ReviewDomainException.illegalTransition(replyStatus, newStatus);
         }
         this.replyStatus = newStatus;
@@ -157,9 +173,39 @@ public class Review {
         this.updatedAt = now;
     }
 
-    /** Nothing that anybody wrote stays. The row does, so the booking cannot be reviewed again. */
-    public void delete(Instant now) {
+    /** To the archive: nobody but a super administrator sees it any more. The booking cannot be reviewed again. */
+    public void end(EndedBy by, Instant now) {
+        if (isDeleted()) {
+            throw new IllegalStateException("Review " + id + " has already ended");
+        }
+        this.statusBefore = moderationStatus;
         this.moderationStatus = ReviewModerationStatus.DELETED;
+        this.endedBy = by;
+        this.validTo = now;
+        this.updatedAt = now;
+    }
+
+    /** As it was: what staff had accepted is public again. */
+    public void restore(Instant now) {
+        if (!isDeleted()) {
+            throw ReviewDomainException.notEnded();
+        }
+        if (erasedAt != null) {
+            throw ReviewDomainException.erased();
+        }
+        this.moderationStatus = statusBefore;
+        this.statusBefore = null;
+        this.endedBy = null;
+        this.validTo = null;
+        this.updatedAt = now;
+    }
+
+    /** Nothing that anybody wrote stays. */
+    public void erase(Instant now) {
+        if (!isDeleted()) {
+            throw new IllegalStateException("Review " + id + " has not ended");
+        }
+        this.statusBefore = null;
         this.rating = null;
         this.comment = null;
         this.moderationNotes = null;
@@ -167,6 +213,7 @@ public class Review {
         this.replyStatus = null;
         this.replyNotes = null;
         this.repliedAt = null;
+        this.erasedAt = now;
         this.updatedAt = now;
     }
 
@@ -189,6 +236,22 @@ public class Review {
 
     public boolean isPublic() {
         return moderationStatus.isPublic();
+    }
+
+    public Instant getValidTo() {
+        return validTo;
+    }
+
+    public EndedBy getEndedBy() {
+        return endedBy;
+    }
+
+    public ReviewModerationStatus getStatusBefore() {
+        return statusBefore;
+    }
+
+    public Instant getErasedAt() {
+        return erasedAt;
     }
 
     public UUID getId() {

@@ -7,6 +7,7 @@ import tn.exploretunisia.commons.audit.AuditRecorder;
 import tn.exploretunisia.commons.error.ResourceNotFoundException;
 import tn.exploretunisia.commons.event.ProcessedEvents;
 import tn.exploretunisia.commons.security.CurrentPrincipal;
+import tn.exploretunisia.commons.web.MonthRange;
 import tn.exploretunisia.commons.web.PageResponse;
 import tn.exploretunisia.payment.earnings.application.port.out.Ledger;
 import tn.exploretunisia.payment.earnings.domain.EarningsException;
@@ -17,6 +18,7 @@ import tn.exploretunisia.payment.payment.domain.Payment;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 /** What the site owes its providers. Finance sends the money by hand and writes it down here. */
@@ -89,6 +91,11 @@ public class EarningsService {
     @Transactional(readOnly = true)
     public PageResponse<LedgerEntry> entries(UUID provider, int page, int size) {
         return PageResponse.of(ledger.entries(provider, size, (long) page * size), page, size, ledger.countEntries(provider));
+    }
+
+    @Transactional(readOnly = true)
+    public List<Ledger.Month> months(UUID provider, MonthRange range) {
+        return ledger.months(provider, range);
     }
 
     @Transactional(readOnly = true)

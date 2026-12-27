@@ -50,7 +50,9 @@ import java.util.concurrent.Executors;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -111,7 +113,7 @@ class NotificationServiceIT implements AuditLogContract, FailedEventsContract {
     @BeforeEach
     void people() {
         jdbc.sql("UPDATE notification SET status = 'SKIPPED' WHERE status IN ('PENDING', 'RETRYING')").update();
-        when(contacts.find(any())).thenAnswer(call -> Optional.of(new Contact(call.getArgument(0) + "@example.test", null)));
+        when(contacts.find(any(), anyBoolean())).thenAnswer(call -> Optional.of(new Contact(call.getArgument(0) + "@example.test", null)));
         doAnswer(call -> {
             assertThat(TransactionSynchronizationManager.isActualTransactionActive()).as("no transaction while sending").isFalse();
             if (mailServerIsDown) {
@@ -176,7 +178,7 @@ class NotificationServiceIT implements AuditLogContract, FailedEventsContract {
 
     @Test
     void anAccountWithoutAnAddressIsAFailureAndNeverSent() {
-        when(contacts.find(any())).thenReturn(Optional.empty());
+        when(contacts.find(any(), anyBoolean())).thenReturn(Optional.empty());
         send(booking("booking.confirmed.v1", 2, "CONFIRMED", ""));
         awaitMessages(traveler, Audience.TRAVELER, NotificationType.BOOKING_CONFIRMED);
         delivery.sendWaiting();
@@ -294,6 +296,42 @@ class NotificationServiceIT implements AuditLogContract, FailedEventsContract {
     }
 
     @Test
+    void aClosedAccountGetsOneLastEmailAndNothingElseUntilItIsRestored() {
+        mailServerIsDown = true;
+        send(booking("booking.completed.v1", 4, "COMPLETED", ""));
+        awaitMessages(traveler, Audience.TRAVELER, NotificationType.REVIEW_REMINDER);
+        delivery.sendWaiting();
+        mailServerIsDown = false;
+        account("closed", 2, ",\"language\":\"fr\",\"restorableUntil\":\"2027-12-27T10:00:00Z\"");
+        awaitEmails("SKIPPED", "PENDING");
+        payment("refund.completed.v1");
+        jdbc.sql("UPDATE notification SET next_retry_at = now() - interval '1 minute' WHERE status = 'RETRYING'").update();
+        delivery.sendWaiting();
+        assertThat(sent).singleElement().satisfies(one -> assertThat(one.email().text()).contains("Votre compte est fermé", "2027"));
+        verify(contacts).find(traveler, true);
+
+        account("restored", 3, "");
+        await().atMost(Duration.ofSeconds(30)).until(() -> !jdbc.sql("SELECT closed FROM account_closure WHERE user_id = ?").param(traveler)
+                .query(Boolean.class).single());
+        assertThat(types(traveler, Audience.TRAVELER)).as("not told while it was closed").containsExactly(NotificationType.REVIEW_REMINDER);
+        payment("refund.completed.v1");
+        awaitMessages(traveler, Audience.TRAVELER, NotificationType.REVIEW_REMINDER, NotificationType.REFUND_COMPLETED);
+
+        account("erased", 6, "");
+        await().atMost(Duration.ofSeconds(30)).until(() -> jdbc.sql("SELECT count(*) FROM notification WHERE recipient_id = ?").param(traveler)
+                .query(Long.class).single() == 0);
+    }
+
+    private void account(String what, int version, String more) {
+        kafka.send("identity.account.v1", traveler.toString(), event("account." + what + ".v1", version, Instant.now(),
+                "{\"userId\":\"" + traveler + "\"" + more + "}"));
+    }
+
+    private void awaitEmails(String... statuses) {
+        await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> assertThat(emailStatus(traveler)).containsExactlyInAnyOrder(statuses));
+    }
+
+    @Test
     void aProviderHearsTheDecisionsOfStaff() {
         identity("provider.approved.v1", 2);
         String activity = "{\"activityId\":\"%s\",\"providerId\":\"%s\",\"title\":\"Kayak\"}".formatted(UUID.randomUUID(), provider);
@@ -329,7 +367,7 @@ class NotificationServiceIT implements AuditLogContract, FailedEventsContract {
 
     @Test
     void anAdministratorSendsAFailedEmailAgain() throws Exception {
-        when(contacts.find(any())).thenReturn(Optional.empty());
+        when(contacts.find(any(), anyBoolean())).thenReturn(Optional.empty());
         send(booking("booking.confirmed.v1", 2, "CONFIRMED", ""));
         awaitMessages(traveler, Audience.TRAVELER, NotificationType.BOOKING_CONFIRMED);
         delivery.sendWaiting();
@@ -347,7 +385,7 @@ class NotificationServiceIT implements AuditLogContract, FailedEventsContract {
                 .andReturn().getResponse().getContentAsString();
         assertThat(list).doesNotContain("@example.test", "Kayak");
 
-        when(contacts.find(any())).thenAnswer(call -> Optional.of(new Contact(call.getArgument(0) + "@example.test", null)));
+        when(contacts.find(any(), anyBoolean())).thenAnswer(call -> Optional.of(new Contact(call.getArgument(0) + "@example.test", null)));
         mvc.perform(post(path + "/" + failed + "/send-again").with(admin)).andExpect(status().isNoContent());
         mvc.perform(post(path + "/" + failed + "/send-again").with(admin)).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("EMAIL_NOT_FAILED"));

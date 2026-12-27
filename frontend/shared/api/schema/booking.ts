@@ -306,6 +306,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/provider/bookings/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The next sessions, and those whose attendance must still be marked */
+        get: operations["overview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/provider/bookings/months": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bookings by the month of the outing. At most 24 months; empty ones are left out. */
+        get: operations["months"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/bookings": {
         parameters: {
             query?: never;
@@ -332,6 +366,40 @@ export interface paths {
         };
         /** Get one of the current customer's bookings */
         get: operations["get_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/schedules/suspended": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Dates people paid for whose activity or provider is suspended, the nearest first */
+        get: operations["list_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/history/booking-service": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Earlier versions of the records of this service, newest first; both dates are included, in Tunisian time */
+        get: operations["find"];
         put?: never;
         post?: never;
         delete?: never;
@@ -382,7 +450,7 @@ export interface paths {
             cookie?: never;
         };
         /** What staff did in this service, newest first; both dates are included, in Tunisian time */
-        get: operations["find"];
+        get: operations["find_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -399,7 +467,7 @@ export interface paths {
             cookie?: never;
         };
         /** Sessions of an activity that can still be booked */
-        get: operations["list_2"];
+        get: operations["list_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -486,9 +554,9 @@ export interface components {
             children?: number;
             /** Format: int32 */
             participantsCount?: number;
-            /** @description Only for a paid booking */
+            /** @description Only for a paid booking of an open account */
             contactName?: string;
-            /** @description Only for a paid booking */
+            /** @description Only for a paid booking of an open account */
             contactPhone?: string;
             /** Format: int64 */
             totalAmount?: number;
@@ -665,6 +733,33 @@ export interface components {
             totalPages?: number;
             hasNext?: boolean;
         };
+        OverviewResponse: {
+            next?: components["schemas"]["ProviderScheduleResponse"][];
+            attendance?: components["schemas"]["Unmarked"][];
+        };
+        Unmarked: {
+            /** Format: uuid */
+            scheduleId?: string;
+            activityTitle?: string;
+            /** Format: date-time */
+            startAt?: string;
+            /** Format: int32 */
+            bookings?: number;
+        };
+        BookingMonthsResponse: {
+            months?: components["schemas"]["Month"][];
+        };
+        Month: {
+            month?: string;
+            /** Format: int32 */
+            bookings?: number;
+            /** Format: int32 */
+            participants?: number;
+            /** Format: int32 */
+            places?: number;
+            /** Format: int32 */
+            cancellations?: number;
+        };
         PageResponseBookingResponse: {
             items?: components["schemas"]["BookingResponse"][];
             /** Format: int32 */
@@ -676,6 +771,62 @@ export interface components {
             /** Format: int32 */
             totalPages?: number;
             hasNext?: boolean;
+        };
+        Endangered: {
+            /** Format: uuid */
+            scheduleId?: string;
+            /** Format: uuid */
+            bookingId?: string;
+            activityTitle?: string;
+            /** Format: date-time */
+            startAt?: string;
+            suspended?: string;
+            /** Format: int32 */
+            paidBookings?: number;
+            /** Format: int32 */
+            participants?: number;
+            /** Format: int64 */
+            totalAmount?: number;
+            currency?: string;
+        };
+        PageResponseEndangered: {
+            items?: components["schemas"]["Endangered"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
+            hasNext?: boolean;
+        };
+        PageResponseVersion: {
+            items?: components["schemas"]["Version"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
+            hasNext?: boolean;
+        };
+        Version: {
+            table?: string;
+            recordId?: string;
+            operation?: string;
+            /** Format: date-time */
+            validFrom?: string;
+            /** Format: date-time */
+            validTo?: string;
+            /** Format: uuid */
+            changedBy?: string;
+            changed?: string[];
+            data?: {
+                [key: string]: unknown;
+            };
         };
         FailedEvent: {
             /** Format: uuid */
@@ -1175,6 +1326,49 @@ export interface operations {
             };
         };
     };
+    overview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OverviewResponse"];
+                };
+            };
+        };
+    };
+    months: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BookingMonthsResponse"];
+                };
+            };
+        };
+    };
     listMine: {
         parameters: {
             query?: {
@@ -1216,6 +1410,57 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["BookingResponse"];
+                };
+            };
+        };
+    };
+    list_2: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseEndangered"];
+                };
+            };
+        };
+    };
+    find: {
+        parameters: {
+            query?: {
+                table?: string;
+                record?: string;
+                actor?: string;
+                from?: string;
+                to?: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseVersion"];
                 };
             };
         };
@@ -1265,7 +1510,7 @@ export interface operations {
             };
         };
     };
-    find: {
+    find_1: {
         parameters: {
             query?: {
                 actor?: string;
@@ -1293,7 +1538,7 @@ export interface operations {
             };
         };
     };
-    list_2: {
+    list_3: {
         parameters: {
             query?: {
                 /** @description First day, in Tunisia. At most 200 sessions are returned. */

@@ -33,7 +33,7 @@ public class AdminDestinationController {
     }
 
     @GetMapping
-    @Operation(summary = "All destinations, also the hidden ones")
+    @Operation(summary = "All destinations that have not ended, also those that begin later")
     public List<AdminDestinationResponse> list() {
         return editor.list();
     }
@@ -46,7 +46,7 @@ public class AdminDestinationController {
     }
 
     @PutMapping("/{id}")
-    @Operation(summary = "Change, order, hide or show a destination")
+    @Operation(summary = "Change or order a destination, and say from when until when it counts")
     public AdminDestinationResponse update(@PathVariable UUID id, @Valid @RequestBody UpdateDestinationRequest request) {
         return editor.update(id, request.version(), request.content());
     }

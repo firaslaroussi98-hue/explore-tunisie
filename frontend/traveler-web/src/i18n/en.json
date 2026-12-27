@@ -8,7 +8,8 @@
     "language": "Language",
     "signIn": "Sign in",
     "signOut": "Sign out",
-    "unread": "Notifications ({{unread}})"
+    "unread": "Notifications ({{unread}})",
+    "account": "My account"
   },
   "footer": {
     "note": "This site is still being built.",
@@ -241,7 +242,12 @@
     "REVIEW_ALREADY_EXISTS": "You have already reviewed this booking.",
     "REVIEW_WINDOW_CLOSED": "The 30 days to write a review are over.",
     "REVIEW_OWN_ACTIVITY": "You cannot review your own activity.",
-    "REVIEW_NOT_FOUND": "This review is no longer online."
+    "REVIEW_NOT_FOUND": "This review is no longer online.",
+    "LOGIN_AGAIN": "More than five minutes have passed since you signed in. Sign in again, then confirm.",
+    "ACCOUNT_IN_USE": "Something has changed: read the reason above. Nothing was closed.",
+    "ACCOUNT_CLOSED": "This account is already closed.",
+    "CHECK_UNAVAILABLE": "We cannot check your bookings and payments at the moment. Nothing was closed. Try again later.",
+    "LOGIN_SERVER_UNAVAILABLE": "The login server does not answer. Nothing has changed. Try again later."
   },
   "payment": {
     "preparing": "Preparing the payment…",
@@ -270,7 +276,7 @@
     "rating": "Your rating",
     "comment": "Your comment (optional)",
     "commentHint": "Do not write any name, phone number or address.",
-    "rules": "Your name is never shown. Our team checks the review before it is published. You cannot change it afterwards, only delete it.",
+    "rules": "Your name is never shown. Our team checks the review before it is published. You cannot change it afterwards, only take it back.",
     "until": "You can send your review until this date: {{date}}.",
     "send": "Send my review",
     "words": {
@@ -285,10 +291,10 @@
       "APPROVED": "Your review is published.",
       "REJECTED": "Our team did not publish this review, because it does not follow the rules of the site."
     },
-    "delete": "Delete my review",
-    "deleteHint": "Your review will be erased for good, with the provider’s answer. You cannot write another one for this booking.",
-    "deleted": "Your review is deleted.",
-    "closed": "This booking no longer takes a review: the 30 days are over, or you deleted your review.",
+    "delete": "Take back my review",
+    "deleteHint": "Your review leaves the site right away, with the provider’s answer. We keep it in our archive for a year, then its text is erased for good. You cannot write another one for this booking.",
+    "deleted": "Your review is no longer on the site.",
+    "closed": "This booking no longer takes a review: the 30 days are over, or you took back your review.",
     "tooOld": "This booking is from before reviews existed here. It cannot be reviewed.",
     "notYet": "This booking cannot be reviewed at the moment. It is possible after the outing, once the provider has confirmed that you came.",
     "verified": "Verified traveler",
@@ -301,5 +307,49 @@
     "REPLY": "Report this answer",
     "reason": "Explain the problem to our team",
     "sent": "Thank you. Our team will check it."
+  },
+  "account": {
+    "title": "My account",
+    "firstName": "First name",
+    "lastName": "Last name",
+    "language": "Language of our emails",
+    "languageHint": "Emails about a booking are in the language of the site when you booked.",
+    "save": "Save",
+    "saved": "Saved. The name at the top of the page may only change the next time you sign in.",
+    "login": "Signing in",
+    "email": "Email",
+    "loginHint": "You change the email and the password on the secure sign-in page, then come back here. A new email only counts after you open the link that we send to it.",
+    "changeEmail": "Change the email",
+    "changePassword": "Change the password"
+  },
+  "close": {
+    "title": "Close my account",
+    "intro": "Your account is archived, not deleted right away. Read first what happens.",
+    "open": "See what happens",
+    "back": "Back to my account",
+    "effect": {
+      "login": "You can no longer sign in, and you are signed out everywhere.",
+      "reviews": "Your reviews leave the site, with the answers of the providers.",
+      "provider": "Providers no longer see your name or phone.",
+      "restore": "Your account stays in our archive. You can ask our team to restore it until {{date}}.",
+      "erased": "After that date your personal details are erased for good: name, email, phone and the texts of your reviews.",
+      "kept": "Bookings, payments and the security log stay, without your name, for the accounts and the statistics."
+    },
+    "signInAgain": "To protect your account, sign in again. You then have five minutes to confirm.",
+    "signIn": "Sign in again",
+    "confirm": "Close my account",
+    "question": "Your account is closed right away. Only our team can restore it, until {{date}}.",
+    "done": "Your account is closed",
+    "doneHint": "It is in our archive and can be restored until {{date}}. We are sending you one last email to confirm it.",
+    "unavailable": "We cannot check your bookings and payments at the moment. Nothing was closed.",
+    "notNow": "Your account cannot be closed at the moment:",
+    "obstacle": {
+      "STAFF": "It is an account of the team. The owner of the site manages it.",
+      "PROVIDER": "It is also a provider account. Contact our team to stop offering activities.",
+      "APPLICATION": "Your application as a provider is being checked. Wait for the answer.",
+      "UPCOMING_BOOKING": "You have a paid booking coming up. Cancel it, or wait until the outing is over.",
+      "WAITING_FOR_PAYMENT": "A booking is waiting for payment, or a payment is still being checked. Cancel it or wait for its result.",
+      "OPEN_REFUND": "A refund is on its way. Wait until you have received it."
+    }
   }
 }

@@ -13,6 +13,8 @@ spring:
     password: ${BOOKING_DB_PASSWORD:booking_pw}
 
 etx:
+  history:
+    enabled: true
   booking:
     hold-duration: ${BOOKING_HOLD_DURATION:PT15M}
     closes-before-start: ${BOOKING_CLOSES_BEFORE_START:PT12H}

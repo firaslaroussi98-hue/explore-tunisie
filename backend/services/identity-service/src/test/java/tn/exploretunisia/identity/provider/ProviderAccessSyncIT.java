@@ -51,8 +51,8 @@ class ProviderAccessSyncIT {
     void approvedProvider() {
         jdbc.sql("UPDATE provider_profile SET access_pending = false").update();
         UUID profile = UUID.randomUUID();
-        jdbc.sql("INSERT INTO user_profile (id, keycloak_user_id, email, created_at, updated_at, version) "
-                + "VALUES (?, ?, ?, now(), now(), 0)").params(profile, user, user + "@example.test").update();
+        jdbc.sql("INSERT INTO user_profile (id, keycloak_user_id, email, created_at, updated_at, valid_from, version) "
+                + "VALUES (?, ?, ?, now(), now(), now(), 0)").params(profile, user, user + "@example.test").update();
         jdbc.sql("INSERT INTO provider_profile (id, user_profile_id, business_name, contact_email, status, "
                 + "access_pending, approved_at, created_at, updated_at, version) VALUES (?, ?, 'B', 'b@example.test', 'ACTIVE', "
                 + "true, now(), now(), now(), 0)").params(provider, profile).update();

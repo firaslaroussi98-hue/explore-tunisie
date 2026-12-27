@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import tn.exploretunisia.identity.account.application.OwnProfile;
 import tn.exploretunisia.identity.user.adapter.in.web.dto.RegisterUserRequest;
 import tn.exploretunisia.identity.user.adapter.in.web.dto.UpdateUserRequest;
 import tn.exploretunisia.identity.user.adapter.in.web.dto.UserProfileResponse;
@@ -23,9 +24,11 @@ import tn.exploretunisia.identity.user.domain.UserProfile;
 public class UserController {
 
     private final UserService userService;
+    private final OwnProfile ownProfile;
 
-    public UserController(UserService userService) {
+    public UserController(UserService userService, OwnProfile ownProfile) {
         this.userService = userService;
+        this.ownProfile = ownProfile;
     }
 
     @PostMapping("/users/register")
@@ -49,7 +52,7 @@ public class UserController {
     @PatchMapping("/me")
     @Operation(summary = "Update the profile of the authenticated user")
     public ResponseEntity<UserProfileResponse> updateCurrentUser(@Valid @RequestBody UpdateUserRequest request) {
-        UserProfile profile = userService.updateCurrentUser(
+        UserProfile profile = ownProfile.change(
                 request.firstName(),
                 request.lastName(),
                 request.language()

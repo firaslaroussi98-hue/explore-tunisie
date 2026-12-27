@@ -148,6 +148,27 @@ class PaymentHttpIT extends PaymentIntegrationTest {
         http.perform(get(path + "?status=COMPLETED").with(finance)).andExpect(jsonPath("$.totalElements").isNumber());
     }
 
+    /** identity-service asks before it closes an account. */
+    @Test
+    void openMoneyIsCountedForTheClosingOfAnAccount() throws Exception {
+        String path = "/internal/customers/" + customer + "/obligations";
+        RequestPostProcessor checker = user(UUID.randomUUID(), "ACCOUNT_CHECKER");
+        for (String role : new String[]{"TRAVELER", "SUPPORT", "ADMIN", "SUPER_ADMIN", "CONTACT_READER"}) {
+            http.perform(get(path).with(user(customer, role))).andExpect(status().isForbidden());
+        }
+        http.perform(get(path).with(checker)).andExpect(jsonPath("$.openPayments").value(0)).andExpect(jsonPath("$.openRefunds").value(0));
+        String reference = start();
+        http.perform(get(path).with(checker)).andExpect(jsonPath("$.openPayments").value(1));
+        companySays(reference, State.SUCCEEDED);
+        http.perform(get(path).with(checker)).andExpect(jsonPath("$.openPayments").value(0));
+        payments.bookingCancelled(booking);
+        http.perform(get(path).with(checker)).andExpect(jsonPath("$.openRefunds").value(1));
+        jdbc.sql("UPDATE refund SET status = 'FAILED' WHERE payment_id = ?").param(payment).update();
+        http.perform(get(path).with(checker)).andExpect(jsonPath("$.openRefunds").value(1));
+        jdbc.sql("UPDATE refund SET status = 'COMPLETED' WHERE payment_id = ?").param(payment).update();
+        http.perform(get(path).with(checker)).andExpect(jsonPath("$.openRefunds").value(0));
+    }
+
     private java.util.List<String> audited(UUID target) {
         return jdbc.sql("SELECT action FROM audit_log WHERE target_id = ? ORDER BY occurred_at").param(target.toString()).query(String.class).list();
     }

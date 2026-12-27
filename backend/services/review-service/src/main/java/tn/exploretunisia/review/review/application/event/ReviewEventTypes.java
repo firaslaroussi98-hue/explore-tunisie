@@ -9,6 +9,9 @@ public final class ReviewEventTypes {
     public static final String REVIEW_REJECTED = "review.rejected.v1";
     public static final String REVIEW_DELETED = "review.deleted.v1";
 
+    /** Back from the archive, with the status it had. */
+    public static final String REVIEW_RESTORED = "review.restored.v1";
+
     private ReviewEventTypes() {
     }
 }

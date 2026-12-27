@@ -674,6 +674,66 @@
         }
       }
     },
+    "/api/v1/provider/bookings/overview": {
+      "get": {
+        "tags": [
+          "Overview (provider)"
+        ],
+        "summary": "The next sessions, and those whose attendance must still be marked",
+        "operationId": "overview",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/OverviewResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/provider/bookings/months": {
+      "get": {
+        "tags": [
+          "Overview (provider)"
+        ],
+        "summary": "Bookings by the month of the outing. At most 24 months; empty ones are left out.",
+        "operationId": "months",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingMonthsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me/bookings": {
       "get": {
         "tags": [
@@ -742,6 +802,143 @@
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/BookingResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/schedules/suspended": {
+      "get": {
+        "tags": [
+          "Bookings (support)"
+        ],
+        "summary": "Dates people paid for whose activity or provider is suspended, the nearest first",
+        "operationId": "list_2",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0,
+              "maximum": 100000,
+              "minimum": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageResponseEndangered"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/history/booking-service": {
+      "get": {
+        "tags": [
+          "History (super administrator)"
+        ],
+        "summary": "Earlier versions of the records of this service, newest first; both dates are included, in Tunisian time",
+        "operationId": "find",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "record",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "actor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0,
+              "maximum": 100000,
+              "minimum": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageResponseVersion"
                 }
               }
             }
@@ -834,7 +1031,7 @@
           "Audit log (admin)"
         ],
         "summary": "What staff did in this service, newest first; both dates are included, in Tunisian time",
-        "operationId": "find",
+        "operationId": "find_1",
         "parameters": [
           {
             "name": "actor",
@@ -924,7 +1121,7 @@
           "Schedules (public)"
         ],
         "summary": "Sessions of an activity that can still be booked",
-        "operationId": "list_2",
+        "operationId": "list_3",
         "parameters": [
           {
             "name": "activityId",
@@ -1145,11 +1342,11 @@
           },
           "contactName": {
             "type": "string",
-            "description": "Only for a paid booking"
+            "description": "Only for a paid booking of an open account"
           },
           "contactPhone": {
             "type": "string",
-            "description": "Only for a paid booking"
+            "description": "Only for a paid booking of an open account"
           },
           "totalAmount": {
             "type": "integer",
@@ -1538,6 +1735,78 @@
           }
         }
       },
+      "OverviewResponse": {
+        "type": "object",
+        "properties": {
+          "next": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProviderScheduleResponse"
+            }
+          },
+          "attendance": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Unmarked"
+            }
+          }
+        }
+      },
+      "Unmarked": {
+        "type": "object",
+        "properties": {
+          "scheduleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "activityTitle": {
+            "type": "string"
+          },
+          "startAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "bookings": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "BookingMonthsResponse": {
+        "type": "object",
+        "properties": {
+          "months": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Month"
+            }
+          }
+        }
+      },
+      "Month": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string"
+          },
+          "bookings": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "participants": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "places": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "cancellations": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "PageResponseBookingResponse": {
         "type": "object",
         "properties": {
@@ -1565,6 +1834,140 @@
           },
           "hasNext": {
             "type": "boolean"
+          }
+        }
+      },
+      "Endangered": {
+        "type": "object",
+        "properties": {
+          "scheduleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "bookingId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "activityTitle": {
+            "type": "string"
+          },
+          "startAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "suspended": {
+            "type": "string"
+          },
+          "paidBookings": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "participants": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "currency": {
+            "type": "string"
+          }
+        }
+      },
+      "PageResponseEndangered": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Endangered"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hasNext": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PageResponseVersion": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Version"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hasNext": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Version": {
+        "type": "object",
+        "properties": {
+          "table": {
+            "type": "string"
+          },
+          "recordId": {
+            "type": "string"
+          },
+          "operation": {
+            "type": "string"
+          },
+          "validFrom": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "validTo": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "changedBy": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "changed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": {}
           }
         }
       },

@@ -407,19 +407,19 @@ it('has a failed message handled again by its own service only', async () => {
 });
 
 it('saves a category with the version that was opened, even when the list loads again', async () => {
-  const category = { id: 'c1', code: 'sea', nameFr: 'Mer', nameAr: 'بحر', nameEn: 'Sea', sortOrder: 10, active: true, publishedActivities: 2, version: 3 };
+  const category = { id: 'c1', code: 'sea', nameFr: 'Mer', nameAr: 'بحر', nameEn: 'Sea', sortOrder: 10, validFrom: '2026-01-01', publishedActivities: 2, version: 3 };
   const answers: Record<string, unknown> = { 'GET /admin/categories': [category], 'PUT /admin/categories/c1': {} };
   const queries = open('/en/admin/categories', ['ADMIN'], answers);
   fireEvent.click(await screen.findByRole('button', { name: 'Change Sea' }));
   answers['GET /admin/categories'] = [{ ...category, nameEn: 'Ocean', version: 4 }];
   await queries.invalidateQueries();
-  fireEvent.click(screen.getByLabelText('Shown on the site'));
+  fireEvent.change(screen.getByLabelText('Valid to (optional)'), { target: { value: '2999-05-01' } });
   fireEvent.click(screen.getByRole('button', { name: 'Save' }));
   expect(await screen.findByText('Saved.')).toBeVisible();
-  expect(JSON.parse(String(bodies[0]))).toEqual({ version: 3, content: { nameFr: 'Mer', nameAr: 'بحر', nameEn: 'Sea', sortOrder: 10, active: false } });
+  expect(JSON.parse(String(bodies[0]))).toEqual({ version: 3, content: { nameFr: 'Mer', nameAr: 'بحر', nameEn: 'Sea', sortOrder: 10, validFrom: '2026-01-01', validTo: '2999-05-01' } });
 });
 
-const account = { id: '11111111-1111-4111-8111-111111111111', email: 'a@example.test', emailVerified: true, roles: ['TRAVELER'], staff: false, blocked: false, changing: false };
+const account = { id: '11111111-1111-4111-8111-111111111111', email: 'a@example.test', emailVerified: true, roles: ['TRAVELER'], staff: false, blocked: false, closed: false, changing: false };
 
 it('finds an account by its address without putting it into the address of a page', async () => {
   open('/en/admin/users', ['ADMIN'], {
@@ -443,16 +443,113 @@ it('offers no block for the team', async () => {
   expect(screen.queryByRole('button', { name: 'Block the account' })).toBeNull();
 });
 
-it('says that a category was hidden, instead of showing another one as chosen', async () => {
+it('says that a category was withdrawn, instead of showing another one as chosen', async () => {
   open('/en/activities/k1', ['PROVIDER'], { ...choices, 'GET /provider/activities/k1': { ...activity, live: { ...content, categoryId: 'gone' } } });
   const field = await screen.findByLabelText('Category');
-  await waitFor(() => expect(field).toHaveDisplayValue('Current choice, hidden by the administration'));
+  await waitFor(() => expect(field).toHaveDisplayValue('Current choice, withdrawn by the administration'));
   fireEvent.change(field, { target: { value: 'c1' } });
   expect(field).toHaveDisplayValue('Sea');
 });
 
-it('tells staff that the category of an activity is hidden', async () => {
+it('tells staff that the category of an activity was withdrawn', async () => {
   open('/en/staff/activities/k1', ['MODERATOR'], { ...choices, 'GET /admin/activities/k1': {
     ...activity, status: 'PENDING_REVIEW', live: undefined, open: { status: 'PENDING_REVIEW', content: { ...content, categoryId: 'gone' } } } });
-  expect(await screen.findByText('Current choice, hidden by the administration')).toBeVisible();
+  expect(await screen.findByText('Current choice, withdrawn by the administration')).toBeVisible();
+});
+
+it('says when a category begins and ends, and shows no end that is not there', async () => {
+  const category = { id: 'c1', code: 'sea', nameFr: 'Mer', nameAr: 'بحر', nameEn: 'Sea', sortOrder: 10, validFrom: '2026-01-01', publishedActivities: 2, version: 3 };
+  open('/en/admin/categories', ['ADMIN'], { 'GET /admin/categories': [category, { ...category, id: 'c2', nameEn: 'Snow', validFrom: '2999-01-01', validTo: '2999-05-01' }] });
+  expect(await screen.findByRole('heading', { name: 'Sea' })).toBeVisible();
+  expect(screen.getByRole('heading', { name: /Snow/ })).toHaveTextContent('Snow' + 'From 1 January 2999' + 'Ends on 1 May 2999');
+});
+
+it.each(['super/archive', 'super/history'])('keeps %s from a normal administrator', async (page) => {
+  open(`/en/${page}`, ['ADMIN']);
+  expect(await screen.findByText('Your account has no access to this page.')).toBeVisible();
+  expect(screen.queryByRole('link', { name: 'Archive' })).toBeNull();
+  expect(requests.filter((request) => request.includes('/admin/'))).toEqual([]);
+});
+
+it('restores a closed account with a reason, and offers nothing for an erased one', async () => {
+  HTMLDialogElement.prototype.close = vi.fn(); // jsdom has none
+  const path = '/admin/archive/accounts';
+  const closed = { id: account.id, email: 'a@example.test', firstName: 'Amel', lastName: 'Test', validTo: '2027-01-05T10:00:00Z', restorableUntil: '2028-01-05T10:00:00Z' };
+  open('/en/super/archive', ['ADMIN', 'SUPER_ADMIN'], {
+    [`GET ${path}`]: { ...nobody, items: [closed, { id: 'u2', validTo: '2025-01-05T10:00:00Z', restorableUntil: '2026-01-05T10:00:00Z', erasedAt: '2026-01-06T10:00:00Z' }] },
+    [`POST ${path}/${account.id}/restore`]: {},
+  });
+  expect(await screen.findByText(/can be restored until 5 January 2028/)).toBeVisible();
+  expect(screen.getByText(/personal details erased on 6 January 2026/)).toBeVisible();
+  const dialogs = screen.getAllByLabelText('Restore', { selector: 'dialog' });
+  expect(dialogs).toHaveLength(1);
+  fireEvent.change(dialogs[0]!.querySelector('textarea')!, { target: { value: 'Asked by email' } });
+  fireEvent.submit(dialogs[0]!.querySelector('form')!);
+  await waitFor(() => expect(requests).toContain(`POST ${path}/${account.id}/restore`));
+  expect(bodies).toEqual(['{"reason":"Asked by email"}']);
+});
+
+it('shows what a record said before, and names a personal detail without its value', async () => {
+  open('/en/super/history?area=booking', ['ADMIN', 'SUPER_ADMIN'], { 'GET /admin/history/booking-service': { ...nobody, items: [{
+    table: 'booking', recordId: 'b1', operation: 'UPDATE', validFrom: '2027-01-01T10:00:00Z', validTo: '2027-01-05T10:00:00Z', changedBy: 'u1',
+    changed: ['contact_phone', 'status'], data: { id: 'b1', status: 'CONFIRMED', cancelled_at: null },
+  }] } });
+  const change = (await screen.findByRole('heading', { name: 'Booking: changed' })).closest('article')!;
+  expect(change).toHaveTextContent('contact_phone: personal detail, not kept here');
+  expect(change).toHaveTextContent('status: CONFIRMED');
+  expect(change).toHaveTextContent('cancelled_at: empty');
+  expect(screen.queryByRole('link', { name: 'Notifications' })).toBeNull();
+});
+
+const months = {
+  'GET /provider/bookings/months': { months: [{ month: '2027-02', bookings: 5, participants: 12, places: 20, cancellations: 1 }] },
+  'GET /provider/reviews/months': { months: [{ month: '2027-02', reviews: 2, averageRating: 4.5 }] },
+};
+const quiet = {
+  'GET /provider/bookings/overview': { next: [], attendance: [] }, 'GET /provider/reviews/overview': { unanswered: 0, totalReviews: 0 },
+  'GET /provider/activities': { ...nobody, items: [{ id: 'k1', status: 'PUBLISHED', published: true, title: 'Kayak' }] },
+};
+
+it('tells a provider what waits for them', async () => {
+  open('/en/overview', ['PROVIDER'], {
+    ...quiet, ...months,
+    'GET /provider/bookings/overview': { next: [session], attendance: [{ scheduleId: 's9', activityTitle: 'Diving', startAt: '2027-01-02T08:00:00Z', bookings: 2 }] },
+    'GET /provider/reviews/overview': { unanswered: 3, averageRating: 4.25, totalReviews: 8 },
+    'GET /provider/activities': { ...nobody, items: [{ id: 'k1', status: 'PUBLISHED', published: true, openStatus: 'REJECTED', title: 'Kayak' }, { id: 'k2', status: 'PUBLISHED', published: true, title: 'Fine' }] },
+  });
+  expect(await screen.findByRole('link', { name: 'Note who came' })).toHaveAttribute('href', '/en/sessions/s9');
+  expect(screen.getByRole('link', { name: 'Correct this activity' })).toHaveAttribute('href', '/en/activities/k1');
+  expect(screen.getByRole('link', { name: 'Reviews without an answer: 3' })).toHaveAttribute('href', '/en/reviews');
+  expect(screen.getByRole('link', { name: 'Kayak' })).toHaveAttribute('href', '/en/sessions/s1');
+  expect(screen.queryByText('Fine')).toBeNull();
+  expect(screen.queryByText('Nothing to do at the moment.')).toBeNull();
+});
+
+it('keeps the figures of the other services when one does not answer', async () => {
+  open('/en/overview?until=2027-03', ['PROVIDER'], { ...quiet, ...months });
+  const february = (await screen.findByRole('heading', { name: 'February 2027' })).closest('li')!;
+  expect(february).toHaveTextContent('12 of 20 places taken');
+  expect(february).toHaveTextContent('Bookings: 5 · Cancelled: 1 · Rating: 4.5 out of 5 (reviews: 2)');
+  expect(screen.queryByText(/Earned/)).toBeNull();
+  expect(screen.getByRole('alert')).toBeVisible();
+  expect(screen.getByText('Nothing to do at the moment.')).toBeVisible();
+});
+
+it('does not say that nothing waits when it could not ask', async () => {
+  open('/en/overview', ['PROVIDER'], { ...months, 'GET /provider/activities': quiet['GET /provider/activities'], 'GET /provider/bookings/overview': quiet['GET /provider/bookings/overview'] });
+  expect((await screen.findAllByRole('alert')).length).toBeGreaterThan(0);
+  expect(screen.queryByText('Nothing to do at the moment.')).toBeNull();
+});
+
+it('leads support from a suspended date to one of its bookings', async () => {
+  open('/en/support/suspended', ['SUPPORT'], { 'GET /admin/schedules/suspended': { ...nobody, items: [
+    { scheduleId: 's1', bookingId: 'b1', activityTitle: 'Kayak', startAt: '2999-01-01T08:00:00Z', suspended: 'PROVIDER', paidBookings: 2, participants: 5, totalAmount: 100000, currency: 'TND' }] } });
+  expect(await screen.findByText('Provider suspended')).toBeVisible();
+  expect(screen.getByRole('link', { name: 'Open a booking of this date' })).toHaveAttribute('href', '/en/support/bookings?number=b1');
+});
+
+it('offers no decision about a closed account', async () => {
+  open(`/en/admin/users?id=${account.id}`, ['ADMIN'], { [`GET /admin/users/${account.id}`]: { ...account, blocked: true, closed: true } });
+  expect(await screen.findByRole('heading', { name: /a@example.test/ })).toHaveTextContent('Closed');
+  expect(screen.queryByRole('button', { name: /lock the account/ })).toBeNull();
 });

@@ -162,7 +162,7 @@ test('travelers review an outing in French and in Arabic, the provider answers, 
   await expect(visitor.getByText(words.ar.text)).toHaveCount(0);
   await expect(visitor.getByText('Note : 4 sur 5 · Avis : 1')).toBeVisible();
 
-  // The author sees the state, never the notes of the staff, and can take a review back for good.
+  // The author sees the state, never the notes of the staff, and can take a review back.
   const [french, arabic] = travelers;
   await arabic!.traveler.goto(`/ar/bookings/${arabic!.booking}/review`);
   await expect(arabic!.traveler.getByText(/لم ينشر فريقنا هذا التقييم/)).toBeVisible();
@@ -171,9 +171,9 @@ test('travelers review an outing in French and in Arabic, the provider answers, 
   await french!.traveler.reload();
   await expect(french!.traveler.getByText(words.fr.online)).toBeVisible();
   await expect(french!.traveler.getByText('Merci, revenez au printemps !')).toBeVisible();
-  await french!.traveler.getByRole('button', { name: 'Supprimer mon avis' }).click();
-  await french!.traveler.getByRole('dialog').getByRole('button', { name: 'Supprimer mon avis' }).click();
-  await expect(french!.traveler.getByText('Votre avis est supprimé.')).toBeVisible();
+  await french!.traveler.getByRole('button', { name: 'Retirer mon avis' }).click();
+  await french!.traveler.getByRole('dialog').getByRole('button', { name: 'Retirer mon avis' }).click();
+  await expect(french!.traveler.getByText('Votre avis n’est plus sur le site.')).toBeVisible();
   await expect(french!.traveler.getByRole('button', { name: words.fr.send })).toHaveCount(0);
   await expectAccessible(french!.traveler);
   await expect(async () => {

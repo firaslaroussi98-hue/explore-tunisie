@@ -28,9 +28,13 @@
   each person can see. `review.spec.ts` moves a paid session into the past in the database (container in `E2E_POSTGRES`).
 - `FailedEventsContract`, `AuditLogContract`: the same checks in every service that has them. `ProviderEventsIT`: a real event that fails,
   waits, and is handled again once.
-- `ManagedPlacesIT`: an old version changes nothing, a hidden place disappears, and a new name is found by the search.
+- `ManagedPlacesIT`: an old version changes nothing, a place disappears on the day it ends, and a new name is found by the search.
 - `AccountsIT`: a real Keycloak; a blocked account keeps its data, and nobody of the staff can be blocked. `admin.spec.ts` puts a broken
   event into the database.
+- `AccountClosingIT`: a real Keycloak; what keeps an account open, closing, restoring, erasing. `CustomerClosingIT`: bookings and payments of a
+  closed account, also when they arrive at the same moment. `account.spec.ts` does it in the browser, with the new password and email.
+- `HistoryContract`: every service keeps the earlier version of a record without personal details, and nobody can change it.
+- `BookingFiguresIT`: the figures of a provider and the suspended dates.
 - `ProviderApplicationIT`: a document of another size, another type or another person is refused.
 - `ActivityReviewIT`: an edit stays invisible until it is approved, and only the version that was read can be.
 - `ActivityPhotoIT`: a public copy has no place and no name, and an unsigned address is refused.

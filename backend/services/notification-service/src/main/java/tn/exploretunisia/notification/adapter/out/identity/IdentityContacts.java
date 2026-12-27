@@ -30,10 +30,10 @@ class IdentityContacts implements RecipientContacts {
     }
 
     @Override
-    public Optional<Contact> find(UUID userId) {
+    public Optional<Contact> find(UUID userId, boolean closed) {
         String bearer = bearer();
         try {
-            Contact contact = http.get().uri("/internal/contacts/{id}", userId)
+            Contact contact = http.get().uri("/internal/contacts/{id}?closed={closed}", userId, closed)
                     .headers(headers -> headers.setBearerAuth(bearer)).retrieve().body(Contact.class);
             if (contact == null || contact.email() == null) {
                 throw new EmailSendException("identity-service gave no address");

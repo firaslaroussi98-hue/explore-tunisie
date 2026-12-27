@@ -13,6 +13,8 @@ spring:
     password: ${PAYMENT_DB_PASSWORD:payment_pw}
 
 etx:
+  history:
+    enabled: true
   payment:
     # `none` = no payment company is set up: nothing can be paid, and the site says so.
     # `sandbox` = a simulator for development and tests; it refuses to start in production.

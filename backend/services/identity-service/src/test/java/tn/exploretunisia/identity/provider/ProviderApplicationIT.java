@@ -23,6 +23,7 @@ import tn.exploretunisia.identity.provider.application.ProviderApplicationServic
 import tn.exploretunisia.identity.provider.application.ProviderDocumentService;
 import tn.exploretunisia.identity.provider.application.ProviderDocumentService.AnnouncedUpload;
 import tn.exploretunisia.identity.provider.application.ProviderService;
+import tn.exploretunisia.identity.user.application.UserService;
 import tn.exploretunisia.identity.provider.domain.DocumentType;
 import tn.exploretunisia.identity.provider.domain.ProviderApplication;
 import tn.exploretunisia.identity.provider.domain.ProviderDocument;
@@ -58,6 +59,8 @@ class ProviderApplicationIT {
 
     @Autowired
     private ProviderApplicationService applications;
+    @Autowired
+    private UserService users;
     @Autowired
     private ProviderDocumentService documents;
     @Autowired
@@ -327,6 +330,7 @@ class ProviderApplicationIT {
     }
 
     private ProviderApplicationService.Details save(boolean atSea) {
+        users.registerCurrentUser(null, null, null);
         return applications.saveOwn(new Business("Djerba Kayak", "contact@example.test", "+21600000000",
                 "Houmt Souk", "1234567A", "Trips", atSea));
     }

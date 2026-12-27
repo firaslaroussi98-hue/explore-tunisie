@@ -27,10 +27,12 @@ public class LoginController {
     private static final Pattern SAFE_PATH = Pattern.compile("/(?:[A-Za-z0-9_~.-][A-Za-z0-9_~./%-]*)?(?:\\?[A-Za-z0-9_~./%=&+-]*)?");
 
     @GetMapping("/login")
-    Mono<ResponseEntity<Void>> login(@RequestParam(defaultValue = "/") String returnTo, WebSession session) {
+    Mono<ResponseEntity<Void>> login(@RequestParam(defaultValue = "/") String returnTo, @RequestParam(required = false) String action,
+                                     WebSession session) {
         session.getAttributes().put(RETURN_TO, safePath(returnTo));
+        String suffix = LoginAction.of(action).map(known -> "?" + LoginAction.PARAMETER + "=" + action).orElse("");
         return Mono.just(ResponseEntity.status(HttpStatus.FOUND)
-                .location(URI.create("/oauth2/authorization/keycloak")).build());
+                .location(URI.create("/oauth2/authorization/keycloak" + suffix)).build());
     }
 
     @GetMapping("/api/v1/session")

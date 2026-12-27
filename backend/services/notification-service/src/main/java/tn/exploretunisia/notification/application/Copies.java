@@ -27,5 +27,10 @@ public interface Copies {
     /** The account of the person behind a provider. */
     Optional<UUID> userOf(UUID providerId);
 
+    /** @return false when a newer version is already here */
+    boolean saveAccount(UUID userId, boolean closed, long version);
+
+    boolean isClosed(UUID userId);
+
     int deleteBookingsBefore(Instant start);
 }
