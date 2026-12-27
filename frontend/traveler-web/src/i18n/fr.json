@@ -8,7 +8,8 @@
     "language": "Langue",
     "signIn": "Se connecter",
     "signOut": "Se déconnecter",
-    "unread": "Notifications ({{unread}})"
+    "unread": "Notifications ({{unread}})",
+    "account": "Mon compte"
   },
   "footer": {
     "note": "Projet en cours de développement.",
@@ -241,7 +242,12 @@
     "REVIEW_ALREADY_EXISTS": "Vous avez déjà donné votre avis pour cette réservation.",
     "REVIEW_WINDOW_CLOSED": "Le délai de 30 jours pour donner votre avis est passé.",
     "REVIEW_OWN_ACTIVITY": "Vous ne pouvez pas donner un avis sur votre propre activité.",
-    "REVIEW_NOT_FOUND": "Cet avis n’est plus en ligne."
+    "REVIEW_NOT_FOUND": "Cet avis n’est plus en ligne.",
+    "LOGIN_AGAIN": "Plus de cinq minutes ont passé depuis votre connexion. Connectez-vous de nouveau, puis confirmez.",
+    "ACCOUNT_IN_USE": "Votre situation a changé : lisez la raison ci-dessus. Rien n’est fermé.",
+    "ACCOUNT_CLOSED": "Ce compte est déjà fermé.",
+    "CHECK_UNAVAILABLE": "Nous ne pouvons pas vérifier vos réservations et vos paiements pour le moment. Rien n’est fermé. Réessayez plus tard.",
+    "LOGIN_SERVER_UNAVAILABLE": "Le serveur de connexion ne répond pas. Rien n’a changé. Réessayez plus tard."
   },
   "payment": {
     "preparing": "Le paiement se prépare…",
@@ -270,7 +276,7 @@
     "rating": "Votre note",
     "comment": "Votre commentaire (facultatif)",
     "commentHint": "N’écrivez ni nom, ni téléphone, ni adresse.",
-    "rules": "Votre nom n’est jamais affiché. Notre équipe vérifie l’avis avant de le publier. Vous ne pourrez plus le modifier, seulement le supprimer.",
+    "rules": "Votre nom n’est jamais affiché. Notre équipe vérifie l’avis avant de le publier. Vous ne pourrez plus le modifier, seulement le retirer.",
     "until": "Vous pouvez envoyer votre avis jusqu’à cette date : {{date}}.",
     "send": "Envoyer mon avis",
     "words": {
@@ -285,10 +291,10 @@
       "APPROVED": "Votre avis est publié.",
       "REJECTED": "Notre équipe n’a pas publié cet avis, car il ne respecte pas les règles du site."
     },
-    "delete": "Supprimer mon avis",
-    "deleteHint": "Votre avis sera effacé pour toujours, avec la réponse du prestataire. Vous ne pourrez pas en écrire un autre pour cette réservation.",
-    "deleted": "Votre avis est supprimé.",
-    "closed": "Cette réservation n’accepte plus d’avis : le délai de 30 jours est passé, ou vous avez supprimé votre avis.",
+    "delete": "Retirer mon avis",
+    "deleteHint": "Votre avis quitte le site tout de suite, avec la réponse du prestataire. Nous le gardons un an dans nos archives, puis son texte est effacé pour toujours. Vous ne pourrez pas en écrire un autre pour cette réservation.",
+    "deleted": "Votre avis n’est plus sur le site.",
+    "closed": "Cette réservation n’accepte plus d’avis : le délai de 30 jours est passé, ou vous avez retiré votre avis.",
     "tooOld": "Cette réservation date d’avant l’ouverture des avis. Elle ne peut pas en recevoir.",
     "notYet": "Cette réservation ne peut pas recevoir d’avis pour le moment. C’est possible après la sortie, dès que le prestataire a confirmé votre venue.",
     "verified": "Voyageur vérifié",
@@ -301,5 +307,49 @@
     "REPLY": "Signaler cette réponse",
     "reason": "Expliquez le problème à notre équipe",
     "sent": "Merci. Notre équipe va vérifier."
+  },
+  "account": {
+    "title": "Mon compte",
+    "firstName": "Prénom",
+    "lastName": "Nom",
+    "language": "Langue de nos e-mails",
+    "languageHint": "Les e-mails sur une réservation sont dans la langue du site au moment où vous avez réservé.",
+    "save": "Enregistrer",
+    "saved": "Enregistré. Le nom en haut de la page peut ne changer qu’à votre prochaine connexion.",
+    "login": "Connexion",
+    "email": "E-mail",
+    "loginHint": "Vous changez l’e-mail et le mot de passe sur la page de connexion sécurisée, puis vous revenez ici. Un nouvel e-mail compte seulement après avoir ouvert le lien que nous y envoyons.",
+    "changeEmail": "Changer l’e-mail",
+    "changePassword": "Changer le mot de passe"
+  },
+  "close": {
+    "title": "Fermer mon compte",
+    "intro": "Votre compte est archivé, pas supprimé tout de suite. Lisez d’abord ce qui se passe.",
+    "open": "Voir ce qui se passe",
+    "back": "Retour à mon compte",
+    "effect": {
+      "login": "Vous ne pouvez plus vous connecter, et vous êtes déconnecté partout.",
+      "reviews": "Vos avis quittent le site, avec les réponses des prestataires.",
+      "provider": "Les prestataires ne voient plus votre nom ni votre téléphone.",
+      "restore": "Votre compte reste dans nos archives. Vous pouvez demander à notre équipe de le rétablir jusqu’au {{date}}.",
+      "erased": "Après cette date, vos données personnelles sont effacées pour toujours : nom, e-mail, téléphone et textes de vos avis.",
+      "kept": "Les réservations, les paiements et le journal de sécurité restent, sans votre nom, pour la comptabilité et les statistiques."
+    },
+    "signInAgain": "Pour protéger votre compte, connectez-vous de nouveau. Vous avez ensuite cinq minutes pour confirmer.",
+    "signIn": "Se connecter de nouveau",
+    "confirm": "Fermer mon compte",
+    "question": "Votre compte est fermé tout de suite. Seule notre équipe peut le rétablir, jusqu’au {{date}}.",
+    "done": "Votre compte est fermé",
+    "doneHint": "Il est dans nos archives et peut être rétabli jusqu’au {{date}}. Nous vous envoyons un dernier e-mail qui le confirme.",
+    "unavailable": "Nous ne pouvons pas vérifier vos réservations et vos paiements pour le moment. Rien n’est fermé.",
+    "notNow": "Votre compte ne peut pas être fermé pour le moment :",
+    "obstacle": {
+      "STAFF": "C’est un compte de l’équipe. Le responsable du site le gère.",
+      "PROVIDER": "C’est aussi un compte de prestataire. Contactez notre équipe pour arrêter votre activité.",
+      "APPLICATION": "Votre demande de prestataire est en cours de vérification. Attendez la réponse.",
+      "UPCOMING_BOOKING": "Vous avez une réservation payée à venir. Annulez-la ou attendez la fin de la sortie.",
+      "WAITING_FOR_PAYMENT": "Une réservation attend son paiement, ou un paiement est en cours de vérification. Annulez-la ou attendez son résultat.",
+      "OPEN_REFUND": "Un remboursement est en route. Attendez de l’avoir reçu."
+    }
   }
 }

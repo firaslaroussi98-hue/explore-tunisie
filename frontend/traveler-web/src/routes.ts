@@ -18,6 +18,8 @@ export default [
     route('bookings', 'routes/bookings.tsx'),
     route('bookings/:id', 'routes/booking.tsx'),
     route('bookings/:id/review', 'routes/review.tsx'),
+    route('account', 'routes/account.tsx'),
+    route('account/close', 'routes/close-account.tsx'),
     route('notifications', 'routes/notifications.tsx'),
     route('*', 'routes/not-found.tsx'),
   ]),
