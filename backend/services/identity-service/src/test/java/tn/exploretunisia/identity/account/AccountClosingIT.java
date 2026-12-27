@@ -179,7 +179,7 @@ class AccountClosingIT {
         http.perform(post("/api/v1/users/register").with(me).contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ACCOUNT_CLOSED"));
 
-        sync.run();
+        // Without waiting for the next round: until then "Sign in" would let the person in again without a password.
         assertThat(user(id)).containsEntry("enabled", false).containsEntry("firstName", "Amel");
         http.perform(get("/api/v1/admin/users/" + id).with(admin)).andExpect(jsonPath("$.closed").value(true))
                 .andExpect(jsonPath("$.blocked").value(false));

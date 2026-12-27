@@ -33,7 +33,8 @@ public class UserService {
     /**
      * Creates the application profile for the authenticated identity. The Keycloak subject is
      * and the email are taken from the verified token, never from the request body. Registration is
-     * idempotent: a second call for the same identity returns the existing profile.
+     * idempotent: a second call for the same identity returns the existing profile, with the
+     * address that Keycloak has verified since.
      *
      * <p>No surrounding transaction: PostgreSQL refuses every query after a failed insert, so the
      * profile created by a simultaneous call has to be read in a new one.</p>
@@ -43,7 +44,7 @@ public class UserService {
         UUID keycloakUserId = currentPrincipal.userId();
         Instant now = Instant.now(clock);
 
-        return userRepository.findByKeycloakUserId(keycloakUserId).map(UserService::requireOpen)
+        return userRepository.findByKeycloakUserId(keycloakUserId).map(UserService::requireOpen).map(this::followAddress)
                 .orElseGet(() -> createProfile(keycloakUserId, currentPrincipal.verifiedEmail()
                         .orElseThrow(UserDomainException::emailNotVerified), firstName != null ? firstName : currentPrincipal.firstName(),
                         lastName != null ? lastName : currentPrincipal.lastName(), language, now));
@@ -54,6 +55,16 @@ public class UserService {
             throw UserDomainException.closed();
         }
         return profile;
+    }
+
+    /** An address that another account still holds is left alone: it must not keep anybody from their own page. */
+    private UserProfile followAddress(UserProfile profile) {
+        String email = currentPrincipal.verifiedEmail().map(String::toLowerCase).orElse(profile.getEmail());
+        if (email.equals(profile.getEmail()) || userRepository.existsByEmail(email)) {
+            return profile;
+        }
+        profile.updateProfile(email, null, null, null, Instant.now(clock));
+        return userRepository.saveAndFlush(profile);
     }
 
     private UserProfile createProfile(UUID keycloakUserId, String email, String firstName,

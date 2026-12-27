@@ -57,6 +57,7 @@ public class AccountClosing {
     private final Accounts accounts;
     private final AccountBlocks blocks;
     private final Obligations obligations;
+    private final AccountBlockSync login;
     private final AccountEvents events;
     private final AuditRecorder audit;
     private final CurrentPrincipal currentPrincipal;
@@ -65,7 +66,7 @@ public class AccountClosing {
     private final ArchivePeriod archive;
 
     AccountClosing(UserService users, UserProfileRepository profiles, ProviderProfileRepository providers,
-                   ProviderApplicationRepository applications, Accounts accounts, AccountBlocks blocks, Obligations obligations,
+                   ProviderApplicationRepository applications, Accounts accounts, AccountBlocks blocks, AccountBlockSync login, Obligations obligations,
                    AccountEvents events, AuditRecorder audit, CurrentPrincipal currentPrincipal, TransactionOperations transaction,
                    Clock clock, ArchivePeriod archive) {
         this.users = users;
@@ -74,6 +75,7 @@ public class AccountClosing {
         this.applications = applications;
         this.accounts = accounts;
         this.blocks = blocks;
+        this.login = login;
         this.obligations = obligations;
         this.events = events;
         this.audit = audit;
@@ -111,7 +113,7 @@ public class AccountClosing {
             add(obstacles, obligations.stopBooking(id));
         }
         refuse(obstacles);
-        return transaction.execute(status -> {
+        Instant restorableUntil = transaction.execute(status -> {
             UserProfile user = profiles.lock(id).orElseThrow();
             // An application that was sent meanwhile held the same lock.
             refuse(ofProvider(id));
@@ -123,6 +125,8 @@ public class AccountClosing {
             events.closed(user, language, until);
             return until;
         });
+        login.apply(id);
+        return restorableUntil;
     }
 
     private boolean isFresh() {
