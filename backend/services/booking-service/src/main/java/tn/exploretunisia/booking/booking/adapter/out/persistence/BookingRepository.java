@@ -33,6 +33,20 @@ public interface BookingRepository extends JpaRepository<Booking, UUID> {
 
     int countByCustomerIdAndStatus(UUID customerId, BookingStatus status);
 
+    /**
+     * When this person last held places without paying, newest first. Giving up quickly does not count, giving up shortly
+     * before the end does.
+     */
+    @Query(value = """
+            SELECT h.changed_at FROM booking b JOIN booking_status_history h ON h.booking_id = b.id
+             WHERE b.customer_id = :customer AND b.status IN ('EXPIRED', 'CANCELLED') AND h.from_status = 'PENDING_PAYMENT'
+               AND (h.to_status = 'EXPIRED' OR h.to_status = 'CANCELLED' AND h.changed_by = CAST(:customer AS VARCHAR)
+                    AND h.changed_at > b.created_at + make_interval(secs => :quick))
+               AND h.changed_at > :since
+             ORDER BY h.changed_at DESC LIMIT :most""", nativeQuery = true)
+    List<Instant> unpaidSince(@Param("customer") UUID customer, @Param("quick") long quickSeconds,
+                              @Param("since") Instant since, @Param("most") int most);
+
     Optional<Booking> findByCustomerIdAndIdempotencyKey(UUID customerId, String idempotencyKey);
 
     /**

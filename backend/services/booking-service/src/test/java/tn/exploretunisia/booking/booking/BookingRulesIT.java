@@ -15,10 +15,12 @@ import tn.exploretunisia.booking.schedule.application.ScheduleService;
 import tn.exploretunisia.commons.error.DomainException;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
 import static org.awaitility.Awaitility.await;
 import static tn.exploretunisia.booking.BookingSamples.PRICE;
@@ -117,6 +119,37 @@ class BookingRulesIT extends BookingIntegrationTest {
         bookings.requestCancellation(first, customer, null, null);
         bookings.create(customer, people(session, 1), key());
         assertThat(samples.reserved(session)).isEqualTo(3);
+    }
+
+    /** Otherwise one account could keep a session empty for weeks, fifteen minutes at a time. */
+    @Test
+    void afterThreeUnpaidBookingsInADayAPersonHasToWait() {
+        UUID session = samples.session(10);
+        expired(session, 1);
+        // Giving up just before the end blocks others as long as letting it run out.
+        UUID late = bookings.create(customer, people(session, 1), key()).id();
+        jdbc.sql("UPDATE booking SET created_at = created_at - interval '14 minutes' WHERE id = ?").param(late).update();
+        bookings.requestCancellation(late, customer, null, null);
+        // A quick change of mind costs nobody anything.
+        for (int i = 0; i < 4; i++) {
+            bookings.requestCancellation(bookings.create(customer, people(session, 1), key()).id(), customer, null, null);
+        }
+        UUID third = expired(session, 1);
+
+        assertThatThrownBy(() -> bookings.create(customer, people(session, 1), key())).isInstanceOfSatisfying(DomainException.class, refused -> {
+            assertThat(refused.errorCode()).isEqualTo("BOOKING_PAUSED");
+            assertThat(Instant.parse((String) refused.facts().get("availableAt")))
+                    .isBetween(Instant.now().plus(Duration.ofHours(23)), Instant.now().plus(Duration.ofHours(24)));
+        });
+        bookings.create(UUID.randomUUID(), people(session, 1), key());
+
+        // Paid after all: not somebody who only blocks places.
+        jdbc.sql("UPDATE booking SET status = 'CONFIRMED' WHERE id = ?").param(third).update();
+        bookings.create(customer, people(session, 1), key());
+        jdbc.sql("UPDATE booking SET status = 'EXPIRED' WHERE id = ?").param(third).update();
+        assertThat(code(() -> bookings.create(customer, people(session, 1), key()))).isEqualTo("BOOKING_PAUSED");
+        jdbc.sql("UPDATE booking_status_history SET changed_at = changed_at - interval '25 hours' WHERE booking_id = ?").param(late).update();
+        bookings.create(customer, people(session, 1), key());
     }
 
     @Test
