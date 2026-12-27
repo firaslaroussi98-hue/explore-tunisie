@@ -103,5 +103,5 @@ pipeline passed on exactly that commit. So a merge goes to its milestone branch 
 
 ## Not done yet
 
-Passwords and encryption between the parts inside the server (PostgreSQL, Kafka, Valkey), backups, and a check by somebody from outside the project: milestone 12. See the
+Passwords and encryption between the parts inside the server (PostgreSQL, Kafka, Valkey), backups, and a check by somebody from outside the project: milestone 14. See the
 gaps in [the roadmap](roadmap.md).

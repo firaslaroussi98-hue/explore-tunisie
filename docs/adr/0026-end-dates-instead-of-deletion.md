@@ -39,7 +39,7 @@ The plan was to erase the data of a traveler who deletes their account. The owne
 ## Consequences
 
 - A lawyer should confirm the period of one year, and the accountant how long bookings and payments are kept.
-- Erased data stays in backups until those expire (milestone 12).
+- Erased data stays in backups until those expire (milestone 14).
 - Closing shuts the login at once. If the login server does not answer then, a job does it within seconds of its return.
 - Why an application was refused stands with the application only, not in the audit log: it is about a person and must be erasable.
 - Closed accounts keep their address: a new account with it needs the old one to be restored or its details erased.

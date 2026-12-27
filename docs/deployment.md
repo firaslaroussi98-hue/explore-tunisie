@@ -1,6 +1,6 @@
 # Deployment
 
-Nothing is deployed yet. Production is milestone 12: one Linux server with Docker Compose and Caddy,
+Nothing is deployed yet. Production is milestone 14: one Linux server with Docker Compose and Caddy,
 tested backups and a tested rollback. This page lists what is already known.
 
 ## Settings that must change from development
