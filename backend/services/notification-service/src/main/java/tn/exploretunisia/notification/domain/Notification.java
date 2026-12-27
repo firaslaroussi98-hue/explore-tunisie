@@ -166,13 +166,18 @@ public class Notification {
         end(NotificationStatus.SKIPPED, reason, now);
     }
 
-    /** Somebody repaired the reason. A reminder is only worth sending before the outing starts. */
+    /** Somebody repaired the reason. What announces an outing is only worth sending before it starts. */
     public void sendAgain(Duration newsFor, Instant now) {
         if (status != NotificationStatus.FAILED) {
             throw new NotificationDomainException("EMAIL_NOT_FAILED", "This email is " + status);
         }
-        Instant until = type == NotificationType.BOOKING_REMINDER ? details.startAt() : now.plus(newsFor);
-        if (until == null || !now.isBefore(until)) {
+        Instant until = now.plus(newsFor);
+        boolean announces = type == NotificationType.BOOKING_CONFIRMED || type == NotificationType.PROVIDER_BOOKING_CONFIRMED
+                || type == NotificationType.BOOKING_REMINDER;
+        if (announces && details.startAt() != null && (type == NotificationType.BOOKING_REMINDER || details.startAt().isBefore(until))) {
+            until = details.startAt();
+        }
+        if (!now.isBefore(until)) {
             throw new NotificationDomainException("EMAIL_TOO_OLD", "The outing has started");
         }
         this.status = NotificationStatus.PENDING;

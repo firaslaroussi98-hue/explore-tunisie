@@ -21,14 +21,16 @@ export function ActivityVersion({ content, photos, before }: Props) {
   const { t } = useTranslation();
   const language = useLanguage();
   const { categories, destinations } = useChoices();
+  /** The lists only have what can still be chosen. */
+  const hidden = (loaded: unknown, id: string | undefined) => (loaded && id ? t('activity.hiddenChoice') : undefined);
   const facts: [string, (version: ActivityContent) => string | undefined][] = [
     ['categoryId', (version) => {
       const category = categories.data?.find((one) => one.id === version.categoryId);
-      return category && nameOf(category, language);
+      return category ? nameOf(category, language) : hidden(categories.data, version.categoryId);
     }],
     ['destinationId', (version) => {
       const destination = destinations.data?.find((one) => one.id === version.destinationId);
-      return destination && nameOf(destination, language);
+      return destination ? nameOf(destination, language) : hidden(destinations.data, version.destinationId);
     }],
     ['duration', (version) => version.durationMinutes && formatDuration(version.durationMinutes, language) || undefined],
     ['group', (version) => version.minParticipants && version.maxParticipants

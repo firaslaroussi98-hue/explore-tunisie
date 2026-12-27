@@ -49,19 +49,19 @@ class KeycloakAccounts implements Accounts {
         requests.setReadTimeout(5_000);
         this.token = new ServiceToken(properties.url() + "/realms/" + properties.realm() + "/protocol/openid-connect/token",
                 properties.clientId(), properties.clientSecret());
-        this.http = RestClient.builder().baseUrl(properties.url() + "/admin/realms/" + properties.realm() + "/users")
+        this.http = RestClient.builder().baseUrl(properties.url() + "/admin/realms/" + properties.realm())
                 .requestFactory(requests).build();
     }
 
     @Override
     public Optional<Account> find(UUID id) {
         return missingIsEmpty(() -> {
-            User user = get("/{id}", new ParameterizedTypeReference<>() {
+            User user = get("/users/{id}", new ParameterizedTypeReference<>() {
             }, id);
             if (user.isProgram()) {
                 return null;
             }
-            List<Role> roles = get("/{id}/role-mappings/realm/composite", new ParameterizedTypeReference<>() {
+            List<Role> roles = get("/users/{id}/role-mappings/realm/composite", new ParameterizedTypeReference<>() {
             }, id);
             return new Account(user.id(), user.email(), user.emailVerified(), user.enabled(),
                     user.createdTimestamp() == null ? null : Instant.ofEpochMilli(user.createdTimestamp()),
@@ -73,7 +73,7 @@ class KeycloakAccounts implements Accounts {
     public Optional<UUID> findByEmail(String email) {
         return missingIsEmpty(() -> {
             // The address is a template variable, so that no character of it can change the question.
-            List<User> found = get("?exact=true&max=2&email={email}", new ParameterizedTypeReference<>() {
+            List<User> found = get("/users?exact=true&max=2&email={email}", new ParameterizedTypeReference<>() {
             }, email);
             return found.stream().filter(user -> email.equalsIgnoreCase(user.email())).map(User::id).findFirst().orElse(null);
         });
@@ -83,13 +83,14 @@ class KeycloakAccounts implements Accounts {
     public void setEnabled(UUID id, boolean enabled) {
         missingIsEmpty(() -> {
             // Keycloak replaces the profile, so what it returned is sent back with this one change.
-            Map<String, Object> user = get("/{id}", OBJECT, id);
+            Map<String, Object> user = get("/users/{id}", OBJECT, id);
             user.put("enabled", enabled);
-            List.of("emailVerified", "requiredActions").forEach(user::remove);
-            http.put().uri("/{id}", id).headers(headers -> headers.setBearerAuth(token.value()))
+            // It keeps these when they are missing. Sending them could undo what happens at the same moment.
+            List.of("emailVerified", "requiredActions", "attributes").forEach(user::remove);
+            http.put().uri("/users/{id}", id).headers(headers -> headers.setBearerAuth(token.value()))
                     .contentType(MediaType.APPLICATION_JSON).body(user).retrieve().toBodilessEntity();
             if (!enabled) {
-                http.post().uri("/{id}/logout", id).headers(headers -> headers.setBearerAuth(token.value()))
+                http.post().uri("/users/{id}/logout", id).headers(headers -> headers.setBearerAuth(token.value()))
                         .retrieve().toBodilessEntity();
             }
             return id;

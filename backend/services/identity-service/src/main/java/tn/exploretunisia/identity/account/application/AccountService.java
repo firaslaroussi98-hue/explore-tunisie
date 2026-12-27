@@ -45,8 +45,9 @@ public class AccountService {
     }
 
     public Found get(UUID id) {
-        Account account = accounts.find(id).orElseThrow(() -> new ResourceNotFoundException(TARGET, id));
+        // Read first: a decision that is applied meanwhile is then still shown as waiting, and the page asks again.
         Optional<AccountBlocks.Block> waiting = blocks.find(id).filter(AccountBlocks.Block::pending);
+        Account account = accounts.find(id).orElseThrow(() -> new ResourceNotFoundException(TARGET, id));
         return new Found(account, waiting.map(AccountBlocks.Block::blocked).orElse(!account.enabled()), waiting.isPresent(),
                 providers.findByUserProfileKeycloakUserId(id));
     }

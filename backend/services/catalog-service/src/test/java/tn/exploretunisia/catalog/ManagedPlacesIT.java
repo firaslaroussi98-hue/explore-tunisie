@@ -30,6 +30,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -107,6 +108,7 @@ class ManagedPlacesIT {
         http.perform(get("/api/v1/categories")).andExpect(jsonPath("$[?(@.id == '" + id + "')]").isEmpty());
         http.perform(get(path).with(admin)).andExpect(jsonPath("$[?(@.id == '" + id + "')].active").value(false));
         http.perform(get("/api/v1/activities/" + activity)).andExpect(status().isOk());
+        aPublicActivityKeepsTheHiddenOneButNoOtherCanTakeIt(activity, id);
         assertThat(jdbc.sql("SELECT action || ' ' || detail FROM audit_log WHERE target_id = ? ORDER BY occurred_at")
                 .param(id.toString()).query(String.class).list()).containsExactly("CATEGORY_CREATED c-" + unique,
                 "CATEGORY_CHANGED c-" + unique, "CATEGORY_CHANGED c-" + unique + ", hidden");
@@ -158,6 +160,20 @@ class ManagedPlacesIT {
         content.putAll(Map.of("summaryFr", "Un port", "summaryAr", "ميناء", "summaryEn", "A port", "region", "Bizerte",
                 "latitude", 37.2, "longitude", 9.8));
         return content;
+    }
+
+    private void aPublicActivityKeepsTheHiddenOneButNoOtherCanTakeIt(UUID activity, UUID category) {
+        UUID provider = jdbc.sql("SELECT provider_id FROM activity WHERE id = ?").param(activity).query(UUID.class).single();
+        ActivitySamples.signIn(UUID.randomUUID(), provider);
+        var work = editor.get(activity);
+        var saved = editor.save(activity, work.version(), work.live());
+        editor.submit(activity, saved.version());
+        var draft = editor.create(ActivitySamples.emptyDraft());
+        ActivityContent sample = ActivitySamples.emptyDraft();
+        assertThatThrownBy(() -> editor.save(draft.id(), draft.version(), new ActivityContent(category, sample.destinationId(),
+                null, null, null, null, null, null, null, sample.languages(), sample.tags(), sample.originalLanguage(), sample.texts(),
+                sample.photos()))).hasMessageContaining("category");
+        SecurityContextHolder.clearContext();
     }
 
     private UUID published(UUID category, UUID destination) {

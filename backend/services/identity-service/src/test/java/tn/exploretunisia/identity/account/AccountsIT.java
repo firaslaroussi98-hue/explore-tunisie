@@ -9,6 +9,7 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -18,16 +19,19 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.web.client.RestClient;
 import tn.exploretunisia.commons.security.ServiceToken;
 import tn.exploretunisia.identity.account.application.AccountBlockSync;
 import tn.exploretunisia.testsupport.TestInfrastructure;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -60,11 +64,8 @@ class AccountsIT {
 
     private final UUID adminId = UUID.randomUUID();
     private final RequestPostProcessor admin = as(adminId, "ADMIN");
-    private final RestClient keycloak = RestClient.builder()
-            .baseUrl(TestInfrastructure.keycloakUrl() + "/admin/realms/explore-tunisia/users")
-            .defaultHeaders(headers -> headers.setBearerAuth(new ServiceToken(TestInfrastructure.keycloakUrl()
-                    + "/realms/explore-tunisia/protocol/openid-connect/token", "etx-identity", "dev-only-identity-secret").value()))
-            .build();
+    private final RestClient keycloak = keycloak("/users");
+    private final RestClient attacks = keycloak("/attack-detection/brute-force/users");
 
     @Test
     void onlyAdministratorsSeeAccounts() throws Exception {
@@ -119,6 +120,48 @@ class AccountsIT {
                 .containsExactly("USER_BLOCKED Insults " + adminId, "USER_UNBLOCKED Mistake " + adminId);
     }
 
+    /** Keycloak locks the login for a while, which anybody can cause. It must not look like a decision of ours. */
+    @Test
+    void wrongPasswordsAreNotTakenForABlock() throws Exception {
+        String email = UUID.randomUUID() + "@example.test";
+        UUID id = register(email);
+        keycloak.put().uri("/{id}/reset-password", id).contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("type", "password", "value", "Dev-password-1", "temporary", false)).retrieve().toBodilessEntity();
+        var form = new LinkedMultiValueMap<String, String>();
+        form.setAll(Map.of("grant_type", "password", "client_id", "admin-cli", "username", email, "password", "wrong"));
+        await().atMost(Duration.ofSeconds(30)).until(() -> {
+            RestClient.create(TestInfrastructure.keycloakUrl() + "/realms/explore-tunisia/protocol/openid-connect/token").post()
+                    .contentType(MediaType.APPLICATION_FORM_URLENCODED).body(form).retrieve()
+                    .onStatus(HttpStatusCode::isError, (request, response) -> { }).toBodilessEntity();
+            Map<String, Object> failures = attacks.get().uri("/{id}", id).retrieve().body(new ParameterizedTypeReference<>() {
+            });
+            return failures.get("disabled").equals(true);
+        });
+        http.perform(get(USERS + "/" + id).with(admin)).andExpect(jsonPath("$.blocked").value(false));
+        send("/" + id + "/block", "{\"reason\": \"Insults\"}", admin).andExpect(status().isOk());
+        sync.run();
+        http.perform(get(USERS + "/" + id).with(admin)).andExpect(jsonPath("$.blocked").value(true))
+                .andExpect(jsonPath("$.changing").value(false));
+        // The lock ends; the block does not.
+        attacks.delete().uri("/{id}", id).retrieve().toBodilessEntity();
+        assertThat(user(id).get("enabled")).isEqualTo(false);
+    }
+
+    @Test
+    void somebodyWhoJoinsTheStaffMeanwhileIsNotBlocked() throws Exception {
+        UUID id = register(UUID.randomUUID() + "@example.test");
+        send("/" + id + "/block", "{\"reason\": \"Mistake\"}", admin).andExpect(status().isOk());
+        List<Map<String, Object>> roles = keycloak.get().uri("/{id}/role-mappings/realm/available", id).retrieve()
+                .body(new ParameterizedTypeReference<>() {
+                });
+        keycloak.post().uri("/{id}/role-mappings/realm", id).contentType(MediaType.APPLICATION_JSON)
+                .body(roles.stream().filter(role -> role.get("name").equals("SUPPORT")).toList()).retrieve().toBodilessEntity();
+        sync.run();
+        assertThat(user(id).get("enabled")).isEqualTo(true);
+        http.perform(get(USERS + "/" + id).with(admin)).andExpect(jsonPath("$.blocked").value(false))
+                .andExpect(jsonPath("$.changing").value(false)).andExpect(jsonPath("$.staff").value(true));
+    }
+
     @Test
     void nobodyOfTheStaffAndNoProgramCanBeBlocked() throws Exception {
         for (String name : List.of("admin1", "moderator1", "support1", "finance1")) {
@@ -130,6 +173,13 @@ class AccountsIT {
         send("/" + byName("service-account-etx-service") + "/block", "{\"reason\": \"x\"}", admin).andExpect(status().isNotFound());
         assertThat(jdbc.sql("SELECT count(*) FROM audit_log WHERE action = 'USER_BLOCKED' AND detail = 'x'")
                 .query(Long.class).single()).isZero();
+    }
+
+    private static RestClient keycloak(String path) {
+        return RestClient.builder().baseUrl(TestInfrastructure.keycloakUrl() + "/admin/realms/explore-tunisia" + path)
+                .defaultHeaders(headers -> headers.setBearerAuth(new ServiceToken(TestInfrastructure.keycloakUrl()
+                        + "/realms/explore-tunisia/protocol/openid-connect/token", "etx-identity", "dev-only-identity-secret").value()))
+                .build();
     }
 
     private ResultActions find(String email) throws Exception {

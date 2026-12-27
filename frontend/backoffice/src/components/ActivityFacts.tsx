@@ -39,6 +39,8 @@ export function ActivityFacts({ form, onChange }: Props) {
         <option value="" disabled>{t('common.choose')}</option>
         {/* Without it the field counts as empty until the list arrives, and nothing can be sent. */}
         {!choices && form[name] && <option value={form[name]}>{t('common.loading')}</option>}
+        {/* An administrator hid it since. Without this line the browser would show the first choice as if it were chosen. */}
+        {choices && form[name] && !choices.some(({ id }) => id === form[name]) && <option value={form[name]}>{t('activity.hiddenChoice')}</option>}
         {choices?.map((choice) => <option key={choice.id} value={choice.id}>{nameOf(choice, language)}</option>)}
       </select>
     </label>

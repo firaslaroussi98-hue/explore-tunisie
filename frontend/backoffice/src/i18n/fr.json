@@ -391,7 +391,8 @@
     "positionHint": "Cliquez sur la carte à l’endroit du rendez-vous, ou écrivez la position en degrés. Facultatif.",
     "positionHintNoChart": "Écrivez la position en degrés. Facultatif.",
     "positionOutside": "Cette position est en dehors de la carte de la destination.",
-    "positionRemove": "Retirer la position"
+    "positionRemove": "Retirer la position",
+    "hiddenChoice": "Choix actuel, masqué par l’administration"
   },
   "sessions": {
     "new": "Ouvrir des dates",

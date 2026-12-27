@@ -13,6 +13,7 @@ import tn.exploretunisia.commons.web.PageResponse;
 
 import java.time.Instant;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * The events that this service could not handle, in its own {@code failed_event} table. An event that failed here may
@@ -72,18 +73,20 @@ public class FailedEvents {
 
     /** The effect of the event, its new state and the trace of the retry exist together or not at all. */
     public void tryAgain(UUID id) {
+        var waiting = new AtomicBoolean();
         try {
             transaction.executeWithoutResult(status -> {
                 FailedEvent event = lock(id);
+                waiting.set(true);
                 audit.record("FAILED_EVENT_HANDLED", TARGET, id, event.topic());
-                try {
-                    listeners.handle(event.topic(), event.key(), event.payload());
-                } catch (RuntimeException failure) {
-                    throw new StillFailing(failure);
-                }
+                listeners.handle(event.topic(), event.key(), event.payload());
                 close(id, "HANDLED");
             });
-        } catch (StillFailing failure) {
+        } catch (RuntimeException failure) {
+            if (!waiting.get()) {
+                throw failure;
+            }
+            // From the listener, or from the database at the end of the transaction.
             transaction.executeWithoutResult(status -> {
                 jdbc.sql("UPDATE failed_event SET attempts = attempts + 1, error = ? WHERE id = ? AND status = 'OPEN'")
                         .params(reason(failure), id).update();
@@ -129,11 +132,5 @@ public class FailedEvents {
         }
         String reason = text(cause.getClass().getSimpleName() + ": " + cause.getMessage());
         return reason.length() > LONGEST_ERROR ? reason.substring(0, LONGEST_ERROR) : reason;
-    }
-
-    private static final class StillFailing extends RuntimeException {
-        StillFailing(RuntimeException cause) {
-            super(cause);
-        }
     }
 }

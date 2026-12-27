@@ -442,3 +442,17 @@ it('offers no block for the team', async () => {
   expect(await screen.findByText(/managed only in the login server/)).toBeVisible();
   expect(screen.queryByRole('button', { name: 'Block the account' })).toBeNull();
 });
+
+it('says that a category was hidden, instead of showing another one as chosen', async () => {
+  open('/en/activities/k1', ['PROVIDER'], { ...choices, 'GET /provider/activities/k1': { ...activity, live: { ...content, categoryId: 'gone' } } });
+  const field = await screen.findByLabelText('Category');
+  await waitFor(() => expect(field).toHaveDisplayValue('Current choice, hidden by the administration'));
+  fireEvent.change(field, { target: { value: 'c1' } });
+  expect(field).toHaveDisplayValue('Sea');
+});
+
+it('tells staff that the category of an activity is hidden', async () => {
+  open('/en/staff/activities/k1', ['MODERATOR'], { ...choices, 'GET /admin/activities/k1': {
+    ...activity, status: 'PENDING_REVIEW', live: undefined, open: { status: 'PENDING_REVIEW', content: { ...content, categoryId: 'gone' } } } });
+  expect(await screen.findByText('Current choice, hidden by the administration')).toBeVisible();
+});

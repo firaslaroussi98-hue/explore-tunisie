@@ -153,7 +153,7 @@ class NotificationServiceIT implements AuditLogContract, FailedEventsContract {
 
         mailServerIsDown = false;
         delivery.sendWaiting(); // the first one waits a minute, the other was not tried
-        jdbc.sql("UPDATE notification SET next_retry_at = now() WHERE status = 'RETRYING'").update();
+        jdbc.sql("UPDATE notification SET next_retry_at = now() - interval '1 minute' WHERE status = 'RETRYING'").update();
         delivery.sendWaiting();
         assertThat(sent).hasSize(2);
         assertThat(emailStatus(traveler)).containsExactly("SENT");
@@ -224,7 +224,7 @@ class NotificationServiceIT implements AuditLogContract, FailedEventsContract {
         awaitMessages(traveler, Audience.TRAVELER, NotificationType.BOOKING_CONFIRMED, NotificationType.BOOKING_CANCELLED);
 
         mailServerIsDown = false;
-        jdbc.sql("UPDATE notification SET next_retry_at = now() WHERE status = 'RETRYING'").update();
+        jdbc.sql("UPDATE notification SET next_retry_at = now() - interval '1 minute' WHERE status = 'RETRYING'").update();
         delivery.sendWaiting();
         assertThat(sent).extracting(one -> one.email().subject()).hasSize(2)
                 .noneMatch(subject -> subject.contains("مؤكد") || subject.contains("Nouvelle"));
@@ -375,7 +375,7 @@ class NotificationServiceIT implements AuditLogContract, FailedEventsContract {
     }
 
     private void aDayBeforeTheStart() {
-        jdbc.sql("UPDATE booking_copy SET remind_at = now() WHERE booking_id = ? AND remind_at IS NOT NULL").param(booking).update();
+        jdbc.sql("UPDATE booking_copy SET remind_at = now() - interval '1 minute' WHERE booking_id = ? AND remind_at IS NOT NULL").param(booking).update();
     }
 
     private void awaitMessages(UUID user, Audience audience, NotificationType... expected) {

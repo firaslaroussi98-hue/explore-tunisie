@@ -391,7 +391,8 @@
     "positionHint": "Click the chart where you meet, or type the position in degrees. Optional.",
     "positionHintNoChart": "Type the position in degrees. Optional.",
     "positionOutside": "This position is outside the chart of the destination.",
-    "positionRemove": "Remove the position"
+    "positionRemove": "Remove the position",
+    "hiddenChoice": "Current choice, hidden by the administration"
   },
   "sessions": {
     "new": "Open dates",

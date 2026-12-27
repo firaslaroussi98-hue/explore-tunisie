@@ -122,7 +122,7 @@ class ProviderEventsIT {
     }
 
     @Test
-    void anUnreadableEventFailsSoItReachesTheDeadLetterTopic() {
+    void anUnreadableEventFailsInsteadOfBeingLost() {
         assertThatThrownBy(() -> consumer.onProviderChanged("not json")).isInstanceOf(RuntimeException.class);
         assertThatThrownBy(() -> consumer.onProviderChanged("{\"eventId\":\"" + UUID.randomUUID() + "\"}"))
                 .isInstanceOf(RuntimeException.class);
@@ -164,6 +164,25 @@ class ProviderEventsIT {
         http.perform(get("/api/v1/admin/audit-log/catalog-service?target=" + id + "&action=FAILED_EVENT_HANDLED").with(admin))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(1));
         http.perform(get("/api/v1/admin/audit-log/catalog-service?size=1000").with(admin)).andExpect(status().isBadRequest());
+    }
+
+    /** Some rules of the database only speak at the end of the transaction. */
+    @Test
+    void aRetryThatFailsAtTheEndOfItsTransactionIsCounted() throws Exception {
+        UUID id = UUID.randomUUID();
+        jdbc.sql("INSERT INTO failed_event (id, topic, payload, error) VALUES (?, 'identity.provider.v1', ?, 'x')")
+                .params(id, event(UUID.randomUUID(), 1, "SUSPENDED", "Djerba Kayak")).update();
+        jdbc.sql("CREATE FUNCTION refuse_%1$s() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'too late'; END $$"
+                .formatted(id.toString().replace("-", ""))).update();
+        jdbc.sql(("CREATE CONSTRAINT TRIGGER refuse_%1$s AFTER UPDATE ON failed_event DEFERRABLE INITIALLY DEFERRED FOR EACH ROW "
+                + "WHEN (NEW.id = '%2$s' AND NEW.status = 'HANDLED') EXECUTE FUNCTION refuse_%1$s()")
+                .formatted(id.toString().replace("-", ""), id)).update();
+        http.perform(post("/api/v1/admin/failed-events/catalog-service/" + id + "/retry")
+                        .with(jwt().jwt(token -> token.subject(UUID.randomUUID().toString())).authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("EVENT_FAILED_AGAIN"));
+        assertThat(visible()).isTrue();
+        assertThat(jdbc.sql("SELECT attempts || ' ' || status || ' ' || error FROM failed_event WHERE id = ?").param(id)
+                .query(String.class).single()).startsWith("2 OPEN ").contains("too late");
     }
 
     private boolean visible() {
