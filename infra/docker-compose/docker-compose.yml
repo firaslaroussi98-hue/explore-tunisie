@@ -164,6 +164,20 @@ services:
       timeout: 5s
       retries: 12
 
+  # Looks for viruses in every document and photo. Needs about 1.5 GB of memory and updates its signatures by itself.
+  scanner:
+    image: clamav/clamav:1.5.5-debian13-slim
+    ports:
+      - "127.0.0.1:${SCANNER_PORT:-3310}:3310"
+    volumes:
+      - scanner-data:/var/lib/clamav
+    healthcheck:
+      test: ["CMD", "clamdcheck.sh"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+
   # Catches every email. Open http://localhost:8025
   mailpit:
     image: axllent/mailpit:v1.35.1
@@ -174,9 +188,18 @@ services:
   otel-lgtm:
     profiles: ["observability"]
     image: grafana/otel-lgtm:0.44.0
+    environment:
+      GF_SMTP_ENABLED: "true"
+      GF_SMTP_HOST: ${ALERT_SMTP_HOST:-mailpit:1025}
+      GF_SMTP_FROM_ADDRESS: ${ALERT_FROM:-alarms@example.test}
+      ALERT_EMAIL: ${ALERT_EMAIL:-team@example.test}
+    volumes:
+      - ../observability/dashboards.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/explore-tunisia.yaml:ro
+      - ../observability/alerts.yaml:/otel-lgtm/grafana/conf/provisioning/alerting/explore-tunisia.yaml:ro
+      - ../observability/dashboards:/etc/explore-tunisia/dashboards:ro
     ports:
       - "127.0.0.1:${GRAFANA_PORT:-3300}:3000"
-      - "127.0.0.1:4318:4318"
+      - "127.0.0.1:${OTLP_PORT:-4318}:4318"
 
   catalog-service:
     <<: *service
@@ -186,6 +209,7 @@ services:
       kafka: { condition: service_healthy }
       keycloak: { condition: service_healthy }
       storage: { condition: service_healthy }
+      scanner: { condition: service_healthy }
       images: { condition: service_healthy }
     environment:
       <<: *service-env
@@ -194,6 +218,7 @@ services:
       CATALOG_DB_USER: catalog
       CATALOG_DB_PASSWORD: ${CATALOG_DB_PASSWORD:-catalog_pw}
       STORAGE_ENDPOINT: http://storage:8333
+      SCANNER_HOST: scanner
       STORAGE_PUBLIC_ENDPOINT: http://localhost:${STORAGE_PORT:-8333}
       IMAGES_URL: http://images:8080
       IMAGES_KEY: ${IMAGES_KEY:-6465762d6f6e6c792d696d6167652d6b6579}
@@ -217,6 +242,7 @@ services:
       kafka: { condition: service_healthy }
       keycloak: { condition: service_healthy }
       storage: { condition: service_healthy }
+      scanner: { condition: service_healthy }
     environment:
       <<: *service-env
       SERVER_PORT: 8084
@@ -227,6 +253,7 @@ services:
       BOOKING_SERVICE_URL: http://booking-service:8083
       PAYMENT_SERVICE_URL: http://payment-service:8085
       STORAGE_ENDPOINT: http://storage:8333
+      SCANNER_HOST: scanner
       STORAGE_PUBLIC_ENDPOINT: http://localhost:${STORAGE_PORT:-8333}
       IDENTITY_DB_PASSWORD: ${IDENTITY_DB_PASSWORD:-identity_pw}
 
@@ -284,6 +311,8 @@ services:
     environment:
       SERVER_PORT: 8080
       VALKEY_HOST: valkey
+      FORWARD_HEADERS_STRATEGY: ${FORWARD_HEADERS_STRATEGY:-none}
+      STORAGE_PUBLIC_ENDPOINT: http://localhost:${STORAGE_PORT:-8333}
       KEYCLOAK_PUBLIC_URL: http://localhost:${KEYCLOAK_PORT:-8081}
       KEYCLOAK_INTERNAL_URL: http://keycloak:8080
       KEYCLOAK_ISSUER_URI: http://localhost:${KEYCLOAK_PORT:-8081}/realms/explore-tunisia
@@ -305,18 +334,22 @@ services:
   # Public site, rendered on the server.
   web:
     profiles: ["apps"]
+    restart: unless-stopped
     build: { context: ../../frontend, target: web }
     environment:
       GATEWAY_URL: http://api-gateway:8080
+      KEYCLOAK_PUBLIC_URL: http://localhost:${KEYCLOAK_PORT:-8081}
       PUBLIC_URL: http://localhost:8080
       SITE_NAME: ${SITE_NAME:-Explore Tunisia}
 
   # For providers and staff: static files.
   backoffice:
     profiles: ["apps"]
+    restart: unless-stopped
     build: { context: ../../frontend, target: backoffice }
 
 volumes:
+  scanner-data:
   postgres18-data:
   kafka4-data:
   storage-data:

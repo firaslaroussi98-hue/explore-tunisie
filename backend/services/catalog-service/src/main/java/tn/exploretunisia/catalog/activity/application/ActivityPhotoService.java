@@ -14,9 +14,13 @@ import tn.exploretunisia.catalog.activity.adapter.out.persistence.ActivityReposi
 import tn.exploretunisia.catalog.activity.domain.ActivityDomainException;
 import tn.exploretunisia.catalog.activity.domain.ActivityPhoto;
 import tn.exploretunisia.commons.error.ResourceNotFoundException;
+import tn.exploretunisia.commons.storage.FileScanner;
 import tn.exploretunisia.commons.storage.FileSignature;
 import tn.exploretunisia.commons.storage.PrivateStorage;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -46,17 +50,19 @@ public class ActivityPhotoService {
     private final ActivityRepository activities;
     private final ActivityPhotoRepository photos;
     private final PrivateStorage storage;
+    private final FileScanner scanner;
     private final PhotoCopies copies;
     private final Clock clock;
     private final TransactionTemplate tx;
 
     public ActivityPhotoService(ActivityEditor editor, ActivityRepository activities, ActivityPhotoRepository photos,
-                                PrivateStorage storage, PhotoCopies copies, Clock clock,
+                                PrivateStorage storage, FileScanner scanner, PhotoCopies copies, Clock clock,
                                 PlatformTransactionManager transactions) {
         this.editor = editor;
         this.activities = activities;
         this.photos = photos;
         this.storage = storage;
+        this.scanner = scanner;
         this.copies = copies;
         this.clock = clock;
         this.tx = new TransactionTemplate(transactions);
@@ -109,7 +115,17 @@ public class ActivityPhotoService {
         return storage.size(photo.getObjectKey()).orElse(0) == photo.getSizeBytes()
                 && FileSignature.matches(photo.getContentType(),
                 storage.firstBytes(photo.getObjectKey(), FileSignature.LENGTH))
+                && isHarmless(photo.getObjectKey())
                 && copies.canShow(photo.getObjectKey());
+    }
+
+    /** Before imgproxy opens it. The copy, which the provider cannot change any more. */
+    private boolean isHarmless(String key) {
+        try (InputStream file = storage.open(key)) {
+            return scanner.isHarmless(file);
+        } catch (IOException ex) {
+            throw new UncheckedIOException(ex);
+        }
     }
 
     @Scheduled(fixedDelayString = "${etx.storage.cleanup-interval:PT15M}", initialDelayString = "PT1M")

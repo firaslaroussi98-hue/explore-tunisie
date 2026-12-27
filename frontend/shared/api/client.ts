@@ -6,16 +6,30 @@ export class ApiError extends Error {
   }
 }
 
+/** Set by the server of the public site, see lib/visitor.server.ts and lib/answers.server.ts there. */
+export const siteServer = {
+  /** Who the page is for, so that the gateway counts each visitor alone. */
+  headers: (): Record<string, string> => ({}),
+  /** May give the answer that another visitor got a moment ago. */
+  answer: <T>(_path: string, ask: () => Promise<T>): Promise<T> => ask(),
+};
+
 export function csrfToken(): string {
-  return decodeURIComponent(document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/)?.[1] ?? '');
+  return decodeURIComponent(document.cookie.match(/(?:^|; )__Host-XSRF-TOKEN=([^;]*)/)?.[1] ?? '');
 }
+
+type Init = Omit<RequestInit, 'headers'> & { headers?: Record<string, string> };
 
 /**
  * Calls the gateway: same origin in the browser, GATEWAY_URL during server rendering. Server calls
  * carry no cookie, so a rendered page can never contain someone's personal data.
  */
-export async function api<T>(path: string, init: Omit<RequestInit, 'headers'> & { headers?: Record<string, string> } = {}): Promise<T> {
+export async function api<T>(path: string, init: Init = {}): Promise<T> {
   const onServer = typeof document === 'undefined';
+  return onServer && init.method === undefined ? siteServer.answer(path, () => call<T>(path, init, onServer)) : call<T>(path, init, onServer);
+}
+
+async function call<T>(path: string, init: Init, onServer: boolean): Promise<T> {
   const base = onServer ? (process.env.GATEWAY_URL ?? 'http://localhost:8080') : '';
   const write = init.method !== undefined && init.method !== 'GET';
   let response: Response;
@@ -25,6 +39,7 @@ export async function api<T>(path: string, init: Omit<RequestInit, 'headers'> & 
       signal: AbortSignal.timeout(onServer ? 4000 : 15000),
       headers: {
         ...init.headers,
+        ...(onServer ? siteServer.headers() : {}),
         Accept: 'application/json',
         ...(init.body ? { 'Content-Type': 'application/json' } : {}),
         ...(write && !onServer ? { 'X-XSRF-TOKEN': csrfToken() } : {}),

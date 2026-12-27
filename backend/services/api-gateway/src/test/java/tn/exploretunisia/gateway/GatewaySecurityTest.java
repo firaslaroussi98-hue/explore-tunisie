@@ -10,6 +10,7 @@ import org.springframework.cloud.gateway.filter.ratelimit.RateLimiter;
 import org.springframework.cloud.gateway.filter.ratelimit.RedisRateLimiter;
 import org.springframework.context.ApplicationContext;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.mock.web.server.MockWebSession;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.client.ClientAuthorizationException;
@@ -20,11 +21,15 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.reactive.server.WebTestClient;
+import org.springframework.web.reactive.function.client.WebClientRequestException;
 import org.springframework.web.server.session.WebSessionManager;
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import java.io.IOException;
+import java.net.ConnectException;
 import java.net.InetSocketAddress;
+import java.net.URI;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -34,7 +39,11 @@ import java.util.concurrent.locks.LockSupport;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.reactive.server.SecurityMockServerConfigurers.csrf;
 import static org.springframework.security.test.web.reactive.server.SecurityMockServerConfigurers.mockOidcLogin;
@@ -164,7 +173,7 @@ class GatewaySecurityTest {
     @Test
     void theSessionTokenIsForwardedButNeverTheCookieOrACallerSuppliedToken() {
         client.mutateWith(mockOidcLogin()).get().uri("/api/v1/me/bookings")
-                .cookie("ETX_SESSION", "secret").header("Authorization", "Bearer forged")
+                .cookie("__Host-ETX_SESSION", "secret").header("Authorization", "Bearer forged")
                 .exchange().expectStatus().isOk();
 
         HttpHeaders headers = RECEIVED.getFirst();
@@ -222,6 +231,60 @@ class GatewaySecurityTest {
     }
 
     @Test
+    void everyAnswerTellsTheBrowserWhatItMayDo() {
+        for (String path : List.of("/fr", "/api/v1/activities", "/images/x.webp", "/api/v1/me")) {
+            client.get().uri(path).exchange().expectHeader().valueMatches("Content-Security-Policy", ".*frame-ancestors 'none'.*")
+                    .expectHeader().valueEquals("X-Content-Type-Options", "nosniff")
+                    .expectHeader().valueEquals("X-Frame-Options", "DENY")
+                    .expectHeader().valueEquals("Referrer-Policy", "same-origin")
+                    .expectHeader().valueEquals("Cross-Origin-Opener-Policy", "same-origin")
+                    .expectHeader().valueEquals("Cross-Origin-Resource-Policy", "same-origin")
+                    .expectHeader().exists("Permissions-Policy");
+        }
+    }
+
+    @Test
+    void theTokenAgainstForgedWritesIsLockedToThisSite() {
+        client.get().uri("/fr").exchange().expectHeader().value("Set-Cookie",
+                cookie -> assertThat(cookie).startsWith("__Host-XSRF-TOKEN=").contains("Path=/", "Secure", "SameSite=Lax").doesNotContain("Domain"));
+    }
+
+    @Test
+    void aBodyThatIsTooLargeStopsHere() {
+        var person = client.mutateWith(mockOidcLogin()).mutateWith(csrf());
+        String large = "x".repeat((int) BodyLimitFilter.MAX_BYTES + 1);
+        person.post().uri("/api/v1/bookings").bodyValue(large).exchange().expectStatus().isEqualTo(413);
+        // Without a length, the bytes are counted.
+        person.post().uri("/api/v1/bookings").body(Flux.just(large.substring(9), "0123456789"), String.class).exchange()
+                .expectStatus().isEqualTo(413);
+        person.post().uri("/api/v1/bookings").bodyValue(large.substring(1)).exchange().expectStatus().isOk();
+    }
+
+    @Test
+    void whoAsksTooMuchIsToldToWait() {
+        when(rateLimiter.isAllowed(any(), any())).thenReturn(Mono.just(new RateLimiter.Response(false, Map.of())));
+        client.get().uri("/api/v1/activities").exchange().expectStatus().isEqualTo(429).expectHeader().exists("Retry-After")
+                .expectBody().jsonPath("$.code").isEqualTo("TOO_MANY_REQUESTS");
+        for (String page : List.of("/fr", "/login", "/oauth2/authorization/keycloak", "/images/x.webp")) {
+            client.get().uri(page).header("Accept", "text/html").exchange().expectStatus().isEqualTo(429)
+                    .expectBody(String.class).value(body -> assertThat(body).contains("dir=\"rtl\""));
+        }
+        assertThat(RECEIVED).isEmpty();
+    }
+
+    @Test
+    void onlyTheServerOfTheSiteLearnsWhoTheVisitorIsAndACallerCannotInventIt() {
+        client.get().uri("/fr").header(VisitorKey.HEADER, "somebody.else").exchange().expectStatus().isOk();
+        String given = RECEIVED.getFirst().getFirst(VisitorKey.HEADER);
+        assertThat(given).matches("[A-Za-z0-9_-]{43}\\.[A-Za-z0-9_-]{43}");
+        for (String path : List.of("/api/v1/activities", "/images/x.webp")) {
+            RECEIVED.clear();
+            client.get().uri(path).header(VisitorKey.HEADER, given).exchange().expectStatus().isOk();
+            assertThat(RECEIVED.getFirst().containsHeader(VisitorKey.HEADER)).as(path).isFalse();
+        }
+    }
+
+    @Test
     void loginOnlyReturnsToPathsOfThisSite() {
         assertThat(LoginController.safePath("/ar/account?tab=a")).isEqualTo("/ar/account?tab=a");
         for (String hostile : List.of("//evil.test", "/\\evil.test", "https://evil.test", "javascript:alert(1)",
@@ -236,6 +299,7 @@ class GatewaySecurityTest {
             server.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
             server.createContext("/api/v1/categories", exchange -> LockSupport.parkNanos(Duration.ofSeconds(20).toNanos()));
             server.createContext("/", exchange -> {
+                exchange.getRequestBody().readAllBytes();
                 HttpHeaders headers = new HttpHeaders();
                 exchange.getRequestHeaders().forEach(headers::addAll);
                 RECEIVED.add(headers);
@@ -263,6 +327,29 @@ class GatewaySecurityTest {
             assertThat(session.isExpired()).as(path).isTrue();
         }
         assertThat(RECEIVED).isEmpty();
+    }
+
+    /** Otherwise a restart of Keycloak would sign out everybody whose token is renewed in that minute. */
+    @Test
+    void aKeycloakThatFailsForAMomentKeepsTheSession() {
+        for (Throwable failure : List.of(new ClientAuthorizationException(new OAuth2Error("invalid_token_response"), "keycloak"),
+                new WebClientRequestException(new ConnectException("refused"), HttpMethod.POST, URI.create("http://keycloak/token"), HttpHeaders.EMPTY))) {
+            MockWebSession session = currentSession();
+            doReturn(Mono.error(failure)).when(authorizedClients).authorize(any());
+
+            client.mutateWith(mockOidcLogin()).get().uri("/api/v1/me/bookings").exchange().expectStatus().isEqualTo(503);
+
+            assertThat(session.isExpired()).isFalse();
+        }
+    }
+
+    @Test
+    void anEncodedAddressHasTheSameLimitAsThePlainOne() {
+        for (String path : List.of("/login", "/%6Cogin", "/%6Fauth2/authorization/keycloak", "/logou%74")) {
+            clearInvocations(rateLimiter);
+            client.get().uri(URI.create(path)).exchange();
+            verify(rateLimiter, atLeastOnce().description(path)).isAllowed(eq("LOGIN"), any());
+        }
     }
 
     @Test

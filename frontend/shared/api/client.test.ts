@@ -11,7 +11,8 @@ function respond(body: string, status = 200) {
 
 describe('api', () => {
   it('sends the CSRF token with writes only, and never an Authorization header', async () => {
-    document.cookie = 'XSRF-TOKEN=token-1';
+    // The test browser runs on http and rightly refuses to store a __Host- cookie.
+    const cookie = vi.spyOn(document, 'cookie', 'get').mockReturnValue('other=1; __Host-XSRF-TOKEN=token-1');
     const fetch = respond('{}');
 
     await api('/notifications/1/read', { method: 'POST', headers: { 'Idempotency-Key': 'k' } });
@@ -20,6 +21,7 @@ describe('api', () => {
     expect(fetch.mock.calls[0]![1].headers).toMatchObject({ 'X-XSRF-TOKEN': 'token-1', 'Idempotency-Key': 'k' });
     expect(fetch.mock.calls[1]![1].headers).not.toHaveProperty('X-XSRF-TOKEN');
     expect(JSON.stringify(fetch.mock.calls)).not.toContain('Authorization');
+    cookie.mockRestore();
   });
 
   it('keeps the stable error code', async () => {

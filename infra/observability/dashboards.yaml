@@ -1,0 +1,5 @@
+apiVersion: 1
+providers:
+  - name: Explore Tunisia
+    type: file
+    options: { path: /etc/explore-tunisia/dashboards }

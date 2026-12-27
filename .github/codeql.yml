@@ -1,0 +1,10 @@
+queries:
+  - uses: security-extended
+paths-ignore:
+  # Tools that a developer starts by hand. They read and write files on purpose.
+  - load
+  - frontend/scripts
+query-filters:
+  # The services only accept a token in a header, which no other site can make a browser send. The cookie ends at the gateway,
+  # which does check the CSRF token (GatewaySecurityTest).
+  - exclude: { id: java/spring-disabled-csrf-protection }

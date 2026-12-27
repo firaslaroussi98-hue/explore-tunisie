@@ -7,7 +7,7 @@ server:
     session:
       timeout: ${SESSION_TIMEOUT:8h}
       cookie:
-        name: ETX_SESSION
+        name: __Host-ETX_SESSION # browsers then refuse one set by another site under our domain
         http-only: true
         # Browsers accept Secure cookies on http://localhost, so this stays on in development.
         secure: ${SESSION_COOKIE_SECURE:true}
@@ -24,6 +24,9 @@ spring:
             connect-timeout: 2000
             response-timeout: ${SERVICE_RESPONSE_TIMEOUT:30s} # then 504; a stuck service must not hold requests
             pool:
+              type: fixed # for each service; without a limit a storm opens thousands of connections
+              max-connections: 200
+              acquire-timeout: 2000 # then 503
               max-idle-time: 4s # the site closes idle connections after 5s; reusing one then fails
   data:
     redis: # Valkey speaks the Redis protocol
@@ -60,6 +63,14 @@ management:
       probes:
         enabled: true
       show-details: never
+  metrics:
+    distribution:
+      percentiles-histogram:
+        "[http.server.requests]": true
+      minimum-expected-value:
+        "[http.server.requests]": 5ms
+      maximum-expected-value:
+        "[http.server.requests]": 10s
   tracing:
     export:
       enabled: ${OTLP_EXPORT_ENABLED:false} # needs the observability profile
@@ -77,7 +88,9 @@ management:
         enabled: ${OTLP_EXPORT_ENABLED:false}
 
 etx:
+  storage-public-url: ${STORAGE_PUBLIC_ENDPOINT:http://localhost:8333} # browsers upload files to it
   keycloak:
+    public-url: ${KEYCLOAK_PUBLIC_URL:http://localhost:8081}
     logout-uri: ${KEYCLOAK_PUBLIC_URL:http://localhost:8081}/realms/explore-tunisia/protocol/openid-connect/logout
     issuer: ${KEYCLOAK_ISSUER_URI:http://localhost:8081/realms/explore-tunisia}
   routes:

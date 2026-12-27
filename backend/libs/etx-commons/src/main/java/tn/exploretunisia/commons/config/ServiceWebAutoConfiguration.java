@@ -14,6 +14,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.core.Ordered;
 import tn.exploretunisia.commons.error.ApiExceptionHandler;
+import tn.exploretunisia.commons.web.BusyFilter;
 import tn.exploretunisia.commons.web.CorrelationIdFilter;
 
 import java.time.Clock;
@@ -35,6 +36,14 @@ public class ServiceWebAutoConfiguration {
                 new FilterRegistrationBean<>(new CorrelationIdFilter());
         registration.addUrlPatterns("/*");
         registration.setOrder(Ordered.HIGHEST_PRECEDENCE);
+        return registration;
+    }
+
+    @Bean
+    FilterRegistrationBean<BusyFilter> busyFilter(@Value("${etx.web.max-requests:100}") int most) {
+        FilterRegistrationBean<BusyFilter> registration = new FilterRegistrationBean<>(new BusyFilter(most));
+        registration.addUrlPatterns("/*");
+        registration.setOrder(Ordered.HIGHEST_PRECEDENCE + 1);
         return registration;
     }
 

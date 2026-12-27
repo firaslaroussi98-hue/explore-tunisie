@@ -11,8 +11,11 @@ RUN --mount=type=cache,target=/root/.m2 \
     && cp services/${MODULE}/target/*-SNAPSHOT.jar /app.jar
 
 FROM eclipse-temurin:25-jre
+# Security fixes that are newer than the base image. Nothing here uses pebble, a program of that image with old libraries.
+RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/* /usr/bin/pebble
 RUN useradd -r -u 1001 etx
 WORKDIR /app
 COPY --from=build /app.jar app.jar
 USER etx
-ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "app.jar"]
+# Without memory a service only looks alive: it ends, and Docker starts it again.
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-XX:+ExitOnOutOfMemoryError", "-jar", "app.jar"]

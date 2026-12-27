@@ -1,6 +1,7 @@
 package tn.exploretunisia.notification.domain;
 
 import static tn.exploretunisia.notification.domain.Audience.PROVIDER;
+import static tn.exploretunisia.notification.domain.Audience.STAFF;
 import static tn.exploretunisia.notification.domain.Audience.TRAVELER;
 
 /** What a message is about. Every type with an email needs its texts in {@code messages/email_*.properties}. */
@@ -30,7 +31,13 @@ public enum NotificationType {
     ACTIVITY_SUSPENDED(PROVIDER, true),
     ACTIVITY_REINSTATED(PROVIDER, true),
     /** On the site only: it can wait until they open their space. */
-    PROVIDER_REVIEW_PUBLISHED(PROVIDER, false);
+    PROVIDER_REVIEW_PUBLISHED(PROVIDER, false),
+
+    STAFF_EVENT_GIVEN_UP(STAFF, true),
+    STAFF_EMAIL_GIVEN_UP(STAFF, true),
+    STAFF_REFUND_TO_HANDLE(STAFF, true),
+    STAFF_PAYMENT_TO_CHECK(STAFF, true),
+    STAFF_DISK_NEARLY_FULL(STAFF, true);
 
     private final Audience audience;
     private final boolean emailed;

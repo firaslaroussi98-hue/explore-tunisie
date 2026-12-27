@@ -229,6 +229,8 @@
     "SESSION_CLOSED": "Cette date n’accepte plus de réservation.",
     "SCHEDULE_NOT_FOUND": "Cette date n’existe plus.",
     "ACTIVITY_NOT_AVAILABLE": "Cette activité n’est plus disponible.",
+    "BOOKING_PAUSED": "Trois de vos réservations n’ont pas été payées. Vous pourrez réserver de nouveau le {{availableAt}}.",
+    "TOO_MANY_REQUESTS": "Trop de demandes en peu de temps. Attendez quelques secondes, puis réessayez.",
     "TOO_MANY_UNPAID_BOOKINGS": "Vous avez déjà trois réservations en attente de paiement. Annulez-en une ou attendez la fin de son délai.",
     "BOOKING_INVALID_STATE": "L’état de cette réservation a changé entre-temps.",
     "CONCURRENT_MODIFICATION": "Cette réservation a changé en même temps. Vérifiez, puis réessayez.",

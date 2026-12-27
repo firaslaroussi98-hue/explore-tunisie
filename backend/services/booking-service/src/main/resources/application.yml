@@ -20,6 +20,7 @@ etx:
     closes-before-start: ${BOOKING_CLOSES_BEFORE_START:PT12H}
     completes-after: PT24H # after the end of the session, when the provider said nothing
     max-holds-per-person: 3
+    max-unpaid-per-day: ${MAX_UNPAID_PER_DAY:3} # places held and not paid; then no new booking until the first of them is a day old
     # What comes back when the traveler cancels: hours before the start, and the percentage. For new bookings only: each
     # one keeps its own. The texts of both sites say the same rules in words (`policy` in their translations).
     cancellation:

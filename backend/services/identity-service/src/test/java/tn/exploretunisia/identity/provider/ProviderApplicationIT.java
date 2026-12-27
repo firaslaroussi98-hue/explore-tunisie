@@ -55,6 +55,7 @@ class ProviderApplicationIT {
         TestInfrastructure.postgres(registry);
         TestInfrastructure.kafka(registry);
         TestInfrastructure.storage(registry);
+        TestInfrastructure.scanner(registry);
     }
 
     @Autowired
@@ -197,6 +198,21 @@ class ProviderApplicationIT {
         assertThat(storage.size(upload.document().getUploadKey())).isEmpty();
         assertThat(storage.size(upload.document().getObjectKey())).isEmpty();
         assertThat(applications.getOwn().documents()).isEmpty();
+    }
+
+    /** The harmless test file of the antivirus industry, hidden inside a real PDF. In two parts, or this file is one too. */
+    @Test
+    void aVirusInsideAPdfIsFoundAndRemoved() throws Exception {
+        save(false);
+        String virus = "X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-" + "ANTIVIRUS-TEST-FILE!$H+H*";
+        byte[] file = ("%PDF-1.4\n1 0 obj\n<< /Type /EmbeddedFile /Length " + virus.length() + " >>\nstream\n" + virus
+                + "\nendstream\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n").getBytes(StandardCharsets.US_ASCII);
+        AnnouncedUpload upload = documents.announce(DocumentType.IDENTITY, "application/pdf", file.length);
+        assertThat(put(upload, file, "application/pdf")).isEqualTo(200);
+
+        assertThatThrownBy(() -> documents.complete(upload.document().getId())).isInstanceOf(ProviderDomainException.class);
+        assertThat(storage.size(upload.document().getUploadKey())).isEmpty();
+        assertThat(storage.size(upload.document().getObjectKey())).isEmpty();
     }
 
     @Test

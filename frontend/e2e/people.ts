@@ -111,7 +111,7 @@ export async function photo(page: Page, color: string) {
 
 /** A write through the gateway with the login of this page. */
 export async function send<T>(page: Page, method: 'POST' | 'PUT', path: string, data?: unknown, headers: Record<string, string> = {}): Promise<T> {
-  const csrf = (await page.context().cookies()).find((cookie) => cookie.name === 'XSRF-TOKEN')!.value;
+  const csrf = (await page.context().cookies()).find((cookie) => cookie.name === '__Host-XSRF-TOKEN')!.value;
   const response = await page.request.fetch(`/api/v1${path}`, { method, data, headers: { ...headers, 'X-XSRF-TOKEN': csrf } });
   expect(response.ok(), `${method} ${path}: ${response.status()} ${await response.text()}`).toBe(true);
   const text = await response.text();
@@ -159,12 +159,12 @@ export async function signInAsProvider(page: Page, address: string) {
 }
 
 /** An activity of the provider signed in on `provider`, approved by the moderator signed in on `staff`. activity.spec.ts tests the screens for this. */
-export async function publishActivity(provider: Page, staff: Page, title: string, cancellationPolicy = 'FLEXIBLE'): Promise<string> {
+export async function publishActivity(provider: Page, staff: Page, title: string, cancellationPolicy = 'FLEXIBLE', maxParticipants = 8): Promise<string> {
   const [categories, destinations] = await Promise.all(['categories', 'destinations'].map(async (name) =>
     await (await provider.request.get(`/api/v1/${name}`)).json() as { id: string }[]));
   const text = { title, summary: 'Deux heures en mer.', description: 'Départ du port.', meetingPoint: 'Le port' };
   const content = {
-    categoryId: categories![0]!.id, destinationId: destinations![0]!.id, durationMinutes: 120, minParticipants: 1, maxParticipants: 8,
+    categoryId: categories![0]!.id, destinationId: destinations![0]!.id, durationMinutes: 120, minParticipants: 1, maxParticipants,
     priceAmount: 45_500, cancellationPolicy, languages: ['FR'], originalLanguage: 'FR', texts: { FR: text }, photos: [] as string[],
   };
   const draft = await send<{ id: string; version: number }>(provider, 'POST', '/provider/activities', content);

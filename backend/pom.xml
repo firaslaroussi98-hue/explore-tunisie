@@ -20,6 +20,7 @@
   <description>Tourism experience marketplace - monorepo parent</description>
 
   <modules>
+    <module>libs/etx-production</module>
     <module>libs/etx-commons</module>
     <module>libs/etx-test-support</module>
     <module>services/catalog-service</module>
@@ -69,6 +70,11 @@
         <groupId>org.springdoc</groupId>
         <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
         <version>${springdoc.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>tn.exploretunisia</groupId>
+        <artifactId>etx-production</artifactId>
+        <version>${project.version}</version>
       </dependency>
       <dependency>
         <groupId>tn.exploretunisia</groupId>

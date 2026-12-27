@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "react-router dev --port 3000",
     "build": "react-router build",
-    "start": "react-router-serve ./build/server/index.js",
+    "start": "node server.mjs",
     "typecheck": "react-router typegen && tsc --noEmit",
     "test": "vitest run"
   },

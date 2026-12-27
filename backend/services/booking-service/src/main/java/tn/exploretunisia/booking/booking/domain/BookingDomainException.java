@@ -2,6 +2,7 @@ package tn.exploretunisia.booking.booking.domain;
 
 import tn.exploretunisia.commons.error.DomainException;
 
+import java.time.Instant;
 import java.util.Map;
 
 public class BookingDomainException extends DomainException {
@@ -46,6 +47,11 @@ public class BookingDomainException extends DomainException {
     /** One person must not block the places of everybody else without paying. */
     public static BookingDomainException tooManyHolds() {
         return new BookingDomainException("TOO_MANY_UNPAID_BOOKINGS", "Pay or cancel an unpaid booking first", Map.of());
+    }
+
+    /** Three times in a day this person held places and did not pay. */
+    public static BookingDomainException paused(Instant until) {
+        return new BookingDomainException("BOOKING_PAUSED", "Too many bookings were not paid", Map.of("availableAt", until.toString()));
     }
 
     /** The person closed the account, or is doing it at this moment. */

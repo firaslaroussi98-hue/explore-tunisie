@@ -12,6 +12,9 @@ spring:
     deserialization:
       # Money is an integer in minor units: 120.5 must be refused, not cut to 120.
       accept-float-as-int: false
+  datasource:
+    hikari:
+      connection-timeout: 5000 # then 503; with 30 seconds nobody waits for the answer any more
   jpa:
     hibernate:
       ddl-auto: validate
@@ -55,6 +58,14 @@ management:
       probes:
         enabled: true
       show-details: never
+  metrics:
+    distribution:
+      percentiles-histogram:
+        "[http.server.requests]": true
+      minimum-expected-value:
+        "[http.server.requests]": 5ms
+      maximum-expected-value:
+        "[http.server.requests]": 10s
   tracing:
     export:
       enabled: ${OTLP_EXPORT_ENABLED:false} # needs the observability profile
@@ -72,6 +83,8 @@ management:
         enabled: ${OTLP_EXPORT_ENABLED:false}
 
 etx:
+  web:
+    max-requests: ${MAX_REQUESTS:100} # at the same time; more are told to come back
   outbox:
     publisher:
       enabled: ${OUTBOX_PUBLISHER_ENABLED:true}
@@ -80,3 +93,14 @@ etx:
 logging:
   pattern:
     level: "%5p [corr=%X{correlationId:-}]"
+---
+# The description of the API is for developers only.
+spring:
+  config:
+    activate:
+      on-profile: prod
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false

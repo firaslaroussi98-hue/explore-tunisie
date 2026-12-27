@@ -8,6 +8,9 @@ on:
 permissions:
   contents: read
 
+env:
+  TRIVY: aquasec/trivy:0.77.0
+
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -18,8 +21,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-java@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with: { distribution: temurin, java-version: "25", cache: maven }
       # Unit, web and architecture tests, then *IT on real PostgreSQL and Kafka (Testcontainers).
       - run: mvn -B -ntp verify -Dexcluded.groups=
@@ -31,8 +34,8 @@ jobs:
     timeout-minutes: 15
     defaults: { run: { working-directory: frontend } }
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: "24", cache: npm, cache-dependency-path: frontend/package-lock.json }
       - run: npm ci
       - name: Generated API types are up to date
@@ -47,21 +50,52 @@ jobs:
     name: Whole system in Docker
     needs: [backend, frontend]
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
+    env:
+      FORWARD_HEADERS_STRATEGY: framework # as behind the proxy of production; the load tests count on it
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: "24", cache: npm, cache-dependency-path: frontend/package-lock.json }
       - name: Start
         working-directory: infra/docker-compose
         run: docker compose --profile apps up -d --build --wait --wait-timeout 600
       - run: npm ci && npx playwright install --with-deps chromium && npm run e2e
         working-directory: frontend
+      # See load/README.md. Slower than a real server, so fewer pages a second than the test normally asks for.
+      - name: Many people at once
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          (cd frontend && LOAD_PEOPLE=30 npx playwright test -c playwright.load.config.ts)
+          k6() { docker run --rm --network host -v "$PWD/load:/load" -e SITE=http://localhost:8080 grafana/k6:2.4.0 run --quiet "$@" 2>&1 | grep -v level=warning | tee k6.txt || failed="$failed ${*: -1}"
+                 echo "::notice::${*: -1}: $(grep -E '✗|http_req_duration\.|http_req_failed\.|http_reqs\.|neither|booked\.|full\.|level=error' k6.txt | head -12 | tr -s ' ' | paste -sd '|')"; }
+          k6 /load/booking-race.js
+          k6 -e RATE=20 /load/visit.js
+          k6 /load/stress.js
+          test -z "$failed" || { echo "::error::Not good enough:$failed"; exit 1; }
+      - name: Each part of the system stops in turn
+        if: ${{ !cancelled() }}
+        run: |
+          (cd frontend && LOAD_PEOPLE=20 LOAD_PLACES=100 npx playwright test -c playwright.load.config.ts)
+          node load/failures.mjs
+      # Our own images: the system files below our code. The reports show the images of others too, which only they can repair.
+      - name: Known vulnerabilities in the images
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          scan() { docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy:/root/.cache "$TRIVY" image --quiet --scanners vuln --ignore-unfixed "$@"; }
+          for image in $(docker compose --profile apps config --images | grep -v explore-tunisia-); do scan --severity HIGH,CRITICAL --format table --table-mode summary "$image"; done
+          for image in $(docker compose --profile apps config --images | grep explore-tunisia-); do
+            scan --format json "$image" | jq -r --arg image "$image" '[.Results[]? | .Target as $t | .Vulnerabilities[]? | "\(.PkgName) \(.InstalledVersion), repaired in \(.FixedVersion): \(.VulnerabilityID) \(.Severity)"] | unique[] | "::error::\($image): \(.)"' | tee -a found.txt
+          done
+          test ! -s found.txt
+        working-directory: infra/docker-compose
       - name: Logs
         if: failure()
         working-directory: infra/docker-compose
         run: docker compose --profile apps ps -a && docker compose --profile apps logs --tail 80
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with: { name: playwright-report, path: frontend/playwright-report }
 
@@ -70,13 +104,36 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-java@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with: { distribution: temurin, java-version: "25", cache: maven }
       # Trivy reads the libraries from ~/.m2. Left to download them itself, Maven Central blocks it (429).
       - run: mvn -B -ntp package -DskipTests
         working-directory: backend
-      - name: Trivy
+      - name: Libraries, secrets and settings
         run: >
-          docker run --rm -v "$PWD:/repo:ro" -v "$HOME/.m2:/root/.m2:ro" aquasec/trivy:latest fs /repo
-          --offline-scan --scanners vuln,secret --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1
+          docker run --rm -v "$PWD:/repo:ro" -v "$HOME/.m2:/root/.m2:ro" "$TRIVY" fs /repo
+          --offline-scan --scanners vuln,secret --ignore-unfixed --exit-code 1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: "24" }
+      - run: npm audit
+        working-directory: frontend
+
+  # Reads our own code for dangerous patterns: injection, unsafe redirects, secrets in logs.
+  code-analysis:
+    name: Security analysis of the code
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions: { contents: read, security-events: write }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: github/codeql-action/init@faf3e3d1797bc5b1e86869552ce4a683cbc8d678 # v4.39.7
+        with: { languages: "java-kotlin,javascript-typescript,actions", build-mode: none, config-file: ./.github/codeql.yml }
+      - uses: github/codeql-action/analyze@faf3e3d1797bc5b1e86869552ce4a683cbc8d678 # v4.39.7
+        with: { output: codeql }
+      - name: Nothing may be found
+        shell: bash # stops when a command inside a pipe fails
+        run: |
+          ls codeql/*.sarif
+          jq -r '.runs[].results[] | "::error file=\(.locations[0].physicalLocation.artifactLocation.uri),line=\(.locations[0].physicalLocation.region.startLine)::\(.ruleId): \(.message.text | gsub("\n"; " "))"' codeql/*.sarif | tee found.txt
+          test ! -s found.txt

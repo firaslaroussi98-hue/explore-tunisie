@@ -9,6 +9,7 @@
 | Real PostgreSQL, Kafka, storage, imgproxy and Keycloak | `*IT` | `mvn verify -Dexcluded.groups=` | Yes |
 | React code | `*.test.ts(x)` | `npm test` | No |
 | Whole system in a browser | `frontend/e2e` | `npm run e2e` | System running |
+| Many people at once, and each part stopped in turn | [load/README.md](../load/README.md) | k6, `node load/failures.mjs` | System running |
 
 - `BookingConcurrencyIT`: 50 requests for the last place, exactly one succeeds; the same request sent
   20 times creates one booking; the end of the hold, a payment and a cancellation at the same moment leave the
@@ -42,6 +43,15 @@
 - `ActivitySearchIT`: accents, Arabic spellings, typing mistakes, every filter, and days in Tunisian time.
 - `SessionAvailabilityIT`: every change of the free places is announced once and in order, also with ten
   bookings at the same time.
+- `ProductionCheckTest`: no program starts in production with a development value. `GatewayValkeyIT`: the limits of each visitor, in a real Valkey.
+- `ClamAvScannerTest`, `ProviderApplicationIT`, `ActivityPhotoIT`: an infected file is refused, by a real scanner.
+- `security.spec.ts`: the pages work under the strict browser rules, a script from outside does not run, no other site can show ours in a frame.
+- The pipeline runs the booking race, a busy moment, a storm of visitors and the failure tests on each push, then looks for known vulnerabilities in
+  our libraries and images, and reads our code for dangerous patterns. Any finding fails it.
+- Measured on 27 December 2026 on the machine of the pipeline, where the whole system and the test shared four processors: 20 pages a second for a
+  minute, no failure, 95 % of the answers within 22 ms. A storm that grows to 300 pages a second: 6.6 % were told to come back, 95 % answered within
+  1.0 s, nothing broke, and 15 seconds later all was normal. 30 people for 20 places: exactly 20 bookings. Each of the 15 parts of the
+  system was stopped in turn: clean answers, and recovery without help.
 - The browser tests run at 360 px and 1280 px, in the three languages, and include the axe
   accessibility checks.
 - Loading speed is measured by hand, not in CI. On 26 December 2026, simulating a mid-range phone
@@ -50,7 +60,7 @@
   to 2.3 s (three visits each). The target is below 2.5 s. The layout moved by at most 0.013 (target: below
   0.1). A single visit right after a start can be slower.
 - Without Docker, `*IT` can use existing servers: set `ETX_TEST_PG`, `ETX_TEST_KAFKA`,
-  `ETX_TEST_S3`, `ETX_TEST_IMAGES` and `ETX_TEST_KEYCLOAK` to `host:port`. Each run creates its own databases. Stop running services first, because they would take
+  `ETX_TEST_S3`, `ETX_TEST_IMAGES`, `ETX_TEST_KEYCLOAK`, `ETX_TEST_VALKEY` and `ETX_TEST_CLAMAV` to `host:port`. Each run creates its own databases. Stop running services first, because they would take
   the test's messages from the shared consumer groups.
 - Web tests load the real security configuration. Do not switch it off in a test.
 - A new rule or constraint comes with a test that fails without it.

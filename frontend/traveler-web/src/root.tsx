@@ -4,7 +4,12 @@ import type { Route } from './+types/root';
 import './app.css';
 import { ErrorPage } from './components/ErrorPage';
 import { I18n } from './components/I18n';
+import { useNonce } from './lib/nonce';
+import { unlessBusy } from './lib/busy.server';
+import { onBehalfOf } from './lib/visitor.server';
 import { defaultLanguage, directionOf, isLanguage } from '@shared/languages';
+
+export const middleware: Route.MiddlewareFunction[] = [({ request }, next) => unlessBusy(() => onBehalfOf(request, next) as Promise<Response>)];
 
 export function loader() {
   return data({
@@ -20,6 +25,7 @@ function useLanguage() {
 
 export function Layout({ children }: { children: ReactNode }) {
   const language = useLanguage();
+  const nonce = useNonce();
   return (
     <html lang={language} dir={directionOf(language)}>
       <head>
@@ -28,12 +34,12 @@ export function Layout({ children }: { children: ReactNode }) {
         <meta name="theme-color" content="#052a38" />
         <link rel="icon" href="/icon.svg" type="image/svg+xml" />
         <Meta />
-        <Links />
+        <Links nonce={nonce} />
       </head>
       <body>
         {children}
-        <ScrollRestoration />
-        <Scripts />
+        <ScrollRestoration nonce={nonce} />
+        <Scripts nonce={nonce} />
       </body>
     </html>
   );

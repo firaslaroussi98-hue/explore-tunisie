@@ -13,6 +13,7 @@ import software.amazon.awssdk.services.s3.S3Configuration;
 import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 
+import java.io.InputStream;
 import java.net.URI;
 import java.time.Duration;
 import java.util.Map;
@@ -83,6 +84,11 @@ class S3PrivateStorage implements PrivateStorage {
     public byte[] firstBytes(String key, int count) {
         return call(() -> client.getObjectAsBytes(r -> r.bucket(bucket).key(key).range("bytes=0-" + (count - 1)))
                 .asByteArray());
+    }
+
+    @Override
+    public InputStream open(String key) {
+        return call(() -> client.getObject(r -> r.bucket(bucket).key(key)));
     }
 
     @Override

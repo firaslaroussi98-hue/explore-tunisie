@@ -3,7 +3,7 @@
 ## Login
 
 The gateway is the only OAuth 2.0 client (authorization code with PKCE). Tokens stay in its session in
-Valkey. The browser holds `ETX_SESSION` (`Secure`, `HttpOnly`, `SameSite=Lax`) and a readable CSRF
+Valkey. The browser holds `__Host-ETX_SESSION` (`Secure`, `HttpOnly`, `SameSite=Lax`) and a readable CSRF
 token that it sends back in `X-XSRF-TOKEN` on every write. See [ADR-0010](adr/0010-gateway-sessions.md).
 
 - `GET /login?returnTo=/path` starts the login. Only paths of this site are accepted.
@@ -54,11 +54,20 @@ repeated message has no second effect, and the return of the browser proves noth
 us. The simulator refuses to start with the `prod` profile and for any site address other than this computer.
 Finance staff do not see who paid. What they do is in the audit log.
 
+## Browser rules and limits
+
+Both sites send a strict `Content-Security-Policy`, cannot be shown in a frame of another site, and send no address of a page to other
+sites. Each visitor has a limit, stricter for what costs something; a body over 256 KB is refused before it reaches a service. After three unpaid bookings
+in a day an account has to wait. See [ADR-0027](adr/0027-security-and-reliability.md).
+
+Five wrong passwords pause a login for a minute, then longer, 15 minutes at most: a pause that never ended would let anybody shut out somebody else. Passwords
+have 12 characters or more. Keycloak keeps the logins and the changes of administrators for 90 days.
+
 ## Private documents
 
 Uploads and downloads use short-lived signed links to a private storage. The size and the type are signed,
 the content is checked on a copy the applicant cannot change, and every opening by staff is in the audit
-log. See [ADR-0014](adr/0014-private-documents.md).
+log. ClamAV checks each file before anybody can open it; when it does not answer, the file is refused. See [ADR-0014](adr/0014-private-documents.md).
 
 ## Photos
 
@@ -73,12 +82,19 @@ or the name of the photographer; the original stays private. See [ADR-0017](adr/
   job erases them; bookings, payments and logs stay with only the number of the account. Backups keep erased data until they expire.
 - The site never sees a password: Keycloak's own pages change the password and the email, and a new email counts once its link is opened.
 - The email of a profile is the one Keycloak verified. It cannot be sent in a request.
-- Only notification-service may ask for the address of someone (`/internal/contacts`, role `CONTACT_READER`), and the gateway
-  never forwards that path. It does not store or log the address. Emails to providers never name a traveler.
+- Only notification-service may ask for the address of someone or for the members of the team (`/internal/contacts`, `/internal/staff`, role `CONTACT_READER`), and the gateway
+  never forwards those paths. It does not store or log the address. Emails to providers never name a traveler.
 - A draft is visible to its provider and to staff. Public answers and events contain approved content only.
 - Tokens, personal data and payment payloads are never logged. Logs carry a correlation ID.
 - Passwords in the Compose file and the realm are for development only.
 
+## Checks for each push
+
+Trivy looks for known vulnerabilities in the libraries and in our images, and for secrets in the code; `npm audit` checks the sites; CodeQL reads our
+code for dangerous patterns. Any finding that has a repair stops the pipeline. Dependabot proposes updates. The actions of the pipeline are
+fixed to one exact version each.
+
 ## Not done yet
 
-A virus scan of uploads, and account deletion (milestone 10b). See the gaps in [the roadmap](roadmap.md).
+Passwords and encryption between the parts inside the server (PostgreSQL, Kafka, Valkey), backups, and a check by somebody from outside the project: milestone 12. See the
+gaps in [the roadmap](roadmap.md).

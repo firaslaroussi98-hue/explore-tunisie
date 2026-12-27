@@ -48,20 +48,25 @@ public class FailedEvents {
     private final TransactionOperations transaction;
     private final AuditRecorder audit;
     private final Listeners listeners;
+    private final FailedEventAlert alert;
 
-    public FailedEvents(JdbcClient jdbc, TransactionOperations transaction, AuditRecorder audit, Listeners listeners) {
+    public FailedEvents(JdbcClient jdbc, TransactionOperations transaction, AuditRecorder audit, Listeners listeners,
+                        FailedEventAlert alert) {
         this.jdbc = jdbc;
         this.transaction = transaction;
         this.audit = audit;
         this.listeners = listeners;
+        this.alert = alert;
     }
 
     /** When this fails, Kafka delivers the event again: it is either stored here or still there. */
-    void store(ConsumerRecord<?, ?> event, Exception failure) {
+    public void store(ConsumerRecord<?, ?> event, Exception failure) {
         UUID id = UUID.randomUUID();
-        jdbc.sql("INSERT INTO failed_event (id, topic, event_key, payload, error) VALUES (?, ?, ?, ?, ?)")
-                .params(id, event.topic(), text(event.key()), String.valueOf(text(event.value())), reason(failure)).update();
-        // The alert: an error in the log means that somebody has to look at the page of failed messages.
+        transaction.executeWithoutResult(status -> {
+            jdbc.sql("INSERT INTO failed_event (id, topic, event_key, payload, error) VALUES (?, ?, ?, ?, ?)")
+                    .params(id, event.topic(), text(event.key()), String.valueOf(text(event.value())), reason(failure)).update();
+            alert.givenUp(id, event.topic());
+        });
         log.error("Event {} of {} partition {} offset {} was given up", id, event.topic(), event.partition(), event.offset());
     }
 

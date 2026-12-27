@@ -9,6 +9,7 @@ import tn.exploretunisia.commons.event.ProcessedEvents;
 import tn.exploretunisia.notification.domain.BookingCopy;
 import tn.exploretunisia.notification.domain.NotificationDetails;
 import tn.exploretunisia.notification.domain.NotificationType;
+import tn.exploretunisia.notification.domain.StaffProblem;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -33,15 +34,17 @@ public class EventMessages {
     private final NotificationService notifications;
     private final Copies copies;
     private final ProcessedEvents processed;
+    private final StaffAlerts staff;
     private final Duration newsFor;
     private final Duration remindBefore;
 
-    public EventMessages(NotificationService notifications, Copies copies, ProcessedEvents processed,
+    public EventMessages(NotificationService notifications, Copies copies, ProcessedEvents processed, StaffAlerts staff,
                          @Value("${etx.notification.news-for}") Duration newsFor,
                          @Value("${etx.notification.remind-before}") Duration remindBefore) {
         this.notifications = notifications;
         this.copies = copies;
         this.processed = processed;
+        this.staff = staff;
         this.newsFor = newsFor;
         this.remindBefore = remindBefore;
     }
@@ -81,11 +84,20 @@ public class EventMessages {
 
     /** @param amount what the event is about: the payment, or the refund */
     public void paymentChanged(Fact fact, UUID customerId, UUID bookingId, long amount, String currency) {
+        StaffProblem forFinance = switch (fact.type()) {
+            case "refund.failed.v1" -> StaffProblem.REFUND_TO_HANDLE;
+            case "payment.reconciliation.required.v1" -> StaffProblem.PAYMENT_TO_CHECK;
+            default -> null;
+        };
+        if (forFinance != null) {
+            tellStaff(fact, forFinance);
+            return;
+        }
         NotificationType type = switch (fact.type()) {
             case "payment.succeeded.v1" -> NotificationType.PAYMENT_SUCCEEDED;
             case "payment.failed.v1" -> NotificationType.PAYMENT_FAILED;
             case "refund.completed.v1" -> NotificationType.REFUND_COMPLETED;
-            default -> null; // on the site, or in the lists of finance
+            default -> null; // on the site
         };
         if (type == null || !processed.isNew(fact.eventId())) {
             return;
@@ -152,6 +164,17 @@ public class EventMessages {
                 // They asked for it and are told by whoever did it.
             }
             default -> throw new IllegalArgumentException("Unknown account event " + fact.type());
+        }
+    }
+
+    /** Another service gave up an event. */
+    public void somethingFailed(Fact fact) {
+        tellStaff(fact, StaffProblem.EVENT_GIVEN_UP);
+    }
+
+    private void tellStaff(Fact fact, StaffProblem problem) {
+        if (processed.isNew(fact.eventId())) {
+            staff.report(problem);
         }
     }
 

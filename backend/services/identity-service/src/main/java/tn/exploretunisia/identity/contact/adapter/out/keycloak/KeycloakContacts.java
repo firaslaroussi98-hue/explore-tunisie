@@ -8,8 +8,10 @@ import tn.exploretunisia.commons.security.ServiceToken;
 import tn.exploretunisia.identity.contact.application.Contacts;
 import tn.exploretunisia.identity.provider.adapter.out.keycloak.KeycloakProperties;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -21,6 +23,11 @@ class KeycloakContacts implements Contacts {
 
     /** Only what is needed of a Keycloak user. */
     private record User(String email, boolean emailVerified, boolean enabled, Map<String, List<String>> attributes) {
+    }
+
+    private static final int MOST_STAFF = 100;
+
+    private record Member(UUID id, boolean emailVerified, boolean enabled) {
     }
 
     private final RestClient http;
@@ -49,6 +56,14 @@ class KeycloakContacts implements Contacts {
             return Optional.empty();
         }
         return Optional.of(new Contact(user.email(), language(user.attributes())));
+    }
+
+    @Override
+    public List<UUID> membersOf(String role) {
+        Member[] members = http.get().uri("/roles/{role}/users?max={most}", role, MOST_STAFF)
+                .headers(headers -> headers.setBearerAuth(token.value())).retrieve().body(Member[].class);
+        return Arrays.stream(Objects.requireNonNull(members)).filter(member -> member.enabled() && member.emailVerified())
+                .map(Member::id).toList();
     }
 
     private static String language(Map<String, List<String>> attributes) {

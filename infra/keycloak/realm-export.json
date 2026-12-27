@@ -111,6 +111,7 @@
   "clients": [
     {
       "clientId": "explore-tunisia-gateway",
+      "fullScopeAllowed": false,
       "name": "Gateway (holds the tokens; browsers only get a session cookie)",
       "enabled": true,
       "publicClient": false,
@@ -172,6 +173,7 @@
     },
     {
       "clientId": "etx-service",
+      "fullScopeAllowed": false,
       "name": "Service Account (client credentials)",
       "enabled": true,
       "publicClient": false,
@@ -209,6 +211,7 @@
       "standardFlowEnabled": false,
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": true,
+      "fullScopeAllowed": false,
       "protocolMappers": [
         {
           "name": "audience of the services",
@@ -233,6 +236,7 @@
       "standardFlowEnabled": false,
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": true,
+      "fullScopeAllowed": false,
       "protocolMappers": [
         {
           "name": "audience of the services",
@@ -410,12 +414,24 @@
       "serviceAccountClientId": "etx-identity",
       "clientRoles": {
         "realm-management": [
-          "manage-users"
+          "manage-users",
+          "view-realm"
         ]
       }
     }
   ],
   "bruteForceProtected": true,
+  "permanentLockout": false,
+  "failureFactor": 5,
+  "waitIncrementSeconds": 60,
+  "maxFailureWaitSeconds": 900,
+  "minimumQuickLoginWaitSeconds": 60,
+  "quickLoginCheckMilliSeconds": 1000,
+  "maxDeltaTimeSeconds": 43200,
+  "eventsEnabled": true,
+  "eventsExpiration": 7776000,
+  "adminEventsEnabled": true,
+  "adminEventsDetailsEnabled": false,
   "verifyEmail": true,
   "requiredActions": [
     {"alias": "TERMS_AND_CONDITIONS", "name": "Terms and Conditions", "providerId": "TERMS_AND_CONDITIONS", "enabled": false, "defaultAction": false, "priority": 20},
@@ -433,7 +449,7 @@
     {"alias": "CONFIGURE_RECOVERY_AUTHN_CODES", "name": "Recovery Authentication Codes", "providerId": "CONFIGURE_RECOVERY_AUTHN_CODES", "enabled": true, "defaultAction": false, "priority": 130},
     {"alias": "update_user_locale", "name": "Update User Locale", "providerId": "update_user_locale", "enabled": true, "defaultAction": false, "priority": 1000}
   ],
-  "passwordPolicy": "length(10) and notUsername and notEmail",
+  "passwordPolicy": "length(12) and notUsername and notEmail",
   "smtpServer": {
     "host": "mailpit",
     "port": "1025",
@@ -627,12 +643,19 @@
   ],
   "browserFlow": "etx browser",
   "resetCredentialsFlow": "etx reset password",
+  "scopeMappings": [
+    { "client": "explore-tunisia-gateway", "roles": ["TRAVELER", "PROVIDER", "MODERATOR", "SUPPORT", "FINANCE", "ADMIN", "SUPER_ADMIN"] },
+    { "client": "etx-service", "roles": ["SERVICE"] },
+    { "client": "etx-notification", "roles": ["CONTACT_READER"] },
+    { "client": "etx-accounts", "roles": ["ACCOUNT_CHECKER"] }
+  ],
   "clientScopeMappings": {
     "realm-management": [
       {
         "client": "etx-identity",
         "roles": [
-          "manage-users"
+          "manage-users",
+          "view-realm"
         ]
       }
     ]

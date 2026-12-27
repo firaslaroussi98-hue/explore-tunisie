@@ -15,9 +15,13 @@ export function textFor<T>(texts: Partial<Record<TextLanguage, T>> | undefined, 
   return { text: texts?.[found], language: pageLanguage(found), isOriginal: found !== wanted };
 }
 
+const languageNames = new Map<Language, Intl.DisplayNames>();
+
 /** "Italian" for IT, in the language of the page. */
 export function spokenLanguage(code: string, language: Language): string {
-  return new Intl.DisplayNames([language], { type: 'language' }).of(code.toLowerCase()) ?? code;
+  let names = languageNames.get(language);
+  if (!names) languageNames.set(language, names = new Intl.DisplayNames([language], { type: 'language' }));
+  return names.of(code.toLowerCase()) ?? code;
 }
 
 /** The copies of a photo with the widths the API makes, for the browser to choose from. */

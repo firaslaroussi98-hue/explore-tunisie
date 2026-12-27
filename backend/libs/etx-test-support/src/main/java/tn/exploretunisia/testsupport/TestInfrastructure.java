@@ -22,6 +22,7 @@ import java.util.UUID;
  * {@code localhost:5544}, user and password {@code postgres}), {@code ETX_TEST_KAFKA} and
  * {@code ETX_TEST_S3} (with the development keys and bucket)
  * and {@code ETX_TEST_IMAGES} (imgproxy, reading that storage)
+ * and {@code ETX_TEST_CLAMAV} (ClamAV)
  * and {@code ETX_TEST_KEYCLOAK} (with our realm) at throwaway local servers instead. Every test JVM gets its own database.</p>
  */
 public final class TestInfrastructure {
@@ -30,6 +31,7 @@ public final class TestInfrastructure {
     private static final String EXTERNAL_KAFKA = System.getenv("ETX_TEST_KAFKA");
 
     private static final String EXTERNAL_S3 = System.getenv("ETX_TEST_S3");
+    private static final String EXTERNAL_CLAMAV = System.getenv("ETX_TEST_CLAMAV");
     private static final String EXTERNAL_IMAGES = System.getenv("ETX_TEST_IMAGES");
     private static final String EXTERNAL_KEYCLOAK = System.getenv("ETX_TEST_KEYCLOAK");
 
@@ -49,6 +51,12 @@ public final class TestInfrastructure {
     public static void storage(DynamicPropertyRegistry registry) {
         registry.add("etx.storage.endpoint", () -> Storage.URL);
         registry.add("etx.storage.public-endpoint", () -> Storage.URL);
+    }
+
+    /** ClamAV with its real signatures. */
+    public static void scanner(DynamicPropertyRegistry registry) {
+        registry.add("etx.scanner.host", () -> Scanner.ADDRESS.split(":")[0]);
+        registry.add("etx.scanner.port", () -> Scanner.ADDRESS.split(":")[1]);
     }
 
     /** imgproxy, with the development key and salt. It reads the photos of {@link #storage}. */
@@ -156,6 +164,22 @@ public final class TestInfrastructure {
                         .waitingFor(Wait.forHttp("/").forStatusCode(403));
                 container.start();
                 URL = "http://" + container.getHost() + ":" + container.getMappedPort(8333);
+            }
+        }
+    }
+
+    private static final class Scanner {
+        static final String ADDRESS;
+
+        static {
+            if (EXTERNAL_CLAMAV != null) {
+                ADDRESS = EXTERNAL_CLAMAV;
+            } else {
+                GenericContainer<?> container = new GenericContainer<>("clamav/clamav:1.5.5-debian13-slim")
+                        .withEnv("CLAMAV_NO_FRESHCLAMD", "true").withExposedPorts(3310)
+                        .waitingFor(Wait.forSuccessfulCommand("clamdcheck.sh").withStartupTimeout(Duration.ofMinutes(5)));
+                container.start();
+                ADDRESS = container.getHost() + ":" + container.getMappedPort(3310);
             }
         }
     }

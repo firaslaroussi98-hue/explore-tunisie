@@ -56,6 +56,9 @@ import java.util.function.Predicate;
 @Service
 public class BookingService {
 
+    private static final Duration PAUSE = Duration.ofDays(1);
+    private static final Duration QUICK_CHANGE_OF_MIND = Duration.ofMinutes(5);
+
     private static final Logger log = LoggerFactory.getLogger(BookingService.class);
     private static final String SYSTEM = "system";
     private static final List<BookingStatus> ALIVE = List.of(BookingStatus.PENDING_PAYMENT, BookingStatus.CONFIRMED);
@@ -77,6 +80,7 @@ public class BookingService {
     private final Clock clock;
     private final Duration holdDuration;
     private final int maxHolds;
+    private final int maxUnpaid;
     private final Duration completesAfter;
 
     BookingService(BookingRepository bookings, BookingStatusHistoryRepository history,
@@ -86,6 +90,7 @@ public class BookingService {
                           ProcessedEvents processed, TransactionOperations transaction, Clock clock,
                           @Value("${etx.booking.hold-duration:PT15M}") Duration holdDuration,
                           @Value("${etx.booking.max-holds-per-person:3}") int maxHolds,
+                          @Value("${etx.booking.max-unpaid-per-day:3}") int maxUnpaid,
                           @Value("${etx.booking.completes-after:PT24H}") Duration completesAfter) {
         this.bookings = bookings;
         this.history = history;
@@ -103,6 +108,7 @@ public class BookingService {
         this.clock = clock;
         this.holdDuration = holdDuration;
         this.maxHolds = maxHolds;
+        this.maxUnpaid = maxUnpaid;
         this.completesAfter = completesAfter;
     }
 
@@ -120,8 +126,12 @@ public class BookingService {
         if (bookings.countByCustomerIdAndStatus(customerId, BookingStatus.PENDING_PAYMENT) >= maxHolds) {
             throw BookingDomainException.tooManyHolds();
         }
-
         Instant now = Instant.now(clock);
+        List<Instant> unpaid = bookings.unpaidSince(customerId, QUICK_CHANGE_OF_MIND.toSeconds(), now.minus(PAUSE), maxUnpaid);
+        if (unpaid.size() >= maxUnpaid) {
+            throw BookingDomainException.paused(unpaid.getLast().plus(PAUSE));
+        }
+
         ActivitySchedule session = schedules.findById(request.scheduleId())
                 .orElseThrow(() -> new ResourceNotFoundException("Schedule", request.scheduleId()));
         ActivityCopy activity = activities.find(session.getActivityId()).filter(ActivityCopy::isBookable)
@@ -290,7 +300,7 @@ public class BookingService {
             change(booking, SYSTEM, reason, BookingEvents.CONFIRMED, one -> one.confirm(now));
             return;
         }
-        String refund = "payment arrived for a booking that is " + before;
+        String refund = BookingRepository.LATE_PAYMENT + before;
         log.warn("Booking {} is {} but was paid: asking for a refund", bookingId, before);
         change(booking, SYSTEM, refund, BookingEvents.REFUND_REQUIRED, one -> one.touch(now));
     }

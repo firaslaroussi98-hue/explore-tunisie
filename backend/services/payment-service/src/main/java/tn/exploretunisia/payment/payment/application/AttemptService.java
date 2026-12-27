@@ -117,7 +117,7 @@ public class AttemptService {
         PaymentAttempt attempt = find(provider, message);
         if (attempt == null) {
             row.finish(ProcessingStatus.UNMATCHED, "No attempt with this reference", now);
-            log.error("Message {} of {} belongs to no attempt of ours", message.eventId(), provider);
+            log.error("Stored message {} belongs to no attempt of ours", row.getId());
             return null;
         }
         attempt.learnReference(message.reference());

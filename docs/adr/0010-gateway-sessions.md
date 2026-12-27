@@ -11,7 +11,7 @@ was its own OAuth client.
 ## Decision
 
 - The gateway is the only OAuth 2.0 client: authorization code with PKCE.
-- Tokens stay in the gateway's session, stored in Valkey. The browser gets `ETX_SESSION`
+- Tokens stay in the gateway's session, stored in Valkey. The browser gets `__Host-ETX_SESSION`
   (`Secure`, `HttpOnly`, `SameSite=Lax`) and sends the CSRF token in `X-XSRF-TOKEN` on writes.
 - The gateway drops any `Authorization` header sent by a caller and forwards only the session's token.
 - All sites are served through the gateway, on one origin. There is no CORS configuration.

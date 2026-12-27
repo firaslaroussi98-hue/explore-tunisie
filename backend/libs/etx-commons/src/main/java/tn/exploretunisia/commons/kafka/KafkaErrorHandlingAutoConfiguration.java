@@ -1,5 +1,6 @@
 package tn.exploretunisia.commons.kafka;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
@@ -20,6 +21,9 @@ import org.springframework.util.backoff.BackOff;
 import org.springframework.util.backoff.FixedBackOff;
 import tn.exploretunisia.commons.audit.AuditAutoConfiguration;
 import tn.exploretunisia.commons.audit.AuditRecorder;
+import tn.exploretunisia.commons.event.EventEnvelope;
+import tn.exploretunisia.commons.outbox.OutboxAutoConfiguration;
+import tn.exploretunisia.commons.outbox.OutboxRecorder;
 
 /**
  * Retries a failed event a few times, then stores it in {@code failed_event} instead of
@@ -27,15 +31,23 @@ import tn.exploretunisia.commons.audit.AuditRecorder;
  * otherwise an outage of a few seconds would lose, for example, the suspension of a provider.
  */
 @AutoConfiguration(after = {KafkaAutoConfiguration.class, JdbcClientAutoConfiguration.class,
-        TransactionAutoConfiguration.class, AuditAutoConfiguration.class})
+        TransactionAutoConfiguration.class, AuditAutoConfiguration.class, OutboxAutoConfiguration.class})
 @ConditionalOnBean({KafkaListenerEndpointRegistry.class, AuditRecorder.class})
 @Import(FailedEventController.class)
 public class KafkaErrorHandlingAutoConfiguration {
 
     @Bean
     FailedEvents failedEvents(JdbcClient jdbc, PlatformTransactionManager transactions, AuditRecorder audit,
-                              KafkaListenerEndpointRegistry registry) {
-        return new FailedEvents(jdbc, new TransactionTemplate(transactions), audit, new LocalListeners(registry));
+                              KafkaListenerEndpointRegistry registry, FailedEventAlert alert) {
+        return new FailedEvents(jdbc, new TransactionTemplate(transactions), audit, new LocalListeners(registry), alert);
+    }
+
+    /** notification-service, which publishes nothing and tells the team itself, has its own. */
+    @Bean
+    @ConditionalOnMissingBean
+    FailedEventAlert failedEventAlert(OutboxRecorder outbox, @Value("${spring.application.name}") String service) {
+        return (failedEvent, topic) -> outbox.record(FailedEventAlert.TOPIC, "FailedEvent", failedEvent.toString(),
+                EventEnvelope.of(FailedEventAlert.EVENT_GIVEN_UP, 1, failedEvent.toString(), 1L, null, new FailedEventAlert.Payload(service, topic)));
     }
 
     @Bean

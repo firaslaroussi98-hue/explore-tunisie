@@ -15,6 +15,10 @@ spring:
 etx:
   history:
     enabled: true
+  scanner: # ClamAV
+    enabled: ${SCANNER_ENABLED:true}
+    host: ${SCANNER_HOST:localhost}
+    port: ${SCANNER_PORT:3310}
   storage:
     endpoint: ${STORAGE_ENDPOINT:http://localhost:8333}
     # What browsers can reach. Links are signed for this address.

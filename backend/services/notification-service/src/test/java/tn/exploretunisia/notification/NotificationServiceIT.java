@@ -24,16 +24,20 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import tn.exploretunisia.commons.audit.AuditRecorder;
 import tn.exploretunisia.commons.kafka.FailedEvents;
 import tn.exploretunisia.notification.application.BookingReminders;
+import tn.exploretunisia.notification.application.DiskWatch;
 import tn.exploretunisia.notification.application.Email;
 import tn.exploretunisia.notification.application.EmailDelivery;
 import tn.exploretunisia.notification.application.EmailSendException;
 import tn.exploretunisia.notification.application.EmailSender;
 import tn.exploretunisia.notification.application.NotificationService;
 import tn.exploretunisia.notification.application.RecipientContacts;
+import tn.exploretunisia.notification.application.StaffAlerts;
+import tn.exploretunisia.notification.application.StaffDirectory;
 import tn.exploretunisia.notification.application.RecipientContacts.Contact;
 import tn.exploretunisia.notification.domain.Audience;
 import tn.exploretunisia.notification.domain.Notification;
 import tn.exploretunisia.notification.domain.NotificationType;
+import tn.exploretunisia.notification.domain.StaffProblem;
 import tn.exploretunisia.testsupport.AuditLogContract;
 import tn.exploretunisia.testsupport.FailedEventsContract;
 import tn.exploretunisia.testsupport.TestInfrastructure;
@@ -42,6 +46,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -52,6 +57,7 @@ import static org.awaitility.Awaitility.await;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
@@ -62,7 +68,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /** Events from a real Kafka, messages in a real database, and a mail server that can be switched off. */
 @SpringBootTest(properties = {"etx.email.enabled=true", "etx.notification.delivery-interval-ms=3600000",
-        "etx.notification.reminder-interval-ms=3600000"})
+        "etx.notification.reminder-interval-ms=3600000",
+        "etx.notification.staff-interval-ms=3600000", "etx.disk.interval-ms=3600000", "etx.disk.warn-below-percent=101"})
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Tag("integration")
@@ -100,6 +107,12 @@ class NotificationServiceIT implements AuditLogContract, FailedEventsContract {
     private EmailSender mailServer;
     @MockitoBean
     private RecipientContacts contacts;
+    @MockitoBean
+    private StaffDirectory staff;
+    @Autowired
+    private StaffAlerts alerts;
+    @Autowired
+    private DiskWatch disk;
 
     private final List<Sent> sent = new CopyOnWriteArrayList<>();
     private volatile boolean mailServerIsDown;
@@ -108,11 +121,14 @@ class NotificationServiceIT implements AuditLogContract, FailedEventsContract {
     private final UUID provider = UUID.randomUUID();
     private final UUID providerUser = UUID.randomUUID();
     private final UUID booking = UUID.randomUUID();
+    private final UUID administrator = UUID.randomUUID();
     private Instant start = Instant.now().plus(Duration.ofDays(5));
 
     @BeforeEach
     void people() {
         jdbc.sql("UPDATE notification SET status = 'SKIPPED' WHERE status IN ('PENDING', 'RETRYING')").update();
+        jdbc.sql("DELETE FROM staff_alert").update();
+        when(staff.membersOf("ADMIN")).thenReturn(Set.of(administrator));
         when(contacts.find(any(), anyBoolean())).thenAnswer(call -> Optional.of(new Contact(call.getArgument(0) + "@example.test", null)));
         doAnswer(call -> {
             assertThat(TransactionSynchronizationManager.isActualTransactionActive()).as("no transaction while sending").isFalse();
@@ -396,6 +412,85 @@ class NotificationServiceIT implements AuditLogContract, FailedEventsContract {
         String shown = jdbc.sql("SELECT id FROM notification WHERE recipient_id = ? AND channel = 'IN_APP'").param(traveler)
                 .query(UUID.class).single().toString();
         mvc.perform(post(path + "/" + shown + "/send-again").with(admin)).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void theTeamIsToldAtOnceThenOnceAnHour() {
+        UUID accountant = UUID.randomUUID();
+        when(staff.membersOf("FINANCE")).thenReturn(Set.of(accountant));
+        payment("refund.failed.v1");
+        awaitProblem("REFUND_TO_HANDLE", 1);
+        alerts.tell();
+        payment("refund.failed.v1");
+        payment("refund.failed.v1");
+        awaitProblem("REFUND_TO_HANDLE", 2);
+        alerts.tell();
+        delivery.sendWaiting();
+        assertThat(sent).as("the second email waits for an hour").extracting(Sent::to).containsExactly(accountant + "@example.test");
+        assertThat(sentTo(accountant).text()).contains(" : 1", "/finance/refunds").doesNotContain(traveler.toString(), "TND");
+
+        jdbc.sql("UPDATE staff_alert SET told_at = told_at - interval '1 hour'").update();
+        alerts.tell();
+        alerts.tell();
+        delivery.sendWaiting();
+        assertThat(sent).hasSize(2).last().satisfies(second -> assertThat(second.email().text()).contains(" : 2"));
+        assertThat(types(traveler, Audience.TRAVELER)).isEmpty();
+    }
+
+    @Test
+    void withoutAnyoneInFinanceTheAdministratorsAreTold() {
+        payment("payment.reconciliation.required.v1");
+        awaitProblem("PAYMENT_TO_CHECK", 1);
+        when(staff.membersOf("FINANCE")).thenThrow(new EmailSendException("identity-service is down"));
+        alerts.tell();
+        doReturn(Set.of()).when(staff).membersOf("FINANCE");
+        alerts.tell();
+        assertThat(emailStatus(administrator)).as("nothing was lost while identity-service was down").hasSize(1);
+    }
+
+    @Test
+    void aFailedEventIsToldWhereverItHappened() {
+        kafka.send("operations.failure.v1", "f", event("event.given-up.v1", 1, Instant.now(), """
+                {"service":"booking-service","topic":"payment.payment.v1"}"""));
+        awaitProblem("EVENT_GIVEN_UP", 1);
+        kafka.send("booking.booking.v1", "k", "not json"); // this service fails itself
+        awaitProblem("EVENT_GIVEN_UP", 2);
+        alerts.tell();
+        assertThat(emailStatus(administrator)).hasSize(1);
+        jdbc.sql("UPDATE failed_event SET status = 'GIVEN_UP', closed_at = now() WHERE status = 'OPEN'").update();
+    }
+
+    @Test
+    void aFailedEmailIsToldButNeverOneToTheTeam() {
+        when(contacts.find(any(), anyBoolean())).thenReturn(Optional.empty());
+        send(booking("booking.confirmed.v1", 2, "CONFIRMED", ""));
+        awaitMessages(traveler, Audience.TRAVELER, NotificationType.BOOKING_CONFIRMED);
+        delivery.sendWaiting();
+        alerts.tell();
+        delivery.sendWaiting();
+        assertThat(emailStatus(administrator)).containsExactly("FAILED");
+        assertThat(waiting("EMAIL_GIVEN_UP")).isZero();
+    }
+
+    @Test
+    void aDiskThatFillsUpIsToldOnceADay() {
+        disk.look();
+        alerts.tell();
+        disk.look();
+        alerts.tell();
+        assertThat(emailStatus(administrator)).hasSize(1);
+
+        assertThat(waiting("DISK_NEARLY_FULL")).isEqualTo(1);
+        alerts.solved(StaffProblem.DISK_NEARLY_FULL);
+        assertThat(waiting("DISK_NEARLY_FULL")).as("no email tomorrow about a disk that was enlarged today").isZero();
+    }
+
+    private void awaitProblem(String problem, int count) {
+        await().atMost(Duration.ofSeconds(30)).until(() -> waiting(problem) == count);
+    }
+
+    private int waiting(String problem) {
+        return jdbc.sql("SELECT COALESCE(sum(waiting), 0) FROM staff_alert WHERE problem = ?").param(problem).query(Integer.class).single();
     }
 
     @Override

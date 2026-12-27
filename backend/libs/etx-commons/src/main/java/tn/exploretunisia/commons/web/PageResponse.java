@@ -18,7 +18,7 @@ public record PageResponse<T>(
 
     public static <T> PageResponse<T> of(List<T> items, int page, int size, long totalElements) {
         int totalPages = size <= 0 ? 0 : (int) Math.ceil((double) totalElements / size);
-        boolean hasNext = (long) (page + 1) * size < totalElements;
+        boolean hasNext = (page + 1L) * size < totalElements;
         return new PageResponse<>(items, page, size, totalElements, totalPages, hasNext);
     }
 }

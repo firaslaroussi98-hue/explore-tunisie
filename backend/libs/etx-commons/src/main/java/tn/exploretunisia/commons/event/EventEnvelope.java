@@ -24,12 +24,7 @@ public record EventEnvelope<T>(
         T payload
 ) {
 
-    public static <T> EventEnvelope<T> of(String eventType, int schemaVersion, String aggregateId,
-                                          String correlationId, T payload) {
-        return of(eventType, schemaVersion, aggregateId, null, correlationId, payload);
-    }
-
-    /** @param aggregateVersion grows with every change, so a consumer can ignore an older event */
+    /** @param aggregateVersion grows with every change, so a consumer can ignore an older event. Consumers refuse an event without it */
     public static <T> EventEnvelope<T> of(String eventType, int schemaVersion, String aggregateId,
                                           Long aggregateVersion, String correlationId, T payload) {
         return new EventEnvelope<>(UUID.randomUUID(), eventType, schemaVersion, Instant.now(),

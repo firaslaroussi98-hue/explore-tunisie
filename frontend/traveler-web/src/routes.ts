@@ -4,6 +4,7 @@ export default [
   index('routes/choose-language.ts'),
   route('sitemap.xml', 'routes/sitemap.ts'),
   route('robots.txt', 'routes/robots.ts'),
+  route('assets/*', 'routes/missing-file.ts'),
   route(':lang', 'routes/language-layout.tsx', [
     index('routes/home.tsx'),
     route('destinations/:slug', 'routes/destination.tsx'),

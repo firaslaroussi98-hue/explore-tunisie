@@ -195,13 +195,15 @@ export interface components {
             cancelledBy?: string;
             /** Format: date-time */
             until?: string;
+            /** Format: int32 */
+            count?: number;
         };
         /** @description What happened. The page writes the text in its own language. */
         NotificationResponse: {
             /** Format: uuid */
             id?: string;
             /** @enum {string} */
-            type?: "BOOKING_CONFIRMED" | "PAYMENT_SUCCEEDED" | "PAYMENT_FAILED" | "BOOKING_CANCELLED" | "REFUND_COMPLETED" | "BOOKING_REMINDER" | "REVIEW_REMINDER" | "ACCOUNT_CLOSED" | "PROVIDER_BOOKING_CONFIRMED" | "PROVIDER_BOOKING_CANCELLED" | "PROVIDER_APPROVED" | "PROVIDER_REJECTED" | "PROVIDER_CHANGES_REQUESTED" | "PROVIDER_SUSPENDED" | "PROVIDER_REACTIVATED" | "ACTIVITY_APPROVED" | "ACTIVITY_REJECTED" | "ACTIVITY_SUSPENDED" | "ACTIVITY_REINSTATED" | "PROVIDER_REVIEW_PUBLISHED";
+            type?: "BOOKING_CONFIRMED" | "PAYMENT_SUCCEEDED" | "PAYMENT_FAILED" | "BOOKING_CANCELLED" | "REFUND_COMPLETED" | "BOOKING_REMINDER" | "REVIEW_REMINDER" | "ACCOUNT_CLOSED" | "PROVIDER_BOOKING_CONFIRMED" | "PROVIDER_BOOKING_CANCELLED" | "PROVIDER_APPROVED" | "PROVIDER_REJECTED" | "PROVIDER_CHANGES_REQUESTED" | "PROVIDER_SUSPENDED" | "PROVIDER_REACTIVATED" | "ACTIVITY_APPROVED" | "ACTIVITY_REJECTED" | "ACTIVITY_SUSPENDED" | "ACTIVITY_REINSTATED" | "PROVIDER_REVIEW_PUBLISHED" | "STAFF_EVENT_GIVEN_UP" | "STAFF_EMAIL_GIVEN_UP" | "STAFF_REFUND_TO_HANDLE" | "STAFF_PAYMENT_TO_CHECK" | "STAFF_DISK_NEARLY_FULL";
             details?: components["schemas"]["NotificationDetails"];
             isRead?: boolean;
             /** Format: date-time */
@@ -253,7 +255,7 @@ export interface components {
             /** Format: uuid */
             recipientId?: string;
             /** @enum {string} */
-            type?: "BOOKING_CONFIRMED" | "PAYMENT_SUCCEEDED" | "PAYMENT_FAILED" | "BOOKING_CANCELLED" | "REFUND_COMPLETED" | "BOOKING_REMINDER" | "REVIEW_REMINDER" | "ACCOUNT_CLOSED" | "PROVIDER_BOOKING_CONFIRMED" | "PROVIDER_BOOKING_CANCELLED" | "PROVIDER_APPROVED" | "PROVIDER_REJECTED" | "PROVIDER_CHANGES_REQUESTED" | "PROVIDER_SUSPENDED" | "PROVIDER_REACTIVATED" | "ACTIVITY_APPROVED" | "ACTIVITY_REJECTED" | "ACTIVITY_SUSPENDED" | "ACTIVITY_REINSTATED" | "PROVIDER_REVIEW_PUBLISHED";
+            type?: "BOOKING_CONFIRMED" | "PAYMENT_SUCCEEDED" | "PAYMENT_FAILED" | "BOOKING_CANCELLED" | "REFUND_COMPLETED" | "BOOKING_REMINDER" | "REVIEW_REMINDER" | "ACCOUNT_CLOSED" | "PROVIDER_BOOKING_CONFIRMED" | "PROVIDER_BOOKING_CANCELLED" | "PROVIDER_APPROVED" | "PROVIDER_REJECTED" | "PROVIDER_CHANGES_REQUESTED" | "PROVIDER_SUSPENDED" | "PROVIDER_REACTIVATED" | "ACTIVITY_APPROVED" | "ACTIVITY_REJECTED" | "ACTIVITY_SUSPENDED" | "ACTIVITY_REINSTATED" | "PROVIDER_REVIEW_PUBLISHED" | "STAFF_EVENT_GIVEN_UP" | "STAFF_EMAIL_GIVEN_UP" | "STAFF_REFUND_TO_HANDLE" | "STAFF_PAYMENT_TO_CHECK" | "STAFF_DISK_NEARLY_FULL";
             reason?: string;
             /** Format: int32 */
             attempts?: number;
@@ -392,7 +394,7 @@ export interface operations {
     listMine: {
         parameters: {
             query?: {
-                audience?: "TRAVELER" | "PROVIDER";
+                audience?: "TRAVELER" | "PROVIDER" | "STAFF";
                 page?: number;
                 size?: number;
             };
@@ -438,7 +440,7 @@ export interface operations {
     countUnread: {
         parameters: {
             query?: {
-                audience?: "TRAVELER" | "PROVIDER";
+                audience?: "TRAVELER" | "PROVIDER" | "STAFF";
             };
             header?: never;
             path?: never;

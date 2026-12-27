@@ -19,6 +19,9 @@ import java.util.UUID;
 
 public interface BookingRepository extends JpaRepository<Booking, UUID> {
 
+    /** How the history names a payment that came when the booking had already ended. */
+    String LATE_PAYMENT = "payment arrived for a booking that is ";
+
     Page<Booking> findByCustomerIdOrderByCreatedAtDesc(UUID customerId, Pageable pageable);
 
     Page<Booking> findByProviderIdOrderByCreatedAtDesc(UUID providerId, Pageable pageable);
@@ -32,6 +35,23 @@ public interface BookingRepository extends JpaRepository<Booking, UUID> {
     boolean existsByScheduleIdAndCustomerIdAndStatusIn(UUID scheduleId, UUID customerId, Collection<BookingStatus> statuses);
 
     int countByCustomerIdAndStatus(UUID customerId, BookingStatus status);
+
+    /**
+     * When this person last held places without paying, newest first. Giving up quickly does not count, giving up shortly
+     * before the end does. Neither does a booking that was paid after all, also when the money had to go back.
+     */
+    @Query(value = """
+            SELECT h.changed_at FROM booking b JOIN booking_status_history h ON h.booking_id = b.id
+             WHERE b.customer_id = :customer AND b.status IN ('EXPIRED', 'CANCELLED') AND h.from_status = 'PENDING_PAYMENT'
+               AND (h.to_status = 'EXPIRED' OR h.to_status = 'CANCELLED' AND h.changed_by = CAST(:customer AS VARCHAR)
+                    AND h.changed_at > b.created_at + make_interval(secs => :quick))
+               AND h.changed_at > :since
+               AND NOT EXISTS (SELECT 1 FROM booking_status_history paid WHERE paid.booking_id = b.id
+                               AND (paid.to_status = 'CONFIRMED' OR paid.changed_by = 'system' AND paid.reason LIKE '""" + LATE_PAYMENT + """
+            %'))
+             ORDER BY h.changed_at DESC LIMIT :most""", nativeQuery = true)
+    List<Instant> unpaidSince(@Param("customer") UUID customer, @Param("quick") long quickSeconds,
+                              @Param("since") Instant since, @Param("most") int most);
 
     Optional<Booking> findByCustomerIdAndIdempotencyKey(UUID customerId, String idempotencyKey);
 
