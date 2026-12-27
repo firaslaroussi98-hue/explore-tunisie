@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { expect, test, type Page } from '@playwright/test';
-import { expectAccessible, newPerson, setUpSecondFactor, signIn } from './people';
+import { expectAccessible, newPerson, signIn, signInAsStaff, tunisianDay } from './people';
 
 test.use({ actionTimeout: 15_000 });
 
@@ -8,19 +8,16 @@ function sql(database: string, statement: string) {
   execFileSync('docker', ['exec', process.env.E2E_POSTGRES ?? 'explore-tunisia-postgres-1', 'psql', '-U', 'etx_admin', '-d', database, '-v', 'ON_ERROR_STOP=1', '-c', statement]);
 }
 
-async function signInAsAdministrator(page: Page) {
-  await page.goto('/backoffice/fr/admin/users');
-  await page.getByRole('main').getByRole('link', { name: 'Se connecter' }).click();
-  await signIn(page, await newPerson('ADMIN'));
-  await setUpSecondFactor(page);
+async function signInAsAdministrator(page: Page, role = 'ADMIN') {
+  await signInAsStaff(page, role, '/backoffice/fr/admin/users');
   await expect(page.getByRole('heading', { level: 1, name: 'Comptes' })).toBeVisible();
 }
 
-test('an administrator adds a category and a destination, changes them and hides them', async ({ page, browser }) => {
+test('an administrator adds a category and a destination, ends them, and a super administrator restores one', async ({ page, browser }) => {
   test.setTimeout(120_000);
   const number = Date.now();
   const visitor = await (await browser.newContext({ viewport: page.viewportSize() })).newPage();
-  await signInAsAdministrator(page);
+  await signInAsAdministrator(page, 'SUPER_ADMIN');
 
   await page.goto('/backoffice/fr/admin/categories');
   await expectAccessible(page);
@@ -30,7 +27,6 @@ test('an administrator adds a category and a destination, changes them and hides
     await page.getByRole('group', { name: language }).getByLabel('Nom').fill(name);
   }
   await page.getByLabel(/^Ordre/).fill('90000');
-  await page.getByLabel('Visible sur le site').check();
   await expectAccessible(page);
   await page.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(page.getByText('Enregistré.')).toBeVisible();
@@ -39,12 +35,30 @@ test('an administrator adds a category and a destination, changes them and hides
 
   await page.goto('/backoffice/ar/admin/categories');
   await page.getByRole('button', { name: `تعديل صحراء ${number}` }).click();
-  await page.getByLabel('ظاهرة على الموقع').uncheck();
+  await page.getByLabel(/^صالحة إلى/).fill(tunisianDay(3));
   await expectAccessible(page);
   await page.getByRole('button', { name: 'حفظ' }).click();
-  await expect(page.getByRole('listitem').filter({ hasText: `test-${number}` }).getByText('مخفية')).toBeVisible();
+  // An end that has not come yet changes nothing on the site.
+  await expect(page.getByRole('listitem').filter({ hasText: `test-${number}` }).getByText(/^تنتهي في/)).toBeVisible();
+  await visitor.reload();
+  await expect(visitor.getByRole('link', { name: `صحراء ${number}` })).toBeVisible();
+  await page.getByRole('button', { name: `تعديل صحراء ${number}` }).click();
+  await page.getByLabel(/^صالحة إلى/).fill(tunisianDay());
+  await page.getByRole('button', { name: 'حفظ' }).click();
+  await expect(page.getByText('تم الحفظ.')).toBeVisible();
+  await expect(page.getByRole('listitem').filter({ hasText: `test-${number}` })).toHaveCount(0);
   await visitor.reload();
   await expect(visitor.getByRole('link', { name: `صحراء ${number}` })).toHaveCount(0);
+  await page.goto('/backoffice/ar/super/archive?kind=categories');
+  const ended = page.getByRole('listitem').filter({ hasText: `test-${number}` });
+  await expectAccessible(page);
+  await ended.getByRole('button', { name: 'استعادة' }).click();
+  await page.getByRole('dialog').getByRole('textbox').fill('ما زلنا نحتاجها');
+  await expectAccessible(page);
+  await page.getByRole('dialog').getByRole('button', { name: 'استعادة' }).click();
+  await expect(ended).toHaveCount(0);
+  await visitor.reload();
+  await expect(visitor.getByRole('link', { name: `صحراء ${number}` })).toBeVisible();
 
   // A destination without photos has a plain page, also when it comes first.
   await page.goto('/backoffice/fr/admin/destinations');
@@ -56,7 +70,6 @@ test('an administrator adds a category and a destination, changes them and hides
   }
   await page.getByLabel('Latitude').fill('33.9');
   await page.getByLabel(/^Ordre/).fill('90000');
-  await page.getByLabel('Visible sur le site').check();
   await expectAccessible(page);
   await page.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(page.getByRole('alert')).toContainText('Vérifiez les champs');
@@ -70,10 +83,11 @@ test('an administrator adds a category and a destination, changes them and hides
   }
   await page.goto('/backoffice/ar/admin/destinations');
   await page.getByRole('button', { name: `تعديل واحة ${number}` }).click();
-  await page.getByLabel('ظاهرة على الموقع').uncheck();
+  await page.getByLabel(/^صالحة إلى/).fill(tunisianDay());
   await expectAccessible(page);
   await page.getByRole('button', { name: 'حفظ' }).click();
-  await expect(page.getByRole('listitem').filter({ hasText: `test-${number}` }).getByText('مخفية')).toBeVisible();
+  await expect(page.getByText('تم الحفظ.')).toBeVisible();
+  await expect(page.getByRole('listitem').filter({ hasText: `test-${number}` })).toHaveCount(0);
   expect((await visitor.request.get(`/fr/destinations/test-${number}`)).status()).toBe(404);
 });
 

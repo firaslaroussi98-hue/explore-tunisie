@@ -23,6 +23,11 @@ async function admin(path: string, init: { method?: string; body?: unknown } = {
   return response;
 }
 
+/** The day in Tunisia, a number of days from now. */
+export function tunisianDay(days = 0): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Tunis' }).format(Date.now() + days * 86_400_000);
+}
+
 /** A new person for each test, so that tests never depend on what an earlier run left behind. */
 export async function newPerson(role?: string): Promise<string> {
   const email = `e2e-${crypto.randomUUID()}@example.test`;
@@ -45,6 +50,17 @@ export async function signIn(page: Page, username: string, secret = password) {
   await page.locator('#username').fill(username);
   await page.locator('#password').fill(secret);
   await page.locator('#kc-login, button[type=submit]').first().click();
+}
+
+/** A new member of the team on `page`, which ends at `path`. */
+export async function signInAsStaff(page: Page, role: string, path: string): Promise<Page> {
+  await page.goto(path);
+  await page.getByRole('main').getByRole('link', { name: 'Se connecter' }).click();
+  await signIn(page, await newPerson(role));
+  await setUpSecondFactor(page);
+  await expect(page).toHaveURL(new RegExp(`${path}$`));
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  return page;
 }
 
 /** What an authenticator app does at the first login of a staff member. */
@@ -138,7 +154,7 @@ export async function signInAsProvider(page: Page, address: string) {
     await page.goto('/backoffice/fr');
     await page.getByRole('main').getByRole('link', { name: 'Se connecter' }).click();
     await signIn(page, address);
-    await expect(page.getByRole('heading', { level: 1, name: 'Mes activités' })).toBeVisible({ timeout: 5_000 });
+    await expect(page.getByRole('heading', { level: 1, name: 'Vue d’ensemble' })).toBeVisible({ timeout: 5_000 });
   }).toPass({ timeout: 45_000 });
 }
 
