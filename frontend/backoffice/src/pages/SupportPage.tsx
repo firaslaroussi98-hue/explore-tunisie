@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 import { api } from '@shared/api/client';
+import { cancellationText } from '@shared/cancellation';
 import type { SupportBooking } from '@shared/api/types';
 import { Failure } from '@shared/components/Failure';
 import { formatDateTime, formatMoney } from '@shared/format';
@@ -57,7 +58,7 @@ function Booking({ booking, path }: { booking: SupportBooking; path: string }) {
   const byRule = booking.refundByRule;
   const facts: [string, string | undefined][] = [
     [t('support.price'), money(booking.totalAmount)],
-    [t('support.policy'), booking.cancellationPolicy && t(`activity.policy.${booking.cancellationPolicy}`)],
+    [t('support.policy'), booking.cancellationSteps && cancellationText(booking.cancellationSteps, language)],
   ];
   return (
     <div className="space-y-8">

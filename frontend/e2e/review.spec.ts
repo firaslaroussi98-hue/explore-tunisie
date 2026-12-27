@@ -181,4 +181,16 @@ test('travelers review an outing in French and in Arabic, the provider answers, 
     await expect(visitor.getByText('Pas encore d’avis.')).toBeVisible({ timeout: 2_000 });
     await expect(visitor.getByText(/Note :/)).toHaveCount(0);
   }).toPass({ timeout: 20_000 });
+
+  // The report was wrong after all: what was taken down can come back, with a reason.
+  await staff.goto('/backoffice/ar/staff/reviews?status=REFUSED');
+  await expect(complaint.getByText('Faux avis')).toBeVisible();
+  await expectAccessible(staff);
+  await staff.goto('/backoffice/fr/staff/reviews?status=REFUSED');
+  await complaint.getByRole('button', { name: 'Publier l’avis' }).click();
+  await staff.getByRole('dialog').getByLabel(/^Motif/).fill('Le voyageur était bien là');
+  await staff.getByRole('dialog').getByRole('button', { name: 'Publier l’avis' }).click();
+  await expect(complaint).toHaveCount(0);
+  await visitor.goto(`/ar/activities/${activity}`);
+  await expect(visitor.getByText(words.ar.text)).toBeVisible();
 });

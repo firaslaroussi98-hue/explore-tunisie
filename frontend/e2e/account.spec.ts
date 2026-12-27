@@ -113,7 +113,8 @@ test('a provider sees what waits and the figures, and support clears a suspended
   const sessions = [await openSession(page, activity, tunisianDay(9), 5), await openSession(page, activity, tunisianDay(10), 4)];
 
   const traveler = await another();
-  await signInOn(traveler, '/fr/bookings', await newPerson());
+  const address = await newPerson();
+  await signInOn(traveler, '/fr/bookings', address);
   await expect(traveler).toHaveURL(/\/fr\/bookings$/);
   for (const scheduleId of sessions) {
     const { id } = await send<{ id: string }>(traveler, 'POST', '/bookings', {
@@ -154,6 +155,13 @@ test('a provider sees what waits and the figures, and support clears a suspended
   await moderator.getByRole('dialog').getByRole('textbox').fill('Bateau à contrôler');
   await moderator.getByRole('dialog').getByRole('button', { name: 'Suspendre l’activité' }).click();
   const support = await signInAsStaff(await another(), 'SUPPORT', '/backoffice/fr/support/suspended');
+  // Who paid hears of it at once. The booking stays as it is until somebody decides.
+  await mailTo(address, 'Votre activité est suspendue pour le moment');
+  for (const [language, told] of [['ar', /^نشاطك معلّق حاليًا/], ['fr', /^Votre activité est suspendue pour le moment/]] as const) {
+    await traveler.goto(`/${language}/notifications`);
+    await expect(traveler.getByRole('link', { name: told })).toBeVisible();
+    await expectAccessible(traveler);
+  }
   const line = support.getByRole('listitem').filter({ hasText: title });
   await expect(async () => {
     await support.reload();

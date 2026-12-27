@@ -32,7 +32,8 @@
     "account": "Mon compte :",
     "support/suspended": "Dates suspendues",
     "super/archive": "Archives",
-    "super/history": "Historique"
+    "super/history": "Historique",
+    "staff/names": "Nouveaux noms"
   },
   "common": {
     "loading": "Chargement…",
@@ -79,7 +80,7 @@
   },
   "documents": {
     "title": "Documents",
-    "privacy": "Seule l’équipe chargée de la vérification peut les ouvrir, et chaque ouverture est enregistrée. Si la demande est refusée, ils sont supprimés après 90 jours.",
+    "privacy": "Seule l’équipe chargée de la vérification peut les ouvrir, et chaque ouverture est enregistrée. Ils sont supprimés 90 jours après un refus, ou après 90 jours sans changement si la demande n’est pas envoyée.",
     "IDENTITY": "Pièce d’identité",
     "BUSINESS_REGISTRATION": "Extrait du registre des entreprises",
     "SEA_PERMIT": "Autorisation pour les activités en mer",
@@ -103,7 +104,13 @@
     "noShowHint": "Cette réservation sera notée comme absence. Ce choix est définitif."
   },
   "profile": {
-    "public": "Voir ma page publique"
+    "public": "Voir ma page publique",
+    "nameWaits": "Votre nouveau nom attend l’accord de notre équipe. Jusque-là, les voyageurs voient « {{name}} ».",
+    "nameRefused": "Votre nouveau nom a été refusé. « {{name}} » reste.",
+    "nameHint": "Un nouveau nom est vérifié par notre équipe avant d’être visible. Le reste change tout de suite.",
+    "stop": "Arrêter et fermer le compte",
+    "stopHint": "C’est possible quand aucune réservation n’est ouverte et que rien n’est dû. Vos activités quittent alors le site ; notre équipe peut rétablir le compte pendant un an.",
+    "stopOpen": "Voir ce qui se passe"
   },
   "reviews": {
     "empty": "Aucun avis à vérifier.",
@@ -126,7 +133,17 @@
     "answerHint": "Votre réponse",
     "answerOnce": "Tout le monde pourra lire votre réponse, dès que notre équipe l’aura vérifiée. Vous ne pourrez pas la modifier ni en envoyer une autre. N’écrivez rien de personnel sur le voyageur.",
     "yourReply": "Votre réponse",
-    "replyRefused": "Notre équipe n’a pas publié cette réponse, ou l’a retirée. Personne ne peut la lire sur le site."
+    "replyRefused": "Notre équipe n’a pas publié cette réponse, ou l’a retirée. Personne ne peut la lire sur le site.",
+    "refused": {
+      "REVIEW": "Avis refusé ou retiré",
+      "REPLY": "Réponse refusée ou retirée"
+    },
+    "publish": {
+      "REVIEW": "Publier l’avis",
+      "REPLY": "Publier la réponse"
+    },
+    "publishHint": "Tout le monde pourra le lire tout de suite. La décision précédente reste dans le journal.",
+    "noneRefused": "Aucun avis refusé."
   },
   "staff": {
     "filter": "Filtrer par état",
@@ -209,7 +226,8 @@
     "reviews": {
       "PENDING": "Nouveaux avis",
       "REPLIES": "Réponses",
-      "REPORTED": "Signalés"
+      "REPORTED": "Signalés",
+      "REFUSED": "Refusés"
     },
     "reply": {
       "PENDING": "En vérification",
@@ -306,7 +324,12 @@
     "REVIEW_ERASED": "Le texte de cet avis est effacé pour toujours. Il ne peut plus être rétabli.",
     "ACCOUNT_CLOSED": "Ce compte est fermé. Rétablissez d’abord le compte.",
     "ACCOUNT_NOT_CLOSED": "Ce compte n’est plus fermé.",
-    "ACCOUNT_ERASED": "Les données de ce compte sont effacées pour toujours. Il ne peut plus être rétabli."
+    "ACCOUNT_ERASED": "Les données de ce compte sont effacées pour toujours. Il ne peut plus être rétabli.",
+    "NAME_CHANGED": "Ce nom n’attend plus de décision. Relisez la liste.",
+    "LOGIN_AGAIN": "Votre connexion date de plus de cinq minutes. Connectez-vous de nouveau.",
+    "INVALID_ACCOUNT_HOLDER": "Écrivez le nom du titulaire comme la banque le connaît.",
+    "INVALID_ACCOUNT_NUMBER": "Ce n’est pas un numéro de compte tunisien. Vérifiez chaque chiffre.",
+    "PAYOUT_ACCOUNT_CHANGED": "Le prestataire a changé son compte bancaire. Ouvrez-le de nouveau et vérifiez où l’argent est parti."
   },
   "activity": {
     "new": "Nouvelle activité",
@@ -376,9 +399,9 @@
     },
     "priceFormat": "Un montant comme 45 ou 45,500",
     "policy": {
-      "FLEXIBLE": "Souple : remboursement complet jusqu’à 24 h avant",
-      "MODERATE": "Modérée : remboursement complet jusqu’à 72 h avant, puis de moitié jusqu’à 24 h avant",
-      "STRICT": "Stricte : remboursement de moitié jusqu’à 7 jours avant"
+      "FLEXIBLE": "Souple",
+      "MODERATE": "Modérée",
+      "STRICT": "Stricte"
     },
     "people": "{{min}} à {{max}} personnes",
     "photos": "Photos",
@@ -407,7 +430,8 @@
     "positionHintNoChart": "Écrivez la position en degrés. Facultatif.",
     "positionOutside": "Cette position est en dehors de la carte de la destination.",
     "positionRemove": "Retirer la position",
-    "hiddenChoice": "Choix actuel, retiré par l’administration"
+    "hiddenChoice": "Choix actuel, retiré par l’administration",
+    "policyUnavailable": "règle non disponible pour le moment"
   },
   "sessions": {
     "new": "Ouvrir des dates",
@@ -482,7 +506,8 @@
       "COMMISSION": "Commission du site : {{percent}} %",
       "PAYOUT": "Virement envoyé",
       "PAYOUT_REVERSED": "Virement annulé"
-    }
+    },
+    "sentTo": "Vers le compte"
   },
   "payouts": {
     "hint": "Ce que le site doit à chaque prestataire. Les virements se font à la main, en dehors de ce site ; notez-les ici.",
@@ -493,7 +518,12 @@
     "amount": "Montant envoyé, en dinars",
     "note": "Référence du virement, visible par le prestataire",
     "reverse": "Annuler ce virement",
-    "reverseNote": "Motif, visible par le prestataire : une erreur, ou un virement revenu."
+    "reverseNote": "Motif, visible par le prestataire : une erreur, ou un virement revenu.",
+    "account": "Compte bancaire :",
+    "noAccount": "Ce prestataire n’a pas encore donné de compte bancaire.",
+    "open": "Ouvrir les coordonnées bancaires",
+    "openHint": "Ouvrez-les juste avant le virement. L’ouverture est notée à votre nom.",
+    "financeOnly": "Seules les personnes des finances peuvent ouvrir le numéro complet."
   },
   "support": {
     "hint": "Le voyageur trouve ce numéro sur la page de sa réservation.",
@@ -537,7 +567,11 @@
       "ACTIVITY_REJECTED": "Votre activité est à corriger",
       "ACTIVITY_SUSPENDED": "Votre activité est suspendue",
       "ACTIVITY_REINSTATED": "Votre activité est de nouveau en ligne",
-      "PROVIDER_REVIEW_PUBLISHED": "Vous avez reçu un avis"
+      "PROVIDER_REVIEW_PUBLISHED": "Vous avez reçu un avis",
+      "PROVIDER_NAME_ACCEPTED": "Votre nouveau nom est en ligne",
+      "PROVIDER_NAME_REFUSED": "Votre nouveau nom est refusé",
+      "PROVIDER_DOCUMENTS_REMINDER": "Votre demande n’est pas envoyée : ses documents seront bientôt supprimés",
+      "PROVIDER_BANK_DETAILS_CHANGED": "Votre compte bancaire a changé. Si ce n’est pas vous, écrivez-nous tout de suite."
     }
   },
   "report": {
@@ -554,7 +588,8 @@
     "booking": "Réservations",
     "payment": "Paiements",
     "review": "Avis",
-    "notification": "Notifications"
+    "notification": "Notifications",
+    "all": "Tout le site"
   },
   "audit": {
     "hint": "Les décisions de l’équipe, les plus récentes d’abord. Personne ne peut les modifier ici.",
@@ -608,8 +643,18 @@
       "ACCOUNT_RESTORED": "Compte rétabli",
       "CATEGORY_RESTORED": "Catégorie rétablie",
       "DESTINATION_RESTORED": "Destination rétablie",
-      "REVIEW_RESTORED": "Avis rétabli"
-    }
+      "REVIEW_RESTORED": "Avis rétabli",
+      "PROVIDER_NAME_ACCEPTED": "Nouveau nom accepté",
+      "PROVIDER_NAME_REFUSED": "Nouveau nom refusé",
+      "DESTINATION_PHOTO_ADDED": "Photo de destination ajoutée",
+      "DESTINATION_PHOTO_CHANGED": "Photo de destination modifiée",
+      "DESTINATION_PHOTO_REMOVED": "Photo de destination retirée",
+      "PAYOUT_ACCOUNT_OPENED": "Coordonnées bancaires ouvertes",
+      "REVIEW_PUBLISHED_LATER": "Avis refusé puis publié",
+      "REVIEW_REPLY_PUBLISHED_LATER": "Réponse refusée puis publiée"
+    },
+    "older": "Afficher plus ancien",
+    "missing": "Ces parties du site ne répondent pas, leurs décisions manquent ici : {{areas}}"
   },
   "failures": {
     "hint": "Le système a déjà essayé plusieurs fois. Corrigez d’abord la cause, puis réessayez.",
@@ -627,7 +672,7 @@
   "managed": {
     "hint": {
       "categories": "Rien n’est supprimé : une catégorie dont on n’a plus besoin reçoit une date de fin, puis part dans les archives.",
-      "destinations": "Rien n’est supprimé : une destination dont on n’a plus besoin reçoit une date de fin, puis part dans les archives. Les photos et la carte d’une nouvelle destination sont ajoutées par le développeur ; sans elles, sa page est plus simple."
+      "destinations": "Rien n’est supprimé : une destination dont on n’a plus besoin reçoit une date de fin, puis part dans les archives. Ajoutez ses photos ici ; seule la carte dessinée d’une nouvelle destination demande un développeur."
     },
     "add": {
       "categories": "Ajouter une catégorie",
@@ -750,7 +795,9 @@
       "payment_attempt": "Essai de paiement",
       "refund": "Remboursement",
       "review": "Avis",
-      "review_report": "Signalement"
+      "review_report": "Signalement",
+      "destination_photo": "Photo d’une destination",
+      "payout_account": "Coordonnées bancaires"
     }
   },
   "overview": {
@@ -771,5 +818,55 @@
     "earned": "Gagné : {{amount}}",
     "noDatesMonth": "Aucune date.",
     "total": "Total des six mois"
+  },
+  "footer": {
+    "contact": "Contact",
+    "terms": "Conditions d’utilisation",
+    "privacy": "Données personnelles"
+  },
+  "names": {
+    "hint": "Un prestataire a été vérifié sous l’ancien nom. Les voyageurs voient le nouveau seulement après votre décision.",
+    "empty": "Aucun nom à vérifier.",
+    "now": "Nom actuel :"
+  },
+  "bank": {
+    "title": "Où envoyer vos revenus",
+    "current": "Compte bancaire :",
+    "since": "Enregistré le {{date}}",
+    "none": "Vous n’avez pas encore donné de compte bancaire. Sans lui, nous ne pouvons pas vous envoyer votre argent.",
+    "hint": "Le numéro est chiffré. Seules les personnes des finances peuvent l’ouvrir, et chaque ouverture est notée. Un e-mail vous prévient à chaque changement.",
+    "holder": "Titulaire du compte",
+    "number": "RIB ou IBAN",
+    "numberHint": "Les 20 chiffres du RIB, ou l’IBAN qui commence par TN59",
+    "change": "Changer le compte",
+    "signInAgain": "Pour protéger votre argent, connectez-vous de nouveau avant de changer le compte. Vous avez ensuite cinq minutes.",
+    "signIn": "Se connecter de nouveau"
+  },
+  "statement": {
+    "title": "Relevé pour votre comptabilité",
+    "hint": "Chaque ligne des mois choisis, dans un fichier CSV pour un tableur.",
+    "from": "Du mois de",
+    "to": "Au mois de",
+    "download": "Télécharger",
+    "wrong": "Choisissez un début avant la fin, et {{most}} mois au plus."
+  },
+  "photos": {
+    "title": "Photos",
+    "hint": "Dès que vous ajoutez une photo ici, elle prend la place de celles que le site montre par défaut. La première est en haut de la page.",
+    "empty": "Aucune photo ajoutée ici.",
+    "first": "En haut de la page",
+    "add": "Ajouter une photo",
+    "remove": "Retirer la photo",
+    "removeHint": "La photo quitte le site tout de suite. Elle reste dans les archives.",
+    "file": "Fichier",
+    "fileHint": "JPEG, PNG ou WebP, 15 Mo au plus. Large plutôt que haute, au moins 1600 pixels.",
+    "alt": "Ce que montre la photo",
+    "altHint": "Une phrase courte, pour les personnes qui ne la voient pas.",
+    "rights": "N’ajoutez que des photos que vous avez le droit d’utiliser. L’auteur et la licence sont affichés sur la page des crédits.",
+    "author": "Auteur",
+    "licence": "Licence, par exemple CC BY-SA 4.0",
+    "licenceUrl": "Lien vers la licence",
+    "sourceUrl": "Lien vers l’original",
+    "linkFormat": "Une adresse qui commence par https://"
   }
 }

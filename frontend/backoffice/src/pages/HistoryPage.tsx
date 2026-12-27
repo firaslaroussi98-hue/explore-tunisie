@@ -11,9 +11,9 @@ import { useList } from '../lib/useList';
 /** The tables whose every change is kept. Messages are copies of what the other parts know, so they have no history. */
 const tables = {
   identity: ['user_profile', 'provider_profile', 'provider_application', 'provider_document', 'account_block'],
-  catalog: ['category', 'destination', 'activity', 'activity_revision', 'activity_photo'],
+  catalog: ['category', 'destination', 'activity', 'activity_revision', 'activity_photo', 'destination_photo'],
   booking: ['activity_schedule', 'booking', 'booking_cancellation'],
-  payment: ['payment', 'payment_attempt', 'refund'],
+  payment: ['payment', 'payment_attempt', 'refund', 'payout_account'],
   review: ['review', 'review_report'],
 };
 type Area = keyof typeof tables;

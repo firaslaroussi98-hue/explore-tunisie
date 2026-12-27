@@ -41,7 +41,7 @@ function Frame() {
   const handlesMoney = roles.includes('FINANCE') || roles.includes('ADMIN');
   const helps = roles.includes('SUPPORT') || roles.includes('ADMIN');
   const pages = [
-    ...(moderates ? ['staff/applications', 'staff/activities', 'staff/reviews'] : []),
+    ...(moderates ? ['staff/applications', 'staff/activities', 'staff/reviews', 'staff/names'] : []),
     ...(handlesMoney ? ['finance/payments', 'finance/refunds', 'finance/earnings'] : []),
     ...(helps ? ['support/bookings', 'support/suspended'] : []),
     ...(roles.includes('ADMIN') ? ['admin/users', 'admin/categories', 'admin/destinations', 'admin/failures', 'admin/audit'] : []),
@@ -101,6 +101,9 @@ function Frame() {
           ))}
         </Loaded>
       </main>
+      <footer className="page flex flex-wrap gap-x-6 border-t border-line py-4 text-sm">
+        {['contact', 'terms', 'privacy'].map((page) => <a key={page} className="inline-flex min-h-11 items-center text-sea underline underline-offset-4" href={`/${language}/${page}`}>{t(`footer.${page}`)}</a>)}
+      </footer>
     </div>
   );
 }

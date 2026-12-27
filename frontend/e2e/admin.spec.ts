@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { expect, test, type Page } from '@playwright/test';
-import { expectAccessible, newPerson, signIn, signInAsStaff, tunisianDay } from './people';
+import { expectAccessible, newPerson, photo, signIn, signInAsStaff, tunisianDay } from './people';
 
 test.use({ actionTimeout: 15_000 });
 
@@ -81,6 +81,31 @@ test('an administrator adds a category and a destination, ends them, and a super
     await expect(visitor.getByRole('heading', { level: 1, name })).toBeVisible();
     await expectAccessible(visitor);
   }
+  await page.getByRole('listitem').filter({ hasText: `test-${number}` }).getByRole('link', { name: /^Photos/ }).click();
+  await expect(page.getByText('Aucune photo ajoutée ici.')).toBeVisible();
+  await page.getByRole('button', { name: 'Ajouter une photo' }).click();
+  for (const [language, words] of [['Français', `Palmiers ${number}`], ['العربية', `نخيل ${number}`], ['English', `Palm trees ${number}`]] as const) await page.getByLabel(language).fill(words);
+  await page.getByLabel('Auteur').fill('Amel Test');
+  await page.getByLabel(/^Licence,/).fill('CC BY-SA 4.0');
+  await page.getByLabel(/^Lien vers la licence/).fill('https://creativecommons.org/licenses/by-sa/4.0/');
+  await page.getByLabel(/^Fichier/).setInputFiles(await photo(page, 'green'));
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(page.getByText('En haut de la page')).toBeVisible({ timeout: 20_000 });
+  await expectAccessible(page);
+  await page.goto(page.url().replace('/fr/', '/ar/'));
+  await expect(page.getByRole('img', { name: `نخيل ${number}` })).toBeVisible();
+  await expectAccessible(page);
+  for (const [language, words] of [['fr', `Palmiers ${number}`], ['ar', `نخيل ${number}`]] as const) {
+    await expect(async () => {
+      await visitor.goto(`/${language}/destinations/test-${number}`);
+      await expect(visitor.getByRole('img', { name: words })).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 20_000 });
+    await expect.poll(() => visitor.getByRole('img', { name: words }).evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+    await expectAccessible(visitor);
+  }
+  await visitor.goto('/fr/credits');
+  await expect(visitor.getByRole('listitem').filter({ hasText: 'Amel Test' }).getByRole('link', { name: 'CC BY-SA 4.0' }).first()).toBeVisible();
   await page.goto('/backoffice/ar/admin/destinations');
   await page.getByRole('button', { name: `تعديل واحة ${number}` }).click();
   await page.getByLabel(/^صالحة إلى/).fill(tunisianDay());
@@ -154,6 +179,13 @@ test('an administrator blocks an account, decides about a failed message and rea
 
   await page.goto(`/backoffice/fr/admin/audit?area=catalog&target=${failed}`);
   await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveText(['Message en échec abandonné', 'Nouvel échec d’un message']);
+  await expectAccessible(page);
+  // The same entries in the log of the whole site.
+  await page.goto(`/backoffice/fr/admin/audit?target=${failed}`);
+  await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveText(['Message en échec abandonné', 'Nouvel échec d’un message']);
+  await expect(page.getByRole('main').getByText(/ · Activités$/)).toHaveCount(2);
+  await page.goto('/backoffice/ar/admin/audit');
+  await expect(page.getByRole('main').getByRole('heading', { level: 2 })).not.toHaveCount(0);
   await expectAccessible(page);
   await page.goto(`/backoffice/ar/admin/audit?area=identity&target=${id}`);
   await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveText(['رفع حظر حساب', 'حظر حساب']);

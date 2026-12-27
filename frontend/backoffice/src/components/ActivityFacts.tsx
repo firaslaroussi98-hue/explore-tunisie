@@ -7,6 +7,7 @@ import type { Category, Destination } from '@shared/api/types';
 import { nameOf } from '@shared/names';
 import { useLanguage } from '@shared/useLanguage';
 import { ActivityPosition } from './ActivityPosition';
+import { useCancellation } from '../lib/useCancellation';
 import { policies, spokenLanguages, type ActivityForm } from '../lib/activityForm';
 
 interface Props {
@@ -26,6 +27,7 @@ export function ActivityFacts({ form, onChange }: Props) {
   const { t } = useTranslation();
   const language = useLanguage();
   const { categories, destinations } = useChoices();
+  const cancellation = useCancellation();
   const field = (name: 'hours' | 'minutes' | 'minParticipants' | 'maxParticipants' | 'price', rules: InputHTMLAttributes<HTMLInputElement>) => (
     <label className="flex-1 basis-28">
       <span className="mb-1 block">{t(`activity.fact.${name}`)}</span>
@@ -81,7 +83,7 @@ export function ActivityFacts({ form, onChange }: Props) {
           <label key={policy} className="flex min-h-11 items-start gap-3 py-2">
             <input type="radio" name="cancellationPolicy" value={policy} className="mt-0.5 size-5 shrink-0 accent-sea"
                    checked={form.cancellationPolicy === policy} onChange={() => onChange({ cancellationPolicy: policy })} />
-            <span>{t(`activity.policy.${policy}`)}</span>
+            <span>{cancellation(policy)}</span>
           </label>
         ))}
       </fieldset>

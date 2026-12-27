@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import { expectAccessible, mailTo, newPerson, newProvider, openSession, publishActivity, send, setUpSecondFactor, signIn } from './people';
 
@@ -199,16 +200,37 @@ test('a part comes back, support and the provider give everything back, and fina
   await expectAccessible(page);
   await page.goto('/backoffice/fr/earnings');
 
+  // The money goes to a checked account number, of which the page only shows the end.
+  await page.getByLabel('Titulaire du compte').fill('Kayak El Haouaria');
+  await page.getByLabel(/^RIB ou IBAN/).fill('10006035183598478832');
+  const saveAccount = page.getByRole('button', { name: /^(Changer le compte|Enregistrer)$/ });
+  await saveAccount.click();
+  await expect(page.getByRole('alert')).toContainText('Ce n’est pas un numéro de compte tunisien');
+  await page.getByLabel(/^RIB ou IBAN/).fill('10 006 0351835984788 31');
+  await saveAccount.click();
+  await expect(page.getByText('Enregistré.')).toBeVisible();
+  await expect(page.getByText(/^•••• \d+$/).first()).toBeVisible();
+  await expect(page.getByRole('main')).not.toContainText('3518359847');
+  const downloading = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Télécharger' }).click();
+  const statement = await downloading;
+  expect(statement.suggestedFilename()).toMatch(/^statement-20\d\d-\d\d-20\d\d-\d\d\.csv$/);
+  expect(await readFile(await statement.path(), 'utf8')).toContain(half);
+
   const { id: provider } = await (await page.request.get('/api/v1/provider/earnings')).json() as { id: string };
   const finance = await staff(await another(), 'FINANCE', '/backoffice/fr/finance/earnings');
   await expectAccessible(finance);
   await finance.locator(`a[href$="${provider}"]`).click();
+  await finance.getByRole('button', { name: 'Ouvrir les coordonnées bancaires' }).click();
+  await expect(finance.getByText('TN59 1000 6035 1835 9847 8831')).toBeVisible();
+  await expectAccessible(finance);
   const note = `Virement ${crypto.randomUUID()}`;
   await finance.getByLabel(/^Montant envoyé/).fill('1,5');
   await finance.getByLabel(/^Référence du virement/).fill(note);
   await finance.getByRole('button', { name: 'Noter un virement' }).click();
   const transfer = finance.getByRole('listitem').filter({ hasText: note });
   await expect(transfer).toContainText(/1[.,]500/);
+  await expect(transfer).toContainText('Vers le compte');
   await expectAccessible(finance);
   await page.reload();
   await expect(page.getByRole('listitem').filter({ hasText: note })).toContainText('Virement envoyé');

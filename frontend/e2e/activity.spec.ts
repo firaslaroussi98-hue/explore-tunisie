@@ -80,6 +80,8 @@ test('an activity is written, approved, translated and changed without leaving t
   await expect.poll(() => visitor.getByRole('img').first().evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
   await expectAccessible(visitor);
   await expect(visitor.getByRole('img', { name: title, exact: true })).toBeVisible(); // its mark on the chart
+  await expect(visitor.getByRole('link', { name: /^Google Maps/ })).toHaveAttribute('href', 'https://www.google.com/maps/dir/?api=1&destination=37.05,11.02');
+  await expect(visitor.getByText(/^Remboursement complet jusqu’à 24\sheures avant\. Ensuite/).filter({ visible: true }).first()).toBeVisible();
 
   // It can be found with a mistake in it, with filters and on the map.
   const word = title.replace('Kayak', 'kayac');

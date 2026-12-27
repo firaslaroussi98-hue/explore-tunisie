@@ -12,6 +12,8 @@ import { EarningsPage } from './pages/EarningsPage';
 import { FailuresPage } from './pages/FailuresPage';
 import { HistoryPage } from './pages/HistoryPage';
 import { CategoriesPage, DestinationsPage } from './pages/ManagedPage';
+import { DestinationPhotosPage } from './pages/DestinationPhotosPage';
+import { NamesPage } from './pages/NamesPage';
 import { NewSessionPage } from './pages/NewSessionPage';
 import { NotificationsPage } from './pages/NotificationsPage';
 import { OverviewPage } from './pages/OverviewPage';
@@ -75,6 +77,7 @@ export const routes: RouteObject[] = [
           { path: 'activities', element: <StaffActivitiesPage /> },
           { path: 'activities/:id', element: <ReviewActivityPage /> },
           { path: 'reviews', element: <ReviewsPage /> },
+          { path: 'names', element: <NamesPage /> },
         ],
       },
       {
@@ -102,6 +105,7 @@ export const routes: RouteObject[] = [
           { path: 'users', element: <UsersPage /> },
           { path: 'categories', element: <CategoriesPage /> },
           { path: 'destinations', element: <DestinationsPage /> },
+          { path: 'destinations/:id/photos', element: <DestinationPhotosPage /> },
           { path: 'failures', element: <FailuresPage /> },
           { path: 'audit', element: <AuditPage /> },
         ],

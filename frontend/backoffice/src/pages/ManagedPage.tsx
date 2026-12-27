@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent, type InputHTMLAttributes } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 import { api } from '@shared/api/client';
 import type { ManagedCategory, ManagedDestination } from '@shared/api/types';
 import { Failure } from '@shared/components/Failure';
@@ -63,7 +64,10 @@ function ManagedPage({ kind }: { kind: Kind }) {
                         </h2>
                         <p className="text-sm text-muted"><bdi>{addressOf(item)}</bdi> · {t('managed.activities', { number: item.publishedActivities })}</p>
                       </div>
-                      <button type="button" className="button-quiet" onClick={() => edit(item.id)}>{t('managed.change')} <span className="sr-only">{nameOf(item, language)}</span></button>
+                      <div className="flex flex-wrap gap-3">
+                        {kind === 'destinations' && <Link className="button-quiet" to={`${item.id}/photos`}>{t('photos.title')} <span className="sr-only">{nameOf(item, language)}</span></Link>}
+                        <button type="button" className="button-quiet" onClick={() => edit(item.id)}>{t('managed.change')} <span className="sr-only">{nameOf(item, language)}</span></button>
+                      </div>
                     </div>
                   )}
                 </li>

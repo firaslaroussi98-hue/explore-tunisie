@@ -32,7 +32,8 @@
     "account": "My account:",
     "support/suspended": "Suspended dates",
     "super/archive": "Archive",
-    "super/history": "History"
+    "super/history": "History",
+    "staff/names": "New names"
   },
   "common": {
     "loading": "Loading…",
@@ -79,7 +80,7 @@
   },
   "documents": {
     "title": "Documents",
-    "privacy": "Only the team that checks applications can open them, and every opening is recorded. If the application is rejected, they are deleted after 90 days.",
+    "privacy": "Only the team that checks applications can open them, and every opening is recorded. They are deleted 90 days after a refusal, or after 90 days without a change if the application is not sent.",
     "IDENTITY": "Identity document",
     "BUSINESS_REGISTRATION": "Proof of business registration",
     "SEA_PERMIT": "Permit for activities at sea",
@@ -103,7 +104,13 @@
     "noShowHint": "This booking will be marked as a no-show. This cannot be undone."
   },
   "profile": {
-    "public": "View my public page"
+    "public": "View my public page",
+    "nameWaits": "Your new name waits for our team. Until then travelers see “{{name}}”.",
+    "nameRefused": "Your new name was refused. “{{name}}” stays.",
+    "nameHint": "Our team checks a new name before it is visible. The rest changes at once.",
+    "stop": "Stop and close the account",
+    "stopHint": "This is possible when no booking is open and nothing is owed. Your activities then leave the site; our team can restore the account for a year.",
+    "stopOpen": "See what happens"
   },
   "reviews": {
     "empty": "No review to check.",
@@ -126,7 +133,17 @@
     "answerHint": "Your answer",
     "answerOnce": "Everybody can read your answer once our team has checked it. You cannot change it or send another one. Do not write anything personal about the traveler.",
     "yourReply": "Your answer",
-    "replyRefused": "Our team did not publish this answer, or took it down. Nobody can read it on the site."
+    "replyRefused": "Our team did not publish this answer, or took it down. Nobody can read it on the site.",
+    "refused": {
+      "REVIEW": "Review refused or removed",
+      "REPLY": "Answer refused or removed"
+    },
+    "publish": {
+      "REVIEW": "Publish the review",
+      "REPLY": "Publish the answer"
+    },
+    "publishHint": "Everybody can read it at once. The earlier decision stays in the log.",
+    "noneRefused": "No refused review."
   },
   "staff": {
     "filter": "Filter by status",
@@ -209,7 +226,8 @@
     "reviews": {
       "PENDING": "New reviews",
       "REPLIES": "Answers",
-      "REPORTED": "Reported"
+      "REPORTED": "Reported",
+      "REFUSED": "Refused"
     },
     "reply": {
       "PENDING": "Being checked",
@@ -306,7 +324,12 @@
     "REVIEW_ERASED": "The text of this review is erased for good. It can no longer be restored.",
     "ACCOUNT_CLOSED": "This account is closed. Restore the account first.",
     "ACCOUNT_NOT_CLOSED": "This account is no longer closed.",
-    "ACCOUNT_ERASED": "The details of this account are erased for good. It can no longer be restored."
+    "ACCOUNT_ERASED": "The details of this account are erased for good. It can no longer be restored.",
+    "NAME_CHANGED": "This name no longer waits for a decision. Read the list again.",
+    "LOGIN_AGAIN": "More than five minutes have passed since you signed in. Sign in again.",
+    "INVALID_ACCOUNT_HOLDER": "Write the name of the account holder as the bank knows it.",
+    "INVALID_ACCOUNT_NUMBER": "This is not the number of a Tunisian account. Check every digit.",
+    "PAYOUT_ACCOUNT_CHANGED": "The provider changed the bank account. Open it again and check where the money went."
   },
   "activity": {
     "new": "New activity",
@@ -376,9 +399,9 @@
     },
     "priceFormat": "An amount such as 45 or 45.500",
     "policy": {
-      "FLEXIBLE": "Flexible: full refund until 24 h before",
-      "MODERATE": "Moderate: full refund until 72 h before, then half until 24 h before",
-      "STRICT": "Strict: half refunded until 7 days before"
+      "FLEXIBLE": "Flexible",
+      "MODERATE": "Moderate",
+      "STRICT": "Strict"
     },
     "people": "{{min}} to {{max}} people",
     "photos": "Photos",
@@ -407,7 +430,8 @@
     "positionHintNoChart": "Type the position in degrees. Optional.",
     "positionOutside": "This position is outside the chart of the destination.",
     "positionRemove": "Remove the position",
-    "hiddenChoice": "Current choice, withdrawn by the administration"
+    "hiddenChoice": "Current choice, withdrawn by the administration",
+    "policyUnavailable": "the rule is not available right now"
   },
   "sessions": {
     "new": "Open dates",
@@ -482,7 +506,8 @@
       "COMMISSION": "Commission of the site: {{percent}}%",
       "PAYOUT": "Transfer sent",
       "PAYOUT_REVERSED": "Transfer taken back"
-    }
+    },
+    "sentTo": "To the account"
   },
   "payouts": {
     "hint": "What the site owes each provider. Transfers are made by hand, outside this site; write them down here.",
@@ -493,7 +518,12 @@
     "amount": "Amount sent, in dinars",
     "note": "Reference of the transfer, shown to the provider",
     "reverse": "Take this transfer back",
-    "reverseNote": "Reason, shown to the provider: a mistake, or a transfer that came back."
+    "reverseNote": "Reason, shown to the provider: a mistake, or a transfer that came back.",
+    "account": "Bank account:",
+    "noAccount": "This provider has not given a bank account yet.",
+    "open": "Open the bank details",
+    "openHint": "Open them just before the transfer. The opening is recorded under your name.",
+    "financeOnly": "Only finance can open the whole number."
   },
   "support": {
     "hint": "The traveler finds this number on the page of the booking.",
@@ -537,7 +567,11 @@
       "ACTIVITY_REJECTED": "Your activity needs corrections",
       "ACTIVITY_SUSPENDED": "Your activity is suspended",
       "ACTIVITY_REINSTATED": "Your activity is online again",
-      "PROVIDER_REVIEW_PUBLISHED": "You received a review"
+      "PROVIDER_REVIEW_PUBLISHED": "You received a review",
+      "PROVIDER_NAME_ACCEPTED": "Your new name is online",
+      "PROVIDER_NAME_REFUSED": "Your new name is refused",
+      "PROVIDER_DOCUMENTS_REMINDER": "Your application is not sent: its documents will be deleted soon",
+      "PROVIDER_BANK_DETAILS_CHANGED": "Your bank account changed. If this was not you, write to us at once."
     }
   },
   "report": {
@@ -554,7 +588,8 @@
     "booking": "Bookings",
     "payment": "Payments",
     "review": "Reviews",
-    "notification": "Notifications"
+    "notification": "Notifications",
+    "all": "The whole site"
   },
   "audit": {
     "hint": "Decisions of the team, newest first. Nobody can change them here.",
@@ -608,8 +643,18 @@
       "ACCOUNT_RESTORED": "Account restored",
       "CATEGORY_RESTORED": "Category restored",
       "DESTINATION_RESTORED": "Destination restored",
-      "REVIEW_RESTORED": "Review restored"
-    }
+      "REVIEW_RESTORED": "Review restored",
+      "PROVIDER_NAME_ACCEPTED": "New name accepted",
+      "PROVIDER_NAME_REFUSED": "New name refused",
+      "DESTINATION_PHOTO_ADDED": "Photo of a destination added",
+      "DESTINATION_PHOTO_CHANGED": "Photo of a destination changed",
+      "DESTINATION_PHOTO_REMOVED": "Photo of a destination removed",
+      "PAYOUT_ACCOUNT_OPENED": "Bank details opened",
+      "REVIEW_PUBLISHED_LATER": "Refused review published later",
+      "REVIEW_REPLY_PUBLISHED_LATER": "Refused answer published later"
+    },
+    "older": "Show older",
+    "missing": "These parts of the site do not answer, so their decisions are missing here: {{areas}}"
   },
   "failures": {
     "hint": "The system has already tried several times. Fix the cause first, then try again.",
@@ -627,7 +672,7 @@
   "managed": {
     "hint": {
       "categories": "Nothing is deleted: a category that is no longer needed gets an end date, then moves to the archive.",
-      "destinations": "Nothing is deleted: a destination that is no longer needed gets an end date, then moves to the archive. The developer adds the photos and the chart of a new destination; without them its page is plainer."
+      "destinations": "Nothing is deleted: a destination that is no longer needed gets an end date, then moves to the archive. Add its photos here; only the drawn chart of a new destination needs a developer."
     },
     "add": {
       "categories": "Add a category",
@@ -750,7 +795,9 @@
       "payment_attempt": "Payment attempt",
       "refund": "Refund",
       "review": "Review",
-      "review_report": "Report"
+      "review_report": "Report",
+      "destination_photo": "Photo of a destination",
+      "payout_account": "Bank details"
     }
   },
   "overview": {
@@ -771,5 +818,55 @@
     "earned": "Earned: {{amount}}",
     "noDatesMonth": "No dates.",
     "total": "Total of the six months"
+  },
+  "footer": {
+    "contact": "Contact",
+    "terms": "Terms of use",
+    "privacy": "Personal data"
+  },
+  "names": {
+    "hint": "The provider was checked under the old name. Travelers see the new one only after your decision.",
+    "empty": "No name to check.",
+    "now": "Name today:"
+  },
+  "bank": {
+    "title": "Where to send your earnings",
+    "current": "Bank account:",
+    "since": "Saved on {{date}}",
+    "none": "You have not given a bank account yet. Without it we cannot send you your money.",
+    "hint": "The number is encrypted. Only finance can open it, and each opening is written down. An email tells you about every change.",
+    "holder": "Account holder",
+    "number": "RIB or IBAN",
+    "numberHint": "The 20 digits of the RIB, or the IBAN that starts with TN59",
+    "change": "Change the account",
+    "signInAgain": "To protect your money, sign in again before you change the account. You then have five minutes.",
+    "signIn": "Sign in again"
+  },
+  "statement": {
+    "title": "Statement for your accounts",
+    "hint": "Every line of the chosen months, in a CSV file for a spreadsheet.",
+    "from": "From",
+    "to": "To",
+    "download": "Download",
+    "wrong": "Choose a start before the end, and at most {{most}} months."
+  },
+  "photos": {
+    "title": "Photos",
+    "hint": "As soon as you add a photo here, it takes the place of the ones the site shows by itself. The first one is at the top of the page.",
+    "empty": "No photo was added here.",
+    "first": "At the top of the page",
+    "add": "Add a photo",
+    "remove": "Remove the photo",
+    "removeHint": "The photo leaves the site at once. It stays in the archive.",
+    "file": "File",
+    "fileHint": "JPEG, PNG or WebP, up to 15 MB. Wide rather than tall, at least 1600 pixels.",
+    "alt": "What the photo shows",
+    "altHint": "One short sentence, for people who cannot see it.",
+    "rights": "Only add photos that you are allowed to use. The author and the licence are shown on the credits page.",
+    "author": "Author",
+    "licence": "Licence, for example CC BY-SA 4.0",
+    "licenceUrl": "Link to the licence",
+    "sourceUrl": "Link to the original",
+    "linkFormat": "An address that starts with https://"
   }
 }

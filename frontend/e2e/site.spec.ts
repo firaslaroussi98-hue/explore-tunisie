@@ -41,7 +41,7 @@ for (const [language, expected] of Object.entries(destination)) {
 }
 
 for (const path of ['/fr', '/ar', '/fr/activities', '/ar/activities', '/ar/activities?map=1&date=2099-01-01', '/fr/categories/hiking', '/ar/categories/hiking',
-  '/fr/credits', '/ar/credits', '/fr/bookings', '/ar/bookings']) {
+  '/fr/credits', '/ar/credits', '/fr/contact', '/ar/contact', '/fr/terms', '/ar/terms', '/fr/privacy', '/ar/privacy', '/fr/bookings', '/ar/bookings']) {
   test(`${path} has a sound layout`, async ({ page }, info) => {
     await page.goto(path);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
@@ -50,6 +50,14 @@ for (const path of ['/fr', '/ar', '/fr/activities', '/ar/activities', '/ar/activ
     await expectSoundLayout(page);
   });
 }
+
+test('the terms show the cancellation rules of the service, and the contact page has an address to write to', async ({ page }) => {
+  await page.goto('/fr/terms');
+  await expect(page.getByText(/^Remboursement complet jusqu’à 24\sheures avant/)).toBeVisible();
+  await expect(page.getByText(/^Remboursement de 50 % jusqu’à 7\sjours avant/)).toBeVisible();
+  await page.goto('/ar/contact');
+  await expect(page.getByRole('main').locator('a[href^="mailto:"]')).toBeVisible();
+});
 
 test('the language switch keeps the page', async ({ page }) => {
   await page.goto('/fr/destinations/el-haouaria');
