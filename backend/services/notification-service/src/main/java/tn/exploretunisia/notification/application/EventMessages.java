@@ -136,6 +136,25 @@ public class EventMessages {
         }
     }
 
+    /**
+     * @param language of the page on which it was closed
+     * @param until    how long it can be restored
+     */
+    public void accountChanged(Fact fact, UUID user, long version, String language, Instant until) {
+        boolean restored = "account.restored.v1".equals(fact.type());
+        if (!processed.isNew(fact.eventId()) || !copies.saveAccount(user, !restored, version)) {
+            return;
+        }
+        switch (fact.type()) {
+            case "account.closed.v1" -> notifications.sayGoodbye(user, language, NotificationDetails.ofClosure(until), until(fact));
+            case "account.erased.v1" -> notifications.forget(user);
+            case "account.restored.v1" -> {
+                // They asked for it and are told by whoever did it.
+            }
+            default -> throw new IllegalArgumentException("Unknown account event " + fact.type());
+        }
+    }
+
     private void tell(Fact fact, BookingCopy booking, NotificationType type, NotificationDetails details) {
         notifications.tell(booking.customerId(), type, booking.language(), details, until(fact));
     }

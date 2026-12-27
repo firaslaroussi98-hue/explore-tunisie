@@ -84,6 +84,10 @@ public class EmailWriter {
         if (details.amount() != null && details.amount() > 0) {
             facts.put(texts.getString("fact.amount"), amount(details.amount(), details.currency(), locale));
         }
+        if (details.until() != null) {
+            facts.put(texts.getString("fact.until"), DateTimeFormatter.ofPattern(texts.getString("date.pattern"), locale)
+                    .format(details.until().atZone(TUNISIA)));
+        }
         return facts;
     }
 
@@ -104,6 +108,7 @@ public class EmailWriter {
                     "/backoffice/" + language + "/activities/" + details.activityId();
             case PROVIDER_APPROVED, PROVIDER_REJECTED, PROVIDER_CHANGES_REQUESTED, PROVIDER_SUSPENDED,
                  PROVIDER_REACTIVATED -> "/backoffice/" + language + "/application";
+            case ACCOUNT_CLOSED -> "/" + language;
             case REVIEW_REMINDER -> "/" + language + "/bookings/" + details.bookingId() + "/review";
             default -> "/" + language + "/bookings/" + details.bookingId();
         };

@@ -16,8 +16,9 @@ public interface RecipientContacts {
     }
 
     /**
+     * @param closed also when the person has just closed the account
      * @return empty when this account has no verified address, or no longer exists
      * @throws EmailSendException when nobody could answer now
      */
-    Optional<Contact> find(UUID userId);
+    Optional<Contact> find(UUID userId, boolean closed);
 }

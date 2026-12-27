@@ -19,7 +19,7 @@ class EmailWriterTest {
 
     private static final UUID ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
     private static final NotificationDetails BOOKING = new NotificationDetails(ID, ID, null, "Kayak",
-            Instant.parse("2027-01-10T08:30:00Z"), 3, 45_500L, "TND", null);
+            Instant.parse("2027-01-10T08:30:00Z"), 3, 45_500L, "TND", null, null);
 
     private final EmailWriter writer = new EmailWriter("https://site.test/", "Explore Tunisia");
 
@@ -86,6 +86,14 @@ class EmailWriterTest {
     void theInvitationToReviewOpensTheForm() {
         assertThat(writer.write(NotificationType.REVIEW_REMINDER, BOOKING.withAmount(null, null), "fr").text())
                 .contains("Kayak", "30 jours", "Donner mon avis", "https://site.test/fr/bookings/" + ID + "/review");
+    }
+
+    @Test
+    void aClosedAccountCanBeRestoredForAWhile() {
+        NotificationDetails details = NotificationDetails.ofClosure(Instant.parse("2027-12-27T10:00:00Z"));
+        assertThat(writer.write(NotificationType.ACCOUNT_CLOSED, details, "fr").text())
+                .contains("Votre compte est fermé", "27 décembre 2027", "https://site.test/fr\n").doesNotContain("null");
+        assertThat(writer.write(NotificationType.ACCOUNT_CLOSED, details, "ar").text()).contains("أغلق حسابك", "2027");
     }
 
     private String cancelled(String who, Long refund) {
