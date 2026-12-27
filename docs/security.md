@@ -17,7 +17,8 @@ token that it sends back in `X-XSRF-TOKEN` on every write. See [ADR-0010](adr/00
 ## Who may do what
 
 Each service validates the token (signature, issuer, audience) and checks access again. The gateway's
-checks are only a first filter.
+checks are only a first filter. While Keycloak does not answer, a service uses its last known public keys, at most ten minutes after
+it got them ([ADR-0028](adr/0028-remaining-limits.md)).
 
 - **Role:** every endpoint is denied unless the service lists it in `EndpointRules`. A test fails when a
   controller method has no rule ([ADR-0011](adr/0011-no-security-switch.md)).

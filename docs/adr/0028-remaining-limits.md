@@ -48,6 +48,16 @@ A link opens Google Maps or OpenStreetMap (owner). Nothing of them is embedded: 
 - **Photos of a destination.** Administrators add them with their description in three languages, the author and the licence, which the credits page shows.
   They take the place of the photos that come with the site. The same checks as for the photos of activities; a removed one stays in the archive.
 
+## When Keycloak restarts
+
+Each service checks a login with the public keys of Keycloak. It kept them five minutes, and refused people who were signed in when that time ended while
+Keycloak was away: a restart was enough.
+
+- The keys are now fetched again about twice a minute, in the background. A key that was withdrawn is refused after one minute at most, no longer after five.
+- While Keycloak does not answer, the last known keys stay in use, at most ten minutes after Keycloak gave them (owner). That is enough: a login
+  is valid for five minutes and cannot be renewed without Keycloak. A key that is withdrawn while Keycloak is away can be trusted that long.
+- Nothing else is less strict: a login that has ended, was made for another application or has a wrong signature is refused as before.
+
 ## Stays as it is (owner)
 
 No page for the commission. Reviews of an activity that is no longer online stay on the page of its provider. No video. The drawn chart of a new

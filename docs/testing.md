@@ -11,6 +11,8 @@
 | Whole system in a browser | `frontend/e2e` | `npm run e2e` | System running |
 | Many people at once, and each part stopped in turn | [load/README.md](../load/README.md) | k6, `node load/failures.mjs` | System running |
 
+- `LoginKeysTest`: a login is still known while Keycloak restarts, no key is trusted for more than ten minutes without it, and forged or
+  ended logins are always refused.
 - `BookingConcurrencyIT`: 50 requests for the last place, exactly one succeeds; the same request sent
   20 times creates one booking; the end of the hold, a payment and a cancellation at the same moment leave the
   places right.
