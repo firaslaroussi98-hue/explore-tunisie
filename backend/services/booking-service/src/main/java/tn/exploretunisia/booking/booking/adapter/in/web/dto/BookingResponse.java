@@ -8,6 +8,7 @@ import tn.exploretunisia.booking.booking.domain.BookingStatus;
 import tn.exploretunisia.booking.booking.domain.CancelledBy;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 /** What the traveler sees of their own booking. */
@@ -30,6 +31,7 @@ public record BookingResponse(
         long totalAmount,
         String totalCurrency,
         String cancellationPolicy,
+        @Schema(description = "The rule of this booking, the earliest step first") List<CancellationStep> cancellationSteps,
         Instant holdExpiresAt,
         Instant createdAt,
         @Schema(description = "What comes back when the traveler cancels now. Only for one paid booking that has not started.") Long refundIfCancelled,
@@ -54,7 +56,7 @@ public record BookingResponse(
                 b.getSessionStartAt(), b.getSessionEndAt(), b.getTravelers().adults(), b.getTravelers().children(),
                 b.getParticipantsCount(), b.getTravelers().contactName(), b.getTravelers().contactPhone(),
                 b.getUnitPriceAmount(), b.getUnitPriceCurrency(), b.getTotalAmount(), b.getTotalCurrency(),
-                b.getCancellationPolicy(), b.getHoldExpiresAt(), b.getCreatedAt(), refundIfCancelled, refundFallsAt,
+                b.getCancellationPolicy(), CancellationStep.of(b.getCancellationTerms()), b.getHoldExpiresAt(), b.getCreatedAt(), refundIfCancelled, refundFallsAt,
                 cancelled == null ? null : cancelled.getCancelledBy(), cancelled == null ? null : cancelled.getRefundAmount(),
                 cancelled == null || cancelled.getCancelledBy() != CancelledBy.PROVIDER ? null : cancelled.getReason());
     }

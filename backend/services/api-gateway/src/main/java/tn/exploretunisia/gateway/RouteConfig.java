@@ -56,7 +56,7 @@ public class RouteConfig {
                 "/api/v1/admin/reviews/**", "/api/v1/admin/archive/reviews", "/api/v1/admin/archive/reviews/**");
         api.route(routes, "notification", to.notification(), "/api/v1/notifications", "/api/v1/notifications/**",
                 "/api/v1/admin/failed-emails", "/api/v1/admin/failed-emails/**");
-        api.route(routes, "booking", to.booking(), "/api/v1/activities/*/schedules", "/api/v1/activities/*/schedules/*",
+        api.route(routes, "booking", to.booking(), "/api/v1/activities/*/schedules", "/api/v1/activities/*/schedules/*", "/api/v1/cancellation-policies",
                 "/api/v1/provider/activities/*/schedules", "/api/v1/provider/schedules",
                 "/api/v1/provider/schedules/**", "/api/v1/provider/bookings",
                 "/api/v1/provider/bookings/**", "/api/v1/me/bookings", "/api/v1/bookings", "/api/v1/bookings/**",

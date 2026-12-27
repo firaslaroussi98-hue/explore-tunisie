@@ -5,6 +5,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
+import org.springframework.test.json.JsonCompareMode;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -52,6 +53,21 @@ class BookingHttpIT extends BookingIntegrationTest {
                     .andExpect(jsonPath("$.totalAmount").value(3 * PRICE));
         }
         http.perform(get("/api/v1/me/bookings").with(traveler(customer))).andExpect(jsonPath("$.items.length()").value(1));
+    }
+
+    @Test
+    void theRulesForCancellingAreReadFromTheSettingsWithoutAnAccount() throws Exception {
+        http.perform(get("/api/v1/cancellation-policies")).andExpect(status().isOk()).andExpect(content().json("""
+                [{"policy": "FLEXIBLE", "steps": [{"hours": 24, "percent": 100}]},
+                 {"policy": "MODERATE", "steps": [{"hours": 72, "percent": 100}, {"hours": 24, "percent": 50}]},
+                 {"policy": "STRICT", "steps": [{"hours": 168, "percent": 50}]}]""", JsonCompareMode.STRICT));
+    }
+
+    @Test
+    void aBookingShowsItsOwnRule() throws Exception {
+        UUID id = bookings.create(customer, people(samples.session(5), 1), key()).id();
+        http.perform(get("/api/v1/bookings/" + id).with(traveler(customer)))
+                .andExpect(jsonPath("$.cancellationSteps[0].hours").isNumber()).andExpect(jsonPath("$.cancellationSteps[0].percent").isNumber());
     }
 
     @Test

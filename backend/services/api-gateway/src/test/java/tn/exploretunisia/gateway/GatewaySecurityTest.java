@@ -103,6 +103,7 @@ class GatewaySecurityTest {
     @Test
     void reviewsAreReadableWithoutASessionButNotTheSpaceOfTheProvider() {
         client.get().uri("/api/v1/activities/x/reviews").exchange().expectStatus().isOk();
+        client.get().uri("/api/v1/cancellation-policies").exchange().expectStatus().isOk();
         client.get().uri("/api/v1/providers/x/reviews").exchange().expectStatus().isOk();
         client.get().uri("/api/v1/providers/x/reviews/summary").exchange().expectStatus().isOk();
         client.get().uri("/api/v1/provider/reviews").exchange().expectStatus().isUnauthorized();

@@ -78,7 +78,7 @@ public class SecurityConfig {
                                 "/api/v1/categories",
                                 "/api/v1/destinations", "/api/v1/destinations/*",
                                 "/api/v1/providers/*", "/api/v1/providers/*/reviews",
-                                "/api/v1/providers/*/reviews/summary").permitAll()
+                                "/api/v1/providers/*/reviews/summary", "/api/v1/cancellation-policies").permitAll()
                         .pathMatchers("/api/**").authenticated()
                         // Pages hold no data of their own: everything personal comes from the API.
                         .pathMatchers(HttpMethod.GET, "/**").permitAll()
