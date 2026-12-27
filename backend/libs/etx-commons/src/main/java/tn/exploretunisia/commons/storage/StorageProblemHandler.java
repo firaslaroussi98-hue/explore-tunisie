@@ -17,6 +17,12 @@ class StorageProblemHandler {
     private static final Logger log = LoggerFactory.getLogger(StorageProblemHandler.class);
 
     @ExceptionHandler
+    ProblemDetail notScanned(ScannerUnavailableException ex) {
+        log.error("A file could not be scanned", ex);
+        return Problems.of(HttpStatus.SERVICE_UNAVAILABLE, "SCANNER_UNAVAILABLE", "The file cannot be checked now; please retry later");
+    }
+
+    @ExceptionHandler
     ProblemDetail unavailable(StorageUnavailableException ex) {
         log.error("The file storage failed", ex);
         return Problems.of(HttpStatus.SERVICE_UNAVAILABLE, "STORAGE_UNAVAILABLE",

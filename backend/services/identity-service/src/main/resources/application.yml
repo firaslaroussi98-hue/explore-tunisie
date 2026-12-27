@@ -30,6 +30,10 @@ etx:
   archive:
     # How long a closed account can be restored; then its personal details are erased for good. The same in review-service.
     keep-for: ${ARCHIVE_KEEP_FOR:P1Y}
+  scanner: # ClamAV
+    enabled: ${SCANNER_ENABLED:true}
+    host: ${SCANNER_HOST:localhost}
+    port: ${SCANNER_PORT:3310}
   storage:
     endpoint: ${STORAGE_ENDPOINT:http://localhost:8333}
     # What browsers can reach. Links are signed for this address.

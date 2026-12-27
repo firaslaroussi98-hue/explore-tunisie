@@ -10,6 +10,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import tn.exploretunisia.commons.audit.AuditRecorder;
 import tn.exploretunisia.commons.error.ResourceNotFoundException;
 import tn.exploretunisia.commons.security.CurrentPrincipal;
+import tn.exploretunisia.commons.storage.FileScanner;
 import tn.exploretunisia.commons.storage.FileSignature;
 import tn.exploretunisia.commons.storage.PrivateStorage;
 import tn.exploretunisia.identity.provider.adapter.out.persistence.ProviderApplicationRepository;
@@ -20,6 +21,9 @@ import tn.exploretunisia.identity.provider.domain.ProviderApplication;
 import tn.exploretunisia.identity.provider.domain.ProviderDocument;
 import tn.exploretunisia.identity.provider.domain.ProviderDomainException;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.net.URI;
 import java.time.Clock;
 import java.time.Duration;
@@ -58,19 +62,21 @@ public class ProviderDocumentService {
     private final ProviderApplicationRepository applications;
     private final ProviderDocumentRepository documents;
     private final PrivateStorage storage;
+    private final FileScanner scanner;
     private final CurrentPrincipal currentPrincipal;
     private final AuditRecorder audit;
     private final Clock clock;
     private final TransactionTemplate tx;
 
     public ProviderDocumentService(ProviderProfileRepository providers, ProviderApplicationRepository applications,
-                                   ProviderDocumentRepository documents, PrivateStorage storage,
+                                   ProviderDocumentRepository documents, PrivateStorage storage, FileScanner scanner,
                                    CurrentPrincipal currentPrincipal, AuditRecorder audit, Clock clock,
                                    PlatformTransactionManager transactions) {
         this.providers = providers;
         this.applications = applications;
         this.documents = documents;
         this.storage = storage;
+        this.scanner = scanner;
         this.currentPrincipal = currentPrincipal;
         this.audit = audit;
         this.clock = clock;
@@ -134,7 +140,17 @@ public class ProviderDocumentService {
         storage.copy(document.getUploadKey(), document.getObjectKey());
         return storage.size(document.getObjectKey()).orElse(0) == document.getSizeBytes()
                 && FileSignature.matches(document.getContentType(),
-                storage.firstBytes(document.getObjectKey(), FileSignature.LENGTH));
+                storage.firstBytes(document.getObjectKey(), FileSignature.LENGTH))
+                && isHarmless(document.getObjectKey());
+    }
+
+    /** The copy, which the applicant cannot change any more. */
+    private boolean isHarmless(String key) {
+        try (InputStream file = storage.open(key)) {
+            return scanner.isHarmless(file);
+        } catch (IOException ex) {
+            throw new UncheckedIOException(ex);
+        }
     }
 
     public void delete(UUID documentId) {

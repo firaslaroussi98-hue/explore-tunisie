@@ -53,6 +53,7 @@ class ActivityPhotoIT {
         TestInfrastructure.postgres(registry);
         TestInfrastructure.kafka(registry);
         TestInfrastructure.storage(registry);
+        TestInfrastructure.scanner(registry);
         TestInfrastructure.images(registry);
     }
 

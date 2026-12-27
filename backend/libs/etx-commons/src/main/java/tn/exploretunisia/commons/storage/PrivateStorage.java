@@ -1,5 +1,6 @@
 package tn.exploretunisia.commons.storage;
 
+import java.io.InputStream;
 import java.net.URI;
 import java.time.Duration;
 import java.util.Map;
@@ -19,6 +20,9 @@ public interface PrivateStorage {
     OptionalLong size(String key);
 
     byte[] firstBytes(String key, int count);
+
+    /** The whole file. The caller closes it. */
+    InputStream open(String key);
 
     void copy(String from, String to);
 
