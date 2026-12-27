@@ -58,12 +58,21 @@ public interface FailedEventsContract {
         String before = announced(tools);
         tools.events().store(new ConsumerRecord<>(tools.topic(), 0, 7, "key", "broken"), new IllegalArgumentException("incomplete"));
         assertThat(announced(tools)).isNotEqualTo(before);
+        if (publishes(tools)) {
+            // notification-service refuses an event without one of these.
+            assertThat(tools.jdbc().sql("SELECT payload FROM outbox_event WHERE topic = 'operations.failure.v1'").query(String.class).list())
+                    .allSatisfy(event -> assertThat(event).contains("\"eventId\":\"", "\"eventType\":\"event.given-up.v1\"", "\"occurredAt\":\"",
+                            "\"aggregateVersion\":1", "\"service\":\"", "\"topic\":\"" + tools.topic()));
+        }
         tools.jdbc().sql("UPDATE failed_event SET status = 'GIVEN_UP', closed_at = now() WHERE payload = 'broken'").update();
     }
 
     private static String announced(FailedEventTools tools) {
-        boolean publishes = tools.jdbc().sql("SELECT to_regclass('outbox_event') IS NOT NULL").query(Boolean.class).single();
-        return tools.jdbc().sql(publishes ? "SELECT count(*)::text FROM outbox_event WHERE topic = 'operations.failure.v1'"
+        return tools.jdbc().sql(publishes(tools) ? "SELECT count(*)::text FROM outbox_event WHERE topic = 'operations.failure.v1'"
                 : "SELECT COALESCE(sum(waiting), 0)::text FROM staff_alert").query(String.class).single();
+    }
+
+    private static boolean publishes(FailedEventTools tools) {
+        return tools.jdbc().sql("SELECT to_regclass('outbox_event') IS NOT NULL").query(Boolean.class).single();
     }
 }

@@ -47,7 +47,7 @@ public class KafkaErrorHandlingAutoConfiguration {
     @ConditionalOnMissingBean
     FailedEventAlert failedEventAlert(OutboxRecorder outbox, @Value("${spring.application.name}") String service) {
         return (failedEvent, topic) -> outbox.record(FailedEventAlert.TOPIC, "FailedEvent", failedEvent.toString(),
-                EventEnvelope.of(FailedEventAlert.EVENT_GIVEN_UP, 1, failedEvent.toString(), null, new FailedEventAlert.Payload(service, topic)));
+                EventEnvelope.of(FailedEventAlert.EVENT_GIVEN_UP, 1, failedEvent.toString(), 1L, null, new FailedEventAlert.Payload(service, topic)));
     }
 
     @Bean
