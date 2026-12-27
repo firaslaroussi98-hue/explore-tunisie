@@ -12,7 +12,7 @@ The milestones are defined in section 8 of [the brief](BRIEF.md). One at a time.
 | 6 | Payment | Done, approved on 2026-12-26 |
 | 7 | Cancellation | Done, approved on 2026-12-26 |
 | 8 | Notifications | Done, approved on 2026-12-26 |
-| 9 | Reviews | Built, waits for approval |
+| 9 | Reviews | Done, approved on 2026-12-27 |
 | 10 to 12 | Back office, hardening, production | Not started |
 
 Parts of later milestones already exist in the backend, from before the brief. They are tested but
