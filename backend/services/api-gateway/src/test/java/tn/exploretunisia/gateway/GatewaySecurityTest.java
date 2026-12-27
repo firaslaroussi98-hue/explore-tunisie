@@ -133,6 +133,18 @@ class GatewaySecurityTest {
     }
 
     @Test
+    void everyServiceAnswersForItsOwnAuditLogAndFailedEvents() {
+        for (String service : List.of("catalog", "booking", "identity", "payment", "review", "notification")) {
+            for (String path : List.of("audit-log/", "failed-events/")) {
+                String uri = "/api/v1/admin/" + path + service + "-service";
+                client.get().uri(uri).exchange().expectStatus().isUnauthorized();
+                client.mutateWith(mockOidcLogin()).get().uri(uri).exchange().expectStatus().isOk();
+            }
+        }
+        client.mutateWith(mockOidcLogin()).get().uri("/api/v1/admin/audit-log/other-service").exchange().expectStatus().isNotFound();
+    }
+
+    @Test
     void aWriteWithoutCsrfTokenIsRefused() {
         client.mutateWith(mockOidcLogin()).post().uri("/api/v1/bookings").exchange().expectStatus().isForbidden();
         assertThat(RECEIVED).isEmpty();

@@ -20,8 +20,10 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.transaction.PlatformTransactionManager;
 import tn.exploretunisia.commons.audit.AuditRecorder;
+import tn.exploretunisia.commons.kafka.FailedEvents;
 import tn.exploretunisia.review.review.adapter.in.messaging.BookingEventConsumer;
 import tn.exploretunisia.testsupport.AuditLogContract;
+import tn.exploretunisia.testsupport.FailedEventsContract;
 import tn.exploretunisia.testsupport.TestInfrastructure;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -50,7 +52,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Tag("integration")
-class ReviewServiceIT implements AuditLogContract {
+class ReviewServiceIT implements AuditLogContract, FailedEventsContract {
 
     @DynamicPropertySource
     static void infrastructure(DynamicPropertyRegistry registry) {
@@ -437,6 +439,14 @@ class ReviewServiceIT implements AuditLogContract {
     private List<String> audited(String review) {
         return jdbc.sql("SELECT action FROM audit_log WHERE target_id = ? ORDER BY occurred_at").param(review)
                 .query(String.class).list();
+    }
+
+    @Autowired
+    private FailedEvents failedEvents;
+
+    @Override
+    public FailedEventTools failedEventTools() {
+        return new FailedEventTools(failedEvents, jdbc, "booking.booking.v1");
     }
 
     @Override

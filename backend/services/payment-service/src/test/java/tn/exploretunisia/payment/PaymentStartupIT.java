@@ -10,7 +10,9 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.transaction.PlatformTransactionManager;
 import tn.exploretunisia.commons.audit.AuditRecorder;
+import tn.exploretunisia.commons.kafka.FailedEvents;
 import tn.exploretunisia.testsupport.AuditLogContract;
+import tn.exploretunisia.testsupport.FailedEventsContract;
 import tn.exploretunisia.testsupport.TestInfrastructure;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -19,7 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @SpringBootTest
 @ActiveProfiles("test")
 @Tag("integration")
-class PaymentStartupIT implements AuditLogContract {
+class PaymentStartupIT implements AuditLogContract, FailedEventsContract {
 
     @DynamicPropertySource
     static void infrastructure(DynamicPropertyRegistry registry) {
@@ -40,6 +42,14 @@ class PaymentStartupIT implements AuditLogContract {
     private AuditRecorder audit;
     @Autowired
     private PlatformTransactionManager transactions;
+
+    @Autowired
+    private FailedEvents failedEvents;
+
+    @Override
+    public FailedEventTools failedEventTools() {
+        return new FailedEventTools(failedEvents, jdbc, "booking.booking.v1");
+    }
 
     @Override
     public Tools auditTools() {

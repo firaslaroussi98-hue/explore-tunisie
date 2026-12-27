@@ -15,7 +15,9 @@ import tn.exploretunisia.booking.booking.domain.BookingStatus;
 import tn.exploretunisia.booking.booking.domain.CancelledBy;
 import tn.exploretunisia.commons.audit.AuditRecorder;
 import tn.exploretunisia.commons.error.DomainException;
+import tn.exploretunisia.commons.kafka.FailedEvents;
 import tn.exploretunisia.testsupport.AuditLogContract;
+import tn.exploretunisia.testsupport.FailedEventsContract;
 import tools.jackson.databind.JsonNode;
 
 import java.time.Duration;
@@ -31,7 +33,7 @@ import static tn.exploretunisia.booking.BookingSamples.PRICE;
 import static tn.exploretunisia.booking.BookingSamples.key;
 
 /** Who may cancel a paid booking, until when, and what is given back. */
-class CancellationIT extends BookingIntegrationTest implements AuditLogContract {
+class CancellationIT extends BookingIntegrationTest implements AuditLogContract, FailedEventsContract {
 
     @Autowired
     private BookingService bookings;
@@ -47,6 +49,14 @@ class CancellationIT extends BookingIntegrationTest implements AuditLogContract 
     private final UUID customer = UUID.randomUUID();
     private final UUID activity = UUID.randomUUID();
     private final UUID provider = UUID.randomUUID();
+
+    @Autowired
+    private FailedEvents failedEvents;
+
+    @Override
+    public FailedEventTools failedEventTools() {
+        return new FailedEventTools(failedEvents, jdbc, "payment.payment.v1");
+    }
 
     @Override
     public Tools auditTools() {

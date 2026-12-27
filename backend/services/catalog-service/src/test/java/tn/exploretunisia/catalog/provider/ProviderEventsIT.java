@@ -6,12 +6,17 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import tn.exploretunisia.catalog.activity.ActivitySamples;
 import tn.exploretunisia.catalog.activity.adapter.in.web.dto.ActivitySummaryResponse;
 import tn.exploretunisia.catalog.activity.application.ActivityEditor;
@@ -28,9 +33,15 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.awaitility.Awaitility.await;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** A suspended provider disappears from the site, whatever the order or number of deliveries. */
 @SpringBootTest
+@AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Tag("integration")
 class ProviderEventsIT {
@@ -53,6 +64,8 @@ class ProviderEventsIT {
     private KafkaTemplate<String, String> kafka;
     @Autowired
     private JdbcClient jdbc;
+    @Autowired
+    private MockMvc http;
 
     private final UUID provider = UUID.randomUUID();
     private UUID activity;
@@ -120,6 +133,37 @@ class ProviderEventsIT {
         kafka.send("identity.provider.v1", provider.toString(),
                 event(UUID.randomUUID(), 1, "SUSPENDED", "Djerba Kayak"));
         await().atMost(Duration.ofSeconds(30)).until(() -> !visible());
+    }
+
+    @Test
+    void aBrokenEventIsStoredWithoutStoppingTheOthersAndAnAdministratorHandlesItLater() throws Exception {
+        kafka.send("identity.provider.v1", provider.toString(), "broken \0 " + provider);
+        kafka.send("identity.provider.v1", provider.toString(), event(UUID.randomUUID(), 1, "ACTIVE", "Djerba Kayak"));
+        await().atMost(Duration.ofSeconds(60)).until(() -> "Djerba Kayak".equals(activities.getPublic(activity).providerName()));
+        UUID id = jdbc.sql("SELECT id FROM failed_event WHERE payload = ? AND status = 'OPEN'").param("broken  " + provider)
+                .query(UUID.class).single();
+
+        String path = "/api/v1/admin/failed-events/catalog-service";
+        RequestPostProcessor admin = jwt().jwt(token -> token.subject(UUID.randomUUID().toString()))
+                .authorities(new SimpleGrantedAuthority("ROLE_ADMIN"));
+        http.perform(get(path + "?size=100").with(admin)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[?(@.id == '" + id + "')].topic").value("identity.provider.v1"));
+        http.perform(post(path + "/" + id + "/retry").with(admin)).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("EVENT_FAILED_AGAIN"));
+
+        // The cause is repaired: here, the event itself.
+        jdbc.sql("UPDATE failed_event SET payload = ? WHERE id = ?")
+                .params(event(UUID.randomUUID(), 2, "SUSPENDED", "Djerba Kayak"), id).update();
+        assertThat(visible()).isTrue();
+        http.perform(post(path + "/" + id + "/retry").with(admin)).andExpect(status().isNoContent());
+        assertThat(visible()).isFalse();
+        http.perform(post(path + "/" + id + "/retry").with(admin)).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("EVENT_ALREADY_CLOSED"));
+        http.perform(post(path + "/" + id + "/give-up").with(admin).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"reason\": \" \"}")).andExpect(status().isBadRequest());
+        http.perform(get("/api/v1/admin/audit-log/catalog-service?target=" + id + "&action=FAILED_EVENT_HANDLED").with(admin))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(1));
+        http.perform(get("/api/v1/admin/audit-log/catalog-service?size=1000").with(admin)).andExpect(status().isBadRequest());
     }
 
     private boolean visible() {

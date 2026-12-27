@@ -73,7 +73,7 @@ public class Notification {
     private Instant nextRetryAt;
 
     /** After this moment the email is old news. */
-    @Column(name = "send_until", updatable = false)
+    @Column(name = "send_until")
     private Instant sendUntil;
 
     @Column(name = "read_at")
@@ -164,6 +164,23 @@ public class Notification {
 
     public void skip(String reason, Instant now) {
         end(NotificationStatus.SKIPPED, reason, now);
+    }
+
+    /** Somebody repaired the reason. A reminder is only worth sending before the outing starts. */
+    public void sendAgain(Duration newsFor, Instant now) {
+        if (status != NotificationStatus.FAILED) {
+            throw new NotificationDomainException("EMAIL_NOT_FAILED", "This email is " + status);
+        }
+        Instant until = type == NotificationType.BOOKING_REMINDER ? details.startAt() : now.plus(newsFor);
+        if (until == null || !now.isBefore(until)) {
+            throw new NotificationDomainException("EMAIL_TOO_OLD", "The outing has started");
+        }
+        this.status = NotificationStatus.PENDING;
+        this.sendUntil = until;
+        this.retryCount = 0;
+        this.nextRetryAt = now;
+        this.failureReason = null;
+        this.updatedAt = now;
     }
 
     private void end(NotificationStatus end, String reason, Instant now) {

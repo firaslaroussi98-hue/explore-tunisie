@@ -9,8 +9,10 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import org.springframework.transaction.IllegalTransactionStateException;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
+import tn.exploretunisia.commons.audit.AuditLog;
 import tn.exploretunisia.commons.audit.AuditRecorder;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -53,5 +55,30 @@ public interface AuditLogContract {
             assertThatThrownBy(() -> tools.jdbc().sql(change).update()).as(change)
                     .isInstanceOf(DataAccessException.class).hasMessageContaining("append-only");
         }
+    }
+
+    @Test
+    default void theAuditLogIsFoundByPersonActionTargetAndTime() {
+        Tools tools = auditTools();
+        AuditLog log = new AuditLog(tools.jdbc());
+        UUID moderator = UUID.randomUUID();
+        List<String> targets = List.of(UUID.randomUUID().toString(), UUID.randomUUID().toString());
+        signIn(moderator);
+        try {
+            targets.forEach(target -> new TransactionTemplate(tools.transactions()).executeWithoutResult(status ->
+                    tools.audit().record("TEST_" + targets.indexOf(target), "Test", target, null)));
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
+        Instant now = Instant.now();
+        assertThat(log.find(new AuditLog.Filter(moderator, null, null, null, null), 0, 10).items())
+                .extracting(AuditLog.Entry::targetId).containsExactly(targets.get(1), targets.get(0));
+        assertThat(log.find(new AuditLog.Filter(moderator, null, null, null, null), 1, 1).items())
+                .extracting(AuditLog.Entry::targetId).containsExactly(targets.get(0));
+        assertThat(log.find(new AuditLog.Filter(moderator, "TEST_1", null, null, null), 0, 10).totalElements()).isOne();
+        assertThat(log.find(new AuditLog.Filter(null, null, targets.get(0), now.minusSeconds(3600), now.plusSeconds(3600)), 0, 10)
+                .items()).singleElement().satisfies(entry -> assertThat(entry.actorId()).isEqualTo(moderator));
+        assertThat(log.find(new AuditLog.Filter(moderator, null, null, now.plusSeconds(3600), null), 0, 10).items()).isEmpty();
+        assertThat(log.find(new AuditLog.Filter(moderator, null, null, null, now.minusSeconds(3600)), 0, 10).items()).isEmpty();
     }
 }

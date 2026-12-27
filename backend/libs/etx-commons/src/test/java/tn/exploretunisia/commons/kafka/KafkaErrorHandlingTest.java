@@ -4,7 +4,6 @@ import org.apache.kafka.clients.consumer.Consumer;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataAccessResourceFailureException;
-import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.listener.DefaultErrorHandler;
 import org.springframework.kafka.listener.ListenerExecutionFailedException;
 import org.springframework.kafka.listener.MessageListenerContainer;
@@ -20,27 +19,27 @@ import static org.mockito.Mockito.when;
 /** A broken event must not block the others; an unavailable database must not lose one. */
 class KafkaErrorHandlingTest {
 
-    private final KafkaTemplate<?, ?> kafka = mock();
+    private final FailedEvents failedEvents = mock();
     private final MessageListenerContainer container = mock();
     private final DefaultErrorHandler handler =
-            new KafkaErrorHandlingAutoConfiguration().kafkaErrorHandler(kafka);
+            new KafkaErrorHandlingAutoConfiguration().kafkaErrorHandler(failedEvents);
 
     @Test
     void aBrokenEventIsGivenUpAfterAFewAttempts() {
         failFiveTimes(new IllegalArgumentException("incomplete"));
-        assertThat(sentToTheDeadLetterTopic()).isPositive();
+        assertThat(givenUp()).isPositive();
     }
 
     @Test
     void anEventWaitsAsLongAsTheDatabaseIsUnavailable() {
         failFiveTimes(new CannotCreateTransactionException("down"));
         failFiveTimes(new IllegalStateException(new DataAccessResourceFailureException("down")));
-        assertThat(sentToTheDeadLetterTopic()).isZero();
+        assertThat(givenUp()).isZero();
     }
 
-    private long sentToTheDeadLetterTopic() {
-        return mockingDetails(kafka).getInvocations().stream()
-                .filter(call -> call.getMethod().getName().equals("send")).count();
+    private long givenUp() {
+        return mockingDetails(failedEvents).getInvocations().stream()
+                .filter(call -> call.getMethod().getName().equals("store")).count();
     }
 
     private void failFiveTimes(Exception cause) {

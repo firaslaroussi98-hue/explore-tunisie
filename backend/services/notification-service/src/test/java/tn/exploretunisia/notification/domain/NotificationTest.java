@@ -65,6 +65,25 @@ class NotificationTest {
         assertThat(skipped.getSentAt()).isNull();
     }
 
+    @Test
+    void aFailedEmailIsSentAgainUnlessItsOutingHasStarted() {
+        Notification email = email();
+        assertThatThrownBy(() -> email.sendAgain(Duration.ofHours(48), NOW)).as("still waiting").isInstanceOf(NotificationDomainException.class);
+        email.giveUp("no address", NOW);
+        Instant later = NOW.plus(Duration.ofDays(10));
+        email.sendAgain(Duration.ofHours(48), later);
+        assertThat(email.isPending()).isTrue();
+        assertThat(email.getSendUntil()).isEqualTo(later.plus(Duration.ofHours(48)));
+
+        Instant start = NOW.plus(Duration.ofHours(20));
+        Notification reminder = Notification.email(UUID.randomUUID(), NotificationType.BOOKING_REMINDER, "fr",
+                new NotificationDetails(UUID.randomUUID(), null, null, "Kayak", start, 2, null, null, null), start, NOW);
+        reminder.giveUp("no address", NOW);
+        assertThatThrownBy(() -> reminder.sendAgain(Duration.ofHours(48), start)).isInstanceOf(NotificationDomainException.class);
+        reminder.sendAgain(Duration.ofHours(48), start.minusSeconds(60));
+        assertThat(reminder.getSendUntil()).isEqualTo(start);
+    }
+
     private static Notification email() {
         return Notification.email(UUID.randomUUID(), NotificationType.BOOKING_CONFIRMED, "fr", NotificationDetails.none(),
                 TOO_LATE, NOW);

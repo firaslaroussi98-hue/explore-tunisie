@@ -17,7 +17,9 @@ import tn.exploretunisia.catalog.activity.application.ActivityEditor;
 import tn.exploretunisia.catalog.activity.domain.ActivityDomainException;
 import tn.exploretunisia.catalog.activity.domain.ActivityStatus;
 import tn.exploretunisia.catalog.destination.application.DestinationQueryService;
+import tn.exploretunisia.commons.kafka.FailedEvents;
 import tn.exploretunisia.testsupport.AuditLogContract;
+import tn.exploretunisia.testsupport.FailedEventsContract;
 import tn.exploretunisia.testsupport.TestInfrastructure;
 
 import java.util.List;
@@ -30,7 +32,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @SpringBootTest
 @ActiveProfiles("test")
 @Tag("integration")
-class CatalogStartupIT implements AuditLogContract {
+class CatalogStartupIT implements AuditLogContract, FailedEventsContract {
 
     @DynamicPropertySource
     static void infrastructure(DynamicPropertyRegistry registry) {
@@ -82,6 +84,14 @@ class CatalogStartupIT implements AuditLogContract {
     private AuditRecorder audit;
     @Autowired
     private PlatformTransactionManager transactions;
+
+    @Autowired
+    private FailedEvents failedEvents;
+
+    @Override
+    public FailedEventTools failedEventTools() {
+        return new FailedEventTools(failedEvents, jdbc, "identity.provider.v1");
+    }
 
     @Override
     public Tools auditTools() {
