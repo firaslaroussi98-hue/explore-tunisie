@@ -128,7 +128,7 @@ const parts = {
   'identity-service': async (person) => {
     expect('a page', await page(), 200);
     expect('a booking', await book(person), 201);
-    return () => soon('own profile', () => call('/api/v1/me', { as: person }));
+    return () => soon('own profile', () => call('/api/v1/users/register', { method: 'POST', as: person, body: {} }), 201);
   },
   'review-service': async () => {
     expect('a page', await page(), 200);
