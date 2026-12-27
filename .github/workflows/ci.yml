@@ -27,6 +27,13 @@ jobs:
       # Unit, web and architecture tests, then *IT on real PostgreSQL and Kafka (Testcontainers).
       - run: mvn -B -ntp verify -Dexcluded.groups=
         working-directory: backend
+      # The name and the reason of a failed test on the page of the run, as for the browser tests.
+      - name: Failed tests
+        if: ${{ failure() }}
+        working-directory: backend
+        run: |
+          grep -hA 3 -E '<<< (FAILURE|ERROR)!$' {libs,services}/*/target/{surefire,failsafe}-reports/*.txt 2>/dev/null | grep -v '^Tests run' | cut -c1-600 \
+            | awk '/^--$/ { if (t) print "::error::" t; t = ""; next } { t = t (t ? "%0A" : "") $0 } END { if (t) print "::error::" t }' | head -9
 
   frontend:
     name: Frontend
