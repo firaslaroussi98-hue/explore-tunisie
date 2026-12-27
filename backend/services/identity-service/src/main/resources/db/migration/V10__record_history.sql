@@ -56,8 +56,9 @@ BEGIN
 END;
 $$;
 
+-- By the number of the account, as in the archive and the audit log.
 CREATE TRIGGER user_profile_history AFTER UPDATE OR DELETE ON user_profile
-    FOR EACH ROW EXECUTE FUNCTION keep_history('id', 'email', 'first_name', 'last_name');
+    FOR EACH ROW EXECUTE FUNCTION keep_history('keycloak_user_id', 'email', 'first_name', 'last_name');
 
 CREATE TRIGGER provider_profile_history AFTER UPDATE OR DELETE ON provider_profile
     FOR EACH ROW EXECUTE FUNCTION keep_history('id', 'business_name', 'contact_email', 'phone', 'address', 'registration_number', 'description');

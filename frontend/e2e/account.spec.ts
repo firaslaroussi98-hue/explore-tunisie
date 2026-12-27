@@ -68,6 +68,8 @@ test('a traveler changes their details, closes the account, and a super administ
   await expect(owner.getByRole('article').filter({ hasText: address }).getByText('Amélie Test')).toBeVisible();
   expect(owner.url()).not.toContain('example.test');
   await expectAccessible(owner);
+  const past = await owner.getByRole('article').filter({ hasText: address }).getByRole('link', { name: 'Voir son historique' }).getAttribute('href');
+  const id = new URL(past!, owner.url()).searchParams.get('record');
   await owner.getByRole('button', { name: 'Rétablir' }).click();
   await owner.getByRole('dialog').getByLabel(/^Raison/).fill('Demandé par e-mail');
   await expectAccessible(owner);
@@ -79,7 +81,6 @@ test('a traveler changes their details, closes the account, and a super administ
     await signInOn(page, '/fr/account', address, 'Another-password-2');
     await expect(page.getByLabel('Prénom')).toHaveValue('Amélie', { timeout: 3_000 });
   }).toPass({ timeout: 45_000 });
-  const { id } = await (await page.request.get('/api/v1/me')).json() as { id: string };
   await owner.goto(`/backoffice/fr/admin/audit?area=identity&target=${id}`);
   await expect(owner.getByRole('main').getByRole('heading', { level: 2 })).toHaveText(['Compte rétabli', 'Compte fermé par son titulaire']);
   for (const language of ['fr', 'ar'] as const) {

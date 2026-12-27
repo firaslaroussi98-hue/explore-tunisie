@@ -249,6 +249,8 @@ class AccountClosingIT {
                   FROM user_profile u JOIN provider_profile p ON p.user_profile_id = u.id
                   JOIN provider_application a ON a.provider_profile_id = p.id WHERE u.keycloak_user_id = ?""").param(id)
                 .query(String.class).single()).isEqualTo("-|-");
+        assertThat(jdbc.sql("SELECT DISTINCT table_name FROM record_history WHERE row_id = ?").param(id.toString()).query(String.class).list())
+                .as("the archive opens the history with the number of the account").contains("user_profile");
         assertThat(jdbc.sql("SELECT count(*) FROM record_history WHERE data::text LIKE '%' || ? || '%' OR data::text LIKE '%Amel%'")
                 .param(email).query(Long.class).single()).as("the history never knew the details").isZero();
         assertThat(jdbc.sql("SELECT event_type FROM outbox_event WHERE topic = 'identity.account.v1' AND aggregate_id = ? ORDER BY sequence")
