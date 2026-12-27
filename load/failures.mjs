@@ -165,7 +165,7 @@ for (const part of order) {
   await afterwards?.();
 }
 if (problems.length) {
-  console.error(`\n${problems.length} problems:\n${problems.join('\n')}`);
+  console.error(`\n${problems.length} problems:\n${problems.map((problem) => (process.env.CI ? '::error::' : '') + problem).join('\n')}`);
   process.exit(1);
 }
 console.log('\nEverything was as it should be.');

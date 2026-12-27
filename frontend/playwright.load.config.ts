@@ -4,7 +4,7 @@ import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
   testDir: 'e2e',
   testMatch: 'load.prepare.ts',
-  timeout: 300_000,
-  reporter: 'list',
-  use: { ...devices['Desktop Chrome'], baseURL: process.env.E2E_URL ?? 'http://localhost:8080' },
+  timeout: 600_000,
+  reporter: process.env.CI ? [['list'], ['github']] : 'list',
+  use: { ...devices['Desktop Chrome'], baseURL: process.env.E2E_URL ?? 'http://localhost:8080', actionTimeout: 60_000 },
 });

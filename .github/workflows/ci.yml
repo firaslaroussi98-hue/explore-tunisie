@@ -65,25 +65,31 @@ jobs:
       # See load/README.md. Slower than a real server, so fewer pages a second than the test normally asks for.
       - name: Many people at once
         if: ${{ !cancelled() }}
+        shell: bash
         run: |
-          (cd frontend && npx playwright test -c playwright.load.config.ts)
-          k6() { docker run --rm --network host -v "$PWD/load:/load" -e SITE=http://localhost:8080 grafana/k6:2.4.0 run --quiet "$@"; }
+          (cd frontend && LOAD_PEOPLE=30 npx playwright test -c playwright.load.config.ts)
+          k6() { docker run --rm --network host -v "$PWD/load:/load" -e SITE=http://localhost:8080 grafana/k6:2.4.0 run --quiet "$@" 2>&1 | grep -v level=warning | tee k6.txt || failed="$failed ${*: -1}"
+                 echo "::notice::${*: -1}: $(grep -E '✗|http_req_duration\.|http_req_failed\.|http_reqs\.|neither|booked\.|full\.|level=error' k6.txt | head -12 | tr -s ' ' | paste -sd '|')"; }
           k6 /load/booking-race.js
           k6 -e RATE=20 /load/visit.js
           k6 /load/stress.js
+          test -z "$failed" || { echo "::error::Not good enough:$failed"; exit 1; }
       - name: Each part of the system stops in turn
         if: ${{ !cancelled() }}
         run: |
-          (cd frontend && LOAD_PLACES=100 npx playwright test -c playwright.load.config.ts)
+          (cd frontend && LOAD_PEOPLE=20 LOAD_PLACES=100 npx playwright test -c playwright.load.config.ts)
           node load/failures.mjs
       # Our own images: the system files below our code. The reports show the images of others too, which only they can repair.
       - name: Known vulnerabilities in the images
         if: ${{ !cancelled() }}
+        shell: bash
         run: |
           scan() { docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy:/root/.cache "$TRIVY" image --quiet --scanners vuln --ignore-unfixed "$@"; }
           for image in $(docker compose --profile apps config --images | grep -v explore-tunisia-); do scan --severity HIGH,CRITICAL --format table --table-mode summary "$image"; done
-          for image in $(docker compose --profile apps config --images | grep explore-tunisia-); do scan --exit-code 1 "$image" || failed=1; done
-          exit ${failed:-0}
+          for image in $(docker compose --profile apps config --images | grep explore-tunisia-); do
+            scan --format json "$image" | jq -r --arg image "$image" '[.Results[]? | .Target as $t | .Vulnerabilities[]? | "\(.PkgName) \(.InstalledVersion), repaired in \(.FixedVersion): \(.VulnerabilityID) \(.Severity)"] | unique[] | "::error::\($image): \(.)"' | tee -a found.txt
+          done
+          test ! -s found.txt
         working-directory: infra/docker-compose
       - name: Logs
         if: failure()
