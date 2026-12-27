@@ -12,6 +12,7 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.transaction.PlatformTransactionManager;
 import tn.exploretunisia.commons.audit.AuditRecorder;
+import tn.exploretunisia.commons.history.HistoryLog;
 import tn.exploretunisia.catalog.activity.ActivitySamples;
 import tn.exploretunisia.catalog.activity.application.ActivityEditor;
 import tn.exploretunisia.catalog.activity.domain.ActivityDomainException;
@@ -19,10 +20,12 @@ import tn.exploretunisia.catalog.activity.domain.ActivityStatus;
 import tn.exploretunisia.catalog.destination.application.DestinationQueryService;
 import tn.exploretunisia.commons.kafka.FailedEvents;
 import tn.exploretunisia.testsupport.AuditLogContract;
+import tn.exploretunisia.testsupport.HistoryContract;
 import tn.exploretunisia.testsupport.FailedEventsContract;
 import tn.exploretunisia.testsupport.TestInfrastructure;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -32,7 +35,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @SpringBootTest
 @ActiveProfiles("test")
 @Tag("integration")
-class CatalogStartupIT implements AuditLogContract, FailedEventsContract {
+class CatalogStartupIT implements AuditLogContract, FailedEventsContract, HistoryContract {
 
     @DynamicPropertySource
     static void infrastructure(DynamicPropertyRegistry registry) {
@@ -40,6 +43,8 @@ class CatalogStartupIT implements AuditLogContract, FailedEventsContract {
         TestInfrastructure.kafka(registry);
     }
 
+    @Autowired
+    private HistoryLog historyLog;
     @Autowired
     private JdbcClient jdbc;
 
@@ -91,6 +96,11 @@ class CatalogStartupIT implements AuditLogContract, FailedEventsContract {
     @Override
     public FailedEventTools failedEventTools() {
         return new FailedEventTools(failedEvents, jdbc, "identity.provider.v1");
+    }
+
+    @Override
+    public HistoryTools historyTools() {
+        return new HistoryTools(historyLog, jdbc, transactions, Set.of("provider_copy", "session_copy", "review_copy", "activity_language", "activity_tag", "activity_status_history"));
     }
 
     @Override

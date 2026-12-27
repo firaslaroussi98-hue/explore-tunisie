@@ -13,6 +13,8 @@ spring:
     password: ${IDENTITY_DB_PASSWORD:identity_pw}
 
 etx:
+  history:
+    enabled: true
   keycloak:
     url: ${KEYCLOAK_ADMIN_URL:http://localhost:8081}
     realm: explore-tunisia

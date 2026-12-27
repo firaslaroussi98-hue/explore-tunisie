@@ -20,9 +20,11 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.transaction.PlatformTransactionManager;
 import tn.exploretunisia.commons.audit.AuditRecorder;
+import tn.exploretunisia.commons.history.HistoryLog;
 import tn.exploretunisia.commons.kafka.FailedEvents;
 import tn.exploretunisia.review.review.adapter.in.messaging.BookingEventConsumer;
 import tn.exploretunisia.testsupport.AuditLogContract;
+import tn.exploretunisia.testsupport.HistoryContract;
 import tn.exploretunisia.testsupport.FailedEventsContract;
 import tn.exploretunisia.testsupport.TestInfrastructure;
 import tools.jackson.databind.JsonNode;
@@ -34,6 +36,7 @@ import java.util.Collections;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.Executors;
@@ -52,7 +55,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Tag("integration")
-class ReviewServiceIT implements AuditLogContract, FailedEventsContract {
+class ReviewServiceIT implements AuditLogContract, FailedEventsContract, HistoryContract {
 
     @DynamicPropertySource
     static void infrastructure(DynamicPropertyRegistry registry) {
@@ -60,6 +63,8 @@ class ReviewServiceIT implements AuditLogContract, FailedEventsContract {
         TestInfrastructure.kafka(registry);
     }
 
+    @Autowired
+    private HistoryLog historyLog;
     @Autowired
     private MockMvc http;
     @Autowired
@@ -447,6 +452,11 @@ class ReviewServiceIT implements AuditLogContract, FailedEventsContract {
     @Override
     public FailedEventTools failedEventTools() {
         return new FailedEventTools(failedEvents, jdbc, "booking.booking.v1");
+    }
+
+    @Override
+    public HistoryTools historyTools() {
+        return new HistoryTools(historyLog, jdbc, transactions, Set.of("completed_booking"));
     }
 
     @Override

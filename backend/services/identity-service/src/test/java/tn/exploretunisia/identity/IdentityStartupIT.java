@@ -13,10 +13,13 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.transaction.PlatformTransactionManager;
 import tn.exploretunisia.commons.audit.AuditRecorder;
+import tn.exploretunisia.commons.history.HistoryLog;
 import tn.exploretunisia.identity.user.application.UserService;
 import tn.exploretunisia.testsupport.AuditLogContract;
+import tn.exploretunisia.testsupport.HistoryContract;
 import tn.exploretunisia.testsupport.TestInfrastructure;
 
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CyclicBarrier;
@@ -28,7 +31,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @SpringBootTest
 @ActiveProfiles("test")
 @Tag("integration")
-class IdentityStartupIT implements AuditLogContract {
+class IdentityStartupIT implements AuditLogContract, HistoryContract {
 
     @DynamicPropertySource
     static void infrastructure(DynamicPropertyRegistry registry) {
@@ -36,6 +39,8 @@ class IdentityStartupIT implements AuditLogContract {
         TestInfrastructure.kafka(registry);
     }
 
+    @Autowired
+    private HistoryLog historyLog;
     @Autowired
     private JdbcClient jdbc;
 
@@ -73,6 +78,11 @@ class IdentityStartupIT implements AuditLogContract {
     private AuditRecorder audit;
     @Autowired
     private PlatformTransactionManager transactions;
+
+    @Override
+    public HistoryTools historyTools() {
+        return new HistoryTools(historyLog, jdbc, transactions, Set.of());
+    }
 
     @Override
     public Tools auditTools() {

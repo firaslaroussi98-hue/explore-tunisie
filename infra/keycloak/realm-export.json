@@ -66,12 +66,27 @@
         }
       },
       {
+        "name": "SUPER_ADMIN",
+        "description": "Staff: everything an administrator may do, and the archive. Only given here, by the owner",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "STAFF",
+            "ADMIN"
+          ]
+        }
+      },
+      {
         "name": "SERVICE",
         "description": "Machine-to-machine service account"
       },
       {
         "name": "CONTACT_READER",
         "description": "Only for the account of notification-service: may ask for the address of a user"
+      },
+      {
+        "name": "ACCOUNT_CHECKER",
+        "description": "Only for the account of identity-service: may ask whether something still keeps an account from being closed"
       },
       {
         "name": "default-roles-explore-tunisia",
@@ -207,9 +222,51 @@
           }
         }
       ]
+    },
+    {
+      "clientId": "etx-accounts",
+      "name": "identity-service: asks booking-service and payment-service before an account is closed",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "dev-only-accounts-secret",
+      "protocol": "openid-connect",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "audience of the services",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "explore-tunisia-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
     }
   ],
   "users": [
+    {
+      "username": "superadmin1",
+      "enabled": true,
+      "email": "superadmin1@example.tn",
+      "emailVerified": true,
+      "firstName": "Superadmin",
+      "lastName": "One",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "dev-password",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "SUPER_ADMIN"
+      ]
+    },
     {
       "username": "admin1",
       "enabled": true,
@@ -337,6 +394,14 @@
       "serviceAccountClientId": "etx-notification",
       "realmRoles": [
         "CONTACT_READER"
+      ]
+    },
+    {
+      "username": "service-account-etx-accounts",
+      "enabled": true,
+      "serviceAccountClientId": "etx-accounts",
+      "realmRoles": [
+        "ACCOUNT_CHECKER"
       ]
     },
     {

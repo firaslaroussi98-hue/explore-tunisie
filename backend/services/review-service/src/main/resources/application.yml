@@ -13,5 +13,7 @@ spring:
     password: ${REVIEW_DB_PASSWORD:review_pw}
 
 etx:
+  history:
+    enabled: true
   review:
     open-for: P30D # after the end of the session

@@ -14,15 +14,18 @@ import tn.exploretunisia.booking.booking.application.BookingService.SupportRefun
 import tn.exploretunisia.booking.booking.domain.BookingStatus;
 import tn.exploretunisia.booking.booking.domain.CancelledBy;
 import tn.exploretunisia.commons.audit.AuditRecorder;
+import tn.exploretunisia.commons.history.HistoryLog;
 import tn.exploretunisia.commons.error.DomainException;
 import tn.exploretunisia.commons.kafka.FailedEvents;
 import tn.exploretunisia.testsupport.AuditLogContract;
+import tn.exploretunisia.testsupport.HistoryContract;
 import tn.exploretunisia.testsupport.FailedEventsContract;
 import tools.jackson.databind.JsonNode;
 
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.Executors;
@@ -33,8 +36,10 @@ import static tn.exploretunisia.booking.BookingSamples.PRICE;
 import static tn.exploretunisia.booking.BookingSamples.key;
 
 /** Who may cancel a paid booking, until when, and what is given back. */
-class CancellationIT extends BookingIntegrationTest implements AuditLogContract, FailedEventsContract {
+class CancellationIT extends BookingIntegrationTest implements AuditLogContract, FailedEventsContract, HistoryContract {
 
+    @Autowired
+    private HistoryLog historyLog;
     @Autowired
     private BookingService bookings;
     @Autowired
@@ -56,6 +61,11 @@ class CancellationIT extends BookingIntegrationTest implements AuditLogContract,
     @Override
     public FailedEventTools failedEventTools() {
         return new FailedEventTools(failedEvents, jdbc, "payment.payment.v1");
+    }
+
+    @Override
+    public HistoryTools historyTools() {
+        return new HistoryTools(historyLog, jdbc, transactions, Set.of("activity_copy", "provider_copy", "booking_status_history"));
     }
 
     @Override
