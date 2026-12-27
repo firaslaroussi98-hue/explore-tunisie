@@ -198,6 +198,56 @@
         }
       }
     },
+    "/api/v1/me/closure": {
+      "get": {
+        "tags": [
+          "Closing the own account"
+        ],
+        "summary": "Whether the caller can close the account now",
+        "operationId": "look",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClosureResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Closing the own account"
+        ],
+        "summary": "Close the caller's account. It is archived, and its personal details are erased when that time is over",
+        "operationId": "close",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloseAccountRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClosedResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/users/{id}/unblock": {
       "post": {
         "tags": [
@@ -614,6 +664,72 @@
         }
       }
     },
+    "/api/v1/admin/archive/accounts/{id}/restore": {
+      "post": {
+        "tags": [
+          "Archive (super administrator)"
+        ],
+        "summary": "Remove the end of an account: the person can sign in again and their reviews come back",
+        "operationId": "restore",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RestoreAccountRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/archive/accounts/find": {
+      "post": {
+        "tags": [
+          "Archive (super administrator)"
+        ],
+        "summary": "Find a closed account by its whole email address",
+        "operationId": "find_1",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FindArchivedRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArchivedAccountResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/provider/profile": {
       "get": {
         "tags": [
@@ -869,6 +985,96 @@
         }
       }
     },
+    "/api/v1/admin/history/identity-service": {
+      "get": {
+        "tags": [
+          "History (super administrator)"
+        ],
+        "summary": "Earlier versions of the records of this service, newest first; both dates are included, in Tunisian time",
+        "operationId": "find_2",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "record",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "actor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0,
+              "maximum": 100000,
+              "minimum": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageResponseVersion"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/failed-events/identity-service": {
       "get": {
         "tags": [
@@ -922,7 +1128,7 @@
           "Audit log (admin)"
         ],
         "summary": "What staff did in this service, newest first; both dates are included, in Tunisian time",
-        "operationId": "find_1",
+        "operationId": "find_3",
         "parameters": [
           {
             "name": "actor",
@@ -999,6 +1205,53 @@
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/PageResponseEntry"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/archive/accounts": {
+      "get": {
+        "tags": [
+          "Archive (super administrator)"
+        ],
+        "summary": "Closed accounts, the latest first",
+        "operationId": "list_1",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0,
+              "maximum": 100000,
+              "minimum": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageResponseArchivedAccountResponse"
                 }
               }
             }
@@ -1225,12 +1478,14 @@
           "firstName": {
             "type": "string",
             "maxLength": 100,
-            "minLength": 0
+            "minLength": 0,
+            "pattern": "[^<>&\"$%!#?§;*~/\\\\|^=\\[\\]{}()\\p{Cntrl}]*"
           },
           "lastName": {
             "type": "string",
             "maxLength": 100,
-            "minLength": 0
+            "minLength": 0,
+            "pattern": "[^<>&\"$%!#?§;*~/\\\\|^=\\[\\]{}()\\p{Cntrl}]*"
           },
           "language": {
             "type": "string",
@@ -1315,6 +1570,27 @@
           }
         }
       },
+      "CloseAccountRequest": {
+        "type": "object",
+        "properties": {
+          "language": {
+            "type": "string",
+            "pattern": "fr|ar|en"
+          }
+        },
+        "required": [
+          "language"
+        ]
+      },
+      "ClosedResponse": {
+        "type": "object",
+        "properties": {
+          "restorableUntil": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "BlockRequest": {
         "type": "object",
         "properties": {
@@ -1355,6 +1631,9 @@
             "type": "boolean"
           },
           "blocked": {
+            "type": "boolean"
+          },
+          "closed": {
             "type": "boolean"
           },
           "changing": {
@@ -1472,6 +1751,67 @@
           "reason"
         ]
       },
+      "RestoreAccountRequest": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "FindArchivedRequest": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 254,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "email"
+        ]
+      },
+      "ArchivedAccountResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string"
+          },
+          "firstName": {
+            "type": "string"
+          },
+          "lastName": {
+            "type": "string"
+          },
+          "validFrom": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "validTo": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "restorableUntil": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "erasedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "UpdateProviderRequest": {
         "type": "object",
         "properties": {
@@ -1507,12 +1847,14 @@
           "firstName": {
             "type": "string",
             "maxLength": 100,
-            "minLength": 0
+            "minLength": 0,
+            "pattern": "[^<>&\"$%!#?§;*~/\\\\|^=\\[\\]{}()\\p{Cntrl}]*"
           },
           "lastName": {
             "type": "string",
             "maxLength": 100,
-            "minLength": 0
+            "minLength": 0,
+            "pattern": "[^<>&\"$%!#?§;*~/\\\\|^=\\[\\]{}()\\p{Cntrl}]*"
           },
           "language": {
             "type": "string",
@@ -1534,6 +1876,33 @@
             "type": "string"
           },
           "memberSince": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ClosureResponse": {
+        "type": "object",
+        "properties": {
+          "obstacles": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "STAFF",
+                "PROVIDER",
+                "APPLICATION",
+                "UPCOMING_BOOKING",
+                "WAITING_FOR_PAYMENT",
+                "OPEN_REFUND"
+              ]
+            },
+            "uniqueItems": true
+          },
+          "freshLogin": {
+            "type": "boolean"
+          },
+          "restorableUntil": {
             "type": "string",
             "format": "date-time"
           }
@@ -1566,6 +1935,72 @@
           },
           "hasNext": {
             "type": "boolean"
+          }
+        }
+      },
+      "PageResponseVersion": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Version"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hasNext": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Version": {
+        "type": "object",
+        "properties": {
+          "table": {
+            "type": "string"
+          },
+          "recordId": {
+            "type": "string"
+          },
+          "operation": {
+            "type": "string"
+          },
+          "validFrom": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "validTo": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "changedBy": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "changed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": {}
           }
         }
       },
@@ -1664,6 +2099,36 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/Entry"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hasNext": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PageResponseArchivedAccountResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ArchivedAccountResponse"
             }
           },
           "page": {

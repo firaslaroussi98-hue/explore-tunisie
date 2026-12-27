@@ -89,6 +89,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/closure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether the caller can close the account now */
+        get: operations["look"];
+        put?: never;
+        /** Close the caller's account. It is archived, and its personal details are erased when that time is over */
+        post: operations["close"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/users/{id}/unblock": {
         parameters: {
             query?: never;
@@ -276,6 +294,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/archive/accounts/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remove the end of an account: the person can sign in again and their reviews come back */
+        post: operations["restore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/archive/accounts/find": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Find a closed account by its whole email address */
+        post: operations["find_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/provider/profile": {
         parameters: {
             query?: never;
@@ -380,6 +432,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/history/identity-service": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Earlier versions of the records of this service, newest first; both dates are included, in Tunisian time */
+        get: operations["find_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/failed-events/identity-service": {
         parameters: {
             query?: never;
@@ -405,7 +474,24 @@ export interface paths {
             cookie?: never;
         };
         /** What staff did in this service, newest first; both dates are included, in Tunisian time */
-        get: operations["find_1"];
+        get: operations["find_3"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/archive/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Closed accounts, the latest first */
+        get: operations["list_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -525,6 +611,13 @@ export interface components {
             /** Format: date-time */
             expiresAt?: string;
         };
+        CloseAccountRequest: {
+            language: string;
+        };
+        ClosedResponse: {
+            /** Format: date-time */
+            restorableUntil?: string;
+        };
         BlockRequest: {
             reason: string;
         };
@@ -538,6 +631,7 @@ export interface components {
             roles?: string[];
             staff?: boolean;
             blocked?: boolean;
+            closed?: boolean;
             changing?: boolean;
             provider?: components["schemas"]["Provider"];
         };
@@ -576,6 +670,28 @@ export interface components {
         GiveUpRequest: {
             reason: string;
         };
+        RestoreAccountRequest: {
+            reason: string;
+        };
+        FindArchivedRequest: {
+            /** Format: email */
+            email: string;
+        };
+        ArchivedAccountResponse: {
+            /** Format: uuid */
+            id?: string;
+            email?: string;
+            firstName?: string;
+            lastName?: string;
+            /** Format: date-time */
+            validFrom?: string;
+            /** Format: date-time */
+            validTo?: string;
+            /** Format: date-time */
+            restorableUntil?: string;
+            /** Format: date-time */
+            erasedAt?: string;
+        };
         UpdateProviderRequest: {
             businessName?: string;
             /** Format: email */
@@ -597,6 +713,12 @@ export interface components {
             /** Format: date-time */
             memberSince?: string;
         };
+        ClosureResponse: {
+            obstacles?: ("STAFF" | "PROVIDER" | "APPLICATION" | "UPCOMING_BOOKING" | "WAITING_FOR_PAYMENT" | "OPEN_REFUND")[];
+            freshLogin?: boolean;
+            /** Format: date-time */
+            restorableUntil?: string;
+        };
         PageResponseApplicationResponse: {
             items?: components["schemas"]["ApplicationResponse"][];
             /** Format: int32 */
@@ -608,6 +730,33 @@ export interface components {
             /** Format: int32 */
             totalPages?: number;
             hasNext?: boolean;
+        };
+        PageResponseVersion: {
+            items?: components["schemas"]["Version"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
+            hasNext?: boolean;
+        };
+        Version: {
+            table?: string;
+            recordId?: string;
+            operation?: string;
+            /** Format: date-time */
+            validFrom?: string;
+            /** Format: date-time */
+            validTo?: string;
+            /** Format: uuid */
+            changedBy?: string;
+            changed?: string[];
+            data?: {
+                [key: string]: unknown;
+            };
         };
         FailedEvent: {
             /** Format: uuid */
@@ -647,6 +796,18 @@ export interface components {
         };
         PageResponseEntry: {
             items?: components["schemas"]["Entry"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
+            hasNext?: boolean;
+        };
+        PageResponseArchivedAccountResponse: {
+            items?: components["schemas"]["ArchivedAccountResponse"][];
             /** Format: int32 */
             page?: number;
             /** Format: int32 */
@@ -796,6 +957,50 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["DocumentResponse"];
+                };
+            };
+        };
+    };
+    look: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ClosureResponse"];
+                };
+            };
+        };
+    };
+    close: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloseAccountRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ClosedResponse"];
                 };
             };
         };
@@ -1069,6 +1274,54 @@ export interface operations {
             };
         };
     };
+    restore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RestoreAccountRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    find_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FindArchivedRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ArchivedAccountResponse"];
+                };
+            };
+        };
+    };
     getProfile: {
         parameters: {
             query?: never;
@@ -1247,6 +1500,34 @@ export interface operations {
             };
         };
     };
+    find_2: {
+        parameters: {
+            query?: {
+                table?: string;
+                record?: string;
+                actor?: string;
+                from?: string;
+                to?: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseVersion"];
+                };
+            };
+        };
+    };
     waiting: {
         parameters: {
             query?: {
@@ -1270,7 +1551,7 @@ export interface operations {
             };
         };
     };
-    find_1: {
+    find_3: {
         parameters: {
             query?: {
                 actor?: string;
@@ -1294,6 +1575,29 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PageResponseEntry"];
+                };
+            };
+        };
+    };
+    list_1: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseArchivedAccountResponse"];
                 };
             };
         };

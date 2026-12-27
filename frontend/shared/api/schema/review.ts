@@ -136,6 +136,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/archive/reviews/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Bring a review back as it was */
+        post: operations["restore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/providers/{providerId}/reviews": {
         parameters: {
             query?: never;
@@ -179,6 +196,40 @@ export interface paths {
         };
         /** List the published reviews of the caller's activities, newest first */
         get: operations["list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/provider/reviews/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My rating, and how many reviews wait for my answer */
+        get: operations["overview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/provider/reviews/months": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ratings by the month of the outing. At most 24 months; those without reviews are left out. */
+        get: operations["months"];
         put?: never;
         post?: never;
         delete?: never;
@@ -272,6 +323,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/history/review-service": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Earlier versions of the records of this service, newest first; both dates are included, in Tunisian time */
+        get: operations["find"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/failed-events/review-service": {
         parameters: {
             query?: never;
@@ -297,7 +365,24 @@ export interface paths {
             cookie?: never;
         };
         /** What staff did in this service, newest first; both dates are included, in Tunisian time */
-        get: operations["find"];
+        get: operations["find_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/archive/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Reviews that left the site, the latest first */
+        get: operations["list_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -350,7 +435,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Delete the caller's review for good */
+        /** Take the caller's review off the site. It stays in the archive for a while, see etx.archive.keep-for */
         delete: operations["delete"];
         options?: never;
         head?: never;
@@ -453,6 +538,9 @@ export interface components {
         GiveUpRequest: {
             reason: string;
         };
+        RestoreReviewRequest: {
+            reason: string;
+        };
         PageResponsePublicReviewResponse: {
             items?: components["schemas"]["PublicReviewResponse"][];
             /** Format: int32 */
@@ -495,6 +583,24 @@ export interface components {
             totalPages?: number;
             hasNext?: boolean;
         };
+        ReviewOverviewResponse: {
+            /** Format: int64 */
+            unanswered?: number;
+            /** Format: double */
+            averageRating?: number;
+            /** Format: int64 */
+            totalReviews?: number;
+        };
+        Month: {
+            month?: string;
+            /** Format: int64 */
+            reviews?: number;
+            /** Format: double */
+            averageRating?: number;
+        };
+        ReviewMonthsResponse: {
+            months?: components["schemas"]["Month"][];
+        };
         PageResponseMyReviewResponse: {
             items?: components["schemas"]["MyReviewResponse"][];
             /** Format: int32 */
@@ -527,6 +633,33 @@ export interface components {
             /** Format: int32 */
             totalPages?: number;
             hasNext?: boolean;
+        };
+        PageResponseVersion: {
+            items?: components["schemas"]["Version"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
+            hasNext?: boolean;
+        };
+        Version: {
+            table?: string;
+            recordId?: string;
+            operation?: string;
+            /** Format: date-time */
+            validFrom?: string;
+            /** Format: date-time */
+            validTo?: string;
+            /** Format: uuid */
+            changedBy?: string;
+            changed?: string[];
+            data?: {
+                [key: string]: unknown;
+            };
         };
         FailedEvent: {
             /** Format: uuid */
@@ -566,6 +699,43 @@ export interface components {
         };
         PageResponseEntry: {
             items?: components["schemas"]["Entry"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
+            hasNext?: boolean;
+        };
+        ArchivedReviewResponse: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            accountId?: string;
+            /** Format: uuid */
+            activityId?: string;
+            activityTitle?: string;
+            /** Format: int32 */
+            rating?: number;
+            comment?: string;
+            reply?: string;
+            /** @enum {string} */
+            status?: "PENDING" | "APPROVED" | "REJECTED" | "DELETED";
+            /** @enum {string} */
+            endedBy?: "AUTHOR" | "ACCOUNT";
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            validTo?: string;
+            /** Format: date-time */
+            restorableUntil?: string;
+            /** Format: date-time */
+            erasedAt?: string;
+        };
+        PageResponseArchivedReviewResponse: {
+            items?: components["schemas"]["ArchivedReviewResponse"][];
             /** Format: int32 */
             page?: number;
             /** Format: int32 */
@@ -781,6 +951,30 @@ export interface operations {
             };
         };
     };
+    restore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RestoreReviewRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     listForProvider: {
         parameters: {
             query?: {
@@ -847,6 +1041,49 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PageResponseProviderReviewResponse"];
+                };
+            };
+        };
+    };
+    overview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReviewOverviewResponse"];
+                };
+            };
+        };
+    };
+    months: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReviewMonthsResponse"];
                 };
             };
         };
@@ -965,6 +1202,34 @@ export interface operations {
             };
         };
     };
+    find: {
+        parameters: {
+            query?: {
+                table?: string;
+                record?: string;
+                actor?: string;
+                from?: string;
+                to?: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseVersion"];
+                };
+            };
+        };
+    };
     waiting: {
         parameters: {
             query?: {
@@ -988,7 +1253,7 @@ export interface operations {
             };
         };
     };
-    find: {
+    find_1: {
         parameters: {
             query?: {
                 actor?: string;
@@ -1012,6 +1277,29 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PageResponseEntry"];
+                };
+            };
+        };
+    };
+    list_1: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseArchivedReviewResponse"];
                 };
             };
         };

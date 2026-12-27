@@ -8,16 +8,18 @@ import { Loaded } from './Loaded';
 interface Props<T> {
   query: UseQueryResult<Page<T>>;
   empty: string;
+  /** For items without a number of their own. */
+  keyOf?: (item: T) => string;
   children: (item: T) => ReactNode;
 }
 
-export function List<T extends { id: string }>({ query, empty, children }: Props<T>) {
+export function List<T extends object>({ query, empty, keyOf = (item) => (item as { id: string }).id, children }: Props<T>) {
   return (
     <Loaded query={query}>
       {(page) => (page.items.length === 0 ? <Notice>{empty}</Notice> : (
         <>
           <ul className="divide-y divide-line border-y border-line">
-            {page.items.map((item) => <li key={item.id} className="py-4">{children(item)}</li>)}
+            {page.items.map((item) => <li key={keyOf(item)} className="py-4">{children(item)}</li>)}
           </ul>
           <Pager page={page.page} totalPages={page.totalPages} />
         </>

@@ -93,7 +93,7 @@
         "tags": [
           "Destinations (admin)"
         ],
-        "summary": "Change, order, hide or show a destination",
+        "summary": "Change or order a destination, and say from when until when it counts",
         "operationId": "update",
         "parameters": [
           {
@@ -135,7 +135,7 @@
         "tags": [
           "Categories (admin)"
         ],
-        "summary": "Change, order, hide or show a category",
+        "summary": "Change or order a category, and say from when until when it counts",
         "operationId": "update_1",
         "parameters": [
           {
@@ -560,7 +560,7 @@
         "tags": [
           "Destinations (admin)"
         ],
-        "summary": "All destinations, also the hidden ones",
+        "summary": "All destinations that have not ended, also those that begin later",
         "operationId": "list_1",
         "responses": {
           "200": {
@@ -613,7 +613,7 @@
         "tags": [
           "Categories (admin)"
         ],
-        "summary": "All categories, also the hidden ones",
+        "summary": "All categories that have not ended, also those that begin later",
         "operationId": "list_2",
         "responses": {
           "200": {
@@ -657,6 +657,76 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/archive/destinations/{id}/restore": {
+      "post": {
+        "tags": [
+          "Archive (super administrator)"
+        ],
+        "summary": "Remove the end of a destination: it counts again",
+        "operationId": "restoreDestination",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RestoreRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/archive/categories/{id}/restore": {
+      "post": {
+        "tags": [
+          "Archive (super administrator)"
+        ],
+        "summary": "Remove the end of a category: it counts again",
+        "operationId": "restoreCategory",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RestoreRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
           }
         }
       }
@@ -898,6 +968,96 @@
         }
       }
     },
+    "/api/v1/admin/history/catalog-service": {
+      "get": {
+        "tags": [
+          "History (super administrator)"
+        ],
+        "summary": "Earlier versions of the records of this service, newest first; both dates are included, in Tunisian time",
+        "operationId": "find",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "record",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "actor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0,
+              "maximum": 100000,
+              "minimum": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageResponseVersion"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/failed-events/catalog-service": {
       "get": {
         "tags": [
@@ -951,7 +1111,7 @@
           "Audit log (admin)"
         ],
         "summary": "What staff did in this service, newest first; both dates are included, in Tunisian time",
-        "operationId": "find",
+        "operationId": "find_1",
         "parameters": [
           {
             "name": "actor",
@@ -1028,6 +1188,54 @@
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/PageResponseEntry"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/archive/destinations": {
+      "get": {
+        "tags": [
+          "Archive (super administrator)"
+        ],
+        "summary": "Destinations that have ended, the latest first",
+        "operationId": "destinations",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ArchivedResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/archive/categories": {
+      "get": {
+        "tags": [
+          "Archive (super administrator)"
+        ],
+        "summary": "Categories that have ended, the latest first",
+        "operationId": "categories",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ArchivedResponse"
+                  }
                 }
               }
             }
@@ -1762,12 +1970,18 @@
             "maximum": 100000,
             "minimum": 0
           },
-          "active": {
-            "type": "boolean"
+          "validFrom": {
+            "type": "string",
+            "format": "date",
+            "description": "The first day; empty for today"
+          },
+          "validTo": {
+            "type": "string",
+            "format": "date",
+            "description": "The first day on which it no longer counts; empty for no end"
           }
         },
         "required": [
-          "active",
           "nameAr",
           "nameEn",
           "nameFr",
@@ -1834,8 +2048,13 @@
             "type": "integer",
             "format": "int32"
           },
-          "active": {
-            "type": "boolean"
+          "validFrom": {
+            "type": "string",
+            "format": "date"
+          },
+          "validTo": {
+            "type": "string",
+            "format": "date"
           },
           "publishedActivities": {
             "type": "integer",
@@ -1874,12 +2093,18 @@
             "maximum": 100000,
             "minimum": 0
           },
-          "active": {
-            "type": "boolean"
+          "validFrom": {
+            "type": "string",
+            "format": "date",
+            "description": "The first day; empty for today"
+          },
+          "validTo": {
+            "type": "string",
+            "format": "date",
+            "description": "The first day on which it no longer counts; empty for no end"
           }
         },
         "required": [
-          "active",
           "nameAr",
           "nameEn",
           "nameFr",
@@ -1925,8 +2150,13 @@
             "type": "integer",
             "format": "int32"
           },
-          "active": {
-            "type": "boolean"
+          "validFrom": {
+            "type": "string",
+            "format": "date"
+          },
+          "validTo": {
+            "type": "string",
+            "format": "date"
           },
           "publishedActivities": {
             "type": "integer",
@@ -2037,6 +2267,19 @@
         "required": [
           "code",
           "content"
+        ]
+      },
+      "RestoreRequest": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "reason"
         ]
       },
       "ReasonRequest": {
@@ -2223,6 +2466,72 @@
           }
         }
       },
+      "PageResponseVersion": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Version"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hasNext": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Version": {
+        "type": "object",
+        "properties": {
+          "table": {
+            "type": "string"
+          },
+          "recordId": {
+            "type": "string"
+          },
+          "operation": {
+            "type": "string"
+          },
+          "validFrom": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "validTo": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "changedBy": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "changed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": {}
+          }
+        }
+      },
       "FailedEvent": {
         "type": "object",
         "properties": {
@@ -2338,6 +2647,35 @@
           },
           "hasNext": {
             "type": "boolean"
+          }
+        }
+      },
+      "ArchivedResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "address": {
+            "type": "string"
+          },
+          "nameFr": {
+            "type": "string"
+          },
+          "nameAr": {
+            "type": "string"
+          },
+          "nameEn": {
+            "type": "string"
+          },
+          "validFrom": {
+            "type": "string",
+            "format": "date"
+          },
+          "validTo": {
+            "type": "string",
+            "format": "date"
           }
         }
       },

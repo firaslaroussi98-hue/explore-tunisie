@@ -47,6 +47,15 @@ export type CreateSession = Booking['schemas']['CreateScheduleRequest'];
 export type ProviderBooking = With<Booking['schemas']['ProviderBookingResponse'],
   'id' | 'scheduleId' | 'activityTitle' | 'status' | 'sessionStartAt' | 'sessionEndAt' | 'adults' | 'children' | 'participantsCount'
   | 'totalAmount' | 'totalCurrency' | 'createdAt'>;
+/** What a provider sees first. */
+export type BookingsOverview = { next: ProviderSession[]; attendance: Required<Booking['schemas']['Unmarked']>[] };
+export type ReviewsOverview = With<Review['schemas']['ReviewOverviewResponse'], 'unanswered' | 'totalReviews'>;
+/** By the month of the outing. A month without anything is left out. */
+export type BookingMonth = Required<Booking['schemas']['Month']>;
+export type EarningsMonth = Required<Pay['schemas']['Month']>;
+export type ReviewMonth = Required<Review['schemas']['Month']>;
+/** Support only: people paid for a date whose activity or provider is suspended. */
+export type SuspendedDate = Required<Booking['schemas']['Endangered']>;
 export type Payment = Omit<With<Pay['schemas']['PaymentResponse'], 'id' | 'amount' | 'currency' | 'status' | 'available'>, 'refunds'>
   & { refunds: With<Pay['schemas']['Returned'], 'amount' | 'currency' | 'reason' | 'requestedAt'>[] };
 /** Finance only. Neither says who paid. */
@@ -91,11 +100,21 @@ export type DocumentUpload = Required<Identity['schemas']['UploadResponse']> & {
 export type AuditEntry = With<Identity['schemas']['Entry'], 'id' | 'occurredAt' | 'action' | 'targetType' | 'targetId'>;
 export type FailedEvent = With<Identity['schemas']['FailedEvent'], 'id' | 'topic' | 'payload' | 'error' | 'attempts' | 'failedAt'>;
 export type FailedEmail = With<Notification['schemas']['FailedEmailResponse'], 'id' | 'recipientId' | 'type' | 'attempts' | 'createdAt'>;
-export type ManagedCategory = Required<Catalog['schemas']['AdminCategoryResponse']>;
+export type ManagedCategory = With<Catalog['schemas']['AdminCategoryResponse'], 'id' | 'code' | 'nameFr' | 'nameAr' | 'nameEn' | 'sortOrder'
+  | 'validFrom' | 'publishedActivities' | 'version'>;
 export type ManagedDestination = With<Catalog['schemas']['AdminDestinationResponse'], 'id' | 'slug' | 'nameFr' | 'nameAr' | 'nameEn'
-  | 'summaryFr' | 'summaryAr' | 'summaryEn' | 'sortOrder' | 'active' | 'publishedActivities' | 'version'>;
-export type Account = Omit<With<Identity['schemas']['AccountResponse'], 'id' | 'emailVerified' | 'roles' | 'staff' | 'blocked' | 'changing'>, 'provider'>
+  | 'summaryFr' | 'summaryAr' | 'summaryEn' | 'sortOrder' | 'validFrom' | 'publishedActivities' | 'version'>;
+export type Account = Omit<With<Identity['schemas']['AccountResponse'], 'id' | 'emailVerified' | 'roles' | 'staff' | 'blocked' | 'closed' | 'changing'>, 'provider'>
   & { provider?: Required<Identity['schemas']['Provider']> };
+
+/** Super administrators only: what has ended, and every earlier version of a record. */
+export type ArchivedAccount = With<Identity['schemas']['ArchivedAccountResponse'], 'id' | 'validTo' | 'restorableUntil'>;
+export type ArchivedReview = With<Review['schemas']['ArchivedReviewResponse'], 'id' | 'activityId' | 'rating' | 'endedBy' | 'validTo' | 'restorableUntil'>;
+export type ArchivedChoice = Required<Catalog['schemas']['ArchivedResponse']>;
+export type RecordVersion = With<Identity['schemas']['Version'], 'table' | 'recordId' | 'operation' | 'validTo' | 'changed' | 'data'>;
+
+export type Profile = With<Identity['schemas']['UserProfileResponse'], 'id'>;
+export type Closure = With<Identity['schemas']['ClosureResponse'], 'obstacles' | 'freshLogin' | 'restorableUntil'>;
 
 export interface Page<T> {
   items: T[];

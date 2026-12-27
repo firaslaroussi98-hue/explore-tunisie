@@ -5,13 +5,16 @@ import { Start } from './pages/Start';
 import { ActivitiesPage } from './pages/ActivitiesPage';
 import { ActivityPage, NewActivityPage } from './pages/ActivityPage';
 import { ApplicationPage } from './pages/ApplicationPage';
+import { ArchivePage } from './pages/ArchivePage';
 import { AuditPage } from './pages/AuditPage';
 import { BookingsPage } from './pages/BookingsPage';
 import { EarningsPage } from './pages/EarningsPage';
 import { FailuresPage } from './pages/FailuresPage';
+import { HistoryPage } from './pages/HistoryPage';
 import { CategoriesPage, DestinationsPage } from './pages/ManagedPage';
 import { NewSessionPage } from './pages/NewSessionPage';
 import { NotificationsPage } from './pages/NotificationsPage';
+import { OverviewPage } from './pages/OverviewPage';
 import { PaymentsPage } from './pages/PaymentsPage';
 import { PayoutPage } from './pages/PayoutPage';
 import { PayoutsPage } from './pages/PayoutsPage';
@@ -26,6 +29,7 @@ import { SessionsPage } from './pages/SessionsPage';
 import { StaffActivitiesPage } from './pages/StaffActivitiesPage';
 import { StaffApplicationsPage } from './pages/StaffApplicationsPage';
 import { SupportPage } from './pages/SupportPage';
+import { SuspendedDatesPage } from './pages/SuspendedDatesPage';
 import { UsersPage } from './pages/UsersPage';
 import { Allowed } from './components/Allowed';
 
@@ -34,6 +38,7 @@ const MODERATION = ['MODERATOR', 'ADMIN'];
 const FINANCE = ['FINANCE', 'ADMIN'];
 const SUPPORT = ['SUPPORT', 'ADMIN'];
 const ADMIN = ['ADMIN'];
+const SUPER_ADMIN = ['SUPER_ADMIN'];
 
 /** The roles only decide what is shown. The services check every call again. */
 export const routes: RouteObject[] = [
@@ -48,6 +53,7 @@ export const routes: RouteObject[] = [
       {
         element: <Allowed roles={PROVIDER} />,
         children: [
+          { path: 'overview', element: <OverviewPage /> },
           { path: 'activities', element: <ActivitiesPage /> },
           { path: 'activities/new', element: <NewActivityPage /> },
           { path: 'activities/:id', element: <ActivityPage /> },
@@ -81,7 +87,14 @@ export const routes: RouteObject[] = [
           { path: 'earnings/:id', element: <PayoutPage /> },
         ],
       },
-      { path: 'support', element: <Allowed roles={SUPPORT} />, children: [{ path: 'bookings', element: <SupportPage /> }] },
+      {
+        path: 'support',
+        element: <Allowed roles={SUPPORT} />,
+        children: [
+          { path: 'bookings', element: <SupportPage /> },
+          { path: 'suspended', element: <SuspendedDatesPage /> },
+        ],
+      },
       {
         path: 'admin',
         element: <Allowed roles={ADMIN} />,
@@ -91,6 +104,14 @@ export const routes: RouteObject[] = [
           { path: 'destinations', element: <DestinationsPage /> },
           { path: 'failures', element: <FailuresPage /> },
           { path: 'audit', element: <AuditPage /> },
+        ],
+      },
+      {
+        path: 'super',
+        element: <Allowed roles={SUPER_ADMIN} />,
+        children: [
+          { path: 'archive', element: <ArchivePage /> },
+          { path: 'history', element: <HistoryPage /> },
         ],
       },
       { path: '*', element: <Navigate to=".." relative="path" replace /> },

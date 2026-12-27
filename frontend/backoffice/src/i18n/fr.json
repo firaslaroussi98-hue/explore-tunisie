@@ -27,7 +27,12 @@
     "admin/categories": "Catégories",
     "admin/destinations": "Destinations",
     "admin/failures": "Messages en échec",
-    "admin/audit": "Journal"
+    "admin/audit": "Journal",
+    "overview": "Vue d’ensemble",
+    "account": "Mon compte :",
+    "support/suspended": "Dates suspendues",
+    "super/archive": "Archives",
+    "super/history": "Historique"
   },
   "common": {
     "loading": "Chargement…",
@@ -213,7 +218,8 @@
     },
     "account": {
       "ACTIVE": "Actif",
-      "BLOCKED": "Bloqué"
+      "BLOCKED": "Bloqué",
+      "CLOSED": "Fermé"
     }
   },
   "problem": {
@@ -291,7 +297,13 @@
     "EVENT_ALREADY_CLOSED": "Une décision a déjà été prise sur ce message.",
     "EMAIL_NOT_FAILED": "Cet e-mail n’est plus en échec.",
     "EMAIL_TOO_OLD": "Cet e-mail ne sert plus à rien : la sortie est passée.",
-    "ADDRESS_TAKEN": "Cette adresse de page est déjà utilisée."
+    "ADDRESS_TAKEN": "Cette adresse de page est déjà utilisée, peut-être par un élément des archives.",
+    "RECORD_ENDED": "Cet élément est terminé et se trouve dans les archives. Seul un super administrateur peut le rétablir.",
+    "NOT_ENDED": "Cet élément n’est plus dans les archives.",
+    "REVIEW_ERASED": "Le texte de cet avis est effacé pour toujours. Il ne peut plus être rétabli.",
+    "ACCOUNT_CLOSED": "Ce compte est fermé. Rétablissez d’abord le compte.",
+    "ACCOUNT_NOT_CLOSED": "Ce compte n’est plus fermé.",
+    "ACCOUNT_ERASED": "Les données de ce compte sont effacées pour toujours. Il ne peut plus être rétabli."
   },
   "activity": {
     "new": "Nouvelle activité",
@@ -392,7 +404,7 @@
     "positionHintNoChart": "Écrivez la position en degrés. Facultatif.",
     "positionOutside": "Cette position est en dehors de la carte de la destination.",
     "positionRemove": "Retirer la position",
-    "hiddenChoice": "Choix actuel, masqué par l’administration"
+    "hiddenChoice": "Choix actuel, retiré par l’administration"
   },
   "sessions": {
     "new": "Ouvrir des dates",
@@ -588,7 +600,12 @@
       "EMAIL_SENT_AGAIN": "E-mail renvoyé",
       "FAILED_EVENT_HANDLED": "Message en échec traité",
       "FAILED_EVENT_FAILED_AGAIN": "Nouvel échec d’un message",
-      "FAILED_EVENT_GIVEN_UP": "Message en échec abandonné"
+      "FAILED_EVENT_GIVEN_UP": "Message en échec abandonné",
+      "ACCOUNT_CLOSED": "Compte fermé par son titulaire",
+      "ACCOUNT_RESTORED": "Compte rétabli",
+      "CATEGORY_RESTORED": "Catégorie rétablie",
+      "DESTINATION_RESTORED": "Destination rétablie",
+      "REVIEW_RESTORED": "Avis rétabli"
     }
   },
   "failures": {
@@ -606,14 +623,13 @@
   },
   "managed": {
     "hint": {
-      "categories": "Rien n’est supprimé : une catégorie dont on n’a plus besoin est masquée.",
-      "destinations": "Rien n’est supprimé : une destination dont on n’a plus besoin est masquée. Les photos et la carte d’une nouvelle destination sont ajoutées par le développeur ; sans elles, sa page est plus simple."
+      "categories": "Rien n’est supprimé : une catégorie dont on n’a plus besoin reçoit une date de fin, puis part dans les archives.",
+      "destinations": "Rien n’est supprimé : une destination dont on n’a plus besoin reçoit une date de fin, puis part dans les archives. Les photos et la carte d’une nouvelle destination sont ajoutées par le développeur ; sans elles, sa page est plus simple."
     },
     "add": {
       "categories": "Ajouter une catégorie",
       "destinations": "Ajouter une destination"
     },
-    "hidden": "Masquée",
     "change": "Modifier",
     "activities": "Activités publiées : {{number}}",
     "address": "Adresse de la page",
@@ -622,10 +638,14 @@
     "summary": "Présentation",
     "region": "Région",
     "order": "Ordre : le plus petit nombre vient en premier",
-    "active": "Visible sur le site",
-    "activeHint": {
-      "categories": "Une catégorie masquée ne peut plus être choisie. Ses activités restent publiées.",
-      "destinations": "Une destination masquée n’a plus de page et ne peut plus être choisie. Ses activités restent publiées."
+    "begins": "À partir du {{date}}",
+    "ends": "Fin le {{date}}",
+    "validFrom": "Valable à partir du",
+    "validTo": "Valable jusqu’au",
+    "datesHint": "Sans date de début, c’est aujourd’hui. Sans date de fin, elle reste sur le site. Le jour de la fin, elle quitte le site dès minuit ; seul un super administrateur peut alors la rétablir.",
+    "endedHint": {
+      "categories": "Une catégorie terminée ne peut plus être choisie. Ses activités restent publiées.",
+      "destinations": "Une destination terminée n’a plus de page et ne peut plus être choisie. Ses activités restent publiées."
     }
   },
   "users": {
@@ -643,7 +663,8 @@
       "MODERATOR": "Modération",
       "SUPPORT": "Assistance",
       "FINANCE": "Finances",
-      "ADMIN": "Administration"
+      "ADMIN": "Administration",
+      "SUPER_ADMIN": "Super administration"
     },
     "providerStatus": {
       "APPLICANT": "candidat",
@@ -656,6 +677,96 @@
     "reason": "Raison, sans donnée personnelle. Gardée dans le journal interne.",
     "blockWarning": "La personne est déconnectée en cinq minutes au plus et ne peut plus se connecter. Ses réservations restent. Un prestataire n’est pas suspendu : faites-le à part.",
     "changing": "Le serveur de connexion applique la décision…",
-    "decisions": "Décisions sur ce compte"
+    "decisions": "Décisions sur ce compte",
+    "closed": "Cette personne a fermé son compte. Il est dans les archives ; seul un super administrateur peut le rétablir."
+  },
+  "suspended": {
+    "hint": "Des voyageurs ont payé ces dates, mais l’activité ou son prestataire est suspendu. Rien n’est annulé automatiquement : ouvrez la date, puis annulez-la ou attendez la fin de la suspension.",
+    "empty": "Aucune date payée n’est concernée.",
+    "ACTIVITY": "Activité suspendue",
+    "PROVIDER": "Prestataire suspendu",
+    "paid": "Payé : {{amount}}",
+    "open": "Ouvrir une réservation de cette date"
+  },
+  "archive": {
+    "hint": "Ce qui est terminé n’est plus visible sur le site, mais reste ici. Le rétablir enlève la date de fin. Chaque rétablissement est noté dans le journal, avec votre nom de compte et la raison.",
+    "kinds": "Contenu des archives",
+    "kind": {
+      "accounts": "Comptes",
+      "reviews": "Avis",
+      "categories": "Catégories",
+      "destinations": "Destinations"
+    },
+    "empty": "Rien dans les archives.",
+    "email": "E-mail complet du compte fermé",
+    "showAll": "Tous les comptes fermés",
+    "erasedAccount": "Compte sans données personnelles",
+    "ended": "Fin : {{date}}",
+    "until": "peut être rétabli jusqu’au {{date}}",
+    "erased": "données personnelles effacées le {{date}}",
+    "endedBy": {
+      "AUTHOR": "retiré par son auteur",
+      "ACCOUNT": "archivé avec le compte de son auteur"
+    },
+    "restore": "Rétablir",
+    "effect": {
+      "accounts": "En une minute environ, la personne pourra se reconnecter et ses avis archivés avec le compte reviennent.",
+      "reviews": "L’avis revient avec le statut qu’il avait. S’il était publié, tout le monde peut de nouveau le lire.",
+      "categories": "La catégorie revient sur le site et peut de nouveau être choisie.",
+      "destinations": "La destination revient sur le site et peut de nouveau être choisie."
+    },
+    "history": "Voir son historique"
+  },
+  "history": {
+    "hint": "Chaque modification est gardée automatiquement, avec ce qui était écrit avant. Les noms techniques sont ceux de la base de données. Les données personnelles modifiées sont signalées, mais leur ancienne valeur n’est pas gardée.",
+    "kind": "Type d’élément",
+    "record": "Numéro de l’élément",
+    "empty": "Aucune modification ne correspond.",
+    "changed": "modification",
+    "removed": "suppression",
+    "since": "version précédente depuis : {{date}}",
+    "before": "Avant",
+    "whole": "Toute la version précédente",
+    "personal": "donnée personnelle, non gardée ici",
+    "nothing": "vide",
+    "table": {
+      "user_profile": "Compte",
+      "provider_profile": "Prestataire",
+      "provider_application": "Demande de prestataire",
+      "provider_document": "Document de prestataire",
+      "account_block": "Blocage de compte",
+      "category": "Catégorie",
+      "destination": "Destination",
+      "activity": "Activité",
+      "activity_revision": "Version d’une activité",
+      "activity_photo": "Photo d’une activité",
+      "activity_schedule": "Date",
+      "booking": "Réservation",
+      "booking_cancellation": "Annulation",
+      "payment": "Paiement",
+      "payment_attempt": "Essai de paiement",
+      "refund": "Remboursement",
+      "review": "Avis",
+      "review_report": "Signalement"
+    }
+  },
+  "overview": {
+    "todo": "À faire",
+    "nothing": "Rien à faire pour le moment.",
+    "attendance": "Notez qui est venu",
+    "correct": "Corrigez cette activité",
+    "answer": "Avis sans réponse : {{number}}",
+    "next": "Prochaines dates",
+    "noDates": "Aucune date à venir.",
+    "months": "Mois par mois",
+    "monthsHint": "Selon le mois de la sortie. Les revenus d’une sortie arrivent ici une fois que vous avez noté la venue des voyageurs, ou 24 heures après.",
+    "period": "Période affichée",
+    "rating": "Note moyenne : {{rating}} sur 5 (avis : {{total}})",
+    "monthRating": "Note : {{rating}} sur 5 (avis : {{total}})",
+    "bookings": "Réservations : {{number}}",
+    "cancelled": "Annulées : {{number}}",
+    "earned": "Gagné : {{amount}}",
+    "noDatesMonth": "Aucune date.",
+    "total": "Total des six mois"
   }
 }

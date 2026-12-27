@@ -27,7 +27,12 @@
     "admin/categories": "Categories",
     "admin/destinations": "Destinations",
     "admin/failures": "Failed messages",
-    "admin/audit": "Audit log"
+    "admin/audit": "Audit log",
+    "overview": "Overview",
+    "account": "My account:",
+    "support/suspended": "Suspended dates",
+    "super/archive": "Archive",
+    "super/history": "History"
   },
   "common": {
     "loading": "Loading…",
@@ -213,7 +218,8 @@
     },
     "account": {
       "ACTIVE": "Active",
-      "BLOCKED": "Blocked"
+      "BLOCKED": "Blocked",
+      "CLOSED": "Closed"
     }
   },
   "problem": {
@@ -291,7 +297,13 @@
     "EVENT_ALREADY_CLOSED": "A decision about this message was already made.",
     "EMAIL_NOT_FAILED": "This email is no longer in the failed state.",
     "EMAIL_TOO_OLD": "This email is no longer useful: the outing is over.",
-    "ADDRESS_TAKEN": "This page address is already used."
+    "ADDRESS_TAKEN": "This page address is already used, perhaps by something in the archive.",
+    "RECORD_ENDED": "This has ended and is in the archive. Only a super administrator can restore it.",
+    "NOT_ENDED": "This is no longer in the archive.",
+    "REVIEW_ERASED": "The text of this review is erased for good. It can no longer be restored.",
+    "ACCOUNT_CLOSED": "This account is closed. Restore the account first.",
+    "ACCOUNT_NOT_CLOSED": "This account is no longer closed.",
+    "ACCOUNT_ERASED": "The details of this account are erased for good. It can no longer be restored."
   },
   "activity": {
     "new": "New activity",
@@ -392,7 +404,7 @@
     "positionHintNoChart": "Type the position in degrees. Optional.",
     "positionOutside": "This position is outside the chart of the destination.",
     "positionRemove": "Remove the position",
-    "hiddenChoice": "Current choice, hidden by the administration"
+    "hiddenChoice": "Current choice, withdrawn by the administration"
   },
   "sessions": {
     "new": "Open dates",
@@ -588,7 +600,12 @@
       "EMAIL_SENT_AGAIN": "Email sent again",
       "FAILED_EVENT_HANDLED": "Failed message handled",
       "FAILED_EVENT_FAILED_AGAIN": "Message failed again",
-      "FAILED_EVENT_GIVEN_UP": "Failed message given up"
+      "FAILED_EVENT_GIVEN_UP": "Failed message given up",
+      "ACCOUNT_CLOSED": "Account closed by its owner",
+      "ACCOUNT_RESTORED": "Account restored",
+      "CATEGORY_RESTORED": "Category restored",
+      "DESTINATION_RESTORED": "Destination restored",
+      "REVIEW_RESTORED": "Review restored"
     }
   },
   "failures": {
@@ -606,14 +623,13 @@
   },
   "managed": {
     "hint": {
-      "categories": "Nothing is deleted: a category that is no longer needed is hidden.",
-      "destinations": "Nothing is deleted: a destination that is no longer needed is hidden. The developer adds the photos and the chart of a new destination; without them its page is plainer."
+      "categories": "Nothing is deleted: a category that is no longer needed gets an end date, then moves to the archive.",
+      "destinations": "Nothing is deleted: a destination that is no longer needed gets an end date, then moves to the archive. The developer adds the photos and the chart of a new destination; without them its page is plainer."
     },
     "add": {
       "categories": "Add a category",
       "destinations": "Add a destination"
     },
-    "hidden": "Hidden",
     "change": "Change",
     "activities": "Published activities: {{number}}",
     "address": "Address of the page",
@@ -622,10 +638,14 @@
     "summary": "Summary",
     "region": "Region",
     "order": "Order: the smallest number comes first",
-    "active": "Shown on the site",
-    "activeHint": {
-      "categories": "A hidden category can no longer be chosen. Its activities stay published.",
-      "destinations": "A hidden destination has no page and can no longer be chosen. Its activities stay published."
+    "begins": "From {{date}}",
+    "ends": "Ends on {{date}}",
+    "validFrom": "Valid from",
+    "validTo": "Valid to",
+    "datesHint": "Without a first date it starts today. Without an end it stays on the site. On the day of the end it leaves the site at midnight; then only a super administrator can restore it.",
+    "endedHint": {
+      "categories": "A category that has ended can no longer be chosen. Its activities stay published.",
+      "destinations": "A destination that has ended has no page and can no longer be chosen. Its activities stay published."
     }
   },
   "users": {
@@ -643,7 +663,8 @@
       "MODERATOR": "Moderation",
       "SUPPORT": "Support",
       "FINANCE": "Finance",
-      "ADMIN": "Administration"
+      "ADMIN": "Administration",
+      "SUPER_ADMIN": "Super administration"
     },
     "providerStatus": {
       "APPLICANT": "applicant",
@@ -656,6 +677,96 @@
     "reason": "Reason, without personal data. Kept in the internal log.",
     "blockWarning": "The person is signed out within five minutes and cannot sign in. Their bookings stay. A provider is not suspended: do that separately.",
     "changing": "The login server is applying the decision…",
-    "decisions": "Decisions about this account"
+    "decisions": "Decisions about this account",
+    "closed": "This person closed their account. It is in the archive; only a super administrator can restore it."
+  },
+  "suspended": {
+    "hint": "Travelers paid for these dates, but the activity or its provider is suspended. Nothing is cancelled by itself: open the date, then cancel it or wait for the suspension to end.",
+    "empty": "No paid date is affected.",
+    "ACTIVITY": "Activity suspended",
+    "PROVIDER": "Provider suspended",
+    "paid": "Paid: {{amount}}",
+    "open": "Open a booking of this date"
+  },
+  "archive": {
+    "hint": "What has ended is no longer on the site, but it stays here. Restoring removes the end date. Each time is written in the audit log, with your account and the reason.",
+    "kinds": "In the archive",
+    "kind": {
+      "accounts": "Accounts",
+      "reviews": "Reviews",
+      "categories": "Categories",
+      "destinations": "Destinations"
+    },
+    "empty": "Nothing in the archive.",
+    "email": "Whole email address of the closed account",
+    "showAll": "All closed accounts",
+    "erasedAccount": "Account without personal details",
+    "ended": "Ended: {{date}}",
+    "until": "can be restored until {{date}}",
+    "erased": "personal details erased on {{date}}",
+    "endedBy": {
+      "AUTHOR": "taken back by its author",
+      "ACCOUNT": "archived with the account of its author"
+    },
+    "restore": "Restore",
+    "effect": {
+      "accounts": "The person can sign in again within about a minute, and the reviews archived with the account come back.",
+      "reviews": "The review returns as it was. If it was published, everybody can read it again.",
+      "categories": "The category is on the site again and can be chosen.",
+      "destinations": "The destination is on the site again and can be chosen."
+    },
+    "history": "See its history"
+  },
+  "history": {
+    "hint": "Every change is kept automatically, with what was there before. The technical names are those of the database. Changed personal details are named, but their old value is not kept.",
+    "kind": "Kind of record",
+    "record": "Number of the record",
+    "empty": "No change matches.",
+    "changed": "changed",
+    "removed": "removed",
+    "since": "earlier version since: {{date}}",
+    "before": "Before",
+    "whole": "The whole earlier version",
+    "personal": "personal detail, not kept here",
+    "nothing": "empty",
+    "table": {
+      "user_profile": "Account",
+      "provider_profile": "Provider",
+      "provider_application": "Provider application",
+      "provider_document": "Provider document",
+      "account_block": "Account block",
+      "category": "Category",
+      "destination": "Destination",
+      "activity": "Activity",
+      "activity_revision": "Version of an activity",
+      "activity_photo": "Photo of an activity",
+      "activity_schedule": "Date",
+      "booking": "Booking",
+      "booking_cancellation": "Cancellation",
+      "payment": "Payment",
+      "payment_attempt": "Payment attempt",
+      "refund": "Refund",
+      "review": "Review",
+      "review_report": "Report"
+    }
+  },
+  "overview": {
+    "todo": "To do",
+    "nothing": "Nothing to do at the moment.",
+    "attendance": "Note who came",
+    "correct": "Correct this activity",
+    "answer": "Reviews without an answer: {{number}}",
+    "next": "Next dates",
+    "noDates": "No upcoming date.",
+    "months": "Month by month",
+    "monthsHint": "By the month of the outing. What you earn appears once you have noted whether the travelers came, or 24 hours after the outing.",
+    "period": "Period shown",
+    "rating": "Average rating: {{rating}} out of 5 (reviews: {{total}})",
+    "monthRating": "Rating: {{rating}} out of 5 (reviews: {{total}})",
+    "bookings": "Bookings: {{number}}",
+    "cancelled": "Cancelled: {{number}}",
+    "earned": "Earned: {{amount}}",
+    "noDatesMonth": "No dates.",
+    "total": "Total of the six months"
   }
 }
