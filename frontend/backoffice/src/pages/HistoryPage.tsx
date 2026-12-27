@@ -79,7 +79,7 @@ function Version({ version, area }: { version: RecordVersion; area: Area }) {
     <dl className="space-y-1 text-sm">
       {names.map((name) => (
         <div key={name} className="break-words">
-          <dt className="inline font-mono" dir="ltr">{name}</dt>:{' '}
+          <dt className="inline"><bdi className="font-mono">{name}</bdi>:{' '}</dt>
           <dd className="inline"><bdi>{name in version.data ? text(version.data[name]) : t('history.personal')}</bdi></dd>
         </div>
       ))}
