@@ -48,6 +48,10 @@
 - `security.spec.ts`: the pages work under the strict browser rules, a script from outside does not run, no other site can show ours in a frame.
 - The pipeline runs the booking race, a busy moment, a storm of visitors and the failure tests on each push, then looks for known vulnerabilities in
   our libraries and images, and reads our code for dangerous patterns. Any finding fails it.
+- Measured on 27 December 2026 on the machine of the pipeline, where the whole system and the test shared four processors: 20 pages a second for a
+  minute, no failure, 95 % of the answers within 22 ms. A storm that grows to 300 pages a second: 6.6 % were told to come back, 95 % answered within
+  1.0 s, nothing broke, and 15 seconds later all was normal. 30 people for 20 places: exactly 20 bookings. Each of the 15 parts of the
+  system was stopped in turn: clean answers, and recovery without help.
 - The browser tests run at 360 px and 1280 px, in the three languages, and include the axe
   accessibility checks.
 - Loading speed is measured by hand, not in CI. On 26 December 2026, simulating a mid-range phone
