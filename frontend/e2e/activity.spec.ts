@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { expectAccessible, newPerson, photo, setUpSecondFactor, signIn } from './people';
+import { expectAccessible, expectGone, expectOnSite, newPerson, photo, setUpSecondFactor, signIn } from './people';
 
 test('an activity is written, approved, translated and changed without leaving the site', async ({ page, browser }) => {
   test.setTimeout(150_000);
@@ -119,8 +119,7 @@ test('an activity is written, approved, translated and changed without leaving t
   await expectAccessible(staff);
   await staff.getByRole('button', { name: 'قبول' }).click();
   await expect(staff.getByRole('button', { name: 'قبول' })).toHaveCount(0);
-  await visitor.reload();
-  await expect(visitor.getByRole('heading', { level: 1, name: 'جولة بالكاياك' })).toBeVisible();
+  await expectOnSite(visitor, visitor.getByRole('heading', { level: 1, name: 'جولة بالكاياك' }));
   await expect(visitor.getByText(/60[.,]000/).filter({ visible: true }).first()).toBeVisible();
   await expectAccessible(visitor);
 
@@ -128,7 +127,7 @@ test('an activity is written, approved, translated and changed without leaving t
   await staff.getByRole('dialog').getByRole('textbox').fill('Test');
   await staff.getByRole('dialog').getByRole('button', { name: 'تعليق النشاط' }).click();
   await expect(staff.getByRole('button', { name: 'رفع التعليق' })).toBeVisible();
-  expect((await visitor.goto(`/fr/activities/${id}`))!.status()).toBe(404);
+  await expectGone(visitor, `/fr/activities/${id}`);
   await page.reload();
   await expect(page.getByText('Cette activité est suspendue')).toBeVisible();
   await page.getByRole('button', { name: 'Archiver l’activité' }).click();

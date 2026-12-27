@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { expectAccessible, newPerson, setUpSecondFactor, signIn, signInAsProvider } from './people';
+import { expectAccessible, expectGone, newPerson, setUpSecondFactor, signIn, signInAsProvider } from './people';
 
 const pdf = { name: 'document.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.7 test document') };
 
@@ -94,7 +94,7 @@ test('a person applies, is approved, works as a provider and is suspended', asyn
   await staff.getByRole('dialog').getByRole('textbox').fill('Test');
   await staff.getByRole('dialog').getByRole('button', { name: 'Suspend the provider' }).click();
   await expect(staff.getByText('Provider suspended', { exact: true })).toBeVisible();
-  expect((await page.goto(publicPage))!.status()).toBe(404);
+  await expectGone(page, publicPage);
   // Keycloak ends the login, so the open session stops working as well.
   await expect.poll(async () => (await page.request.get('/api/v1/provider/profile')).status(), { timeout: 30_000 }).not.toBe(200);
 });

@@ -196,6 +196,10 @@ export async function expectOnSite(page: Page, text: Locator, count = 1) {
   }).toPass({ timeout: 20_000 });
 }
 
+export async function expectGone(page: Page, address: string) {
+  await expect.poll(async () => (await page.request.get(address)).status(), { timeout: 10_000 }).toBe(404);
+}
+
 export async function expectAccessible(page: Page) {
   await expect(page.getByRole('main').getByText(/^(Chargement|Loading|جارٍ التحميل)…$/)).toHaveCount(0);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);

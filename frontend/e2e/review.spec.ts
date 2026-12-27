@@ -94,9 +94,8 @@ test('travelers review an outing in French and in Arabic, the provider answers, 
   }
 
   // Everybody sees both, and the search shows the average.
-  await visitor.reload();
+  await expectOnSite(visitor, visitor.getByText(words.ar.text));
   await expect(visitor.getByText(words.fr.text)).toBeVisible();
-  await expect(visitor.getByText(words.ar.text)).toBeVisible();
   await expect(visitor.getByText(/^Voyageur vérifié · /)).toHaveCount(2);
   await expect(visitor.getByText('Amel')).toHaveCount(0);
   for (const [language, rating] of [['fr', /Note : 4,5 sur 5 · Avis : 2/], ['ar', /4[.,]5 من 5 · عدد التقييمات: 2/]] as const) {
@@ -133,7 +132,7 @@ test('travelers review an outing in French and in Arabic, the provider answers, 
   await answer.getByRole('button', { name: 'Accepter' }).click();
   await expect(answer).toHaveCount(0);
   await visitor.goto(`/fr/activities/${activity}/reviews`);
-  await expect(visitor.getByText('Merci, revenez au printemps !')).toBeVisible();
+  await expectOnSite(visitor, visitor.getByText('Merci, revenez au printemps !'));
   await expectAccessible(visitor);
 
   // Somebody else reports the Arabic review. It stays online until staff decide.

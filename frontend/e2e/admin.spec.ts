@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { expect, test, type Page } from '@playwright/test';
-import { expectAccessible, expectOnSite, newPerson, photo, signIn, signInAsStaff, tunisianDay } from './people';
+import { expectAccessible, expectGone, expectOnSite, newPerson, photo, signIn, signInAsStaff, tunisianDay } from './people';
 
 test.use({ actionTimeout: 15_000 });
 
@@ -102,7 +102,7 @@ test('an administrator adds a category and a destination, ends them, and a super
     await expectAccessible(visitor);
   }
   await visitor.goto('/fr/credits');
-  await expect(visitor.getByRole('listitem').filter({ hasText: 'Amel Test' }).getByRole('link', { name: 'CC BY-SA 4.0' }).first()).toBeVisible();
+  await expectOnSite(visitor, visitor.getByRole('listitem').filter({ hasText: 'Amel Test' }).getByRole('link', { name: 'CC BY-SA 4.0' }).first());
   await page.goto('/backoffice/ar/admin/destinations');
   await page.getByRole('button', { name: `تعديل واحة ${number}` }).click();
   await page.getByLabel(/^صالحة إلى/).fill(tunisianDay());
@@ -110,7 +110,7 @@ test('an administrator adds a category and a destination, ends them, and a super
   await page.getByRole('button', { name: 'حفظ' }).click();
   await expect(page.getByText('تم الحفظ.')).toBeVisible();
   await expect(page.getByRole('listitem').filter({ hasText: `test-${number}` })).toHaveCount(0);
-  expect((await visitor.request.get(`/fr/destinations/test-${number}`)).status()).toBe(404);
+  await expectGone(visitor, `/fr/destinations/test-${number}`);
 });
 
 test('an administrator blocks an account, decides about a failed message and reads both in the log', async ({ page, browser }) => {
