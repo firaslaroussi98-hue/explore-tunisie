@@ -49,7 +49,7 @@ public class HistoryLog {
         long total = jdbc.sql("SELECT count(*)" + where).params(values).query(Long.class).single();
         values.add(size);
         values.add((long) page * size);
-        List<Version> versions = jdbc.sql("SELECT *" + where + " ORDER BY id DESC LIMIT ? OFFSET ?").params(values)
+        List<Version> versions = jdbc.sql("SELECT *" + where + " ORDER BY valid_to DESC, id DESC LIMIT ? OFFSET ?").params(values)
                 .query((row, n) -> {
                     Timestamp from = row.getTimestamp("valid_from");
                     return new Version(row.getString("table_name"), row.getString("row_id"), row.getString("operation"),

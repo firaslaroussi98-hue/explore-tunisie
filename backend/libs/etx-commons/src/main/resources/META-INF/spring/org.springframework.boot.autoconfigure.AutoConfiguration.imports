@@ -6,3 +6,4 @@ tn.exploretunisia.commons.history.HistoryAutoConfiguration
 tn.exploretunisia.commons.kafka.KafkaErrorHandlingAutoConfiguration
 tn.exploretunisia.commons.storage.StorageAutoConfiguration
 tn.exploretunisia.commons.event.EventAutoConfiguration
+tn.exploretunisia.commons.metrics.MetricsAutoConfiguration

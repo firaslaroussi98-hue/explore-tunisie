@@ -60,6 +60,14 @@ management:
       probes:
         enabled: true
       show-details: never
+  metrics:
+    distribution:
+      percentiles-histogram:
+        "[http.server.requests]": true
+      minimum-expected-value:
+        "[http.server.requests]": 5ms
+      maximum-expected-value:
+        "[http.server.requests]": 10s
   tracing:
     export:
       enabled: ${OTLP_EXPORT_ENABLED:false} # needs the observability profile

@@ -1,0 +1,105 @@
+# Alarms that do not depend on our own programs: they also ring when notification-service is down.
+apiVersion: 1
+contactPoints:
+  - orgId: 1
+    name: team
+    receivers:
+      - { uid: team-email, type: email, settings: { addresses: $ALERT_EMAIL, singleEmail: true } }
+policies:
+  - { orgId: 1, receiver: team, group_by: [alertname], group_wait: 30s, group_interval: 5m, repeat_interval: 12h }
+groups:
+  - orgId: 1
+    name: explore-tunisia
+    folder: Explore Tunisia
+    interval: 1m
+    rules:
+      - uid: service-missing
+        title: A service does not report
+        condition: C
+        for: 3m
+        noDataState: Alerting
+        execErrState: Error
+        annotations: { summary: "One of the seven programs is stopped or cannot send its measurements." }
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: prometheus
+            model: { refId: A, instant: true, expr: 'count(count by (service_name) (jvm_memory_used_bytes))' }
+          - refId: C
+            datasourceUid: __expr__
+            model: { refId: C, type: threshold, expression: A, conditions: [{ evaluator: { type: lt, params: [7] } }] }
+      - uid: errors
+        title: Too many errors
+        condition: C
+        for: 3m
+        noDataState: OK
+        execErrState: Error
+        annotations: { summary: "More than 5 of 100 answers are errors of ours." }
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: prometheus
+            model: { refId: A, instant: true, expr: '100 * sum(rate(http_server_requests_milliseconds_count{status=~"5.."}[5m])) / sum(rate(http_server_requests_milliseconds_count[5m]))' }
+          - refId: C
+            datasourceUid: __expr__
+            model: { refId: C, type: threshold, expression: A, conditions: [{ evaluator: { type: gt, params: [5] } }] }
+      - uid: slow
+        title: The site is slow
+        condition: C
+        for: 5m
+        noDataState: OK
+        execErrState: Error
+        annotations: { summary: "Of 100 answers, 5 take longer than two seconds." }
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: prometheus
+            model: { refId: A, instant: true, expr: 'histogram_quantile(0.95, sum by (le) (rate(http_server_requests_milliseconds_bucket{service_name="api-gateway"}[5m])))' }
+          - refId: C
+            datasourceUid: __expr__
+            model: { refId: C, type: threshold, expression: A, conditions: [{ evaluator: { type: gt, params: [2000] } }] }
+      - uid: failed-events
+        title: Messages between services failed
+        condition: C
+        for: 1m
+        noDataState: OK
+        execErrState: Error
+        annotations: { summary: "Open Failures in the back office as an administrator." }
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: prometheus
+            model: { refId: A, instant: true, expr: 'sum(etx_failed_events)' }
+          - refId: C
+            datasourceUid: __expr__
+            model: { refId: C, type: threshold, expression: A, conditions: [{ evaluator: { type: gt, params: [0] } }] }
+      - uid: outbox
+        title: Kafka does not take messages
+        condition: C
+        for: 2m
+        noDataState: OK
+        execErrState: Error
+        annotations: { summary: "Bookings, payments and emails wait. Look at Kafka." }
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: prometheus
+            model: { refId: A, instant: true, expr: 'max(etx_outbox_delay)' }
+          - refId: C
+            datasourceUid: __expr__
+            model: { refId: C, type: threshold, expression: A, conditions: [{ evaluator: { type: gt, params: [120] } }] }
+      - uid: disk
+        title: The disk is nearly full
+        condition: C
+        for: 5m
+        noDataState: OK
+        execErrState: Error
+        annotations: { summary: "Make the disk larger. Never delete the history." }
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: prometheus
+            model: { refId: A, instant: true, expr: '100 * min(disk_free_bytes / disk_total_bytes)' }
+          - refId: C
+            datasourceUid: __expr__
+            model: { refId: C, type: threshold, expression: A, conditions: [{ evaluator: { type: lt, params: [15] } }] }
