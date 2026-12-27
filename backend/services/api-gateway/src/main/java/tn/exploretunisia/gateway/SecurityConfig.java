@@ -14,6 +14,7 @@ import org.springframework.security.oauth2.client.web.server.DefaultServerOAuth2
 import org.springframework.security.oauth2.client.web.server.ServerOAuth2AuthorizationRequestResolver;
 import org.springframework.security.oauth2.client.web.server.ServerOAuth2AuthorizedClientRepository;
 import org.springframework.security.oauth2.client.web.server.WebSessionServerOAuth2AuthorizedClientRepository;
+import org.springframework.security.oauth2.core.endpoint.OAuth2AuthorizationRequest;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.security.web.server.SecurityWebFilterChain;
 import org.springframework.security.web.server.authentication.HttpStatusServerEntryPoint;
@@ -28,6 +29,7 @@ import org.springframework.security.web.server.csrf.ServerCsrfTokenRequestAttrib
 import org.springframework.security.web.server.util.matcher.NegatedServerWebExchangeMatcher;
 import org.springframework.security.web.server.util.matcher.AndServerWebExchangeMatcher;
 import org.springframework.security.web.server.util.matcher.ServerWebExchangeMatchers;
+import org.springframework.web.server.ServerWebExchange;
 import org.springframework.web.server.WebFilter;
 import org.springframework.web.util.UriComponentsBuilder;
 import reactor.core.publisher.Mono;
@@ -104,7 +106,27 @@ public class SecurityConfig {
         DefaultServerOAuth2AuthorizationRequestResolver resolver =
                 new DefaultServerOAuth2AuthorizationRequestResolver(clients);
         resolver.setAuthorizationRequestCustomizer(OAuth2AuthorizationRequestCustomizers.withPkce());
-        return resolver;
+        return new WithAction(resolver);
+    }
+
+    /** Adds the known {@link LoginAction} of the request. */
+    private record WithAction(ServerOAuth2AuthorizationRequestResolver resolver) implements ServerOAuth2AuthorizationRequestResolver {
+
+        @Override
+        public Mono<OAuth2AuthorizationRequest> resolve(ServerWebExchange exchange) {
+            return resolver.resolve(exchange).map(request -> with(request, exchange));
+        }
+
+        @Override
+        public Mono<OAuth2AuthorizationRequest> resolve(ServerWebExchange exchange, String clientRegistrationId) {
+            return resolver.resolve(exchange, clientRegistrationId).map(request -> with(request, exchange));
+        }
+
+        private static OAuth2AuthorizationRequest with(OAuth2AuthorizationRequest request, ServerWebExchange exchange) {
+            return LoginAction.of(exchange.getRequest().getQueryParams().getFirst(LoginAction.PARAMETER))
+                    .map(action -> OAuth2AuthorizationRequest.from(request).additionalParameters(action::addTo).build())
+                    .orElse(request);
+        }
     }
 
     /** Tokens stay in the session (Valkey), so they survive a restart and end with the session. */
