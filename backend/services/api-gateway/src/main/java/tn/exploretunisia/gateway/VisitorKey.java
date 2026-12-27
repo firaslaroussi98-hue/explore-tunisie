@@ -43,7 +43,7 @@ class VisitorKey {
                 return given.substring(0, dot);
             }
         }
-        // X-Forwarded-For is never read here: a caller could invent it.
+        // X-Forwarded-For is never read here: a caller could invent it. Spring does, when a known proxy sits in front.
         return mac("address", address(request.getRemoteAddress()));
     }
 
@@ -57,9 +57,18 @@ class VisitorKey {
     }
 
     private static byte[] address(InetSocketAddress remote) {
-        InetAddress address = remote == null ? null : remote.getAddress();
-        if (address == null) {
+        if (remote == null) {
             return new byte[0];
+        }
+        InetAddress address = remote.getAddress();
+        if (address == null) {
+            // Behind the proxy Spring only fills in the text. Without this, everybody would share one limit.
+            String text = remote.getHostString();
+            try {
+                address = InetAddress.ofLiteral(text);
+            } catch (IllegalArgumentException notAnAddress) {
+                return text.getBytes(StandardCharsets.UTF_8);
+            }
         }
         // One IPv6 connection owns a whole /64 and could change its address for every request.
         return address instanceof Inet6Address ? Arrays.copyOf(address.getAddress(), 8) : address.getAddress();

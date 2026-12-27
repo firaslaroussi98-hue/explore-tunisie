@@ -3,7 +3,9 @@ package tn.exploretunisia.gateway;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.server.reactive.ServerHttpRequest;
 import org.springframework.mock.http.server.reactive.MockServerHttpRequest;
+import org.springframework.web.server.adapter.ForwardedHeaderTransformer;
 
 import java.net.InetSocketAddress;
 import java.util.Map;
@@ -21,6 +23,19 @@ class VisitorKeyTest {
         assertThat(keys.of(from("2001:db8:1:2::1"))).as("one connection").isEqualTo(keys.of(from("2001:db8:1:2:ffff::9")))
                 .isNotEqualTo(keys.of(from("2001:db8:1:3::1")));
         assertThat(new VisitorKey().of(from("41.224.1.1"))).as("another process").isNotEqualTo(keys.of(from("41.224.1.1")));
+    }
+
+    /** Behind the proxy the address comes from a header, and Spring gives it in another form. The load test found it. */
+    @Test
+    void behindTheProxyEveryVisitorStillCountsAlone() {
+        assertThat(keys.of(forwarded("41.224.1.1"))).isEqualTo(keys.of(from("41.224.1.1"))).isNotEqualTo(keys.of(forwarded("41.224.1.2")));
+        assertThat(keys.of(forwarded("[2001:db8:1:2::1]"))).isEqualTo(keys.of(from("2001:db8:1:2::9")));
+        assertThat(keys.of(forwarded("unknown"))).isNotEqualTo(keys.of(forwarded("41.224.1.1")));
+    }
+
+    private static ServerHttpRequest forwarded(String address) {
+        return new ForwardedHeaderTransformer().apply(MockServerHttpRequest.get("/")
+                .remoteAddress(new InetSocketAddress("172.18.0.2", 1000)).header("X-Forwarded-For", address).build());
     }
 
     @Test
