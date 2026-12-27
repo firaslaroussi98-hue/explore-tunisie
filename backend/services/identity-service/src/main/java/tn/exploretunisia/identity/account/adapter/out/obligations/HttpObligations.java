@@ -9,6 +9,7 @@ import org.springframework.web.client.RestClientException;
 import tn.exploretunisia.commons.security.ServiceToken;
 import tn.exploretunisia.identity.account.application.Obligations;
 
+import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Supplier;
 
@@ -22,6 +23,12 @@ class HttpObligations implements Obligations {
     }
 
     private record PaymentAnswer(Integer openPayments, Integer openRefunds) {
+    }
+
+    private record SalesAnswer(Integer openBookings) {
+    }
+
+    private record AccountAnswer(Long balance) {
     }
 
     private final RestClient http;
@@ -56,6 +63,26 @@ class HttpObligations implements Obligations {
         });
     }
 
+    @Override
+    public int openSales(UUID providerId) {
+        return sales(HttpMethod.GET, "/internal/providers/{id}/obligations", providerId);
+    }
+
+    @Override
+    public int stopSelling(UUID providerId) {
+        return sales(HttpMethod.POST, "/internal/providers/{id}/closing", providerId);
+    }
+
+    @Override
+    public long owedTo(UUID providerId) {
+        return asking(() -> ask(HttpMethod.GET, properties.paymentUrl() + "/internal/providers/{id}/obligations", providerId,
+                AccountAnswer.class).balance());
+    }
+
+    private int sales(HttpMethod method, String path, UUID providerId) {
+        return asking(() -> ask(method, properties.bookingUrl() + path, providerId, SalesAnswer.class).openBookings());
+    }
+
     private Bookings bookings(HttpMethod method, String path, UUID userId) {
         return asking(() -> {
             BookingAnswer answer = ask(method, properties.bookingUrl() + path, userId, BookingAnswer.class);
@@ -63,13 +90,14 @@ class HttpObligations implements Obligations {
         });
     }
 
-    private <T> T ask(HttpMethod method, String url, UUID userId, Class<T> type) {
-        return http.method(method).uri(url, userId).headers(headers -> headers.setBearerAuth(token.value())).retrieve().body(type);
+    private <T> T ask(HttpMethod method, String url, UUID id, Class<T> type) {
+        return http.method(method).uri(url, id).headers(headers -> headers.setBearerAuth(token.value())).retrieve().body(type);
     }
 
     private static <T> T asking(Supplier<T> question) {
         try {
-            return question.get();
+            // Here, because a missing number would otherwise only fail once it is outside.
+            return Objects.requireNonNull(question.get());
         } catch (RestClientException | NullPointerException ex) {
             throw new UnavailableException(ex);
         }

@@ -19,7 +19,11 @@ import java.util.UUID;
 @Table(name = "provider_profile")
 public class ProviderProfile {
 
-    public enum Status { APPLICANT, ACTIVE, SUSPENDED }
+    public enum Status {
+        APPLICANT, ACTIVE, SUSPENDED,
+        /** The person closed the account. */
+        CLOSED
+    }
 
     @Id
     @Column(name = "id", nullable = false, updatable = false)
@@ -65,6 +69,16 @@ public class ProviderProfile {
     @Column(name = "approved_at")
     private Instant approvedAt;
 
+    /** Waits for staff. Travelers still read the old name. */
+    @Column(name = "proposed_name", length = 255)
+    private String proposedName;
+
+    @Column(name = "name_proposed_at")
+    private Instant nameProposedAt;
+
+    @Column(name = "name_refusal_reason", length = 2000)
+    private String nameRefusalReason;
+
     @Column(name = "access_pending", nullable = false)
     private boolean accessPending;
 
@@ -91,7 +105,7 @@ public class ProviderProfile {
         return profile;
     }
 
-    /** The next three change what the person may do. Keycloak follows a moment later: see accessPending. */
+    /** The next five change what the person may do. Keycloak follows a moment later: see accessPending. */
     public void activate(Instant now) {
         moveTo(Status.ACTIVE, Status.APPLICANT, now);
         approvedAt = now;
@@ -103,6 +117,18 @@ public class ProviderProfile {
 
     public void reactivate(Instant now) {
         moveTo(Status.ACTIVE, Status.SUSPENDED, now);
+    }
+
+    /** What waited for a decision needs none any more. */
+    public void close(Instant now) {
+        moveTo(Status.CLOSED, Status.ACTIVE, now);
+        proposedName = null;
+        nameProposedAt = null;
+        nameRefusalReason = null;
+    }
+
+    public void reopen(Instant now) {
+        moveTo(Status.ACTIVE, Status.CLOSED, now);
     }
 
     private void moveTo(Status target, Status expected, Instant now) {
@@ -138,15 +164,56 @@ public class ProviderProfile {
     /** An application may still correct everything; an active provider keeps its registration number. */
     public void complete(String businessName, String contactEmail, String phone, String address,
                          String registrationNumber, String description, Instant now) {
-        updateProfile(businessName, contactEmail, phone, address, description, now);
-        this.registrationNumber = registrationNumber;
-    }
-
-    public void updateProfile(String businessName, String contactEmail, String phone,
-                              String address, String description, Instant now) {
+        updateProfile(contactEmail, phone, address, description, now);
         if (businessName != null && !businessName.isBlank()) {
             this.businessName = businessName;
         }
+        this.registrationNumber = registrationNumber;
+    }
+
+    /** The name of today takes a proposal back. */
+    public void proposeName(String name, Instant now) {
+        if (name.equals(proposedName)) {
+            return;
+        }
+        boolean another = !name.equals(businessName);
+        proposedName = another ? name : null;
+        nameProposedAt = another ? now : null;
+        nameRefusalReason = null;
+        updatedAt = now;
+    }
+
+    /** @param read the name that the staff member saw: the provider may have proposed another one since */
+    public void acceptName(String read, Instant now) {
+        requireProposed(read);
+        businessName = proposedName;
+        nameDecided(null, now);
+    }
+
+    public void refuseName(String read, String reason, Instant now) {
+        requireProposed(read);
+        nameDecided(reason, now);
+    }
+
+    private void requireProposed(String read) {
+        if (proposedName == null || !proposedName.equals(read)) {
+            throw new ProviderDomainException("NAME_CHANGED", "This name does not wait for a decision any more");
+        }
+    }
+
+    private void nameDecided(String refusal, Instant now) {
+        proposedName = null;
+        nameProposedAt = null;
+        nameRefusalReason = refusal;
+        updatedAt = now;
+    }
+
+    /** Nothing changed, but an event follows: it needs a version of its own. */
+    public void touch(Instant now) {
+        updatedAt = now;
+    }
+
+    public void updateProfile(String contactEmail, String phone, String address, String description, Instant now) {
         if (contactEmail != null && !contactEmail.isBlank()) {
             this.contactEmail = contactEmail.toLowerCase();
         }
@@ -162,9 +229,9 @@ public class ProviderProfile {
         this.updatedAt = now;
     }
 
-    /** Of an applicant whose account was closed: only the number stays. A provider needs a decision by people. */
+    /** Of an account that was closed: only the number stays. A provider who still works or is suspended needs a decision by people. */
     public void erase(Instant now) {
-        if (status != Status.APPLICANT) {
+        if (status != Status.APPLICANT && status != Status.CLOSED) {
             throw new IllegalStateException("Provider " + id + " is " + status + " and cannot be erased");
         }
         businessName = "-";
@@ -173,6 +240,9 @@ public class ProviderProfile {
         address = null;
         registrationNumber = null;
         description = null;
+        proposedName = null;
+        nameProposedAt = null;
+        nameRefusalReason = null;
         updatedAt = now;
     }
 
@@ -194,6 +264,18 @@ public class ProviderProfile {
 
     public String getBusinessName() {
         return businessName;
+    }
+
+    public String getProposedName() {
+        return proposedName;
+    }
+
+    public Instant getNameProposedAt() {
+        return nameProposedAt;
+    }
+
+    public String getNameRefusalReason() {
+        return nameRefusalReason;
     }
 
     public String getContactEmail() {

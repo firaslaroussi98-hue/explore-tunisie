@@ -8,6 +8,9 @@ import tn.exploretunisia.commons.audit.AuditRecorder;
 import tn.exploretunisia.commons.error.ResourceNotFoundException;
 import tn.exploretunisia.commons.history.ArchivePeriod;
 import tn.exploretunisia.identity.account.adapter.out.persistence.AccountBlocks;
+import tn.exploretunisia.identity.provider.adapter.out.persistence.ProviderProfileRepository;
+import tn.exploretunisia.identity.provider.application.ProviderEvents;
+import tn.exploretunisia.identity.provider.domain.ProviderProfile;
 import tn.exploretunisia.identity.user.adapter.out.persistence.UserProfileRepository;
 import tn.exploretunisia.identity.user.domain.UserProfile;
 
@@ -26,15 +29,19 @@ public class AccountArchive {
     private static final String TARGET = "User";
 
     private final UserProfileRepository profiles;
+    private final ProviderProfileRepository providers;
+    private final ProviderEvents providerEvents;
     private final AccountBlocks blocks;
     private final AccountEvents events;
     private final AuditRecorder audit;
     private final Clock clock;
     private final ArchivePeriod archive;
 
-    AccountArchive(UserProfileRepository profiles, AccountBlocks blocks, AccountEvents events, AuditRecorder audit, Clock clock,
+    AccountArchive(UserProfileRepository profiles, ProviderProfileRepository providers, ProviderEvents providerEvents, AccountBlocks blocks, AccountEvents events, AuditRecorder audit, Clock clock,
                    ArchivePeriod archive) {
         this.profiles = profiles;
+        this.providers = providers;
+        this.providerEvents = providerEvents;
         this.blocks = blocks;
         this.events = events;
         this.audit = audit;
@@ -58,7 +65,13 @@ public class AccountArchive {
     @Transactional
     public void restore(UUID id, String reason) {
         UserProfile user = profiles.lock(id).orElseThrow(() -> new ResourceNotFoundException(TARGET, id));
-        user.restore(Instant.now(clock));
+        Instant now = Instant.now(clock);
+        user.restore(now);
+        providers.findByUserProfileKeycloakUserId(id).filter(provider -> provider.getStatus() == ProviderProfile.Status.CLOSED)
+                .ifPresent(provider -> {
+                    provider.reopen(now);
+                    providerEvents.publish("provider.reopened.v1", provider);
+                });
         blocks.close(id, false);
         audit.record("ACCOUNT_RESTORED", TARGET, id, reason);
         events.publish(AccountEvents.RESTORED, user);

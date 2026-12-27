@@ -26,6 +26,15 @@ public interface Obligations {
 
     Payments payments(UUID userId);
 
+    /** Bookings of a provider that are not over, or changed so recently that their money may not be written down yet. */
+    int openSales(UUID providerId);
+
+    /** The same answer. When it is 0, nobody can book with this provider for the next minutes. */
+    int stopSelling(UUID providerId);
+
+    /** What the site owes the provider, in minor units; below 0 it is the other way round. */
+    long owedTo(UUID providerId);
+
     /** One of them did not answer, or not clearly. Nothing may be closed then. */
     class UnavailableException extends RuntimeException {
 

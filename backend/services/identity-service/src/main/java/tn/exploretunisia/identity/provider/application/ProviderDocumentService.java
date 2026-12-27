@@ -28,6 +28,7 @@ import java.net.URI;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.OptionalLong;
 import java.util.UUID;
 
@@ -204,6 +205,22 @@ public class ProviderDocumentService {
                 documents.deleteById(document.getId());
             }
         }
+    }
+
+    /** The person was warned. Nothing happens when they came back since the list was read. */
+    void removeOfDraft(UUID applicationId, Instant untouchedSince) {
+        List<ProviderDocument> forgotten = tx.execute(status -> {
+            if (applications.lock(applicationId).filter(application -> application.isUntouchedSince(untouchedSince)).isEmpty()) {
+                return List.of();
+            }
+            List<ProviderDocument> all = documents.findByApplicationIdOrderByCreatedAt(applicationId);
+            if (all.stream().anyMatch(document -> document.getCreatedAt().isAfter(untouchedSince))) {
+                return List.of();
+            }
+            all.forEach(ProviderDocument::giveUp);
+            return all;
+        });
+        forgotten.forEach(this::removeQuietly);
     }
 
     /** False when the applicant finished this document since the list was read. */

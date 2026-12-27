@@ -20,7 +20,8 @@ public class SecurityConfig {
                 .requestMatchers("/api/v1/provider/profile").hasRole("PROVIDER")
                 .requestMatchers("/api/v1/admin/provider-applications",
                         "/api/v1/admin/provider-applications/**", "/api/v1/admin/providers/*/suspend",
-                        "/api/v1/admin/providers/*/reactivate").hasAnyRole("MODERATOR", "ADMIN")
+                        "/api/v1/admin/providers/*/reactivate", "/api/v1/admin/provider-names",
+                        "/api/v1/admin/providers/*/name/accept", "/api/v1/admin/providers/*/name/refuse").hasAnyRole("MODERATOR", "ADMIN")
                 .requestMatchers(HttpMethod.POST, "/api/v1/admin/users/find", "/api/v1/admin/users/*/block",
                         "/api/v1/admin/users/*/unblock").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.GET, "/api/v1/admin/users/*").hasRole("ADMIN");

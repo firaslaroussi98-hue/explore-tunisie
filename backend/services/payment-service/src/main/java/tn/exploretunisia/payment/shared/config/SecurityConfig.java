@@ -21,6 +21,6 @@ public class SecurityConfig {
                         "/api/v1/admin/refunds/**", "/api/v1/admin/earnings", "/api/v1/admin/earnings/**").hasAnyRole("FINANCE", "ADMIN")
                 .requestMatchers("/api/v1/provider/earnings", "/api/v1/provider/earnings/entries",
                         "/api/v1/provider/earnings/months").hasRole("PROVIDER")
-                .requestMatchers(HttpMethod.GET, "/internal/customers/*/obligations").hasRole("ACCOUNT_CHECKER");
+                .requestMatchers(HttpMethod.GET, "/internal/customers/*/obligations", "/internal/providers/*/obligations").hasRole("ACCOUNT_CHECKER");
     }
 }

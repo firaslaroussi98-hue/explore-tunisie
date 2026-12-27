@@ -213,6 +213,19 @@ class EarningsIT extends PaymentIntegrationTest {
     }
 
     @Test
+    void identityServiceAsksWhetherAProviderIsOwedAnything() throws Exception {
+        String path = "/internal/providers/" + provider + "/obligations";
+        for (String role : new String[]{"TRAVELER", "PROVIDER", "FINANCE", "ADMIN"}) {
+            http.perform(get(path).with(user(UUID.randomUUID(), role))).andExpect(status().isForbidden());
+        }
+        RequestPostProcessor checker = user(UUID.randomUUID(), "ACCOUNT_CHECKER");
+        http.perform(get(path).with(checker)).andExpect(jsonPath("$.balance").value(0));
+        paid();
+        payments.bookingFinished(booking, sale);
+        http.perform(get(path).with(checker)).andExpect(jsonPath("$.balance").value(85_000));
+    }
+
+    @Test
     void twoTransfersAtTheSameMomentNeverPayMoreThanIsOwed() throws Exception {
         paid();
         payments.bookingFinished(booking, sale);

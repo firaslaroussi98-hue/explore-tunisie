@@ -59,7 +59,7 @@ public class ActivitySearch {
     private Page<UUID> run(ActivitySearchFilter filter, List<String> words, boolean tolerant, Pageable page) {
         List<String> conditions = new ArrayList<>(List.of("a.status = 'PUBLISHED'", """
                 NOT EXISTS (SELECT 1 FROM provider_copy p
-                             WHERE p.provider_id = a.provider_id AND p.status = 'SUSPENDED')"""));
+                             WHERE p.provider_id = a.provider_id AND p.status <> 'ACTIVE')"""));
         Map<String, Object> values = new HashMap<>();
         add(conditions, values, "a.category_id = :category", "category", filter.categoryId());
         add(conditions, values, "a.destination_id = :destination", "destination", filter.destinationId());

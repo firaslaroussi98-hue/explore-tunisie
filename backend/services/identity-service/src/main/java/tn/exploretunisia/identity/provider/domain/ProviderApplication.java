@@ -35,6 +35,8 @@ public class ProviderApplication {
     private Instant decidedAt;
     @Column(name = "decision_reason")
     private String decisionReason;
+    @Column(name = "reminded_at")
+    private Instant remindedAt;
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
     @Column(name = "updated_at", nullable = false)
@@ -116,6 +118,15 @@ public class ProviderApplication {
         return reason.strip();
     }
 
+    /** The documents of a draft that nobody touches are deleted, but never without this warning. */
+    public void reminded(Instant now) {
+        remindedAt = now;
+    }
+
+    public boolean isUntouchedSince(Instant moment) {
+        return status == Status.DRAFT && updatedAt.isBefore(moment);
+    }
+
     public UUID getId() {
         return id;
     }
@@ -146,6 +157,10 @@ public class ProviderApplication {
 
     public long getVersion() {
         return version;
+    }
+
+    public Instant getRemindedAt() {
+        return remindedAt;
     }
 
     public Instant getUpdatedAt() {
