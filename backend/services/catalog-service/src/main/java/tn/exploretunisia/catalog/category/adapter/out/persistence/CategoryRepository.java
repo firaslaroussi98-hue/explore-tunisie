@@ -9,7 +9,11 @@ import java.util.UUID;
 
 public interface CategoryRepository extends JpaRepository<Category, UUID> {
 
-    List<Category> findByActiveTrueOrderBySortOrderAsc();
+    List<Category> findByActiveTrueOrderBySortOrderAscNameFrAsc();
+
+    List<Category> findAllByOrderBySortOrderAscNameFrAsc();
+
+    boolean existsByCode(String code);
 
     Optional<Category> findByCode(String code);
 }

@@ -1,6 +1,5 @@
 package tn.exploretunisia.catalog.destination.application;
 
-import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.exploretunisia.catalog.destination.domain.Destination;
@@ -20,9 +19,8 @@ public class DestinationQueryService {
     }
 
     @Transactional(readOnly = true)
-    @Cacheable("destinations")
     public List<DestinationResponse> listActive() {
-        return destinations.findByActiveTrueOrderByNameEnAsc().stream().map(DestinationResponse::from).toList();
+        return destinations.findByActiveTrueOrderBySortOrderAscNameEnAsc().stream().map(DestinationResponse::from).toList();
     }
 
     @Transactional(readOnly = true)
