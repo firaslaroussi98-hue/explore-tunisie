@@ -13,7 +13,7 @@ The milestones are defined in section 8 of [the brief](BRIEF.md). One at a time.
 | 7 | Cancellation | Done, approved on 2026-12-26 |
 | 8 | Notifications | Done, approved on 2026-12-26 |
 | 9 | Reviews | Done, approved on 2026-12-27 |
-| 10a | Back office: administrators | Built, waits for approval |
+| 10a | Back office: administrators | Done, approved on 2026-12-27 |
 | 10b | Back office: account deletion, provider statistics, support list | Not started |
 | 11, 12 | Hardening, production | Not started |
 
