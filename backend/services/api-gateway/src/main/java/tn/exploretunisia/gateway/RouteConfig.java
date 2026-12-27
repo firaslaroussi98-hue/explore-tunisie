@@ -55,12 +55,13 @@ public class RouteConfig {
         api.route(routes, "catalog", to.catalog(), "/api/v1/activities", "/api/v1/activities/*",
                 "/api/v1/categories", "/api/v1/destinations", "/api/v1/destinations/*",
                 "/api/v1/provider/activities", "/api/v1/provider/activities/**", "/api/v1/admin/activities",
-                "/api/v1/admin/activities/**");
+                "/api/v1/admin/activities/**", "/api/v1/admin/categories", "/api/v1/admin/categories/*",
+                "/api/v1/admin/destinations", "/api/v1/admin/destinations/*");
         api.route(routes, "identity", to.identity(), "/api/v1/me", "/api/v1/users/register",
                 "/api/v1/me/provider-application", "/api/v1/me/provider-application/**",
                 "/api/v1/providers/*", "/api/v1/provider/profile", "/api/v1/admin/provider-applications",
                 "/api/v1/admin/provider-applications/**", "/api/v1/admin/providers/*/suspend",
-                "/api/v1/admin/providers/*/reactivate");
+                "/api/v1/admin/providers/*/reactivate", "/api/v1/admin/users/**");
         page(routes, "backoffice", to.backoffice(), "/backoffice", "/backoffice/**");
         // Resized photos. imgproxy only answers addresses that catalog-service signed.
         routes.route("images", r -> r.path("/images/**").and().method(HttpMethod.GET, HttpMethod.HEAD)
