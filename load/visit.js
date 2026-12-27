@@ -15,5 +15,7 @@ export const options = {
 };
 
 export default function () {
-  for (const answer of openPage(__VU * 100000 + __ITER)) check(answer, { 'answered 200': (r) => r.status === 200 });
+  for (const answer of openPage(__VU * 100000 + __ITER)) {
+    if (!check(answer, { 'answered 200': (r) => r.status === 200 }) && __ITER < 5) console.error(`${answer.status} ${answer.error} ${answer.url}`);
+  }
 }

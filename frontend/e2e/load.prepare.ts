@@ -10,7 +10,7 @@ test(`${people} travelers who want the same ${places} places`, async ({ browser 
   await signInAsStaff(staff, 'MODERATOR', '/backoffice/fr/staff/applications');
   const provider = await (await browser.newContext()).newPage();
   await newProvider(provider, staff);
-  const activity = await publishActivity(provider, staff, `Course ${Date.now()}`);
+  const activity = await publishActivity(provider, staff, `Course ${Date.now()}`, 'FLEXIBLE', places);
   const session = await openSession(provider, activity, tunisianDay(10), places);
 
   const travelers: { session: string; csrf: string }[] = [];
