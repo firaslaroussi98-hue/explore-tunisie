@@ -40,7 +40,6 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -149,7 +148,7 @@ public class BookingService {
         if (hold.getTotalAmount() != request.totalAmount()) {
             throw BookingDomainException.priceChanged(hold.getTotalAmount(), hold.getTotalCurrency());
         }
-        if (!Objects.equals(hold.getCancellationPolicy(), request.cancellationPolicy())) {
+        if (!request.sawTheRuleOf(hold)) {
             throw BookingDomainException.policyChanged();
         }
         if (schedules.reserveCapacity(session.getId(), hold.getParticipantsCount(), activity.maxParticipants(), now) == 0) {
@@ -457,7 +456,7 @@ public class BookingService {
     private static void requireSameRequest(Booking existing, CreateBookingRequest request) {
         if (!existing.getScheduleId().equals(request.scheduleId()) || !existing.getTravelers().equals(request.travelers())
                 || existing.getTotalAmount() != request.totalAmount()
-                || !Objects.equals(existing.getCancellationPolicy(), request.cancellationPolicy())) {
+                || !request.sawTheRuleOf(existing)) {
             throw BookingDomainException.idempotencyKeyReused();
         }
     }

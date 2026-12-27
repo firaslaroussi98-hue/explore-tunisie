@@ -34,9 +34,6 @@ public class PayoutAccountService {
     record Changed(UUID providerId) {
     }
 
-    public record Opened(BankAccount account, PayoutAccounts.Summary summary) {
-    }
-
     private final PayoutAccounts accounts;
     private final CurrentPrincipal principal;
     private final AuditRecorder audit;
@@ -73,12 +70,12 @@ public class PayoutAccountService {
     }
 
     @Transactional
-    public Opened open(UUID provider) {
+    public PayoutAccounts.Opened open(UUID provider) {
         if (principal.actsFor(provider)) {
             throw EarningsException.own();
         }
-        BankAccount account = accounts.open(provider).orElseThrow(() -> new ResourceNotFoundException("Payout account", provider));
+        PayoutAccounts.Opened opened = accounts.open(provider).orElseThrow(() -> new ResourceNotFoundException("Payout account", provider));
         audit.record("PAYOUT_ACCOUNT_OPENED", "Provider", provider, null);
-        return new Opened(account, accounts.summary(provider).orElseThrow());
+        return opened;
     }
 }

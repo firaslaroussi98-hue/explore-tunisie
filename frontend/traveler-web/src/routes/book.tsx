@@ -85,7 +85,7 @@ function BookingForm({ activity, session, steps, dates }: { activity: ActivityDe
     book.mutate(JSON.stringify({
       scheduleId: session.id, adults: Number(adults), children: Number(children), contactName: contactName.trim(),
       contactPhone: phoneDigits(contactPhone).trim(), totalAmount: total,
-      cancellationPolicy: activity.cancellationPolicy, language,
+      cancellationPolicy: activity.cancellationPolicy, cancellationSteps: steps, language,
     } satisfies CreateBooking));
   };
   const number = { type: 'number', inputMode: 'numeric', step: 1, required: true, dir: 'ltr' } as const;

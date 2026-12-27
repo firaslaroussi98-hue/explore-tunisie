@@ -297,7 +297,8 @@ Content-Type: application/json
   "contactName": "Name of the person who books",
   "contactPhone": "+216 00 000 000",
   "totalAmount": 90000,
-  "cancellationPolicy": "FLEXIBLE"
+  "cancellationPolicy": "FLEXIBLE",
+  "cancellationSteps": [{ "hours": 24, "percent": 100 }]
 }
 ```
 

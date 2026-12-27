@@ -69,7 +69,7 @@ class PayoutAccountController {
     @PostMapping("/api/v1/admin/earnings/{providerId}/payout-account/opening")
     @Operation(summary = "Open the bank details of a provider. Each opening is in the audit log.")
     OpenedPayoutAccountResponse open(@PathVariable UUID providerId) {
-        PayoutAccountService.Opened opened = accounts.open(providerId);
+        PayoutAccounts.Opened opened = accounts.open(providerId);
         return new OpenedPayoutAccountResponse(opened.account().holder(), opened.account().iban(), opened.summary().version(),
                 opened.summary().changedAt());
     }

@@ -15,7 +15,8 @@ export function BankDetails() {
   const { t } = useTranslation();
   const language = useLanguage();
   const query = useQuery({ queryKey: [path], queryFn: () => api<PayoutAccount>(path) });
-  const save = useMutation({ mutationFn: (account: { holder: string; number: string }) => api(path, { method: 'PUT', body: JSON.stringify(account) }) });
+  // Forgotten as soon as the page is left: the number was in it.
+  const save = useMutation({ gcTime: 0, mutationFn: (account: { holder: string; number: string }) => api(path, { method: 'PUT', body: JSON.stringify(account) }) });
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = event.currentTarget;

@@ -9,6 +9,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import tn.exploretunisia.payment.PaymentIntegrationTest;
+import tn.exploretunisia.payment.earnings.application.port.out.PayoutAccounts;
+import tn.exploretunisia.payment.earnings.domain.BankAccount;
 import tn.exploretunisia.payment.earnings.domain.Sale;
 import tn.exploretunisia.payment.payment.application.port.out.PaymentProvider.State;
 
@@ -18,6 +20,8 @@ import java.time.Instant;
 import java.time.YearMonth;
 import java.time.ZoneId;
 import java.util.UUID;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
@@ -39,6 +43,8 @@ class PayoutAccountIT extends PaymentIntegrationTest {
 
     @Autowired
     private MockMvc http;
+    @Autowired
+    private PayoutAccounts accounts;
     @Autowired
     private KafkaTemplate<String, String> kafka;
 
@@ -86,6 +92,24 @@ class PayoutAccountIT extends PaymentIntegrationTest {
                     .andExpect(jsonPath("$.holder").value("Amel Tours")).andExpect(jsonPath("$.version").value(1))
                     .andExpect(header().string("Cache-Control", containsString("no-store")));
             assertThat(openings()).isEqualTo(time);
+        }
+    }
+
+    /** Finance pays the number it sees, and the version says which one that was. */
+    @Test
+    void theVersionAlwaysBelongsToTheNumberThatWasOpened() throws Exception {
+        accounts.save(provider, BankAccount.of("Odd", RIB), Instant.now());
+        try (var pool = Executors.newSingleThreadExecutor()) {
+            Future<?> changes = pool.submit(() -> {
+                for (int version = 2; version <= 400; version++) {
+                    accounts.save(provider, BankAccount.of(version % 2 == 0 ? "Even" : "Odd", RIB), Instant.now());
+                }
+            });
+            while (!changes.isDone()) {
+                var opened = accounts.open(provider).orElseThrow();
+                assertThat(opened.account().holder()).isEqualTo(opened.summary().version() % 2 == 0 ? "Even" : "Odd");
+            }
+            changes.get();
         }
     }
 

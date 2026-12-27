@@ -13,10 +13,6 @@ import java.util.UUID;
 @RestController
 class InternalProviderController {
 
-    /** @param balance what the site owes the provider, in minor units */
-    record ObligationsResponse(long balance) {
-    }
-
     private final EarningsService earnings;
 
     InternalProviderController(EarningsService earnings) {
@@ -24,7 +20,7 @@ class InternalProviderController {
     }
 
     @GetMapping("/internal/providers/{id}/obligations")
-    ObligationsResponse obligations(@PathVariable UUID id) {
-        return new ObligationsResponse(earnings.account(id).balance());
+    EarningsService.Obligations obligations(@PathVariable UUID id) {
+        return earnings.obligations(id);
     }
 }

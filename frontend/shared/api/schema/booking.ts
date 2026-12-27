@@ -600,6 +600,18 @@ export interface components {
              */
             repeatWeeks?: number;
         };
+        CancellationStep: {
+            /**
+             * Format: int64
+             * @description Until this many hours before the start
+             */
+            hours?: number;
+            /**
+             * Format: int32
+             * @description How much of the price comes back, in percent
+             */
+            percent?: number;
+        };
         CreateBookingRequest: {
             /** Format: uuid */
             scheduleId: string;
@@ -617,6 +629,8 @@ export interface components {
             totalAmount: number;
             /** @description The cancellation policy the traveler saw. Another one answers 409 POLICY_CHANGED. */
             cancellationPolicy?: string;
+            /** @description The numbers of that policy as the traveler saw them. Others answer 409 POLICY_CHANGED. */
+            cancellationSteps?: components["schemas"]["CancellationStep"][];
             /** @description The language the traveler reads the site in. Messages about the booking use it. */
             language?: string;
         };
@@ -674,18 +688,6 @@ export interface components {
             refundAmount?: number;
             /** @description Why the provider cancelled */
             cancellationReason?: string;
-        };
-        CancellationStep: {
-            /**
-             * Format: int64
-             * @description Until this many hours before the start
-             */
-            hours?: number;
-            /**
-             * Format: int32
-             * @description How much of the price comes back, in percent
-             */
-            percent?: number;
         };
         CancellationRequest: {
             reason?: string;

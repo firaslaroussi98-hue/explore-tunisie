@@ -10,6 +10,10 @@ import java.util.UUID;
 @Service
 public class ProviderClosing {
 
+    /** @param earned bookings that brought money: payment-service must know as many before the account is really at zero */
+    public record Sales(int open, int earned) {
+    }
+
     private final ProviderPauses pauses;
 
     ProviderClosing(ProviderPauses pauses) {
@@ -17,18 +21,18 @@ public class ProviderClosing {
     }
 
     @Transactional(readOnly = true)
-    public int openBookings(UUID provider) {
-        return pauses.openBookings(provider);
+    public Sales look(UUID provider) {
+        return new Sales(pauses.openBookings(provider), pauses.earnedBookings(provider));
     }
 
     /** A booking request of the same moment waits: either it is counted here, or it is refused. */
     @Transactional
-    public int stopSelling(UUID provider) {
+    public Sales stopSelling(UUID provider) {
         pauses.hold(provider);
-        int open = pauses.openBookings(provider);
-        if (open == 0) {
+        Sales sales = look(provider);
+        if (sales.open() == 0) {
             pauses.pause(provider);
         }
-        return open;
+        return sales;
     }
 }

@@ -48,7 +48,7 @@ class BookingRulesIT extends BookingIntegrationTest {
     @Test
     void aBookingKeepsWhatTheTravelerAgreedTo() {
         UUID session = samples.session(5);
-        var made = bookings.create(customer, new CreateBookingRequest(session, 2, 1, " Amel Test ", "+216 20 000 000", 3 * PRICE, "FLEXIBLE", "ar"), key());
+        var made = bookings.create(customer, new CreateBookingRequest(session, 2, 1, " Amel Test ", "+216 20 000 000", 3 * PRICE, "FLEXIBLE", null, "ar"), key());
         samples.activity(samples.activityOf(session), samples.providerOf(session), "PUBLISHED", 99_000, 2);
 
         var booking = bookings.getForCustomer(made.id(), customer);

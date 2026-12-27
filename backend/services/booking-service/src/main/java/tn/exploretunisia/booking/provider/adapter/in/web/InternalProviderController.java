@@ -16,7 +16,11 @@ import java.util.UUID;
 @RequestMapping("/internal/providers/{id}")
 class InternalProviderController {
 
-    record SalesResponse(int openBookings) {
+    record SalesResponse(int openBookings, int earnedBookings) {
+
+        static SalesResponse of(ProviderClosing.Sales sales) {
+            return new SalesResponse(sales.open(), sales.earned());
+        }
     }
 
     private final ProviderClosing providers;
@@ -27,12 +31,12 @@ class InternalProviderController {
 
     @GetMapping("/obligations")
     SalesResponse look(@PathVariable UUID id) {
-        return new SalesResponse(providers.openBookings(id));
+        return SalesResponse.of(providers.look(id));
     }
 
     /** The same answer. When it is 0, nobody can book with this provider for the next minutes. */
     @PostMapping("/closing")
     SalesResponse stopSelling(@PathVariable UUID id) {
-        return new SalesResponse(providers.stopSelling(id));
+        return SalesResponse.of(providers.stopSelling(id));
     }
 }

@@ -21,6 +21,8 @@ public interface Ledger {
 
     boolean knowsBooking(UUID booking);
 
+    int countBookings(UUID provider);
+
     void add(Type type, long amount, String currency, UUID booking, Sale sale, Integer percent, Instant now);
 
     /** Payouts of one provider wait for each other until the transaction ends, so two never use the same balance. */

@@ -99,7 +99,7 @@ public class AccountClosing {
         Set<Obstacle> obstacles = own(id);
         add(obstacles, obligations.payments(id));
         add(obstacles, obligations.bookings(id));
-        working(id).ifPresent(provider -> addSales(obstacles, provider, obligations.openSales(provider)));
+        working(id).ifPresent(provider -> addSales(obstacles, provider, obligations.sales(provider)));
         return new Outlook(obstacles, isFresh(), archive.until(Instant.now(clock)));
     }
 
@@ -120,7 +120,7 @@ public class AccountClosing {
         add(obstacles, obligations.payments(id));
         add(obstacles, obligations.bookings(id));
         Optional<UUID> working = working(id);
-        working.ifPresent(provider -> addSales(obstacles, provider, obligations.openSales(provider)));
+        working.ifPresent(provider -> addSales(obstacles, provider, obligations.sales(provider)));
         if (obstacles.isEmpty()) {
             working.ifPresent(provider -> addSales(obstacles, provider, obligations.stopSelling(provider)));
         }
@@ -187,11 +187,13 @@ public class AccountClosing {
         return providers.findByUserProfileKeycloakUserId(id).filter(ProviderProfile::isActive).map(ProviderProfile::getId);
     }
 
-    private void addSales(Set<Obstacle> obstacles, UUID provider, int openBookings) {
-        if (openBookings > 0) {
+    private void addSales(Set<Obstacle> obstacles, UUID provider, Obligations.Sales sales) {
+        if (sales.open() > 0) {
             obstacles.add(Obstacle.PROVIDER_BOOKINGS);
         }
-        if (obligations.owedTo(provider) != 0) {
+        // Asked after the sales: an outing whose money is not written down yet is never taken for a settled account.
+        Obligations.Account account = obligations.account(provider);
+        if (account.balance() != 0 || account.settled() < sales.earned()) {
             obstacles.add(Obstacle.PROVIDER_BALANCE);
         }
     }

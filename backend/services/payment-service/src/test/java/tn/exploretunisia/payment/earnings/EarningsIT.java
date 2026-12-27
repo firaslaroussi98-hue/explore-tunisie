@@ -219,10 +219,10 @@ class EarningsIT extends PaymentIntegrationTest {
             http.perform(get(path).with(user(UUID.randomUUID(), role))).andExpect(status().isForbidden());
         }
         RequestPostProcessor checker = user(UUID.randomUUID(), "ACCOUNT_CHECKER");
-        http.perform(get(path).with(checker)).andExpect(jsonPath("$.balance").value(0));
+        http.perform(get(path).with(checker)).andExpect(jsonPath("$.balance").value(0)).andExpect(jsonPath("$.settledBookings").value(0));
         paid();
         payments.bookingFinished(booking, sale);
-        http.perform(get(path).with(checker)).andExpect(jsonPath("$.balance").value(85_000));
+        http.perform(get(path).with(checker)).andExpect(jsonPath("$.balance").value(85_000)).andExpect(jsonPath("$.settledBookings").value(1));
     }
 
     @Test

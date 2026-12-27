@@ -5,6 +5,8 @@ import org.springframework.stereotype.Repository;
 import tn.exploretunisia.payment.earnings.application.port.out.PayoutAccounts;
 import tn.exploretunisia.payment.earnings.domain.BankAccount;
 
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -25,18 +27,21 @@ class JdbcPayoutAccounts implements PayoutAccounts {
     @Override
     public Optional<Summary> summary(UUID provider) {
         return jdbc.sql("SELECT last_digits, version, updated_at FROM payout_account WHERE provider_id = ?").param(provider)
-                .query((row, n) -> new Summary(row.getString("last_digits"), row.getLong("version"),
-                        row.getObject("updated_at", OffsetDateTime.class).toInstant())).optional();
+                .query(JdbcPayoutAccounts::summary).optional();
+    }
+
+    private static Summary summary(ResultSet row, int number) throws SQLException {
+        return new Summary(row.getString("last_digits"), row.getLong("version"), row.getObject("updated_at", OffsetDateTime.class).toInstant());
     }
 
     @Override
-    public Optional<BankAccount> open(UUID provider) {
-        return jdbc.sql("SELECT sealed FROM payout_account WHERE provider_id = ?").param(provider)
-                .query((row, n) -> row.getBytes("sealed")).optional().map(sealed -> {
+    public Optional<Opened> open(UUID provider) {
+        return jdbc.sql("SELECT sealed, last_digits, version, updated_at FROM payout_account WHERE provider_id = ?").param(provider)
+                .query((row, n) -> {
                     // A name never contains a line break.
-                    String[] parts = seal.open(provider, sealed).split("\n", 2);
-                    return new BankAccount(parts[1], parts[0]);
-                });
+                    String[] parts = seal.open(provider, row.getBytes("sealed")).split("\n", 2);
+                    return new Opened(new BankAccount(parts[1], parts[0]), summary(row, n));
+                }).optional();
     }
 
     @Override

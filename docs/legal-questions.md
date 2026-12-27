@@ -16,6 +16,7 @@ The words are in `frontend/traveler-web/src/legal/`.
 6. Which law, which court, and is a mediator required?
 7. Which language counts if the three texts differ?
 8. Do providers need a contract of their own (commission, payout, suspension) instead of a part of the terms?
+   When we suspend one, the reason is in our log and given on request. Must it be sent in writing at once?
 9. Which details of the owner must the Contact page show?
 
 ## Personal data

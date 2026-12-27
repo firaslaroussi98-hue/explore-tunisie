@@ -103,6 +103,17 @@ public class EarningsService {
                 payoutAccounts.summary(provider).map(PayoutAccounts.Summary::lastDigits).orElse(null));
     }
 
+    /** @param settledBookings how many bookings are in the balance */
+    public record Obligations(long balance, int settledBookings) {
+    }
+
+    /** The bookings are counted first, so the balance never misses one of them. */
+    @Transactional(readOnly = true)
+    public Obligations obligations(UUID provider) {
+        int settled = ledger.countBookings(provider);
+        return new Obligations(ledger.balance(provider), settled);
+    }
+
     /** For finance: a number nobody knows is an error, not an empty account. */
     @Transactional(readOnly = true)
     public Account knownAccount(UUID provider) {

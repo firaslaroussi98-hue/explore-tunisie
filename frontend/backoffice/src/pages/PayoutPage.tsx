@@ -51,6 +51,7 @@ function Payout({ path, accountDigits, onDone }: { path: string; accountDigits: 
   // Kept only while the page is open. Each opening is in the audit log.
   const [account, setAccount] = useState<OpenedPayoutAccount | null>(null);
   const opening = useMutation({
+    gcTime: 0,
     mutationFn: () => api<OpenedPayoutAccount>(`${path}/payout-account/opening`, { method: 'POST' }),
     onSuccess: setAccount,
   });

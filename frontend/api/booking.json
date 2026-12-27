@@ -1435,6 +1435,21 @@
           "startAt"
         ]
       },
+      "CancellationStep": {
+        "type": "object",
+        "properties": {
+          "hours": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Until this many hours before the start"
+          },
+          "percent": {
+            "type": "integer",
+            "format": "int32",
+            "description": "How much of the price comes back, in percent"
+          }
+        }
+      },
       "CreateBookingRequest": {
         "type": "object",
         "properties": {
@@ -1476,6 +1491,15 @@
             "description": "The cancellation policy the traveler saw. Another one answers 409 POLICY_CHANGED.",
             "maxLength": 16,
             "minLength": 0
+          },
+          "cancellationSteps": {
+            "type": "array",
+            "description": "The numbers of that policy as the traveler saw them. Others answer 409 POLICY_CHANGED.",
+            "items": {
+              "$ref": "#/components/schemas/CancellationStep"
+            },
+            "maxItems": 20,
+            "minItems": 0
           },
           "language": {
             "type": "string",
@@ -1605,21 +1629,6 @@
           "cancellationReason": {
             "type": "string",
             "description": "Why the provider cancelled"
-          }
-        }
-      },
-      "CancellationStep": {
-        "type": "object",
-        "properties": {
-          "hours": {
-            "type": "integer",
-            "format": "int64",
-            "description": "Until this many hours before the start"
-          },
-          "percent": {
-            "type": "integer",
-            "format": "int32",
-            "description": "How much of the price comes back, in percent"
           }
         }
       },

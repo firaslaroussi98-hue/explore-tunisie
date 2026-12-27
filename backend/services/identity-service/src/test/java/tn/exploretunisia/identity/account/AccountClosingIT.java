@@ -94,8 +94,8 @@ class AccountClosingIT {
     void nothingIsOpen() {
         booking = NOTHING_BOOKED;
         payment = NOTHING_PAID;
-        sales = "{\"openBookings\": 0}";
-        owed = "{\"balance\": 0}";
+        sales = "{\"openBookings\": 0, \"earnedBookings\": 0}";
+        owed = "{\"balance\": 0, \"settledBookings\": 0}";
         ASKED.clear();
     }
 
@@ -224,22 +224,26 @@ class AccountClosingIT {
         RequestPostProcessor me = traveler(id, Instant.now());
         http.perform(post("/api/v1/users/register").with(me).contentType(MediaType.APPLICATION_JSON).content("{}"));
         applicant(id, "ACTIVE");
-        sales = "{\"openBookings\": 2}";
-        owed = "{\"balance\": 85000}";
+        sales = "{\"openBookings\": 2, \"earnedBookings\": 0}";
+        owed = "{\"balance\": 85000, \"settledBookings\": 0}";
         http.perform(get(CLOSURE).with(me)).andExpect(jsonPath("$.obstacles",
                 org.hamcrest.Matchers.containsInAnyOrder("PROVIDER_BOOKINGS", "PROVIDER_BALANCE")));
         close(me).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ACCOUNT_IN_USE"));
-        sales = "{\"openBookings\": 0}";
-        owed = "{\"balance\": -5}";
+        sales = "{\"openBookings\": 0, \"earnedBookings\": 3}";
+        owed = "{\"balance\": -5, \"settledBookings\": 3}";
         close(me).andExpect(status().isConflict());
-        for (String unclear : new String[]{null, "{}"}) {
+        // Nothing is owed only because payment-service has not heard of the third outing yet.
+        owed = "{\"balance\": 0, \"settledBookings\": 2}";
+        close(me).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ACCOUNT_IN_USE"));
+        http.perform(get(CLOSURE).with(me)).andExpect(jsonPath("$.obstacles", org.hamcrest.Matchers.contains("PROVIDER_BALANCE")));
+        for (String unclear : new String[]{null, "{}", "{\"balance\": 0}"}) {
             owed = unclear;
             close(me).andExpect(status().isServiceUnavailable());
         }
         assertThat(ASKED).as("sales stop only once nothing else is in the way").noneMatch(question -> question.startsWith("POST"));
         assertThat(providerOf(id)).isEqualTo("ACTIVE");
 
-        owed = "{\"balance\": 0}";
+        owed = "{\"balance\": 0, \"settledBookings\": 3}";
         close(me).andExpect(status().isOk());
         assertThat(ASKED).filteredOn(question -> question.startsWith("POST")).hasSize(2).first().asString().contains("/internal/providers/");
         assertThat(providerOf(id)).isEqualTo("CLOSED");

@@ -35,6 +35,11 @@ class JdbcLedger implements Ledger {
     }
 
     @Override
+    public int countBookings(UUID provider) {
+        return jdbc.sql("SELECT count(DISTINCT booking_id) FROM ledger_entry WHERE provider_id = ?").param(provider).query(Integer.class).single();
+    }
+
+    @Override
     public void add(Type type, long amount, String currency, UUID booking, Sale sale, Integer percent, Instant now) {
         jdbc.sql("""
                         INSERT INTO ledger_entry (id, provider_id, type, amount, currency, booking_id, schedule_id, activity_at, percent, occurred_at)

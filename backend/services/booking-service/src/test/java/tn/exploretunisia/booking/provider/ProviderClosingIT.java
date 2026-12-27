@@ -65,7 +65,28 @@ class ProviderClosingIT extends BookingIntegrationTest {
         http.perform(post(close).with(checker)).andExpect(jsonPath("$.openBookings").value(1));
         assertThat(jdbc.sql("SELECT count(*) FROM provider_pause WHERE provider_id = ?").param(provider).query(Long.class).single()).isZero();
         jdbc.sql("UPDATE booking SET updated_at = now() - interval '11 minutes' WHERE id = ?").param(booking).update();
-        http.perform(get(look).with(checker)).andExpect(jsonPath("$.openBookings").value(0));
+        http.perform(get(look).with(checker)).andExpect(jsonPath("$.openBookings").value(0))
+                .andExpect(jsonPath("$.earnedBookings").value(1));
+    }
+
+    @Test
+    void onlyBookingsThatBroughtMoneyMustBeSettled() throws Exception {
+        UUID session = samples.session(9), provider = samples.providerOf(session);
+        UUID unpaid = held(session), given = held(session), half = held(session), kept = held(session);
+        for (UUID paid : List.of(given, half, kept)) {
+            bookings.paymentSucceeded(UUID.randomUUID(), paid, "paid");
+        }
+        jdbc.sql("UPDATE booking SET status = 'CANCELLED' WHERE id IN (?, ?, ?, ?)").params(unpaid, given, half, kept).update();
+        cancelled(unpaid, null);
+        cancelled(given, BookingSamples.PRICE);
+        cancelled(half, BookingSamples.PRICE / 2);
+        cancelled(kept, 0L);
+        http.perform(get("/internal/providers/" + provider + "/obligations").with(checker)).andExpect(jsonPath("$.earnedBookings").value(2));
+    }
+
+    private void cancelled(UUID booking, Long refund) {
+        jdbc.sql("INSERT INTO booking_cancellation (id, booking_id, requested_by, cancelled_by, cancelled_at, refund_amount) VALUES (gen_random_uuid(), ?, 'test', 'TRAVELER', now(), ?)")
+                .params(java.util.Arrays.asList(booking, refund)).update();
     }
 
     @Test
@@ -74,7 +95,7 @@ class ProviderClosingIT extends BookingIntegrationTest {
         UUID late = held(session);
         samples.holdEnded(late);
         bookings.expireDueHolds();
-        assertThat(providers.stopSelling(provider)).isZero();
+        assertThat(providers.stopSelling(provider).open()).isZero();
         assertThat(refused(session)).isEqualTo("ACTIVITY_NOT_AVAILABLE");
         // Money that still comes goes back.
         bookings.paymentSucceeded(UUID.randomUUID(), late, "paid");
@@ -99,7 +120,7 @@ class ProviderClosingIT extends BookingIntegrationTest {
             UUID session = samples.session(5), provider = samples.providerOf(session);
             try (var pool = Executors.newFixedThreadPool(2)) {
                 Callable<Boolean> booking = () -> refusal(session) == null;
-                Callable<Boolean> closing = () -> providers.stopSelling(provider) == 0;
+                Callable<Boolean> closing = () -> providers.stopSelling(provider).open() == 0;
                 var both = pool.invokeAll(List.of(booking, closing));
                 assertThat(both.get(0).get()).isNotEqualTo(both.get(1).get());
             }

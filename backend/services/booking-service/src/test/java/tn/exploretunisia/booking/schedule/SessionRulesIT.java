@@ -5,6 +5,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import tn.exploretunisia.booking.BookingIntegrationTest;
 import tn.exploretunisia.booking.BookingSamples;
+import tn.exploretunisia.booking.booking.adapter.in.web.dto.CancellationStep;
+import tn.exploretunisia.booking.booking.adapter.in.web.dto.CreateBookingRequest;
 import tn.exploretunisia.booking.booking.application.BookingService;
 import tn.exploretunisia.booking.booking.domain.BookingStatus;
 import tn.exploretunisia.booking.schedule.adapter.in.web.dto.CreateScheduleRequest;
@@ -116,6 +118,20 @@ class SessionRulesIT extends BookingIntegrationTest {
         samples.activity(activity, provider, "PUBLISHED", PRICE, 2, 10, "STRICT");
         assertThat(code(() -> bookings.create(UUID.randomUUID(), people(session, 1), key()))).isEqualTo("POLICY_CHANGED");
         assertThat(samples.reserved(session)).isZero();
+    }
+
+    /** The name of a rule stays when its numbers change in the configuration. */
+    @Test
+    void nobodyAgreesToOtherNumbersOfTheSamePolicyUnseen() {
+        UUID session = create(inDays(4), 8, null, 0).getFirst().id();
+        assertThat(code(() -> bookings.create(UUID.randomUUID(), saw(session, new CancellationStep(12, 100)), key()))).isEqualTo("POLICY_CHANGED");
+        assertThat(samples.reserved(session)).isZero();
+        assertThat(bookings.create(UUID.randomUUID(), saw(session, new CancellationStep(24, 100)), key()).cancellationSteps())
+                .containsExactly(new CancellationStep(24, 100));
+    }
+
+    private static CreateBookingRequest saw(UUID session, CancellationStep step) {
+        return new CreateBookingRequest(session, 1, 0, "Amel Test", "+216 20 000 000", PRICE, "FLEXIBLE", List.of(step), "ar");
     }
 
     @Test

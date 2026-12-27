@@ -34,6 +34,15 @@ public class ProviderPauses {
                 .param(provider).query(Integer.class).single();
     }
 
+    /** Of all time: those that brought money, so payment-service must have written each of them down. */
+    public int earnedBookings(UUID provider) {
+        return jdbc.sql("""
+                        SELECT count(*) FROM booking b LEFT JOIN booking_cancellation c ON c.booking_id = b.id
+                         WHERE b.provider_id = ? AND (b.status IN ('COMPLETED', 'NO_SHOW')
+                            OR b.status = 'CANCELLED' AND c.refund_amount < b.total_amount)""")
+                .param(provider).query(Integer.class).single();
+    }
+
     /** Long enough for identity-service to close the account and for its event to arrive; short enough if it never does. */
     public void pause(UUID provider) {
         jdbc.sql("""

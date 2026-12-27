@@ -5,7 +5,7 @@
 ## Cancellation rules
 
 The rules stay in the configuration of booking-service (owner). Both sites ask for them and make the words from the numbers, so a page can never
-promise something else than what is paid back. A booking shows the rule that was agreed when it was made. Nobody can book while the rules cannot be read.
+promise something else than what is paid back. A booking request carries the numbers that were shown: if the configuration changed meanwhile, it is refused with `POLICY_CHANGED`. A booking shows the rule that was agreed when it was made. Nobody can book while the rules cannot be read.
 
 ## Contact, terms, personal data
 
@@ -32,7 +32,8 @@ A link opens Google Maps or OpenStreetMap (owner). Nothing of them is embedded: 
   audit log. A change needs a login of the last five minutes, and an email tells the provider. A transfer that is written down names the version of the
   account that was opened: if it changed since, finance is told.
 - **Statement.** Every line of up to 24 months as CSV. A text that a spreadsheet could take for a formula is made harmless.
-- **Closing** (owner). Possible when no booking is open and the account is at zero. The activities leave the site. The same archive of one year as for
+- **Closing** (owner). Possible when no booking is open and the account is at zero. A zero only counts once payment-service has written down as many bookings as
+  booking-service knows brought money: an event that is late or failed keeps the account open. Finance or an administrator then has something to repair first. The activities leave the site. The same archive of one year as for
   travelers, then the personal and the bank details are erased.
 - **Forgotten drafts** (owner). The documents of an application that was never sent: a reminder after 60 days without a change, deleted after 90.
   An application that staff sent back for corrections is not a forgotten draft and keeps them.

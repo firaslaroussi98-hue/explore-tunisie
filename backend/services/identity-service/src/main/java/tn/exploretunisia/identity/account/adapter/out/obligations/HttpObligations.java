@@ -25,10 +25,10 @@ class HttpObligations implements Obligations {
     private record PaymentAnswer(Integer openPayments, Integer openRefunds) {
     }
 
-    private record SalesAnswer(Integer openBookings) {
+    private record SalesAnswer(Integer openBookings, Integer earnedBookings) {
     }
 
-    private record AccountAnswer(Long balance) {
+    private record AccountAnswer(Long balance, Integer settledBookings) {
     }
 
     private final RestClient http;
@@ -64,23 +64,29 @@ class HttpObligations implements Obligations {
     }
 
     @Override
-    public int openSales(UUID providerId) {
+    public Sales sales(UUID providerId) {
         return sales(HttpMethod.GET, "/internal/providers/{id}/obligations", providerId);
     }
 
     @Override
-    public int stopSelling(UUID providerId) {
+    public Sales stopSelling(UUID providerId) {
         return sales(HttpMethod.POST, "/internal/providers/{id}/closing", providerId);
     }
 
     @Override
-    public long owedTo(UUID providerId) {
-        return asking(() -> ask(HttpMethod.GET, properties.paymentUrl() + "/internal/providers/{id}/obligations", providerId,
-                AccountAnswer.class).balance());
+    public Account account(UUID providerId) {
+        return asking(() -> {
+            AccountAnswer answer = ask(HttpMethod.GET, properties.paymentUrl() + "/internal/providers/{id}/obligations", providerId,
+                    AccountAnswer.class);
+            return new Account(answer.balance(), answer.settledBookings());
+        });
     }
 
-    private int sales(HttpMethod method, String path, UUID providerId) {
-        return asking(() -> ask(method, properties.bookingUrl() + path, providerId, SalesAnswer.class).openBookings());
+    private Sales sales(HttpMethod method, String path, UUID providerId) {
+        return asking(() -> {
+            SalesAnswer answer = ask(method, properties.bookingUrl() + path, providerId, SalesAnswer.class);
+            return new Sales(answer.openBookings(), answer.earnedBookings());
+        });
     }
 
     private Bookings bookings(HttpMethod method, String path, UUID userId) {
