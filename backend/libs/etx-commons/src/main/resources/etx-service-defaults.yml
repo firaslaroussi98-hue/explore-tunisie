@@ -80,3 +80,14 @@ etx:
 logging:
   pattern:
     level: "%5p [corr=%X{correlationId:-}]"
+---
+# The description of the API is for developers only.
+spring:
+  config:
+    activate:
+      on-profile: prod
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
