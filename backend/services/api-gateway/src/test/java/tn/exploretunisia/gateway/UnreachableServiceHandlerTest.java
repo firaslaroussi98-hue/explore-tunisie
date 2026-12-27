@@ -1,8 +1,10 @@
 package tn.exploretunisia.gateway;
 
+import io.lettuce.core.RedisException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.data.redis.RedisConnectionFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.mock.http.server.reactive.MockServerHttpRequest;
@@ -24,6 +26,7 @@ class UnreachableServiceHandlerTest {
 
     static Stream<Throwable> temporary() {
         return Stream.of(new ConnectException("refused"), new IOException("closed before the answer"),
+                new RedisConnectionFailureException("no Valkey"), new RedisException("not connected"),
                 new PoolAcquireTimeoutException(Duration.ofSeconds(2)), new PoolAcquirePendingLimitException(400));
     }
 

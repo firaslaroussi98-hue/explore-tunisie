@@ -1,8 +1,10 @@
 package tn.exploretunisia.gateway;
 
+import io.lettuce.core.RedisException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.annotation.Order;
+import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
@@ -45,8 +47,9 @@ class UnreachableServiceHandler implements WebExceptionHandler {
         return response.writeWith(Mono.just(response.bufferFactory().wrap(person ? PAGE : PROBLEM)));
     }
 
-    /** Not to be reached, gone before its answer, or all its connections are taken. */
+    /** Not to be reached, gone before its answer, or all its connections are taken. Valkey, with the logins, counts too. */
     private static boolean temporary(Throwable error) {
-        return error instanceof IOException || error instanceof PoolAcquireTimeoutException || error instanceof PoolAcquirePendingLimitException;
+        return error instanceof IOException || error instanceof DataAccessException || error instanceof RedisException
+                || error instanceof PoolAcquireTimeoutException || error instanceof PoolAcquirePendingLimitException;
     }
 }
