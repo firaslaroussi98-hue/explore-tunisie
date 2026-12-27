@@ -333,6 +333,7 @@ services:
   # Public site, rendered on the server.
   web:
     profiles: ["apps"]
+    restart: unless-stopped
     build: { context: ../../frontend, target: web }
     environment:
       GATEWAY_URL: http://api-gateway:8080
@@ -343,6 +344,7 @@ services:
   # For providers and staff: static files.
   backoffice:
     profiles: ["apps"]
+    restart: unless-stopped
     build: { context: ../../frontend, target: backoffice }
 
 volumes:

@@ -12,6 +12,9 @@ spring:
     deserialization:
       # Money is an integer in minor units: 120.5 must be refused, not cut to 120.
       accept-float-as-int: false
+  datasource:
+    hikari:
+      connection-timeout: 5000 # then 503; with 30 seconds nobody waits for the answer any more
   jpa:
     hibernate:
       ddl-auto: validate
@@ -80,6 +83,8 @@ management:
         enabled: ${OTLP_EXPORT_ENABLED:false}
 
 etx:
+  web:
+    max-requests: ${MAX_REQUESTS:100} # at the same time; more are told to come back
   outbox:
     publisher:
       enabled: ${OUTBOX_PUBLISHER_ENABLED:true}

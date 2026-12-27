@@ -15,4 +15,5 @@ RUN useradd -r -u 1001 etx
 WORKDIR /app
 COPY --from=build /app.jar app.jar
 USER etx
-ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "app.jar"]
+# Without memory a service only looks alive: it ends, and Docker starts it again.
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-XX:+ExitOnOutOfMemoryError", "-jar", "app.jar"]
