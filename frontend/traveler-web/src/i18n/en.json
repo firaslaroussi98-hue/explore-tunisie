@@ -12,7 +12,7 @@
     "account": "My account"
   },
   "footer": {
-    "note": "This site is still being built.",
+    "note": "Activities with local providers whose documents we check.",
     "provider": "Offer your activities"
   },
   "home": {
@@ -42,8 +42,9 @@
   },
   "credits": {
     "title": "Photo and chart credits",
-    "changes": "These photos come from Wikimedia Commons. We made them smaller, and some are cropped on screen. They stay under the licence shown.",
-    "coast": "Simplified coastline:"
+    "changes": "These photos belong to the people named here; many come from Wikimedia Commons. We made them smaller, and some are cropped on screen. They stay under the licence shown.",
+    "coast": "Simplified coastline:",
+    "source": "See the original"
   },
   "activities": {
     "title": "Activities",
@@ -96,17 +97,14 @@
     "rating": "Rating: {{rating}} out of 5",
     "by": "Offered by",
     "cancellation": "If you cancel",
-    "policy": {
-      "FLEXIBLE": "Full refund until 24 h before",
-      "MODERATE": "Full refund until 72 h before, then half until 24 h before",
-      "STRICT": "Half refunded until 7 days before"
-    },
     "photo": "Photo {{number}}: {{title}}",
     "verified": "Documents checked",
     "price": "Price",
     "seeDates": "See the dates",
     "full": "Full",
-    "moreDates": "Show more dates"
+    "moreDates": "Show more dates",
+    "policyUnavailable": "The cancellation rules are not available right now. You will see them before you book.",
+    "directions": "Get directions on:"
   },
   "provider": {
     "since": "Provider since {{date}}",
@@ -148,7 +146,9 @@
       },
       "REFUND_COMPLETED": "Your refund is done",
       "BOOKING_REMINDER": "Reminder: your activity is coming up",
-      "REVIEW_REMINDER": "Leave a review"
+      "REVIEW_REMINDER": "Leave a review",
+      "BOOKING_IN_DOUBT": "Your activity is suspended for now. We keep your booking and your payment, and write to you as soon as it is decided.",
+      "BOOKING_BACK_ON": "Your activity is going ahead as planned"
     }
   },
   "common": {
@@ -160,7 +160,8 @@
     "next": "Next",
     "page": "Page {{page}} of {{pages}}",
     "original": "Original text",
-    "cancel": "Go back"
+    "cancel": "Go back",
+    "newTab": "(new tab)"
   },
   "error": {
     "notFound": "This page does not exist",
@@ -186,7 +187,8 @@
     "sum": "{{people}} × {{price}}",
     "total": "Total",
     "submit": "Book these places",
-    "hold": "Your places are then held for 15 minutes. Nothing is charged at this step."
+    "hold": "Your places are then held for 15 minutes. Nothing is charged at this step.",
+    "accept": "When you book, you accept:"
   },
   "booking": {
     "title": "Your booking",
@@ -335,7 +337,8 @@
       "provider": "Providers no longer see your name or phone.",
       "restore": "Your account stays in our archive. You can ask our team to restore it until {{date}}.",
       "erased": "After that date your personal details are erased for good: name, email, phone and the texts of your reviews.",
-      "kept": "Bookings, payments and the security log stay, without your name, for the accounts and the statistics."
+      "kept": "Bookings, payments and the security log stay, without your name, for the accounts and the statistics.",
+      "business": "If you are a provider, your activities leave the site and your space closes."
     },
     "signInAgain": "To protect your account, sign in again. You then have five minutes to confirm.",
     "signIn": "Sign in again",
@@ -347,11 +350,35 @@
     "notNow": "Your account cannot be closed at the moment:",
     "obstacle": {
       "STAFF": "It is an account of the team. The owner of the site manages it.",
-      "PROVIDER": "It is also a provider account. Contact our team to stop offering activities.",
+      "PROVIDER": "Your provider account is suspended. Write to us first.",
       "APPLICATION": "Your application as a provider is being checked. Wait for the answer.",
       "UPCOMING_BOOKING": "You have a paid booking coming up. Cancel it, or wait until the outing is over.",
       "WAITING_FOR_PAYMENT": "A booking is waiting for payment, or a payment is still being checked. Cancel it or wait for its result.",
-      "OPEN_REFUND": "A refund is on its way. Wait until you have received it."
-    }
+      "OPEN_REFUND": "A refund is on its way. Wait until you have received it.",
+      "PROVIDER_BOOKINGS": "Travelers have booked with you. Wait until these outings are over, or cancel the dates.",
+      "PROVIDER_BALANCE": "The account between you and the site is not settled. Wait for the transfer of what we owe you, or write to us."
+    },
+    "help": "Need help?",
+    "space": "Open my provider space"
+  },
+  "legal": {
+    "terms": "Terms of use",
+    "privacy": "Personal data",
+    "parts": "Contents",
+    "version": "Version of {{date}}",
+    "draft": "This is a draft: a lawyer has not approved it yet.",
+    "ownerMissing": "(owner not filled in yet)"
+  },
+  "contact": {
+    "title": "Contact",
+    "intro": "A question, a problem with a booking or with your data? Write to us in English, French or Arabic.",
+    "booking": "For a booking, give its number. It is on its page:",
+    "email": "Email",
+    "phone": "Phone",
+    "publisher": "Who publishes this site",
+    "name": "Name",
+    "address": "Address",
+    "registration": "National business register",
+    "missing": "Not filled in yet"
   }
 }

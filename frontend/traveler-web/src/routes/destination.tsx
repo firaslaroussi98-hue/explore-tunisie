@@ -10,7 +10,7 @@ import type { ActivitySummary, Destination as DestinationData, Page } from '@sha
 import { Notice } from '@shared/components/Notice';
 import { defaultLanguage, isLanguage } from '@shared/languages';
 import { nameOf, summaryOf } from '@shared/names';
-import { placeOf } from '@shared/places';
+import { picturesOf, placeOf } from '@shared/places';
 import { useLanguage } from '@shared/useLanguage';
 import type { Route } from './+types/destination';
 
@@ -26,12 +26,11 @@ export function meta({ loaderData, params, matches, location }: Route.MetaArgs) 
   if (!loaderData) return [];
   const language = isLanguage(params.lang) ? params.lang : defaultLanguage;
   const { destination } = loaderData;
-  const place = placeOf(destination.slug);
   const { latitude, longitude, countryCode, region } = destination;
   return pageMeta({
     title: nameOf(destination, language),
     description: summaryOf(destination, language),
-    image: place?.picture(place.photos.cover).src,
+    image: picturesOf(destination).cover?.src,
     data: {
       '@type': 'TouristDestination',
       name: nameOf(destination, language),
@@ -49,9 +48,10 @@ export default function Destination({ loaderData: { destination, activities } }:
   const language = useLanguage();
   const { revalidate } = useRevalidator();
   const place = placeOf(destination.slug);
+  const { cover, more } = picturesOf(destination);
   return (
     <>
-      <Hero photo={place && <PlacePhoto picture={place.picture(place.photos.cover)} sizes={heroSizes(74)} className={heroPhoto} first />}>
+      <Hero photo={cover && <PlacePhoto picture={cover} sizes={heroSizes(74)} className={heroPhoto} first />}>
         <h1 className="display text-[clamp(2.75rem,9vw,6.5rem)]">{nameOf(destination, language)}</h1>
         <p className="mt-5 max-w-xl text-lg">{summaryOf(destination, language)}</p>
         {destination.region && <p className="mt-3 text-sm">{t('destination.region')} <bdi className="font-medium">{destination.region}</bdi></p>}
@@ -66,11 +66,11 @@ export default function Destination({ loaderData: { destination, activities } }:
           <p className="mt-12"><Link className="button min-h-12" to={`/${language}/activities?destination=${destination.slug}`}>{t('activities.showAll')}</Link></p>
         )}
       </section>
-      {place && (
+      {more.length > 0 && (
         <section className="bg-deep">
           <ul className="grid sm:grid-cols-2">
-            {place.photos.more.map((name) => (
-              <li key={name}><PlacePhoto picture={place.picture(name)} sizes="(min-width: 40rem) 50vw, 100vw" className="aspect-3/2 h-full w-full object-cover" /></li>
+            {more.map((picture) => (
+              <li key={picture.src}><PlacePhoto picture={picture} sizes="(min-width: 40rem) 50vw, 100vw" className="aspect-3/2 h-full w-full object-cover" /></li>
             ))}
           </ul>
         </section>

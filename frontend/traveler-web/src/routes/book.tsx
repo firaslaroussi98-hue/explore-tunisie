@@ -8,6 +8,7 @@ import { phoneDigits, requestKeys } from '@/lib/bookingForm';
 import { pageMeta } from '@/lib/pageMeta';
 import { textFor } from '@shared/activity';
 import { api, ApiError, loadOrFail } from '@shared/api/client';
+import { cancellationText, type CancellationRules, type CancellationStep } from '@shared/cancellation';
 import type { ActivityDetail, CreateBooking, MyBooking, Schedule } from '@shared/api/types';
 import { Failure } from '@shared/components/Failure';
 import { Notice } from '@shared/components/Notice';
@@ -18,14 +19,16 @@ import type { Route } from './+types/book';
 
 export async function loader({ params }: Route.LoaderArgs) {
   const path = `/activities/${encodeURIComponent(params.id)}`;
-  const [activity, session] = await Promise.all([
+  const [activity, rules, session] = await Promise.all([
     loadOrFail<ActivityDetail>(path),
+    // Nobody books under a rule that the page cannot show.
+    loadOrFail<CancellationRules>('/cancellation-policies'),
     api<Schedule>(`${path}/schedules/${encodeURIComponent(params.session)}`).catch((error: unknown) => {
       if (error instanceof ApiError && error.status < 500) return null; // no longer bookable: the page says so
       throw new Response(null, { status: 503 });
     }),
   ]);
-  return { activity, session };
+  return { activity, session, steps: rules.find(({ policy }) => policy === activity.cancellationPolicy)?.steps };
 }
 
 export function meta({ params, matches, location }: Route.MetaArgs) {
@@ -36,13 +39,13 @@ export function meta({ params, matches, location }: Route.MetaArgs) {
   ];
 }
 
-export default function Book({ loaderData: { activity, session } }: Route.ComponentProps) {
+export default function Book({ loaderData: { activity, session, steps } }: Route.ComponentProps) {
   const { t } = useTranslation();
   const language = useLanguage();
   const dates = `/${language}/activities/${activity.id}#dates`;
   return (
     <PersonalPage title={t('book.title')}>
-      {session && session.remainingCapacity > 0 ? <BookingForm key={session.id} activity={activity} session={session} dates={dates} /> : (
+      {session && session.remainingCapacity > 0 ? <BookingForm key={session.id} activity={activity} session={session} steps={steps} dates={dates} /> : (
         <>
           <Notice>{t('book.gone')}</Notice>
           <Link className="button mt-6" to={dates}>{t('activity.seeDates')}</Link>
@@ -55,7 +58,7 @@ export default function Book({ loaderData: { activity, session } }: Route.Compon
 /** The session's own length: it was opened before the activity may have changed. */
 const minutesOf = ({ startAt, endAt }: Schedule) => Math.round((Date.parse(endAt) - Date.parse(startAt)) / 60_000);
 
-function BookingForm({ activity, session, dates }: { activity: ActivityDetail; session: Schedule; dates: string }) {
+function BookingForm({ activity, session, steps, dates }: { activity: ActivityDetail; session: Schedule; steps: CancellationStep[] | undefined; dates: string }) {
   const { t } = useTranslation();
   const language = useLanguage();
   const navigate = useNavigate();
@@ -124,11 +127,20 @@ function BookingForm({ activity, session, dates }: { activity: ActivityDetail; s
         <p>{t('book.sum', { people, price: formatMoney(session.priceAmount, session.priceCurrency, language) })}</p>
         <p className="mt-2 text-sm">{t('book.total')}</p>
         <p className="text-3xl font-semibold" aria-live="polite">{formatMoney(total, session.priceCurrency, language)}</p>
-        {activity.cancellationPolicy && (
-          <p className="mt-4 text-sm"><span className="font-medium">{t('activity.cancellation')}</span><br />{t(`activity.policy.${activity.cancellationPolicy}`)}</p>
+        {steps && (
+          <p className="mt-4 text-sm"><span className="font-medium">{t('activity.cancellation')}</span><br />{cancellationText(steps, language)}</p>
         )}
         <button className="button mt-6 min-h-12 w-full" disabled={book.isPending || tooMany}>{t('book.submit')}</button>
         <p className="mt-3 text-sm">{t('book.hold')}</p>
+        <p className="mt-3 flex flex-wrap items-center gap-x-4 text-sm">
+          <span>{t('book.accept')}</span>
+          {(['terms', 'privacy'] as const).map((page) => (
+            // Another tab: what was typed here stays.
+            <a key={page} className="inline-flex min-h-8 items-center text-sea underline underline-offset-4" href={`/${language}/${page}`} target="_blank" rel="noreferrer">
+              {t(`legal.${page}`)}<span className="sr-only"> {t('common.newTab')}</span>
+            </a>
+          ))}
+        </p>
         <div className="mt-4"><Failure error={book.error} /></div>
       </aside>
     </form>

@@ -15,7 +15,7 @@ export async function loader() {
     pages = found.totalPages;
   }
   const paths = [
-    '', '/activities',
+    '', '/activities', '/contact', '/terms', '/privacy',
     ...destinations.map(({ slug }) => `/destinations/${slug}`),
     ...categories.map(({ code }) => `/categories/${code}`),
     ...activities.map(({ id }) => `/activities/${id}`),

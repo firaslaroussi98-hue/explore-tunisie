@@ -160,7 +160,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** What staff did in this service, newest first; both dates are included, in Tunisian time */
+        /** What staff did in this service, newest first; both dates are included, in Tunisian time. With the time and id of the last entry that you have, only older ones */
         get: operations["find"];
         put?: never;
         post?: never;
@@ -197,13 +197,16 @@ export interface components {
             until?: string;
             /** Format: int32 */
             count?: number;
+            work?: {
+                [key: string]: number;
+            };
         };
         /** @description What happened. The page writes the text in its own language. */
         NotificationResponse: {
             /** Format: uuid */
             id?: string;
             /** @enum {string} */
-            type?: "BOOKING_CONFIRMED" | "PAYMENT_SUCCEEDED" | "PAYMENT_FAILED" | "BOOKING_CANCELLED" | "REFUND_COMPLETED" | "BOOKING_REMINDER" | "REVIEW_REMINDER" | "ACCOUNT_CLOSED" | "PROVIDER_BOOKING_CONFIRMED" | "PROVIDER_BOOKING_CANCELLED" | "PROVIDER_APPROVED" | "PROVIDER_REJECTED" | "PROVIDER_CHANGES_REQUESTED" | "PROVIDER_SUSPENDED" | "PROVIDER_REACTIVATED" | "ACTIVITY_APPROVED" | "ACTIVITY_REJECTED" | "ACTIVITY_SUSPENDED" | "ACTIVITY_REINSTATED" | "PROVIDER_REVIEW_PUBLISHED" | "STAFF_EVENT_GIVEN_UP" | "STAFF_EMAIL_GIVEN_UP" | "STAFF_REFUND_TO_HANDLE" | "STAFF_PAYMENT_TO_CHECK" | "STAFF_DISK_NEARLY_FULL";
+            type?: "BOOKING_CONFIRMED" | "PAYMENT_SUCCEEDED" | "PAYMENT_FAILED" | "BOOKING_CANCELLED" | "REFUND_COMPLETED" | "BOOKING_REMINDER" | "REVIEW_REMINDER" | "ACCOUNT_CLOSED" | "BOOKING_IN_DOUBT" | "BOOKING_BACK_ON" | "PROVIDER_BOOKING_CONFIRMED" | "PROVIDER_BOOKING_CANCELLED" | "PROVIDER_APPROVED" | "PROVIDER_REJECTED" | "PROVIDER_CHANGES_REQUESTED" | "PROVIDER_SUSPENDED" | "PROVIDER_REACTIVATED" | "PROVIDER_NAME_ACCEPTED" | "PROVIDER_NAME_REFUSED" | "PROVIDER_DOCUMENTS_REMINDER" | "PROVIDER_BANK_DETAILS_CHANGED" | "ACTIVITY_APPROVED" | "ACTIVITY_REJECTED" | "ACTIVITY_SUSPENDED" | "ACTIVITY_REINSTATED" | "PROVIDER_REVIEW_PUBLISHED" | "STAFF_EVENT_GIVEN_UP" | "STAFF_EMAIL_GIVEN_UP" | "STAFF_REFUND_TO_HANDLE" | "STAFF_PAYMENT_TO_CHECK" | "STAFF_DISK_NEARLY_FULL" | "STAFF_WORK_WAITING";
             details?: components["schemas"]["NotificationDetails"];
             isRead?: boolean;
             /** Format: date-time */
@@ -255,7 +258,7 @@ export interface components {
             /** Format: uuid */
             recipientId?: string;
             /** @enum {string} */
-            type?: "BOOKING_CONFIRMED" | "PAYMENT_SUCCEEDED" | "PAYMENT_FAILED" | "BOOKING_CANCELLED" | "REFUND_COMPLETED" | "BOOKING_REMINDER" | "REVIEW_REMINDER" | "ACCOUNT_CLOSED" | "PROVIDER_BOOKING_CONFIRMED" | "PROVIDER_BOOKING_CANCELLED" | "PROVIDER_APPROVED" | "PROVIDER_REJECTED" | "PROVIDER_CHANGES_REQUESTED" | "PROVIDER_SUSPENDED" | "PROVIDER_REACTIVATED" | "ACTIVITY_APPROVED" | "ACTIVITY_REJECTED" | "ACTIVITY_SUSPENDED" | "ACTIVITY_REINSTATED" | "PROVIDER_REVIEW_PUBLISHED" | "STAFF_EVENT_GIVEN_UP" | "STAFF_EMAIL_GIVEN_UP" | "STAFF_REFUND_TO_HANDLE" | "STAFF_PAYMENT_TO_CHECK" | "STAFF_DISK_NEARLY_FULL";
+            type?: "BOOKING_CONFIRMED" | "PAYMENT_SUCCEEDED" | "PAYMENT_FAILED" | "BOOKING_CANCELLED" | "REFUND_COMPLETED" | "BOOKING_REMINDER" | "REVIEW_REMINDER" | "ACCOUNT_CLOSED" | "BOOKING_IN_DOUBT" | "BOOKING_BACK_ON" | "PROVIDER_BOOKING_CONFIRMED" | "PROVIDER_BOOKING_CANCELLED" | "PROVIDER_APPROVED" | "PROVIDER_REJECTED" | "PROVIDER_CHANGES_REQUESTED" | "PROVIDER_SUSPENDED" | "PROVIDER_REACTIVATED" | "PROVIDER_NAME_ACCEPTED" | "PROVIDER_NAME_REFUSED" | "PROVIDER_DOCUMENTS_REMINDER" | "PROVIDER_BANK_DETAILS_CHANGED" | "ACTIVITY_APPROVED" | "ACTIVITY_REJECTED" | "ACTIVITY_SUSPENDED" | "ACTIVITY_REINSTATED" | "PROVIDER_REVIEW_PUBLISHED" | "STAFF_EVENT_GIVEN_UP" | "STAFF_EMAIL_GIVEN_UP" | "STAFF_REFUND_TO_HANDLE" | "STAFF_PAYMENT_TO_CHECK" | "STAFF_DISK_NEARLY_FULL" | "STAFF_WORK_WAITING";
             reason?: string;
             /** Format: int32 */
             attempts?: number;
@@ -513,6 +516,8 @@ export interface operations {
                 target?: string;
                 from?: string;
                 to?: string;
+                afterTime?: string;
+                afterId?: string;
                 page?: number;
                 size?: number;
             };

@@ -1,8 +1,10 @@
+import { photoWidths } from '../activity';
+import type { Destination } from '../api/types';
 import type { Language } from '../languages';
 
 /**
- * What the site shows of a destination besides the texts of the API: photos with their credits, and a chart.
- * A new destination needs a new folder with the slug of the destination, and no code. Without a folder
+ * What the site itself brings for a destination: a drawn chart, and first photos with their credits. The photos that
+ * administrators add take the place of these. A folder with the slug of the destination needs no code. Without one
  * its pages still work, with less to look at.
  */
 type Words = Record<Language, string>;
@@ -33,6 +35,9 @@ export interface Picture extends PlacePhoto {
   /** Upright, for the top of a page on a phone: sharper and lighter than cutting a wide one. */
   tall?: string;
 }
+
+/** What a page needs to show a photo, wherever it comes from. */
+export type Shown = Pick<Picture, 'src' | 'srcSet' | 'alt'> & Partial<Pick<Picture, 'width' | 'height' | 'tall'>>;
 
 export interface Place extends PlaceFile {
   slug: string;
@@ -67,6 +72,20 @@ function open(slug: string, file: PlaceFile): Place {
 export const places: Place[] = Object.entries(files).map(([path, file]) => open(path.split('/')[1]!, file));
 
 export const placeOf = (slug: string | undefined) => places.find((place) => place.slug === slug);
+
+/** The photos of a destination by their use. Those of the administrators come first, in their order; without any, the ones of the site. */
+export function picturesOf({ slug, photos }: Destination): { home?: Shown; cover?: Shown; wide?: Shown; more: Shown[] } {
+  if (photos.length > 0) {
+    const [first, ...more] = photos.map((photo): Shown => ({
+      src: photo.medium, srcSet: photoWidths(photo), alt: { fr: photo.altFr, ar: photo.altAr, en: photo.altEn },
+    }));
+    return { home: first, cover: first, wide: more[0] ?? first, more };
+  }
+  const place = placeOf(slug);
+  if (!place) return { more: [] };
+  const { home, cover, wide, more } = place.photos;
+  return { home: place.picture(home), cover: place.picture(cover), wide: place.picture(wide), more: more.map(place.picture) };
+}
 
 export function isOnChart({ bounds }: Place, latitude: number, longitude: number): boolean {
   return longitude >= bounds.west && longitude <= bounds.east && latitude >= bounds.south && latitude <= bounds.north;

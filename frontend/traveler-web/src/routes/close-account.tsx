@@ -54,6 +54,9 @@ export default function CloseAccount() {
   );
 }
 
+/** What the traveler settles on the page of the bookings. */
+const travels = ['UPCOMING_BOOKING', 'WAITING_FOR_PAYMENT', 'OPEN_REFUND'];
+
 function Closing({ closing, error, onClose }: { closing: boolean; error: unknown; onClose: () => void }) {
   const { t } = useTranslation();
   const language = useLanguage();
@@ -66,7 +69,9 @@ function Closing({ closing, error, onClose }: { closing: boolean; error: unknown
       <div className="max-w-2xl space-y-6">
         <p className="font-medium">{t('close.notNow')}</p>
         <ul className="list-disc space-y-2 ps-6">{obstacles.map((obstacle) => <li key={obstacle}>{t(`close.obstacle.${obstacle}`)}</li>)}</ul>
-        <Link className="button" to={`/${language}/bookings`}>{t('nav.bookings')}</Link>
+        {obstacles.some((obstacle) => obstacle.startsWith('PROVIDER')) && <a className="button" href={`/backoffice/${language}`}>{t('close.space')}</a>}
+        {obstacles.some((obstacle) => travels.includes(obstacle)) && <Link className="button" to={`/${language}/bookings`}>{t('nav.bookings')}</Link>}
+        <p>{t('close.help')} <Link className="text-sea underline underline-offset-4" to={`/${language}/contact`}>{t('contact.title')}</Link></p>
         <Failure error={error} />
       </div>
     );
@@ -74,7 +79,7 @@ function Closing({ closing, error, onClose }: { closing: boolean; error: unknown
   return (
     <div className="max-w-2xl space-y-6">
       <ul className="list-disc space-y-3 ps-6">
-        {['login', 'reviews', 'provider'].map((point) => <li key={point}>{t(`close.effect.${point}`)}</li>)}
+        {['login', 'reviews', 'provider', 'business'].map((point) => <li key={point}>{t(`close.effect.${point}`)}</li>)}
         <li>{t('close.effect.restore', { date: formatDate(restorableUntil, language) })}</li>
         {['erased', 'kept'].map((point) => <li key={point}>{t(`close.effect.${point}`)}</li>)}
       </ul>

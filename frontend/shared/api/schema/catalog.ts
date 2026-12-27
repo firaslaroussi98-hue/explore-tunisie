@@ -35,6 +35,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/destinations/{destinationId}/photos/{photoId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change the texts or the order of a photo */
+        put: operations["describe"];
+        post?: never;
+        /** Take a photo off the site; it stays in the archive */
+        delete: operations["end"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/categories/{id}": {
         parameters: {
             query?: never;
@@ -224,6 +242,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/destinations/{destinationId}/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The photos of a destination, in their order; the first one is the cover */
+        get: operations["list_2"];
+        put?: never;
+        /** Announce a photo; the answer says where the browser sends it */
+        post: operations["announce_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/destinations/{destinationId}/photos/{photoId}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check the photo that arrived; from then on travelers see it */
+        post: operations["complete_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/categories": {
         parameters: {
             query?: never;
@@ -232,7 +285,7 @@ export interface paths {
             cookie?: never;
         };
         /** All categories that have not ended, also those that begin later */
-        get: operations["list_2"];
+        get: operations["list_3"];
         put?: never;
         /** Add a category */
         post: operations["create_2"];
@@ -352,7 +405,7 @@ export interface paths {
             cookie?: never;
         };
         /** List active destinations */
-        get: operations["list_3"];
+        get: operations["list_4"];
         put?: never;
         post?: never;
         delete?: never;
@@ -386,7 +439,7 @@ export interface paths {
             cookie?: never;
         };
         /** List active activity categories */
-        get: operations["list_4"];
+        get: operations["list_5"];
         put?: never;
         post?: never;
         delete?: never;
@@ -436,7 +489,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** What staff did in this service, newest first; both dates are included, in Tunisian time */
+        /** What staff did in this service, newest first; both dates are included, in Tunisian time. With the time and id of the last entry that you have, only older ones */
         get: operations["find_1"];
         put?: never;
         post?: never;
@@ -488,7 +541,7 @@ export interface paths {
             cookie?: never;
         };
         /** List activities; PENDING_REVIEW is the queue of new versions, oldest first */
-        get: operations["list_5"];
+        get: operations["list_6"];
         put?: never;
         post?: never;
         delete?: never;
@@ -715,6 +768,40 @@ export interface components {
             /** Format: int64 */
             version?: number;
         };
+        DestinationPhotoContent: {
+            altFr: string;
+            altAr: string;
+            altEn: string;
+            author: string;
+            licence: string;
+            licenceUrl?: string;
+            sourceUrl?: string;
+            /** Format: int32 */
+            sortOrder: number;
+        };
+        UpdateDestinationPhotoRequest: {
+            /** Format: int64 */
+            version: number;
+            content: components["schemas"]["DestinationPhotoContent"];
+        };
+        DestinationPhotoResponse: {
+            /** Format: uuid */
+            id?: string;
+            small?: string;
+            medium?: string;
+            large?: string;
+            altFr?: string;
+            altAr?: string;
+            altEn?: string;
+            author?: string;
+            licence?: string;
+            licenceUrl?: string;
+            sourceUrl?: string;
+            /** Format: int32 */
+            sortOrder?: number;
+            /** Format: int64 */
+            version?: number;
+        };
         CategoryContent: {
             nameFr: string;
             nameAr: string;
@@ -782,6 +869,12 @@ export interface components {
             slug: string;
             content: components["schemas"]["DestinationContent"];
         };
+        AnnounceDestinationPhotoRequest: {
+            contentType: string;
+            /** Format: int64 */
+            sizeBytes: number;
+            content: components["schemas"]["DestinationPhotoContent"];
+        };
         CreateCategoryRequest: {
             code: string;
             content: components["schemas"]["CategoryContent"];
@@ -842,6 +935,7 @@ export interface components {
             region?: string;
             latitude?: number;
             longitude?: number;
+            photos?: components["schemas"]["DestinationPhotoResponse"][];
         };
         CategoryResponse: {
             /** Format: uuid */
@@ -1108,6 +1202,54 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["AdminDestinationResponse"];
                 };
+            };
+        };
+    };
+    describe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                destinationId: string;
+                photoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateDestinationPhotoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DestinationPhotoResponse"];
+                };
+            };
+        };
+    };
+    end: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                destinationId: string;
+                photoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -1429,6 +1571,77 @@ export interface operations {
         parameters: {
             query?: never;
             header?: never;
+            path: {
+                destinationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DestinationPhotoResponse"][];
+                };
+            };
+        };
+    };
+    announce_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                destinationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnnounceDestinationPhotoRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PhotoUploadResponse"];
+                };
+            };
+        };
+    };
+    complete_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                destinationId: string;
+                photoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DestinationPhotoResponse"];
+                };
+            };
+        };
+    };
+    list_3: {
+        parameters: {
+            query?: never;
+            header?: never;
             path?: never;
             cookie?: never;
         };
@@ -1617,7 +1830,7 @@ export interface operations {
             };
         };
     };
-    list_3: {
+    list_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -1659,7 +1872,7 @@ export interface operations {
             };
         };
     };
-    list_4: {
+    list_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -1738,6 +1951,8 @@ export interface operations {
                 target?: string;
                 from?: string;
                 to?: string;
+                afterTime?: string;
+                afterId?: string;
                 page?: number;
                 size?: number;
             };
@@ -1798,7 +2013,7 @@ export interface operations {
             };
         };
     };
-    list_5: {
+    list_6: {
         parameters: {
             query?: {
                 status?: "DRAFT" | "PENDING_REVIEW" | "PUBLISHED" | "REJECTED" | "SUSPENDED" | "ARCHIVED";

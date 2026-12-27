@@ -192,6 +192,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/providers/{id}/name/refuse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Keep the old name and tell the provider why */
+        post: operations["refuse"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/providers/{id}/name/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Show the new name to travelers */
+        post: operations["accept"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/provider-applications/{id}/request-changes": {
         parameters: {
             query?: never;
@@ -398,6 +432,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/provider-names": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** New business names that wait for a decision, the oldest first */
+        get: operations["waiting"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/provider-applications": {
         parameters: {
             query?: never;
@@ -457,7 +508,7 @@ export interface paths {
             cookie?: never;
         };
         /** Events that this service could not handle, oldest first */
-        get: operations["waiting"];
+        get: operations["waiting_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -473,7 +524,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** What staff did in this service, newest first; both dates are included, in Tunisian time */
+        /** What staff did in this service, newest first; both dates are included, in Tunisian time. With the time and id of the last entry that you have, only older ones */
         get: operations["find_3"];
         put?: never;
         post?: never;
@@ -565,13 +616,17 @@ export interface components {
             /** Format: uuid */
             id?: string;
             businessName?: string;
+            /** @description A new name that waits for the team. Travelers do not see it yet. */
+            proposedName?: string;
+            /** @description Why the last new name was refused */
+            nameRefusalReason?: string;
             contactEmail?: string;
             phone?: string;
             address?: string;
             registrationNumber?: string;
             description?: string;
             /** @enum {string} */
-            status?: "APPLICANT" | "ACTIVE" | "SUSPENDED";
+            status?: "APPLICANT" | "ACTIVE" | "SUSPENDED" | "CLOSED";
             /** Format: date-time */
             createdAt?: string;
             /** Format: date-time */
@@ -652,6 +707,13 @@ export interface components {
         ReasonRequest: {
             reason: string;
         };
+        RefuseNameRequest: {
+            name: string;
+            reason: string;
+        };
+        AcceptNameRequest: {
+            name: string;
+        };
         DecisionRequest: {
             /** Format: int64 */
             version: number;
@@ -714,10 +776,30 @@ export interface components {
             memberSince?: string;
         };
         ClosureResponse: {
-            obstacles?: ("STAFF" | "PROVIDER" | "APPLICATION" | "UPCOMING_BOOKING" | "WAITING_FOR_PAYMENT" | "OPEN_REFUND")[];
+            obstacles?: ("STAFF" | "PROVIDER" | "PROVIDER_BOOKINGS" | "PROVIDER_BALANCE" | "APPLICATION" | "UPCOMING_BOOKING" | "WAITING_FOR_PAYMENT" | "OPEN_REFUND")[];
             freshLogin?: boolean;
             /** Format: date-time */
             restorableUntil?: string;
+        };
+        NameProposalResponse: {
+            /** Format: uuid */
+            providerId?: string;
+            name?: string;
+            proposedName?: string;
+            /** Format: date-time */
+            proposedAt?: string;
+        };
+        PageResponseNameProposalResponse: {
+            items?: components["schemas"]["NameProposalResponse"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
+            hasNext?: boolean;
         };
         PageResponseApplicationResponse: {
             items?: components["schemas"]["ApplicationResponse"][];
@@ -1129,6 +1211,54 @@ export interface operations {
             };
         };
     };
+    refuse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RefuseNameRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    accept: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptNameRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     requestChanges: {
         parameters: {
             query?: never;
@@ -1454,6 +1584,29 @@ export interface operations {
             };
         };
     };
+    waiting: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseNameProposalResponse"];
+                };
+            };
+        };
+    };
     list: {
         parameters: {
             query?: {
@@ -1528,7 +1681,7 @@ export interface operations {
             };
         };
     };
-    waiting: {
+    waiting_1: {
         parameters: {
             query?: {
                 page?: number;
@@ -1559,6 +1712,8 @@ export interface operations {
                 target?: string;
                 from?: string;
                 to?: string;
+                afterTime?: string;
+                afterId?: string;
                 page?: number;
                 size?: number;
             };

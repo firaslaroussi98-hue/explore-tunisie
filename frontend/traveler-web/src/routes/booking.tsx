@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams, useSearchParams } from 'react-router';
+import { Directions } from '@/components/Directions';
 import { PaymentStep, Refunds } from '@/components/PaymentStep';
 import { PersonalPage } from '@/components/PersonalPage';
 import { createI18n } from '@/i18n';
@@ -10,12 +11,14 @@ import { pageMeta } from '@/lib/pageMeta';
 import { paymentStep } from '@/lib/payment';
 import { usePayment } from '@/lib/usePayment';
 import { api, ApiError } from '@shared/api/client';
-import type { MyBooking, Payment } from '@shared/api/types';
+import { cancellationText } from '@shared/cancellation';
+import { textFor } from '@shared/activity';
+import type { ActivityDetail, MyBooking, Payment } from '@shared/api/types';
 import { ConfirmDialog } from '@shared/components/ConfirmDialog';
 import { Failure } from '@shared/components/Failure';
 import { Loading, Notice } from '@shared/components/Notice';
 import { formatDateTime, formatMoney, formatTime } from '@shared/format';
-import { defaultLanguage, isLanguage } from '@shared/languages';
+import { defaultLanguage, directionOf, isLanguage } from '@shared/languages';
 import { useLanguage } from '@shared/useLanguage';
 import type { Route } from './+types/booking';
 
@@ -36,6 +39,24 @@ export default function BookingPage() {
       <Booking key={id} id={id} />
       <p className="mt-10"><Link className="inline-flex min-h-11 items-center text-sea underline underline-offset-4" to={`/${language}/bookings`}>{t('booking.all')}</Link></p>
     </PersonalPage>
+  );
+}
+
+/** From the public page of the activity. Nothing is shown when it is not public at the moment. */
+function MeetingPoint({ activityId }: { activityId: string }) {
+  const { t } = useTranslation();
+  const language = useLanguage();
+  const path = `/activities/${encodeURIComponent(activityId)}`;
+  const { data: activity } = useQuery({ queryKey: [path], queryFn: () => api<ActivityDetail>(path), retry: false });
+  if (!activity) return null;
+  const { text, language: written } = textFor(activity.texts, activity.originalLanguage, language);
+  const { latitude, longitude } = activity;
+  return (
+    <section className="space-y-3">
+      <h3 className="text-xl">{t('activity.meetingPoint')}</h3>
+      <p className="whitespace-pre-line" lang={written} dir={directionOf(written)}>{text?.meetingPoint}</p>
+      {latitude != null && longitude != null && <Directions latitude={latitude} longitude={longitude} />}
+    </section>
   );
 }
 
@@ -93,7 +114,7 @@ function Booking({ id }: { id: string }) {
     [t('book.people'), `${t('booking.adults', { number: booking.adults })}${booking.children ? ` · ${t('booking.children', { number: booking.children })}` : ''}`],
     [t('book.total'), money(booking.totalAmount)],
     [t('book.contact'), booking.contactName && <><bdi>{booking.contactName}</bdi><br /><span dir="ltr">{booking.contactPhone}</span></>],
-    [t('activity.cancellation'), booking.cancellationPolicy && t(`activity.policy.${booking.cancellationPolicy}`)],
+    [t('activity.cancellation'), booking.cancellationSteps && cancellationText(booking.cancellationSteps, language)],
     [t('booking.number'), <span key="number" dir="ltr" className="text-sm break-all">{booking.id}</span>],
   ];
   return (
@@ -119,6 +140,7 @@ function Booking({ id }: { id: string }) {
       {booking.status === 'EXPIRED' && <Notice>{t('booking.expired')}</Notice>}
       {!waiting && (step === 'late' || step === 'unclear') && <p role="status" className="bg-surf p-7">{t(`payment.${step}Ended`)}</p>}
       {booking.status === 'CONFIRMED' && <Notice>{t('booking.confirmed')}</Notice>}
+      {booking.status === 'CONFIRMED' && <MeetingPoint activityId={booking.activityId} />}
       {booking.status === 'COMPLETED' && (
         <section className="bg-surf p-7">
           <h3 className="text-xl">{t('review.invitation')}</h3>

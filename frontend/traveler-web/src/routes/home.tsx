@@ -11,7 +11,7 @@ import type { ActivitySummary, Category, Destination, Page } from '@shared/api/t
 import { Notice } from '@shared/components/Notice';
 import { defaultLanguage, isLanguage } from '@shared/languages';
 import { nameOf, summaryOf } from '@shared/names';
-import { placeOf } from '@shared/places';
+import { picturesOf } from '@shared/places';
 import { useLanguage } from '@shared/useLanguage';
 import type { Route } from './+types/home';
 
@@ -28,11 +28,10 @@ export async function loader() {
 export function meta({ loaderData, params, matches, location }: Route.MetaArgs) {
   const site = matches[0].loaderData;
   const language = isLanguage(params.lang) ? params.lang : defaultLanguage;
-  const place = firstPlace(loaderData?.destinations);
   return pageMeta({
     title: site?.siteName ?? '',
     description: createI18n(language, '').t('home.description'),
-    image: place?.picture(place.photos.home).src,
+    image: firstPicture(loaderData?.destinations)?.src,
     data: {
       '@type': 'WebSite',
       name: site?.siteName,
@@ -50,7 +49,7 @@ export function meta({ loaderData, params, matches, location }: Route.MetaArgs) 
 }
 
 /** A destination that was just added has no photos yet, and may come first. */
-const firstPlace = (destinations: Destination[] = []) => destinations.map(({ slug }) => placeOf(slug)).find(Boolean);
+const firstPicture = (destinations: Destination[] = []) => destinations.map((destination) => picturesOf(destination).home).find(Boolean);
 
 /** Four photos of different sizes, so that the page does not look like a catalogue. */
 const layout = [
@@ -64,11 +63,11 @@ export default function Home({ loaderData: { destinations, categories, activitie
   const { t } = useTranslation();
   const language = useLanguage();
   const { revalidate } = useRevalidator();
-  const first = firstPlace(destinations);
+  const first = firstPicture(destinations);
   const items = activities?.items ?? [];
   return (
     <>
-      <Hero tall photo={first && <PlacePhoto picture={first.picture(first.photos.home)} sizes={heroSizes(92)} className={heroPhoto} first decorative />}>
+      <Hero tall photo={first && <PlacePhoto picture={first} sizes={heroSizes(92)} className={heroPhoto} first decorative />}>
         <h1 className="display max-w-4xl text-[clamp(2.75rem,9vw,6.5rem)]">{t('home.title')}</h1>
         <p className="mt-4 max-w-md text-lg">{t('home.intro')}</p>
         <Form action={`/${language}/activities`} role="search" className="mt-7 flex max-w-2xl flex-wrap rounded-sm bg-white text-ink">
@@ -101,10 +100,10 @@ export default function Home({ loaderData: { destinations, categories, activitie
 
       {destinations.length === 0 && <section className="page pb-14"><Notice>{t('home.noDestinations')}</Notice></section>}
       {destinations.map((destination) => {
-        const place = placeOf(destination.slug);
+        const { wide } = picturesOf(destination);
         return (
           <section key={destination.id} className="on-dark bg-sea text-white">
-            {place && <PlacePhoto picture={place.picture(place.photos.wide)} sizes="100vw" className="h-[70svh] max-h-[44rem] w-full object-cover" />}
+            {wide && <PlacePhoto picture={wide} sizes="100vw" className="h-[70svh] max-h-[44rem] w-full object-cover" />}
             <div className="page grid gap-6 py-14 sm:grid-cols-2 sm:py-20">
               <h2 className="display text-3xl sm:text-5xl">{nameOf(destination, language)}</h2>
               <div className="max-w-md sm:justify-self-end">

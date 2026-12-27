@@ -1,4 +1,5 @@
 import type { TextLanguage } from '../activity';
+import type { CancellationStep } from '../cancellation';
 import type { components as Booking } from './schema/booking';
 import type { components as Catalog } from './schema/catalog';
 import type { components as Identity } from './schema/identity';
@@ -9,8 +10,11 @@ import type { components as Review } from './schema/review';
 /** Fields the services always send. The generated types cannot know this and mark all as optional. */
 type With<T, Always extends keyof T> = T & Required<Pick<T, Always>>;
 
-export type Destination = With<Catalog['schemas']['DestinationResponse'],
-  'id' | 'slug' | 'nameFr' | 'nameAr' | 'nameEn' | 'summaryFr' | 'summaryAr' | 'summaryEn'>;
+/** With what its licence asks to show. */
+export type DestinationPhoto = With<Catalog['schemas']['DestinationPhotoResponse'],
+  'id' | 'small' | 'medium' | 'large' | 'altFr' | 'altAr' | 'altEn' | 'author' | 'licence' | 'sortOrder' | 'version'>;
+export type Destination = Omit<With<Catalog['schemas']['DestinationResponse'],
+  'id' | 'slug' | 'nameFr' | 'nameAr' | 'nameEn' | 'summaryFr' | 'summaryAr' | 'summaryEn'>, 'photos'> & { photos: DestinationPhoto[] };
 export type Category = With<Catalog['schemas']['CategoryResponse'], 'id' | 'code' | 'nameFr' | 'nameAr' | 'nameEn'>;
 export type Photo = Required<Catalog['schemas']['PhotoResponse']>;
 /** Missing when nobody has reviewed it yet. */
@@ -37,8 +41,9 @@ export type ActivityWork = Omit<With<Catalog['schemas']['ActivityWorkResponse'],
 export type ActivityLine = Omit<With<Catalog['schemas']['ActivityWorkSummary'], 'id' | 'status' | 'priceCurrency'>, 'photo'> & { photo?: Photo };
 export type PhotoUpload = Required<Catalog['schemas']['PhotoUploadResponse']>;
 export type Schedule = With<Booking['schemas']['ScheduleResponse'], 'id' | 'startAt' | 'endAt' | 'remainingCapacity' | 'priceAmount' | 'priceCurrency'>;
-export type MyBooking = With<Booking['schemas']['BookingResponse'],
-  'id' | 'activityId' | 'activityTitle' | 'status' | 'sessionStartAt' | 'adults' | 'children' | 'participantsCount' | 'totalAmount' | 'totalCurrency'>;
+export type MyBooking = Omit<With<Booking['schemas']['BookingResponse'],
+  'id' | 'activityId' | 'activityTitle' | 'status' | 'sessionStartAt' | 'adults' | 'children' | 'participantsCount' | 'totalAmount' | 'totalCurrency'>, 'cancellationSteps'>
+  & { cancellationSteps?: CancellationStep[] };
 export type CreateBooking = Booking['schemas']['CreateBookingRequest'];
 export type ProviderSession = With<Booking['schemas']['ProviderScheduleResponse'],
   'id' | 'activityId' | 'activityTitle' | 'startAt' | 'endAt' | 'bookingClosesAt' | 'status' | 'capacity' | 'reserved' | 'priceAmount'
@@ -64,11 +69,14 @@ export type Refund = With<Pay['schemas']['RefundResponse'],
   'id' | 'bookingId' | 'amount' | 'paidAmount' | 'currency' | 'provider' | 'status' | 'reason' | 'requestedAt'>;
 /** What the site owes one provider. */
 export type Earnings = With<Pay['schemas']['AccountResponse'], 'id' | 'balance' | 'currency'>;
+/** Where the money goes. The provider sees the last digits, and finance opens the rest. */
+export type PayoutAccount = With<Pay['schemas']['PayoutAccountResponse'], 'freshLogin'>;
+export type OpenedPayoutAccount = Required<Pay['schemas']['OpenedPayoutAccountResponse']>;
 export type EarningsLine = With<Pay['schemas']['LedgerEntryResponse'], 'id' | 'type' | 'amount' | 'currency' | 'occurredAt'>;
 /** Support only. It does not say who booked. */
-export type SupportBooking = With<Booking['schemas']['SupportBookingResponse'],
+export type SupportBooking = Omit<With<Booking['schemas']['SupportBookingResponse'],
   'id' | 'scheduleId' | 'activityTitle' | 'status' | 'sessionStartAt' | 'participantsCount' | 'totalAmount' | 'totalCurrency' | 'createdAt'
-  | 'sessionPaidBookings'>;
+  | 'sessionPaidBookings'>, 'cancellationSteps'> & { cancellationSteps?: CancellationStep[] };
 export type PublicReview = With<Review['schemas']['PublicReviewResponse'], 'id' | 'activityId' | 'rating'>;
 export type ReviewSummary = Required<Review['schemas']['ReviewSummaryResponse']>;
 export type MyReview = With<Review['schemas']['MyReviewResponse'], 'id' | 'activityId' | 'rating' | 'status' | 'createdAt'>;
@@ -96,6 +104,8 @@ export type ProviderApplication =
 export type SaveApplication = Identity['schemas']['SaveApplicationRequest'];
 export type DocumentUpload = Required<Identity['schemas']['UploadResponse']> & { document: ProviderDocument };
 
+/** Moderators only: a new business name that waits for a decision. */
+export type NameProposal = Required<Identity['schemas']['NameProposalResponse']>;
 /** Administrators only. */
 export type AuditEntry = With<Identity['schemas']['Entry'], 'id' | 'occurredAt' | 'action' | 'targetType' | 'targetId'>;
 export type FailedEvent = With<Identity['schemas']['FailedEvent'], 'id' | 'topic' | 'payload' | 'error' | 'attempts' | 'failedAt'>;

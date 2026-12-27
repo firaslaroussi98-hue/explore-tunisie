@@ -13,6 +13,7 @@ The brief says what to build. Everything else describes the code as it is.
 | [06-api.md](06-api.md) | REST API conventions and implemented endpoints |
 | [events/README.md](events/README.md) | Kafka event envelope and event catalog |
 | [security.md](security.md) | Authentication, authorization, object-level rules |
+| [legal-questions.md](legal-questions.md) | What the lawyer has to answer before production |
 | [testing.md](testing.md) | Test strategy and how to run each layer |
 | [local-development.md](local-development.md) | Run the whole stack locally |
 | [deployment.md](deployment.md) | Production deployment and operations |

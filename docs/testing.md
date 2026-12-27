@@ -35,6 +35,10 @@
 - `AccountClosingIT`: a real Keycloak; what keeps an account open, closing, restoring, erasing. `CustomerClosingIT`: bookings and payments of a
   closed account, also when they arrive at the same moment. `account.spec.ts` does it in the browser, with the new password and email.
 - `HistoryContract`: every service keeps the earlier version of a record without personal details, and nobody can change it.
+- `DatesInDoubtIT`: who paid hears once of a suspension and of its end, also when the payment arrives later.
+- `PayoutAccountIT`, `BankAccountTest`: nothing readable in the database, only finance opens, a wrong digit is refused, a changed account stops a transfer.
+  `StatementWriterTest`: no text of a stranger becomes a formula.
+- `DestinationPhotoIT`: who may add one, what is refused, and what travelers see. `provider.spec.ts`: a new name, and closing a provider account.
 - `BookingFiguresIT`: the figures of a provider and the suspended dates.
 - `ProviderApplicationIT`: a document of another size, another type or another person is refused.
 - `ActivityReviewIT`: an edit stays invisible until it is approved, and only the version that was read can be.

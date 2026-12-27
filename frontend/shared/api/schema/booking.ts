@@ -357,6 +357,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cancellation-policies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What comes back when a traveler cancels, for new bookings. A booking keeps the rule it was made with. */
+        get: operations["list_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/bookings/{id}": {
         parameters: {
             query?: never;
@@ -382,7 +399,7 @@ export interface paths {
             cookie?: never;
         };
         /** Dates people paid for whose activity or provider is suspended, the nearest first */
-        get: operations["list_2"];
+        get: operations["list_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -449,7 +466,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** What staff did in this service, newest first; both dates are included, in Tunisian time */
+        /** What staff did in this service, newest first; both dates are included, in Tunisian time. With the time and id of the last entry that you have, only older ones */
         get: operations["find_1"];
         put?: never;
         post?: never;
@@ -467,7 +484,7 @@ export interface paths {
             cookie?: never;
         };
         /** Sessions of an activity that can still be booked */
-        get: operations["list_3"];
+        get: operations["list_4"];
         put?: never;
         post?: never;
         delete?: never;
@@ -632,6 +649,8 @@ export interface components {
             totalAmount?: number;
             totalCurrency?: string;
             cancellationPolicy?: string;
+            /** @description The rule of this booking, the earliest step first */
+            cancellationSteps?: components["schemas"]["CancellationStep"][];
             /** Format: date-time */
             holdExpiresAt?: string;
             /** Format: date-time */
@@ -655,6 +674,18 @@ export interface components {
             refundAmount?: number;
             /** @description Why the provider cancelled */
             cancellationReason?: string;
+        };
+        CancellationStep: {
+            /**
+             * Format: int64
+             * @description Until this many hours before the start
+             */
+            hours?: number;
+            /**
+             * Format: int32
+             * @description How much of the price comes back, in percent
+             */
+            percent?: number;
         };
         CancellationRequest: {
             reason?: string;
@@ -696,6 +727,8 @@ export interface components {
             totalAmount?: number;
             totalCurrency?: string;
             cancellationPolicy?: string;
+            /** @description The rule of this booking, the earliest step first */
+            cancellationSteps?: components["schemas"]["CancellationStep"][];
             /** Format: date-time */
             createdAt?: string;
             /**
@@ -771,6 +804,11 @@ export interface components {
             /** Format: int32 */
             totalPages?: number;
             hasNext?: boolean;
+        };
+        CancellationPolicyResponse: {
+            policy?: string;
+            /** @description The earliest first. After the last one nothing comes back. */
+            steps?: components["schemas"]["CancellationStep"][];
         };
         Endangered: {
             /** Format: uuid */
@@ -1392,6 +1430,26 @@ export interface operations {
             };
         };
     };
+    list_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CancellationPolicyResponse"][];
+                };
+            };
+        };
+    };
     get_2: {
         parameters: {
             query?: never;
@@ -1414,7 +1472,7 @@ export interface operations {
             };
         };
     };
-    list_2: {
+    list_3: {
         parameters: {
             query?: {
                 page?: number;
@@ -1518,6 +1576,8 @@ export interface operations {
                 target?: string;
                 from?: string;
                 to?: string;
+                afterTime?: string;
+                afterId?: string;
                 page?: number;
                 size?: number;
             };
@@ -1538,7 +1598,7 @@ export interface operations {
             };
         };
     };
-    list_3: {
+    list_4: {
         parameters: {
             query?: {
                 /** @description First day, in Tunisia. At most 200 sessions are returned. */
