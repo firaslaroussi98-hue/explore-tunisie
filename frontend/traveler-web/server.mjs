@@ -4,6 +4,14 @@ import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 const workers = Number(process.env.WEB_WORKERS) || Math.min(4, availableParallelism());
+// Browsers only follow the sign-out to an address that the page allows, so a wrong one leaves the login open.
+const production = (process.env.SPRING_PROFILES_ACTIVE ?? '').split(',').some((profile) => profile.trim() === 'prod');
+const wrong = ['KEYCLOAK_PUBLIC_URL', 'PUBLIC_URL'].filter((name) => !(process.env[name] ?? '').startsWith(production ? 'https://' : 'http'));
+if (wrong.length) {
+  console.error(`The site does not start: ${wrong.join(' and ')} must be an address${production ? ' with https://' : ''}`);
+  process.exit(1);
+}
+
 let stopping = false;
 let started = false;
 
