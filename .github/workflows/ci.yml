@@ -105,7 +105,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: github/codeql-action/init@faf3e3d1797bc5b1e86869552ce4a683cbc8d678 # v4.39.7
-        with: { languages: "java-kotlin,javascript-typescript,actions", build-mode: none, queries: security-extended }
+        with: { languages: "java-kotlin,javascript-typescript,actions", build-mode: none, config-file: ./.github/codeql.yml }
       - uses: github/codeql-action/analyze@faf3e3d1797bc5b1e86869552ce4a683cbc8d678 # v4.39.7
         with: { output: codeql }
       - name: Nothing may be found

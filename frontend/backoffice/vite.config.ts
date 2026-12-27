@@ -19,6 +19,6 @@ export default defineConfig({
     // Live reloading adds inline code. The built files get the strict policy of the gateway instead.
     headers: { 'Content-Security-Policy': "default-src 'self' 'unsafe-inline' 'unsafe-eval' data: ws: http://localhost:8333; frame-ancestors 'none'" },
   },
-  preview: { host: '127.0.0.1', port: 3001, strictPort: true },
+  preview: { host: '127.0.0.1', port: 3001, strictPort: true, headers: {} },
   test: { environment: 'jsdom', setupFiles: ['./src/test/setup.ts'] },
 });
