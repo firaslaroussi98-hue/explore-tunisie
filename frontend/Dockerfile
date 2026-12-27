@@ -27,7 +27,7 @@ USER node
 EXPOSE 3000
 CMD ["node", "server.mjs"]
 
-FROM nginxinc/nginx-unprivileged:1.29-alpine AS backoffice
+FROM nginxinc/nginx-unprivileged:1.31-alpine AS backoffice
 USER root
 RUN apk upgrade --no-cache
 USER 101
