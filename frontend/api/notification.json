@@ -143,7 +143,8 @@
               "default": "TRAVELER",
               "enum": [
                 "TRAVELER",
-                "PROVIDER"
+                "PROVIDER",
+                "STAFF"
               ]
             }
           },
@@ -231,7 +232,8 @@
               "default": "TRAVELER",
               "enum": [
                 "TRAVELER",
-                "PROVIDER"
+                "PROVIDER",
+                "STAFF"
               ]
             }
           }
@@ -489,6 +491,10 @@
           "until": {
             "type": "string",
             "format": "date-time"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -522,7 +528,12 @@
               "ACTIVITY_REJECTED",
               "ACTIVITY_SUSPENDED",
               "ACTIVITY_REINSTATED",
-              "PROVIDER_REVIEW_PUBLISHED"
+              "PROVIDER_REVIEW_PUBLISHED",
+              "STAFF_EVENT_GIVEN_UP",
+              "STAFF_EMAIL_GIVEN_UP",
+              "STAFF_REFUND_TO_HANDLE",
+              "STAFF_PAYMENT_TO_CHECK",
+              "STAFF_DISK_NEARLY_FULL"
             ]
           },
           "details": {
@@ -668,7 +679,12 @@
               "ACTIVITY_REJECTED",
               "ACTIVITY_SUSPENDED",
               "ACTIVITY_REINSTATED",
-              "PROVIDER_REVIEW_PUBLISHED"
+              "PROVIDER_REVIEW_PUBLISHED",
+              "STAFF_EVENT_GIVEN_UP",
+              "STAFF_EMAIL_GIVEN_UP",
+              "STAFF_REFUND_TO_HANDLE",
+              "STAFF_PAYMENT_TO_CHECK",
+              "STAFF_DISK_NEARLY_FULL"
             ]
           },
           "reason": {

@@ -593,10 +593,10 @@ export interface components {
         };
         Month: {
             month?: string;
-            /** Format: int64 */
-            reviews?: number;
             /** Format: double */
             averageRating?: number;
+            /** Format: int64 */
+            reviews?: number;
         };
         ReviewMonthsResponse: {
             months?: components["schemas"]["Month"][];
