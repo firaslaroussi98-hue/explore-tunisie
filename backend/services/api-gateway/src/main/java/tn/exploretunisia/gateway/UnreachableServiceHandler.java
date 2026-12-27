@@ -7,7 +7,9 @@ import org.springframework.core.annotation.Order;
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.security.oauth2.client.ClientAuthorizationException;
 import org.springframework.stereotype.Component;
+import org.springframework.web.reactive.function.client.WebClientRequestException;
 import org.springframework.web.server.ServerWebExchange;
 import org.springframework.web.server.WebExceptionHandler;
 import reactor.core.publisher.Mono;
@@ -47,9 +49,10 @@ class UnreachableServiceHandler implements WebExceptionHandler {
         return response.writeWith(Mono.just(response.bufferFactory().wrap(person ? PAGE : PROBLEM)));
     }
 
-    /** Not to be reached, gone before its answer, or all its connections are taken. Valkey, with the logins, counts too. */
+    /** Not to be reached, gone before its answer, or all its connections are taken. Valkey, with the logins, counts too, and Keycloak. */
     private static boolean temporary(Throwable error) {
         return error instanceof IOException || error instanceof DataAccessException || error instanceof RedisException
+                || error instanceof WebClientRequestException || error instanceof ClientAuthorizationException
                 || error instanceof PoolAcquireTimeoutException || error instanceof PoolAcquirePendingLimitException;
     }
 }

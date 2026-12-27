@@ -5,14 +5,18 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.server.reactive.ServerHttpRequest;
 import org.springframework.mock.http.server.reactive.MockServerHttpRequest;
-import org.springframework.web.server.adapter.ForwardedHeaderTransformer;
 
 import java.net.InetSocketAddress;
+import java.net.URI;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 class VisitorKeyTest {
+
+    /** The visitor sends another one each time. It must change nothing. */
+    private static final AtomicInteger INVENTED = new AtomicInteger();
 
     private final VisitorKey keys = new VisitorKey();
 
@@ -34,8 +38,8 @@ class VisitorKeyTest {
     }
 
     private static ServerHttpRequest forwarded(String address) {
-        return new ForwardedHeaderTransformer().apply(MockServerHttpRequest.get("/")
-                .remoteAddress(new InetSocketAddress("172.18.0.2", 1000)).header("X-Forwarded-For", address).build());
+        return new ForwardedConfig().forwardedHeaderTransformer().apply(MockServerHttpRequest.get("/")
+                .remoteAddress(new InetSocketAddress("172.18.0.2", 1000)).header("X-Forwarded-For", address).header("Forwarded", "for=" + INVENTED.incrementAndGet()).build());
     }
 
     @Test
@@ -53,8 +57,9 @@ class VisitorKeyTest {
     @Test
     void whatCostsMoreHasASmallerLimit() {
         Map.of("/api/v1/bookings", Limit.COSTLY, "/api/v1/payments", Limit.COSTLY, "/api/v1/me/closure", Limit.COSTLY,
+                "/api/v1/%62ookings", Limit.COSTLY, "/api/v1/provider/activities/1/submit-review", Limit.COSTLY,
                 "/api/v1/bookings/1/cancel", Limit.WRITES, "/api/v1/webhooks/payments/x", Limit.MESSAGES)
-                .forEach((path, limit) -> assertThat(Limit.ofApi(MockServerHttpRequest.method(HttpMethod.POST, path).build())).as(path).isEqualTo(limit));
+                .forEach((path, limit) -> assertThat(Limit.ofApi(MockServerHttpRequest.method(HttpMethod.POST, URI.create(path)).build())).as(path).isEqualTo(limit));
         assertThat(Limit.ofApi(MockServerHttpRequest.get("/api/v1/bookings").build())).isEqualTo(Limit.READS);
         assertThat(Limit.ofPage(MockServerHttpRequest.get("/fr").build())).isEqualTo(Limit.PAGES);
         assertThat(Limit.ofPage(MockServerHttpRequest.get("/assets/a.js").build())).isEqualTo(Limit.FILES);

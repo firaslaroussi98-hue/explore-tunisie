@@ -10,6 +10,7 @@ import org.springframework.cloud.gateway.filter.ratelimit.RateLimiter;
 import org.springframework.cloud.gateway.filter.ratelimit.RedisRateLimiter;
 import org.springframework.context.ApplicationContext;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.mock.web.server.MockWebSession;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.client.ClientAuthorizationException;
@@ -20,12 +21,15 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.reactive.server.WebTestClient;
+import org.springframework.web.reactive.function.client.WebClientRequestException;
 import org.springframework.web.server.session.WebSessionManager;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import java.io.IOException;
+import java.net.ConnectException;
 import java.net.InetSocketAddress;
+import java.net.URI;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -35,7 +39,11 @@ import java.util.concurrent.locks.LockSupport;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.reactive.server.SecurityMockServerConfigurers.csrf;
 import static org.springframework.security.test.web.reactive.server.SecurityMockServerConfigurers.mockOidcLogin;
@@ -319,6 +327,29 @@ class GatewaySecurityTest {
             assertThat(session.isExpired()).as(path).isTrue();
         }
         assertThat(RECEIVED).isEmpty();
+    }
+
+    /** Otherwise a restart of Keycloak would sign out everybody whose token is renewed in that minute. */
+    @Test
+    void aKeycloakThatFailsForAMomentKeepsTheSession() {
+        for (Throwable failure : List.of(new ClientAuthorizationException(new OAuth2Error("invalid_token_response"), "keycloak"),
+                new WebClientRequestException(new ConnectException("refused"), HttpMethod.POST, URI.create("http://keycloak/token"), HttpHeaders.EMPTY))) {
+            MockWebSession session = currentSession();
+            doReturn(Mono.error(failure)).when(authorizedClients).authorize(any());
+
+            client.mutateWith(mockOidcLogin()).get().uri("/api/v1/me/bookings").exchange().expectStatus().isEqualTo(503);
+
+            assertThat(session.isExpired()).isFalse();
+        }
+    }
+
+    @Test
+    void anEncodedAddressHasTheSameLimitAsThePlainOne() {
+        for (String path : List.of("/login", "/%6Cogin", "/%6Fauth2/authorization/keycloak", "/logou%74")) {
+            clearInvocations(rateLimiter);
+            client.get().uri(URI.create(path)).exchange();
+            verify(rateLimiter, atLeastOnce().description(path)).isAllowed(eq("LOGIN"), any());
+        }
     }
 
     @Test

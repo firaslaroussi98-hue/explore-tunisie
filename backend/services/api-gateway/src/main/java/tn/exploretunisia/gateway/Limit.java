@@ -26,7 +26,7 @@ enum Limit {
 
     private static final Pattern COSTLY_PATHS = Pattern.compile("/api/v1/("
             + "bookings|bookings/[^/]+/review|payments(/.*)?|me/closure|reviews(/.*)?"
-            + "|me/provider-application/(documents.*|submit)|provider/activities/[^/]+/photos.*)");
+            + "|me/provider-application/(documents.*|submit)|provider/activities/[^/]+/(photos.*|submit-review))");
 
     private final int perSecond;
     private final int atOnce;
@@ -39,7 +39,7 @@ enum Limit {
     }
 
     static Limit ofApi(ServerHttpRequest request) {
-        String path = request.getPath().value();
+        String path = Paths.of(request);
         if (path.startsWith("/api/v1/webhooks/")) {
             return MESSAGES;
         }
@@ -50,7 +50,7 @@ enum Limit {
     }
 
     static Limit ofPage(ServerHttpRequest request) {
-        String path = request.getPath().value();
+        String path = Paths.of(request);
         return path.startsWith("/assets/") || path.startsWith("/images/") || path.startsWith("/backoffice/") ? FILES : PAGES;
     }
 

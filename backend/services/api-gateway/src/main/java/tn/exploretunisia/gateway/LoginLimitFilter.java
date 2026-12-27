@@ -21,7 +21,7 @@ class LoginLimitFilter implements WebFilter {
 
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, WebFilterChain chain) {
-        String path = exchange.getRequest().getPath().value();
+        String path = Paths.of(exchange.getRequest());
         boolean login = path.equals("/login") || path.startsWith("/login/") || path.startsWith("/oauth2/") || path.equals("/logout");
         return login ? limiter.limitVisitor(exchange, Limit.LOGIN, () -> chain.filter(exchange)) : chain.filter(exchange);
     }
