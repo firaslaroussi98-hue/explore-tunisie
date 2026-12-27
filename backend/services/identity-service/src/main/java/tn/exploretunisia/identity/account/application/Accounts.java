@@ -29,4 +29,10 @@ public interface Accounts {
 
     /** Blocking also ends the open sessions. May be repeated without harm; an account that is gone is left alone. */
     void setEnabled(UUID id, boolean enabled);
+
+    /** @param firstName empty: it stays, and so does the other one */
+    void rename(UUID id, String firstName, String lastName);
+
+    /** For good. An account that is gone already is fine. */
+    void delete(UUID id);
 }

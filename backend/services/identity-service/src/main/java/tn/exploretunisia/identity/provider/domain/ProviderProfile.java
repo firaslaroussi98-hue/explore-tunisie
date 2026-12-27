@@ -32,7 +32,8 @@ public class ProviderProfile {
     @Column(name = "business_name", nullable = false, length = 255)
     private String businessName;
 
-    @Column(name = "contact_email", nullable = false)
+    /** Empty once the person is erased. */
+    @Column(name = "contact_email")
     private String contactEmail;
 
     @Column(name = "phone", length = 20)
@@ -159,6 +160,20 @@ public class ProviderProfile {
             this.description = description;
         }
         this.updatedAt = now;
+    }
+
+    /** Of an applicant whose account was closed: only the number stays. A provider needs a decision by people. */
+    public void erase(Instant now) {
+        if (status != Status.APPLICANT) {
+            throw new IllegalStateException("Provider " + id + " is " + status + " and cannot be erased");
+        }
+        businessName = "-";
+        contactEmail = null;
+        phone = null;
+        address = null;
+        registrationNumber = null;
+        description = null;
+        updatedAt = now;
     }
 
     public UUID getId() {

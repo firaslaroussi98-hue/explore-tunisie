@@ -5,9 +5,10 @@ import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import tn.exploretunisia.commons.error.ResourceNotFoundException;
-import tn.exploretunisia.identity.contact.application.Contacts;
+import tn.exploretunisia.identity.contact.application.ContactLookup;
 import tn.exploretunisia.identity.contact.application.Contacts.Contact;
 
 import java.util.UUID;
@@ -17,15 +18,15 @@ import java.util.UUID;
 @RestController
 class ContactController {
 
-    private final Contacts contacts;
+    private final ContactLookup contacts;
 
-    ContactController(Contacts contacts) {
+    ContactController(ContactLookup contacts) {
         this.contacts = contacts;
     }
 
     @GetMapping("/internal/contacts/{userId}")
-    ResponseEntity<Contact> find(@PathVariable UUID userId) {
+    ResponseEntity<Contact> find(@PathVariable UUID userId, @RequestParam(defaultValue = "false") boolean closed) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
-                .body(contacts.find(userId).orElseThrow(() -> new ResourceNotFoundException("Contact", userId)));
+                .body(contacts.find(userId, closed).orElseThrow(() -> new ResourceNotFoundException("Contact", userId)));
     }
 }

@@ -13,6 +13,7 @@ import tn.exploretunisia.identity.account.application.LoginServerUnavailableExce
 import tn.exploretunisia.identity.provider.adapter.out.keycloak.KeycloakProperties;
 
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -25,7 +26,7 @@ import java.util.stream.Collectors;
 class KeycloakAccounts implements Accounts {
 
     private static final Set<String> OUR_ROLES =
-            Set.of("TRAVELER", "PROVIDER", "STAFF", "MODERATOR", "SUPPORT", "FINANCE", "ADMIN");
+            Set.of("TRAVELER", "PROVIDER", "STAFF", "MODERATOR", "SUPPORT", "FINANCE", "ADMIN", "SUPER_ADMIN");
     private static final ParameterizedTypeReference<Map<String, Object>> OBJECT = new ParameterizedTypeReference<>() {
     };
 
@@ -82,19 +83,49 @@ class KeycloakAccounts implements Accounts {
     @Override
     public void setEnabled(UUID id, boolean enabled) {
         missingIsEmpty(() -> {
-            // Keycloak replaces the profile, so what it returned is sent back with this one change.
-            Map<String, Object> user = get("/users/{id}", OBJECT, id);
-            user.put("enabled", enabled);
-            // It keeps these when they are missing. Sending them could undo what happens at the same moment.
-            List.of("emailVerified", "requiredActions", "attributes").forEach(user::remove);
-            http.put().uri("/users/{id}", id).headers(headers -> headers.setBearerAuth(token.value()))
-                    .contentType(MediaType.APPLICATION_JSON).body(user).retrieve().toBodilessEntity();
+            change(id, Map.of("enabled", enabled));
             if (!enabled) {
                 http.post().uri("/users/{id}/logout", id).headers(headers -> headers.setBearerAuth(token.value()))
                         .retrieve().toBodilessEntity();
             }
             return id;
         });
+    }
+
+    @Override
+    public void rename(UUID id, String firstName, String lastName) {
+        Map<String, Object> names = new HashMap<>();
+        if (firstName != null) {
+            names.put("firstName", firstName);
+        }
+        if (lastName != null) {
+            names.put("lastName", lastName);
+        }
+        missingIsEmpty(() -> {
+            change(id, names);
+            return id;
+        });
+    }
+
+    @Override
+    public void delete(UUID id) {
+        missingIsEmpty(() -> {
+            http.delete().uri("/users/{id}", id).headers(headers -> headers.setBearerAuth(token.value())).retrieve().toBodilessEntity();
+            return id;
+        });
+    }
+
+    /** Keycloak replaces the profile, so what it returned is sent back with these changes. */
+    private void change(UUID id, Map<String, Object> changes) {
+        Map<String, Object> user = get("/users/{id}", OBJECT, id);
+        user.putAll(changes);
+        // It keeps these when they are missing. Sending them could undo what happens at the same moment.
+        List.of("emailVerified", "requiredActions", "attributes").forEach(user::remove);
+        if (!changes.containsKey("enabled")) {
+            user.remove("enabled");
+        }
+        http.put().uri("/users/{id}", id).headers(headers -> headers.setBearerAuth(token.value()))
+                .contentType(MediaType.APPLICATION_JSON).body(user).retrieve().toBodilessEntity();
     }
 
     private <T> T get(String uri, ParameterizedTypeReference<T> type, Object variable) {

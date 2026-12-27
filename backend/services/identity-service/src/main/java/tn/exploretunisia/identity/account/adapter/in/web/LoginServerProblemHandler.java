@@ -10,12 +10,20 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import tn.exploretunisia.commons.error.ApiExceptionHandler;
 import tn.exploretunisia.commons.error.Problems;
 import tn.exploretunisia.identity.account.application.LoginServerUnavailableException;
+import tn.exploretunisia.identity.account.application.Obligations;
 
 @RestControllerAdvice
 @Order(ApiExceptionHandler.ORDER - 1)
 class LoginServerProblemHandler {
 
     private static final Logger log = LoggerFactory.getLogger(LoginServerProblemHandler.class);
+
+    @ExceptionHandler
+    ProblemDetail notAnswered(Obligations.UnavailableException ex) {
+        log.error("Bookings or payments could not be checked: {}", ex.getCause().getClass().getName());
+        return Problems.of(HttpStatus.SERVICE_UNAVAILABLE, "CHECK_UNAVAILABLE",
+                "Open bookings and payments could not be checked, so nothing was changed; please retry later");
+    }
 
     @ExceptionHandler
     ProblemDetail unavailable(LoginServerUnavailableException ex) {

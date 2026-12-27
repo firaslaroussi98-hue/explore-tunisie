@@ -21,7 +21,8 @@ public class UserProfile {
     @Column(name = "keycloak_user_id", nullable = false, unique = true, updatable = false)
     private UUID keycloakUserId;
 
-    @Column(name = "email", nullable = false, unique = true)
+    /** Empty once it is erased. */
+    @Column(name = "email", unique = true)
     private String email;
 
     @Column(name = "first_name", length = 100)
@@ -30,8 +31,22 @@ public class UserProfile {
     @Column(name = "last_name", length = 100)
     private String lastName;
 
-    @Column(name = "language", nullable = false, length = 5)
+    /** Of the emails. Empty until the person chooses one. */
+    @Column(name = "language", length = 5)
     private String language;
+
+    @Column(name = "valid_from", nullable = false, updatable = false)
+    private Instant validFrom;
+
+    /** When the account was closed. Empty: it is open. */
+    @Column(name = "valid_to")
+    private Instant validTo;
+
+    @Column(name = "erasure_started_at")
+    private Instant erasureStartedAt;
+
+    @Column(name = "erased_at")
+    private Instant erasedAt;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
@@ -58,7 +73,8 @@ public class UserProfile {
         profile.email = email.toLowerCase();
         profile.firstName = firstName;
         profile.lastName = lastName;
-        profile.language = (language == null || language.isBlank()) ? "EN" : language;
+        profile.language = language == null || language.isBlank() ? null : language;
+        profile.validFrom = now;
         profile.createdAt = now;
         profile.updatedAt = now;
         return profile;
@@ -78,6 +94,64 @@ public class UserProfile {
             this.language = language;
         }
         this.updatedAt = now;
+    }
+
+    public void close(Instant now) {
+        if (validTo != null) {
+            throw UserDomainException.closed();
+        }
+        this.validTo = now;
+        this.updatedAt = now;
+    }
+
+    /** As it was, unless its erasure has begun. */
+    public void restore(Instant now) {
+        if (validTo == null) {
+            throw UserDomainException.notClosed();
+        }
+        if (erasureStartedAt != null) {
+            throw UserDomainException.erased();
+        }
+        this.validTo = null;
+        this.updatedAt = now;
+    }
+
+    public void startErasure(Instant now) {
+        if (validTo == null) {
+            throw UserDomainException.notClosed();
+        }
+        if (erasureStartedAt == null) {
+            this.erasureStartedAt = now;
+            this.updatedAt = now;
+        }
+    }
+
+    /** Only the number stays. */
+    public void erase(Instant now) {
+        if (erasureStartedAt == null) {
+            throw new IllegalStateException("The erasure of " + id + " has not begun");
+        }
+        this.email = null;
+        this.firstName = null;
+        this.lastName = null;
+        this.erasedAt = now;
+        this.updatedAt = now;
+    }
+
+    public boolean isClosed() {
+        return validTo != null;
+    }
+
+    public Instant getValidFrom() {
+        return validFrom;
+    }
+
+    public Instant getValidTo() {
+        return validTo;
+    }
+
+    public Instant getErasedAt() {
+        return erasedAt;
     }
 
     public UUID getId() {
@@ -102,6 +176,10 @@ public class UserProfile {
 
     public String getLanguage() {
         return language;
+    }
+
+    public long getVersion() {
+        return version;
     }
 
     public Instant getCreatedAt() {

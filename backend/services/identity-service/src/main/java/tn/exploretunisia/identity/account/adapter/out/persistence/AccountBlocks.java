@@ -7,12 +7,16 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-/** What administrators decided about accounts. */
+/** Who may not sign in: blocked by an administrator, or closed by the person. */
 @Repository
 public class AccountBlocks {
 
     /** @param pending the login server does not know it yet */
-    public record Block(UUID userId, boolean blocked, boolean pending, long version) {
+    public record Block(UUID userId, boolean blocked, boolean closed, boolean pending, long version) {
+
+        public boolean mayEnter() {
+            return !blocked && !closed;
+        }
     }
 
     private final JdbcClient jdbc;
@@ -22,20 +26,33 @@ public class AccountBlocks {
     }
 
     public Optional<Block> find(UUID userId) {
-        return jdbc.sql("SELECT user_id, blocked, pending, version FROM account_block WHERE user_id = ?").param(userId)
+        return jdbc.sql("SELECT user_id, blocked, closed, pending, version FROM account_block WHERE user_id = ?").param(userId)
                 .query(Block.class).optional();
     }
 
-    public void decide(UUID userId, boolean blocked) {
+    public void block(UUID userId, boolean blocked) {
+        set("blocked", userId, blocked);
+    }
+
+    public void close(UUID userId, boolean closed) {
+        set("closed", userId, closed);
+    }
+
+    private void set(String column, UUID userId, boolean value) {
         jdbc.sql("""
-                        INSERT INTO account_block (user_id, blocked) VALUES (?, ?)
-                        ON CONFLICT (user_id) DO UPDATE SET blocked = EXCLUDED.blocked, pending = true,
-                               version = account_block.version + 1, decided_at = now()""")
-                .params(userId, blocked).update();
+                        INSERT INTO account_block (user_id, %1$s) VALUES (?, ?)
+                        ON CONFLICT (user_id) DO UPDATE SET %1$s = EXCLUDED.%1$s, pending = true,
+                               version = account_block.version + 1, decided_at = now()""".formatted(column))
+                .params(userId, value).update();
+    }
+
+    /** The login no longer exists. */
+    public void gone(UUID userId) {
+        jdbc.sql("UPDATE account_block SET pending = false WHERE user_id = ?").param(userId).update();
     }
 
     public List<Block> pending() {
-        return jdbc.sql("SELECT user_id, blocked, pending, version FROM account_block WHERE pending ORDER BY decided_at LIMIT 50")
+        return jdbc.sql("SELECT user_id, blocked, closed, pending, version FROM account_block WHERE pending ORDER BY decided_at LIMIT 50")
                 .query(Block.class).list();
     }
 

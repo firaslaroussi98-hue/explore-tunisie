@@ -15,7 +15,7 @@ public class SecurityConfig {
                 // The address of anybody: for the account of notification-service only, not for staff.
                 .requestMatchers(HttpMethod.GET, "/internal/contacts/*").hasRole("CONTACT_READER")
                 .requestMatchers(HttpMethod.GET, "/api/v1/providers/*").permitAll()
-                .requestMatchers("/api/v1/me", "/api/v1/users/register",
+                .requestMatchers("/api/v1/me", "/api/v1/me/closure", "/api/v1/users/register",
                         "/api/v1/me/provider-application", "/api/v1/me/provider-application/**").authenticated()
                 .requestMatchers("/api/v1/provider/profile").hasRole("PROVIDER")
                 .requestMatchers("/api/v1/admin/provider-applications",

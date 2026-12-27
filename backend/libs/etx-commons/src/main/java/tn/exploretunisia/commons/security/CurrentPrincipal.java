@@ -7,6 +7,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 
+import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -36,6 +37,20 @@ public class CurrentPrincipal {
         return Boolean.TRUE.equals(token().getClaimAsBoolean("email_verified"))
                 ? Optional.ofNullable(token().getClaimAsString("email"))
                 : Optional.empty();
+    }
+
+    /** When the person last typed their password; renewing the token does not change it. */
+    public Optional<Instant> signedInAt() {
+        return Optional.ofNullable(token().getClaimAsInstant("auth_time"));
+    }
+
+    /** The name in the login server. */
+    public String firstName() {
+        return token().getClaimAsString("given_name");
+    }
+
+    public String lastName() {
+        return token().getClaimAsString("family_name");
     }
 
     public String subject() {

@@ -74,6 +74,7 @@ public class ProviderApplicationService {
     /** Creates the draft the first time, and a new one after a rejection. */
     public Details saveOwn(Business business) {
         Instant now = Instant.now(clock);
+        users.holdOpen(currentPrincipal.userId());
         ProviderProfile provider = providers.findByUserProfileKeycloakUserId(currentPrincipal.userId()).orElse(null);
         if (provider == null) {
             UserProfile user = users.registerCurrentUser(null, null, null);
@@ -96,6 +97,7 @@ public class ProviderApplicationService {
     }
 
     public Details submitOwn() {
+        users.holdOpen(currentPrincipal.userId());
         ProviderApplication application = lock(own().getId());
         Set<DocumentType> ready = documents.findByApplicationIdOrderByCreatedAt(application.getId()).stream()
                 .filter(ProviderDocument::isReady).map(ProviderDocument::getType)

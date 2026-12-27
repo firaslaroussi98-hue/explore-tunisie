@@ -43,9 +43,17 @@ public class UserService {
         UUID keycloakUserId = currentPrincipal.userId();
         Instant now = Instant.now(clock);
 
-        return userRepository.findByKeycloakUserId(keycloakUserId)
+        return userRepository.findByKeycloakUserId(keycloakUserId).map(UserService::requireOpen)
                 .orElseGet(() -> createProfile(keycloakUserId, currentPrincipal.verifiedEmail()
-                        .orElseThrow(UserDomainException::emailNotVerified), firstName, lastName, language, now));
+                        .orElseThrow(UserDomainException::emailNotVerified), firstName != null ? firstName : currentPrincipal.firstName(),
+                        lastName != null ? lastName : currentPrincipal.lastName(), language, now));
+    }
+
+    private static UserProfile requireOpen(UserProfile profile) {
+        if (profile.isClosed()) {
+            throw UserDomainException.closed();
+        }
+        return profile;
     }
 
     private UserProfile createProfile(UUID keycloakUserId, String email, String firstName,
@@ -70,8 +78,14 @@ public class UserService {
     @Transactional(readOnly = true)
     public UserProfile getCurrentUser() {
         UUID keycloakUserId = currentPrincipal.userId();
-        return userRepository.findByKeycloakUserId(keycloakUserId)
+        return userRepository.findByKeycloakUserId(keycloakUserId).filter(user -> !user.isClosed())
                 .orElseThrow(() -> new ResourceNotFoundException("User", keycloakUserId));
+    }
+
+    /** For what must not happen while the account is being closed. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void holdOpen(UUID keycloakUserId) {
+        userRepository.lock(keycloakUserId).map(UserService::requireOpen);
     }
 
     /** The email follows the one verified by Keycloak, which is where a user changes it. */

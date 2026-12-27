@@ -25,14 +25,14 @@ public class AccountBlockSync {
     public void run() {
         for (AccountBlocks.Block block : blocks.pending()) {
             try {
-                if (block.blocked() && accounts.find(block.userId()).filter(Accounts.Account::isStaff).isPresent()) {
-                    log.error("Account {} joined the staff after it was blocked and stays open; decide in Keycloak", block.userId());
+                if (!block.mayEnter() && accounts.find(block.userId()).filter(Accounts.Account::isStaff).isPresent()) {
+                    log.error("Account {} joined the staff after it was blocked or closed, and stays open; decide in Keycloak", block.userId());
                 } else {
-                    accounts.setEnabled(block.userId(), !block.blocked());
+                    accounts.setEnabled(block.userId(), block.mayEnter());
                 }
                 blocks.applied(block);
             } catch (RuntimeException ex) {
-                log.warn("Account {} could not be {}; will retry", block.userId(), block.blocked() ? "blocked" : "unblocked", ex);
+                log.warn("Account {} could not be {}; will retry", block.userId(), block.mayEnter() ? "opened" : "shut", ex);
             }
         }
     }

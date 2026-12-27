@@ -1,0 +1,77 @@
+package tn.exploretunisia.identity.account.adapter.out.obligations;
+
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
+import tn.exploretunisia.commons.security.ServiceToken;
+import tn.exploretunisia.identity.account.application.Obligations;
+
+import java.util.UUID;
+import java.util.function.Supplier;
+
+/** Asks the two services directly, with an account that may ask nothing else. The gateway never routes /internal. */
+@Component
+@EnableConfigurationProperties(ObligationProperties.class)
+class HttpObligations implements Obligations {
+
+    /** With objects, so that a missing number is not read as zero. */
+    private record BookingAnswer(Integer upcomingBookings, Integer waitingForPayment, Integer refundsStarting) {
+    }
+
+    private record PaymentAnswer(Integer openPayments, Integer openRefunds) {
+    }
+
+    private final RestClient http;
+    private final ObligationProperties properties;
+    private final ServiceToken token;
+
+    HttpObligations(ObligationProperties properties) {
+        SimpleClientHttpRequestFactory requests = new SimpleClientHttpRequestFactory();
+        requests.setConnectTimeout(2_000);
+        requests.setReadTimeout(5_000);
+        this.http = RestClient.builder().requestFactory(requests).build();
+        this.properties = properties;
+        this.token = new ServiceToken(properties.tokenUrl(), properties.clientId(), properties.clientSecret());
+    }
+
+    @Override
+    public Bookings bookings(UUID userId) {
+        return bookings(HttpMethod.GET, "/internal/customers/{id}/obligations", userId);
+    }
+
+    @Override
+    public Bookings stopBooking(UUID userId) {
+        return bookings(HttpMethod.POST, "/internal/customers/{id}/closing", userId);
+    }
+
+    @Override
+    public Payments payments(UUID userId) {
+        return asking(() -> {
+            PaymentAnswer answer = ask(HttpMethod.GET, properties.paymentUrl() + "/internal/customers/{id}/obligations", userId,
+                    PaymentAnswer.class);
+            return new Payments(answer.openPayments(), answer.openRefunds());
+        });
+    }
+
+    private Bookings bookings(HttpMethod method, String path, UUID userId) {
+        return asking(() -> {
+            BookingAnswer answer = ask(method, properties.bookingUrl() + path, userId, BookingAnswer.class);
+            return new Bookings(answer.upcomingBookings(), answer.waitingForPayment(), answer.refundsStarting());
+        });
+    }
+
+    private <T> T ask(HttpMethod method, String url, UUID userId, Class<T> type) {
+        return http.method(method).uri(url, userId).headers(headers -> headers.setBearerAuth(token.value())).retrieve().body(type);
+    }
+
+    private static <T> T asking(Supplier<T> question) {
+        try {
+            return question.get();
+        } catch (RestClientException | NullPointerException ex) {
+            throw new UnavailableException(ex);
+        }
+    }
+}
