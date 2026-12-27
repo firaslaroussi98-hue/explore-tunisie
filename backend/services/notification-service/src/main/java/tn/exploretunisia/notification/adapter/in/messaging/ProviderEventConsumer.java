@@ -28,6 +28,13 @@ public class ProviderEventConsumer {
                 event.payload().userId(), event.payload().documentsUntil());
     }
 
+    /** The only event of this topic. */
+    @KafkaListener(topics = "payment.provider.v1")
+    public void onBankDetailsChanged(String message) {
+        EventEnvelope<Money> event = events.read(message, Money.class);
+        messages.bankDetailsChanged(EventReader.fact(event), event.payload().providerId());
+    }
+
     @KafkaListener(topics = "catalog.activity.v1")
     public void onActivityChanged(String message) {
         EventEnvelope<Activity> event = events.read(message, Activity.class);
@@ -39,6 +46,12 @@ public class ProviderEventConsumer {
         private Provider {
             Objects.requireNonNull(providerId, "providerId");
             Objects.requireNonNull(userId, "userId");
+        }
+    }
+
+    private record Money(UUID providerId) {
+        private Money {
+            Objects.requireNonNull(providerId, "providerId");
         }
     }
 

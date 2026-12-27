@@ -119,6 +119,7 @@ public class EmailWriter {
             case PROVIDER_APPROVED, PROVIDER_REJECTED, PROVIDER_CHANGES_REQUESTED, PROVIDER_SUSPENDED,
                  PROVIDER_REACTIVATED, PROVIDER_DOCUMENTS_REMINDER -> "/backoffice/" + language + "/application";
             case PROVIDER_NAME_ACCEPTED, PROVIDER_NAME_REFUSED -> "/backoffice/" + language + "/profile";
+            case PROVIDER_BANK_DETAILS_CHANGED -> "/backoffice/" + language + "/earnings";
             case ACCOUNT_CLOSED -> "/" + language;
             case STAFF_EVENT_GIVEN_UP, STAFF_EMAIL_GIVEN_UP -> "/backoffice/" + language + "/admin/failures";
             case STAFF_REFUND_TO_HANDLE -> "/backoffice/" + language + "/finance/refunds";

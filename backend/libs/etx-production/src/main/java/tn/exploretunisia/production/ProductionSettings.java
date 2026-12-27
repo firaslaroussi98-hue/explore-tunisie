@@ -19,7 +19,7 @@ public final class ProductionSettings {
 
     /** "dev-only-", also in hexadecimal; the passwords of the development databases; the secret of the simulator. */
     private static final Pattern DEVELOPMENT = Pattern.compile("dev-only-.*|6465762d6f6e6c79.*|[a-z_]+_pw|local-simulator-only|admin|postgres");
-    private static final Pattern SECRET = Pattern.compile(".*(password|secret|secret-key|salt|images\\.key)$");
+    private static final Pattern SECRET = Pattern.compile(".*(password|secret|secret-key|salt|(images|accounts)\\.key)$");
     private static final Pattern THIS_COMPUTER = Pattern.compile(".*(localhost|127\\.0\\.0\\.1|\\[::1]).*");
     /** Ours start with these; others describe the machine or the framework. */
     private static final List<String> READ = List.of("etx.", "spring.", "server.", "springdoc.");

@@ -144,6 +144,12 @@ public class EventMessages {
         }
     }
 
+    public void bankDetailsChanged(Fact fact, UUID providerId) {
+        if (processed.isNew(fact.eventId())) {
+            tellProvider(fact, providerId, NotificationType.PROVIDER_BANK_DETAILS_CHANGED, NotificationDetails.none());
+        }
+    }
+
     public void activityChanged(Fact fact, UUID providerId, UUID activityId, String title) {
         NotificationType type = switch (fact.type()) {
             case "activity.published.v1", "activity.updated.v1" -> NotificationType.ACTIVITY_APPROVED;

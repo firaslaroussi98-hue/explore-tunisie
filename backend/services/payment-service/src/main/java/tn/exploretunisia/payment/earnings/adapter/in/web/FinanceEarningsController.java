@@ -60,7 +60,7 @@ public class FinanceEarningsController {
     @Operation(summary = "Write down money that was sent to a provider. A repeated request with the same Idempotency-Key counts once.")
     public void payOut(@PathVariable UUID providerId, @Valid @RequestBody PayoutRequest request,
                        @RequestHeader("Idempotency-Key") @NotBlank @Size(max = 100) String key) {
-        earnings.payOut(providerId, request.amount(), request.note().strip(), key);
+        earnings.payOut(providerId, request.amount(), request.note().strip(), request.accountVersion(), key);
     }
 
     @PostMapping("/payouts/{entryId}/reversal")

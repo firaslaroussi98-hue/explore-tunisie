@@ -33,6 +33,8 @@ public enum NotificationType {
     PROVIDER_NAME_REFUSED(PROVIDER, true),
     /** The documents of an application that was never sent are deleted soon. */
     PROVIDER_DOCUMENTS_REMINDER(PROVIDER, true),
+    /** If it was not them, a thief would get the next payout. */
+    PROVIDER_BANK_DETAILS_CHANGED(PROVIDER, true),
     ACTIVITY_APPROVED(PROVIDER, true),
     ACTIVITY_REJECTED(PROVIDER, true),
     ACTIVITY_SUSPENDED(PROVIDER, true),

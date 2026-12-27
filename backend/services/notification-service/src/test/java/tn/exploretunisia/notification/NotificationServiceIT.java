@@ -547,10 +547,12 @@ class NotificationServiceIT implements AuditLogContract, FailedEventsContract {
         identity("provider.name-refused.v1", 3);
         kafka.send("identity.provider.v1", provider.toString(), event("provider.application.reminder.v1", 3, Instant.now(),
                 "{\"providerId\":\"%s\",\"userId\":\"%s\",\"documentsUntil\":\"2027-12-27T10:00:00Z\"}".formatted(provider, providerUser)));
+        kafka.send("payment.provider.v1", provider.toString(), event("provider.payout-account-changed.v1", 1, Instant.now(), "{\"providerId\":\"" + provider + "\"}"));
         awaitMessages(providerUser, Audience.PROVIDER, NotificationType.PROVIDER_NAME_ACCEPTED, NotificationType.PROVIDER_NAME_REFUSED,
+                NotificationType.PROVIDER_BANK_DETAILS_CHANGED,
                 NotificationType.PROVIDER_DOCUMENTS_REMINDER);
         delivery.sendWaiting();
-        assertThat(sent).hasSize(3).last().satisfies(one -> assertThat(one.email().text()).contains("décembre 2027"));
+        assertThat(sent).hasSize(4).anySatisfy(one -> assertThat(one.email().text()).contains("décembre 2027"));
     }
 
     private void awaitProblem(String problem, int count) {
