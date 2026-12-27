@@ -7,10 +7,11 @@ frontend is React, not Angular). Decisions: [docs/adr/](docs/adr/). State of wor
 ## Layout
 
 - `backend/`: Maven, package `tn.exploretunisia`. `libs/etx-commons` (errors, security, outbox: never
-  domain classes), `libs/etx-test-support`, `services/*` (six services and `api-gateway`).
+  domain classes), `libs/etx-production` (refuses unsafe settings), `libs/etx-test-support`, `services/*` (six services and `api-gateway`).
 - `frontend/`: npm workspace. `traveler-web` (public, server-rendered), `backoffice` (providers
   and staff), `shared` (API client, generated types, session), `e2e` (Playwright).
-- `infra/docker-compose`, `infra/keycloak` (realm, demo users).
+- `infra/docker-compose`, `infra/keycloak` (realm, demo users), `infra/observability` (dashboard, alarms).
+- `load/`: load, stress and failure tests.
 
 ## Commands
 
@@ -39,7 +40,8 @@ npm run api:types -- --fetch                    # after an API change, with the 
 
 Without Docker, `*IT` can use existing servers: `ETX_TEST_PG=localhost:5432`
 `ETX_TEST_KAFKA=localhost:9092` `ETX_TEST_S3=localhost:8333`
-`ETX_TEST_IMAGES=localhost:8088` `ETX_TEST_KEYCLOAK=localhost:8081`. Stop running services first: they share the consumer groups.
+`ETX_TEST_IMAGES=localhost:8088` `ETX_TEST_KEYCLOAK=localhost:8081`
+`ETX_TEST_VALKEY=localhost:6379` `ETX_TEST_CLAMAV=localhost:3310`. Stop running services first: they share the consumer groups.
 
 Demo users (development realm): `traveler1`, `provider1`, `moderator1`, `support1`, `finance1`, `admin1`,
 `superadmin1`, password

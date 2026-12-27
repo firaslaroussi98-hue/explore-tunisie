@@ -30,6 +30,15 @@ This deletes the local data. Never edit a merged migration.
 **Login shows "invalid redirect"**: open the site at http://localhost:8080. Keycloak accepts only that
 address.
 
+**Upload answers 503 `SCANNER_UNAVAILABLE`**: ClamAV is not running, or still loading its signatures: `docker compose ps scanner`.
+
+**A program stops with "Production refuses these settings"**: the profile `prod` is on. The message names each setting to change
+([deployment](deployment.md)).
+
+**429 `TOO_MANY_REQUESTS`**: the limit for one visitor. In production every visitor counts as one if `FORWARD_HEADERS_STRATEGY` is missing.
+
+**A script or style is missing and the browser console names the Content Security Policy**: only files of our own may be loaded. Do not add inline scripts.
+
 **The realm did not change**: Keycloak imports it only at the first start. Recreate its database. Or add by hand
 what is new in `infra/keycloak/realm-export.json`: with milestone 10b the roles `SUPER_ADMIN` and `ACCOUNT_CHECKER`, the client `etx-accounts`, and the
 required action "Update Email". Without them nobody can close an account or change an email.

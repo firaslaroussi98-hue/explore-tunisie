@@ -20,6 +20,7 @@ It works without a `.env` file. Copy `.env.example` to `.env` to change a port o
 | SeaweedFS | `localhost:8333` | Private documents and photos; keys in `init/storage/s3.json` |
 | imgproxy | `localhost:8088` | Resized photos; the gateway serves them at `/images/` |
 | Keycloak | http://localhost:8081 | Imports `infra/keycloak/realm-export.json` at the first start |
+| ClamAV | `localhost:3310` | Checks every upload. The first start downloads about 300 MB and takes a few minutes; it needs 1 GB of memory. `SCANNER_ENABLED=false` for identity-service and catalog-service works without it |
 | Mailpit | http://localhost:8025 | Catches every email |
 
 ## 2. Services
@@ -46,7 +47,8 @@ npm ci
 npm run dev
 ```
 
-Open http://localhost:8080, not port 3000: login and the API only exist on the gateway.
+Open http://localhost:8080, not port 3000: login and the API only exist on the gateway. Use Chrome, Edge or Firefox: Safari refuses
+secure cookies on `http://localhost`.
 
 ## 4. Demo users
 
