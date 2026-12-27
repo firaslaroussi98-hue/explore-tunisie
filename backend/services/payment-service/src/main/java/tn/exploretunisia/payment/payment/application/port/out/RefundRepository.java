@@ -24,6 +24,9 @@ public interface RefundRepository extends JpaRepository<Refund, UUID> {
 
     Page<Refund> findByStatusInOrderByRequestedAt(Collection<RefundStatus> statuses, Pageable page);
 
+    @Query("SELECT count(r) FROM Refund r, Payment p WHERE p.id = r.paymentId AND p.customerId = :customer AND r.status <> COMPLETED")
+    int countOpenOf(UUID customer);
+
     @Query("SELECT r.paymentId FROM Refund r WHERE r.id = :id")
     Optional<UUID> findPaymentId(UUID id);
 

@@ -2,6 +2,7 @@ package tn.exploretunisia.payment.earnings.adapter.out.persistence;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
+import tn.exploretunisia.commons.web.MonthRange;
 import tn.exploretunisia.payment.earnings.application.port.out.Ledger;
 import tn.exploretunisia.payment.earnings.domain.LedgerEntry;
 import tn.exploretunisia.payment.earnings.domain.LedgerEntry.Type;
@@ -88,6 +89,19 @@ class JdbcLedger implements Ledger {
     @Override
     public long countEntries(UUID provider) {
         return jdbc.sql("SELECT count(*) FROM ledger_entry WHERE provider_id = ?").param(provider).query(Long.class).single();
+    }
+
+    @Override
+    public List<Month> months(UUID provider, MonthRange range) {
+        return jdbc.sql("""
+                        SELECT to_char(activity_at AT TIME ZONE 'Africa/Tunis', 'YYYY-MM') AS month,
+                               sum(amount) FILTER (WHERE type IN ('GROSS', 'REFUND'))::bigint AS sales,
+                               (-coalesce(sum(amount) FILTER (WHERE type = 'COMMISSION'), 0))::bigint AS commission,
+                               sum(amount)::bigint AS earned
+                          FROM ledger_entry
+                         WHERE provider_id = ? AND booking_id IS NOT NULL AND activity_at >= ? AND activity_at < ?
+                         GROUP BY 1 ORDER BY 1""")
+                .params(provider, range.start(), range.end()).query(Month.class).list();
     }
 
     @Override

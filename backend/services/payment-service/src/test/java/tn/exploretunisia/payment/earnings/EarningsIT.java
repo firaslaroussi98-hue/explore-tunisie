@@ -133,6 +133,24 @@ class EarningsIT extends PaymentIntegrationTest {
     }
 
     @Test
+    void theProviderSeesWhatEachMonthBrought() throws Exception {
+        paid();
+        // Already the first of June in Tunisia.
+        payments.paidBookingCancelled(booking, 50_000, new Sale(provider, UUID.randomUUID(), Instant.parse("2027-05-31T23:30:00Z")));
+        payOut(10_000, "month").andExpect(status().isNoContent());
+        String page = "/api/v1/provider/earnings/months";
+        http.perform(get(page + "?from=2027-05&to=2027-06").with(provider(provider))).andExpect(status().isOk())
+                .andExpect(content().json("""
+                        {"currency": "TND", "months": [{"month": "2027-06", "sales": 50000, "commission": 7500, "earned": 42500}]}"""));
+        http.perform(get(page + "?from=2027-01&to=2027-05").with(provider(provider))).andExpect(jsonPath("$.months").isEmpty());
+        http.perform(get(page + "?from=2027-06&to=2027-06").with(provider(UUID.randomUUID()))).andExpect(jsonPath("$.months").isEmpty());
+        for (String wrong : List.of("?from=2027-06&to=2027-05", "?from=2025-01&to=2027-05", "?from=june&to=july", "")) {
+            http.perform(get(page + wrong).with(provider(provider))).andExpect(status().isBadRequest());
+        }
+        http.perform(get(page + "?from=2027-06&to=2027-06").with(finance)).andExpect(status().isForbidden());
+    }
+
+    @Test
     void theLedgerCannotBeChanged() {
         paid();
         payments.bookingFinished(booking, sale);
