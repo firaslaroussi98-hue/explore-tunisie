@@ -1,4 +1,5 @@
 import type { Category, Destination } from '@shared/api/types';
+import { dayOf } from '@shared/format';
 
 /** Highest price in dinars, as offered in the list. */
 export const prices = [30, 60, 100, 200];
@@ -54,4 +55,4 @@ export function toQuery(filters: Filters, categories: Category[], destinations: 
 }
 
 /** Today in Tunisia, whatever the clock of the visitor says. */
-export const today = (now = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Tunis' }).format(now);
+export const today = (now = new Date()) => dayOf(now.getTime());

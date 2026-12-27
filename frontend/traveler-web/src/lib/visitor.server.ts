@@ -1,10 +1,11 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { serverHeaders } from '@shared/api/client';
+import { siteServer } from '@shared/api/client';
+import './answers.server';
 
 const header = 'X-Etx-Visitor';
 const visitor = new AsyncLocalStorage<string | null>();
 
-serverHeaders.current = (): Record<string, string> => {
+siteServer.headers = (): Record<string, string> => {
   const signed = visitor.getStore();
   return signed ? { [header]: signed } : {};
 };

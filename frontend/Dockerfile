@@ -19,11 +19,11 @@ FROM node:24-alpine AS web
 WORKDIR /app/traveler-web
 ENV NODE_ENV=production PORT=3000
 COPY --from=web-dependencies /app/node_modules /app/node_modules
-COPY traveler-web/package.json ./
+COPY traveler-web/package.json traveler-web/server.mjs ./
 COPY --from=build /app/traveler-web/build ./build
 USER node
 EXPOSE 3000
-CMD ["node", "/app/node_modules/@react-router/serve/bin.cjs", "./build/server/index.js"]
+CMD ["node", "server.mjs"]
 
 FROM nginxinc/nginx-unprivileged:1.29-alpine AS backoffice
 COPY backoffice.nginx.conf /etc/nginx/conf.d/default.conf

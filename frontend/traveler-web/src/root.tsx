@@ -5,10 +5,11 @@ import './app.css';
 import { ErrorPage } from './components/ErrorPage';
 import { I18n } from './components/I18n';
 import { useNonce } from './lib/nonce';
+import { unlessBusy } from './lib/busy.server';
 import { onBehalfOf } from './lib/visitor.server';
 import { defaultLanguage, directionOf, isLanguage } from '@shared/languages';
 
-export const middleware: Route.MiddlewareFunction[] = [({ request }, next) => onBehalfOf(request, next)];
+export const middleware: Route.MiddlewareFunction[] = [({ request }, next) => unlessBusy(() => onBehalfOf(request, next) as Promise<Response>)];
 
 export function loader() {
   return data({

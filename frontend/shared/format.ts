@@ -3,9 +3,22 @@ import type { Language } from '@shared/languages';
 const locales: Record<Language, string> = { fr: 'fr-TN', ar: 'ar-TN', en: 'en-GB' };
 const timeZone = 'Africa/Tunis';
 
+/** Making a formatter is slow, and a page of the search needs dozens: each kind is made once. There are few kinds. */
+function once<Options, Format>(make: (locale: string, options: Options) => Format): (locale: string, options: Options) => Format {
+  const made = new Map<string, Format>();
+  return (locale, options) => {
+    const kind = locale + JSON.stringify(options);
+    let format = made.get(kind);
+    if (!format) made.set(kind, format = make(locale, options));
+    return format;
+  };
+}
+const numbers = once((locale, options: Intl.NumberFormatOptions) => new Intl.NumberFormat(locale, options));
+const dates = once((locale, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, options));
+
 /** Amounts arrive as integers in minor units: 90000 is 90 TND (1 TND = 1000 millimes). */
 export function formatMoney(minorUnits: number, currency: string, language: Language): string {
-  const format = new Intl.NumberFormat(locales[language], { style: 'currency', currency });
+  const format = numbers(locales[language], { style: 'currency', currency });
   const digits = format.resolvedOptions().maximumFractionDigits ?? 2;
   return format.format(minorUnits / 10 ** digits);
 }
@@ -23,17 +36,17 @@ export function toDinars(millimes: number): string {
 }
 
 export function formatDateTime(instant: string, language: Language): string {
-  return new Intl.DateTimeFormat(locales[language], { dateStyle: 'full', timeStyle: 'short', timeZone, hourCycle: 'h23' })
+  return dates(locales[language], { dateStyle: 'full', timeStyle: 'short', timeZone, hourCycle: 'h23' })
     .format(new Date(instant));
 }
 
 export function formatTime(instant: string, language: Language): string {
-  return new Intl.DateTimeFormat(locales[language], { timeStyle: 'short', timeZone, hourCycle: 'h23' }).format(new Date(instant));
+  return dates(locales[language], { timeStyle: 'short', timeZone, hourCycle: 'h23' }).format(new Date(instant));
 }
 
 /** The day in Tunisia, as 2027-01-31. */
 export function dayOf(instant: string | number): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(instant));
+  return dates('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(instant));
 }
 
 /** Sessions by their day in Tunisia, in the order they came. (Map.groupBy is missing on older phones.) */
@@ -48,30 +61,30 @@ export function byDay<T extends { startAt: string }>(sessions: T[]): Map<string,
 
 /** An average of reviews: 4.33 becomes "4,3". */
 export function formatRating(average: number, language: Language): string {
-  return new Intl.NumberFormat(locales[language], { maximumFractionDigits: 1 }).format(average);
+  return numbers(locales[language], { maximumFractionDigits: 1 }).format(average);
 }
 
 export function formatMonth(month: string, language: Language): string {
-  return new Intl.DateTimeFormat(locales[language], { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${month}-01T00:00:00Z`));
+  return dates(locales[language], { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${month}-01T00:00:00Z`));
 }
 
 /** A day like 2027-01-31, which has no time of its own. */
 export function formatDay(day: string, language: Language, weekday: 'long' | 'short' = 'long'): string {
-  return new Intl.DateTimeFormat(locales[language], { weekday, day: 'numeric', month: weekday, timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`));
+  return dates(locales[language], { weekday, day: 'numeric', month: weekday, timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`));
 }
 
 export function formatDate(instant: string, language: Language): string {
-  return new Intl.DateTimeFormat(locales[language], { dateStyle: 'long', timeZone }).format(new Date(instant));
+  return dates(locales[language], { dateStyle: 'long', timeZone }).format(new Date(instant));
 }
 
 export function formatDuration(minutes: number, language: Language): string {
   const unit = (value: number, name: 'hour' | 'minute') =>
-    new Intl.NumberFormat(locales[language], { style: 'unit', unit: name, unitDisplay: 'long' }).format(value);
+    numbers(locales[language], { style: 'unit', unit: name, unitDisplay: 'long' }).format(value);
   const parts = [Math.floor(minutes / 60), minutes % 60];
   return [parts[0] ? unit(parts[0], 'hour') : '', parts[1] ? unit(parts[1], 'minute') : ''].filter(Boolean).join(' ');
 }
 
 export function formatSize(bytes: number, language: Language): string {
   const [value, unit] = bytes < 1_000_000 ? [Math.max(1, Math.round(bytes / 1000)), 'kilobyte'] : [bytes / 1_000_000, 'megabyte'];
-  return new Intl.NumberFormat(locales[language], { style: 'unit', unit, maximumFractionDigits: 1 }).format(value);
+  return numbers(locales[language], { style: 'unit', unit, maximumFractionDigits: 1 }).format(value);
 }
