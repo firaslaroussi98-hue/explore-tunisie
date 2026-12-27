@@ -10,11 +10,17 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import tn.exploretunisia.commons.security.CurrentPrincipal;
+import tn.exploretunisia.commons.web.MonthRange;
 import tn.exploretunisia.commons.web.PageResponse;
 import tn.exploretunisia.review.review.adapter.in.web.dto.ProviderReviewResponse;
 import tn.exploretunisia.review.review.adapter.in.web.dto.ReplyRequest;
+import tn.exploretunisia.review.review.adapter.in.web.dto.ReviewSummaryResponse;
+import tn.exploretunisia.review.review.adapter.out.persistence.ReviewRepository;
 import tn.exploretunisia.review.review.application.ReviewService;
 
+import java.time.YearMonth;
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -23,9 +29,11 @@ import java.util.UUID;
 public class ProviderReviewController {
 
     private final ReviewService reviewService;
+    private final CurrentPrincipal principal;
 
-    public ProviderReviewController(ReviewService reviewService) {
+    public ProviderReviewController(ReviewService reviewService, CurrentPrincipal principal) {
         this.reviewService = reviewService;
+        this.principal = principal;
     }
 
     @GetMapping
@@ -39,5 +47,25 @@ public class ProviderReviewController {
     @Operation(summary = "Answer a published review, once. Staff check the answer before it is public")
     public ProviderReviewResponse reply(@PathVariable UUID reviewId, @Valid @RequestBody ReplyRequest request) {
         return reviewService.reply(reviewId, request.text());
+    }
+
+    /** @param unanswered published reviews without an answer of mine */
+    public record ReviewOverviewResponse(long unanswered, double averageRating, long totalReviews) {
+    }
+
+    public record ReviewMonthsResponse(List<ReviewRepository.Month> months) {
+    }
+
+    @GetMapping("/overview")
+    @Operation(summary = "My rating, and how many reviews wait for my answer")
+    public ReviewOverviewResponse overview() {
+        ReviewSummaryResponse all = reviewService.getProviderSummary(principal.providerId());
+        return new ReviewOverviewResponse(reviewService.countUnanswered(), all.averageRating(), all.totalReviews());
+    }
+
+    @GetMapping("/months")
+    @Operation(summary = "Ratings by the month of the outing. At most 24 months; those without reviews are left out.")
+    public ReviewMonthsResponse months(@RequestParam YearMonth from, @RequestParam YearMonth to) {
+        return new ReviewMonthsResponse(reviewService.months(new MonthRange(from, to)));
     }
 }

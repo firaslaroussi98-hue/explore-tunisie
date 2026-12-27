@@ -25,7 +25,8 @@ public class ReviewReport {
     @Column(name = "review_id", nullable = false, updatable = false)
     private UUID reviewId;
 
-    @Column(name = "reporter_id", nullable = false, updatable = false)
+    /** Empty once that account was erased. */
+    @Column(name = "reporter_id")
     private UUID reporterId;
 
     @Enumerated(EnumType.STRING)

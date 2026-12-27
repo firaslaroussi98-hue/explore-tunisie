@@ -35,4 +35,8 @@ public interface ReviewReportRepository extends JpaRepository<ReviewReport, UUID
             update ReviewReport r set r.status = :decision
              where r.reviewId = :reviewId and r.target = :target and r.status = 'OPEN' and r.id in :ids""")
     int close(UUID reviewId, ReportTarget target, Collection<UUID> ids, ReportStatus decision);
+
+    @Modifying
+    @Query("update ReviewReport r set r.reporterId = null where r.reporterId = :userId")
+    void forget(UUID userId);
 }

@@ -4,6 +4,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionOperations;
 import tn.exploretunisia.commons.audit.AuditRecorder;
 import tn.exploretunisia.commons.error.ResourceNotFoundException;
+import tn.exploretunisia.commons.history.ArchivePeriod;
 import tn.exploretunisia.commons.security.CurrentPrincipal;
 import tn.exploretunisia.identity.account.adapter.out.persistence.AccountBlocks;
 import tn.exploretunisia.identity.account.domain.AccountDomainException;
@@ -118,8 +119,9 @@ public class AccountClosing {
             user.close(now);
             blocks.close(id, true);
             audit.record("ACCOUNT_CLOSED", "User", id, null);
-            events.publish(AccountEvents.CLOSED, user, language);
-            return archive.until(now);
+            Instant until = archive.until(now);
+            events.closed(user, language, until);
+            return until;
         });
     }
 

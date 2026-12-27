@@ -1,5 +1,6 @@
 package tn.exploretunisia.commons.history;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -9,6 +10,8 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import tools.jackson.databind.json.JsonMapper;
+
+import java.time.Period;
 
 /** A service that turns it on needs the {@code record_history} table and its triggers in its migrations. */
 @AutoConfiguration(after = {JdbcClientAutoConfiguration.class, JacksonAutoConfiguration.class})
@@ -25,5 +28,11 @@ public class HistoryAutoConfiguration {
     @Bean
     ActorOfTransaction actorOfTransaction(JdbcClient jdbc) {
         return new ActorOfTransaction(jdbc);
+    }
+
+    @Bean
+    @ConditionalOnProperty("etx.archive.keep-for")
+    ArchivePeriod archivePeriod(@Value("${etx.archive.keep-for}") Period keepFor) {
+        return new ArchivePeriod(keepFor);
     }
 }

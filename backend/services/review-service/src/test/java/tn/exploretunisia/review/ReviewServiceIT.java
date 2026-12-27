@@ -23,6 +23,7 @@ import tn.exploretunisia.commons.audit.AuditRecorder;
 import tn.exploretunisia.commons.history.HistoryLog;
 import tn.exploretunisia.commons.kafka.FailedEvents;
 import tn.exploretunisia.review.review.adapter.in.messaging.BookingEventConsumer;
+import tn.exploretunisia.review.review.application.ReviewArchive;
 import tn.exploretunisia.testsupport.AuditLogContract;
 import tn.exploretunisia.testsupport.HistoryContract;
 import tn.exploretunisia.testsupport.FailedEventsContract;
@@ -42,6 +43,9 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.Executors;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.awaitility.Awaitility.await;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -80,6 +84,12 @@ class ReviewServiceIT implements AuditLogContract, FailedEventsContract, History
     @Autowired
     private PlatformTransactionManager transactions;
 
+    @Autowired
+    private ReviewArchive archive;
+
+    private static final String ARCHIVE = "/admin/archive/reviews";
+
+    private final RequestPostProcessor superAdmin = as(UUID.randomUUID(), "SUPER_ADMIN", null);
     private final UUID activity = UUID.randomUUID();
     private final UUID provider = UUID.randomUUID();
     private final UUID travelerId = UUID.randomUUID();
@@ -293,25 +303,109 @@ class ReviewServiceIT implements AuditLogContract, FailedEventsContract, History
     }
 
     @Test
-    void aDeletedReviewLeavesNoWordsAndCannotBeWrittenAgain() throws Exception {
+    void aReviewTakenBackIsArchivedAndNobodyElseSeesItsWords() throws Exception {
         UUID booking = completedBooking();
         String review = id(write(booking, traveler));
         decide(review, "APPROVED", "note");
         reply(review, owner);
+        report(review, "REVIEW", owner);
+        List<String> reports = openReports(review, "REVIEW");
         http.perform(delete("/api/v1/reviews/" + review).with(as(UUID.randomUUID(), "TRAVELER", null)))
                 .andExpect(status().isNotFound());
         http.perform(delete("/api/v1/reviews/" + review).with(traveler)).andExpect(status().isNoContent());
         http.perform(delete("/api/v1/reviews/" + review).with(traveler)).andExpect(status().isNoContent());
-
-        assertThat(jdbc.sql("""
-                        SELECT concat_ws('', comment, rating, reply_text, moderation_notes, reply_notes) FROM review WHERE id = ?""")
-                .param(UUID.fromString(review)).query(String.class).single()).isEmpty();
         publicReviews().andExpect(jsonPath("$.items").isEmpty());
         read("/activities/" + activity + "/reviews/summary", null).andExpect(jsonPath("$.totalReviews").value(0));
         read("/me/reviews", traveler).andExpect(jsonPath("$.items").isEmpty());
-        read("/bookings/" + booking + "/review", traveler).andExpect(jsonPath("$.open").value(false));
+        read("/bookings/" + booking + "/review", traveler).andExpect(jsonPath("$.open").value(false)).andExpect(jsonPath("$.review").doesNotExist());
         write(booking, traveler).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("REVIEW_ALREADY_EXISTS"));
         decide(review, "APPROVED", null).andExpect(status().isConflict());
+        settle(review, "REVIEW", "KEEP", reports).andExpect(status().isConflict()).andExpect(content().string(not(containsString("Lovely"))));
+        reply(review, owner).andExpect(status().isNotFound());
+
+        for (RequestPostProcessor other : List.of(moderator, as(UUID.randomUUID(), "ADMIN", null), traveler)) {
+            read(ARCHIVE + "?size=100", other).andExpect(status().isForbidden());
+            restore(review, other).andExpect(status().isForbidden());
+        }
+        read(ARCHIVE + "?size=100", superAdmin).andExpect(jsonPath("$.items[?(@.id == '" + review + "')].comment").value("Lovely"))
+                .andExpect(jsonPath("$.items[?(@.id == '" + review + "')].endedBy").value("AUTHOR"))
+                .andExpect(jsonPath("$.items[?(@.id == '" + review + "')].status").value("APPROVED"));
+        restore(review, as(travelerId, "SUPER_ADMIN", null)).andExpect(jsonPath("$.code").value("REVIEW_OWN_DECISION"));
+        restore(review, superAdmin).andExpect(status().isNoContent());
+        restore(review, superAdmin).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("NOT_ENDED"));
+        publicReviews().andExpect(jsonPath("$.items[0].comment").value("Lovely"));
+        assertThat(openReports(review, "REVIEW")).isEqualTo(reports);
+        assertThat(audited(review)).containsExactly("REVIEW_APPROVED", "REVIEW_RESTORED");
+    }
+
+    @Test
+    void afterAYearTheWordsAreErasedForGood() throws Exception {
+        String review = written(), recent = written();
+        decide(review, "APPROVED", "note");
+        reply(review, owner);
+        for (String one : List.of(review, recent)) {
+            http.perform(delete("/api/v1/reviews/" + one).with(traveler)).andExpect(status().isNoContent());
+        }
+        jdbc.sql("UPDATE review SET valid_to = now() - interval '1 year 1 hour' WHERE id = ?").param(UUID.fromString(review)).update();
+        archive.eraseOld();
+        assertThat(words(review)).isEmpty();
+        assertThat(words(recent)).isNotEmpty();
+        read(ARCHIVE + "?size=100", superAdmin).andExpect(jsonPath("$.items[?(@.id == '" + review + "')].erasedAt").isNotEmpty());
+        restore(review, superAdmin).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("REVIEW_ERASED"));
+        restore(recent, superAdmin).andExpect(status().isNoContent());
+    }
+
+    @Test
+    void theReviewsOfAClosedAccountLeaveReturnAndAreErasedWithIt() throws Exception {
+        UUID booking = completedBooking(), next = completedBooking();
+        String review = id(write(booking, traveler)), taken = written();
+        decide(review, "APPROVED", null);
+        http.perform(delete("/api/v1/reviews/" + taken).with(traveler));
+        UUID stranger = UUID.randomUUID();
+        report(review, "REVIEW", as(stranger, "TRAVELER", null)).andExpect(status().isCreated());
+
+        account(travelerId, "closed", 3);
+        await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> publicReviews().andExpect(jsonPath("$.items").isEmpty()));
+        write(next, traveler).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ACCOUNT_CLOSED"));
+        restore(review, superAdmin).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ACCOUNT_CLOSED"));
+        restore(taken, superAdmin).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ACCOUNT_CLOSED"));
+
+        account(travelerId, "restored", 4);
+        await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> publicReviews().andExpect(jsonPath("$.items.length()").value(1)));
+        assertThat(jdbc.sql("SELECT ended_by FROM review WHERE id = ?").param(UUID.fromString(taken)).query(String.class).single())
+                .as("what the traveler had taken back stays away").isEqualTo("AUTHOR");
+        archive.accountClosed(UUID.randomUUID(), travelerId, 3);
+        publicReviews().andExpect(jsonPath("$.items.length()").value(1));
+        assertThat(jdbc.sql("SELECT event_type FROM outbox_event WHERE aggregate_id = ? ORDER BY sequence").param(review).query(String.class).list())
+                .containsExactly("review.submitted.v1", "review.approved.v1", "review.deleted.v1", "review.restored.v1");
+
+        account(travelerId, "erased", 6);
+        account(stranger, "erased", 2);
+        await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> {
+            assertThat(words(review)).isEmpty();
+            assertThat(words(taken)).isEmpty();
+            assertThat(jdbc.sql("SELECT reason || coalesce(reporter_id::text, '') FROM review_report WHERE review_id = ?")
+                    .param(UUID.fromString(review)).query(String.class).single()).isEqualTo("Not true");
+        });
+        archive.accountRestored(UUID.randomUUID(), travelerId, 7);
+        assertThat(words(review)).isEmpty();
+    }
+
+    @Test
+    void theProviderSeesRatingsByMonthAndWhatWaitsForAnAnswer() throws Exception {
+        String june = written(), other = written(), waiting = written();
+        for (String one : List.of(june, other)) {
+            decide(one, "APPROVED", null);
+        }
+        reply(june, owner);
+        jdbc.sql("UPDATE review SET outing_at = '2027-05-31T23:30:00Z' WHERE id = ?").param(UUID.fromString(june)).update();
+        jdbc.sql("UPDATE review SET outing_at = '2027-06-20T08:00:00Z', rating = 5 WHERE id = ?").param(UUID.fromString(other)).update();
+        jdbc.sql("UPDATE review SET outing_at = '2027-06-21T08:00:00Z' WHERE id = ?").param(UUID.fromString(waiting)).update();
+        read("/provider/reviews/months?from=2027-05&to=2027-06", owner).andExpect(status().isOk()).andExpect(content().json("""
+                {"months": [{"month": "2027-06", "reviews": 2, "averageRating": 4.5}]}"""));
+        read("/provider/reviews/overview", owner).andExpect(jsonPath("$.unanswered").value(1)).andExpect(jsonPath("$.totalReviews").value(2));
+        read("/provider/reviews/overview", as(UUID.randomUUID(), "PROVIDER", UUID.randomUUID())).andExpect(jsonPath("$.totalReviews").value(0));
+        read("/provider/reviews/months?from=2027-05&to=2029-06", owner).andExpect(status().isBadRequest());
     }
 
     @Test
@@ -337,6 +431,21 @@ class ReviewServiceIT implements AuditLogContract, FailedEventsContract, History
             read(path, owner).andExpect(status().isForbidden());
             read(path, null).andExpect(status().isUnauthorized());
         }
+    }
+
+    private String words(String review) {
+        return jdbc.sql("SELECT concat_ws('', comment, rating, reply_text, moderation_notes, reply_notes) FROM review WHERE id = ?")
+                .param(UUID.fromString(review)).query(String.class).single();
+    }
+
+    private void account(UUID user, String what, int version) {
+        kafka.send("identity.account.v1", user.toString(), """
+                {"eventId":"%s","eventType":"account.%s.v1","schemaVersion":1,"aggregateVersion":%d,"payload":{"userId":"%s"}}"""
+                .formatted(UUID.randomUUID(), what, version, user));
+    }
+
+    private ResultActions restore(String review, RequestPostProcessor who) throws Exception {
+        return send(post("/api/v1" + ARCHIVE + "/" + review + "/restore"), "{\"reason\": \"Asked by phone\"}", who);
     }
 
     private static RequestPostProcessor as(UUID user, String role, UUID provider) {
@@ -456,7 +565,7 @@ class ReviewServiceIT implements AuditLogContract, FailedEventsContract, History
 
     @Override
     public HistoryTools historyTools() {
-        return new HistoryTools(historyLog, jdbc, transactions, Set.of("completed_booking"));
+        return new HistoryTools(historyLog, jdbc, transactions, Set.of("completed_booking", "account_closure"));
     }
 
     @Override

@@ -1,12 +1,17 @@
 package tn.exploretunisia.review.review.adapter.out.persistence;
 
+import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import tn.exploretunisia.review.review.domain.Review;
 import tn.exploretunisia.review.review.domain.ReviewModerationStatus;
+import tn.exploretunisia.review.review.domain.ReviewReport;
 
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -41,6 +46,36 @@ public interface ReviewRepository extends JpaRepository<Review, UUID> {
                    and (p.target = 'REVIEW' or r.replyStatus = 'APPROVED'))
              order by r.createdAt, r.id""")
     Page<Review> findReported(Pageable pageable);
+
+    @Query("select r from Review r where r.userId = :userId")
+    List<Review> findOf(UUID userId);
+
+    Page<Review> findByValidToNotNullOrderByValidToDescId(Pageable pageable);
+
+    /** Those of closed accounts are erased with the account. */
+    @Query("select r.id from Review r where r.endedBy = 'AUTHOR' and r.erasedAt is null and r.validTo <= :before order by r.validTo")
+    List<UUID> findToErase(Instant before, Limit limit);
+
+    @Query("select count(r) from Review r where r.providerId = :providerId and r.moderationStatus = 'APPROVED' and r.replyStatus is null")
+    long countUnanswered(UUID providerId);
+
+    /** @param month such as 2027-05, of the outing */
+    interface Month {
+
+        String getMonth();
+
+        long getReviews();
+
+        double getAverageRating();
+    }
+
+    @Query(nativeQuery = true, value = """
+            SELECT to_char(outing_at AT TIME ZONE 'Africa/Tunis', 'YYYY-MM') AS "month", count(*) AS "reviews",
+                   round(avg(rating), 2)::float8 AS "averageRating"
+              FROM review
+             WHERE provider_id = :providerId AND moderation_status = 'APPROVED' AND outing_at >= :start AND outing_at < :end
+             GROUP BY 1 ORDER BY 1""")
+    List<Month> months(UUID providerId, OffsetDateTime start, OffsetDateTime end);
 
     @Query("select avg(r.rating), count(r) from Review r where r.activityId = :activityId and r.moderationStatus = 'APPROVED'")
     Summary summaryOfActivity(UUID activityId);

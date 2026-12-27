@@ -48,7 +48,7 @@ public class ReviewController {
 
     @DeleteMapping("/reviews/{reviewId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "Delete the caller's review for good")
+    @Operation(summary = "Take the caller's review off the site. It stays in the archive for a while, see etx.archive.keep-for")
     public void delete(@PathVariable UUID reviewId) {
         reviewService.deleteReview(reviewId);
     }

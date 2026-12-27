@@ -6,6 +6,7 @@ import org.springframework.data.domain.Limit;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionOperations;
+import tn.exploretunisia.commons.history.ArchivePeriod;
 import tn.exploretunisia.identity.account.adapter.out.persistence.AccountBlocks;
 import tn.exploretunisia.identity.provider.adapter.out.persistence.ProviderApplicationRepository;
 import tn.exploretunisia.identity.provider.adapter.out.persistence.ProviderProfileRepository;
@@ -96,7 +97,7 @@ public class AccountErasure {
                 applications.eraseReasons(provider.getId());
             });
             blocks.gone(id);
-            events.publish(AccountEvents.ERASED, user, null);
+            events.publish(AccountEvents.ERASED, user);
         });
         log.info("Account {} was erased", id);
     }

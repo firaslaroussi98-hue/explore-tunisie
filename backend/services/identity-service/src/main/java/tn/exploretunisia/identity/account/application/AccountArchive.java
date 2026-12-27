@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.exploretunisia.commons.audit.AuditRecorder;
 import tn.exploretunisia.commons.error.ResourceNotFoundException;
+import tn.exploretunisia.commons.history.ArchivePeriod;
 import tn.exploretunisia.identity.account.adapter.out.persistence.AccountBlocks;
 import tn.exploretunisia.identity.user.adapter.out.persistence.UserProfileRepository;
 import tn.exploretunisia.identity.user.domain.UserProfile;
@@ -60,7 +61,7 @@ public class AccountArchive {
         user.restore(Instant.now(clock));
         blocks.close(id, false);
         audit.record("ACCOUNT_RESTORED", TARGET, id, reason);
-        events.publish(AccountEvents.RESTORED, user, null);
+        events.publish(AccountEvents.RESTORED, user);
     }
 
     private Archived view(UserProfile user) {

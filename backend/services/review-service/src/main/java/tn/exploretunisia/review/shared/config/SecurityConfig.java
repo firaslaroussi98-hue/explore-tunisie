@@ -17,7 +17,8 @@ public class SecurityConfig {
                         "/api/v1/providers/*/reviews/summary").permitAll()
                 .requestMatchers("/api/v1/reviews", "/api/v1/reviews/*", "/api/v1/reviews/*/reports", "/api/v1/me/reviews",
                         "/api/v1/bookings/*/review").authenticated()
-                .requestMatchers("/api/v1/provider/reviews", "/api/v1/provider/reviews/*/reply").hasRole("PROVIDER")
+                .requestMatchers("/api/v1/provider/reviews", "/api/v1/provider/reviews/overview", "/api/v1/provider/reviews/months",
+                        "/api/v1/provider/reviews/*/reply").hasRole("PROVIDER")
                 .requestMatchers("/api/v1/admin/reviews/**").hasAnyRole("MODERATOR", "ADMIN");
     }
 }
