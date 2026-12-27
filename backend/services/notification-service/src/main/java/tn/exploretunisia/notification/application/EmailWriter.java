@@ -88,6 +88,9 @@ public class EmailWriter {
             facts.put(texts.getString("fact.until"), DateTimeFormatter.ofPattern(texts.getString("date.pattern"), locale)
                     .format(details.until().atZone(TUNISIA)));
         }
+        if (details.count() != null) {
+            facts.put(texts.getString("fact.count"), String.valueOf(details.count()));
+        }
         return facts;
     }
 
@@ -109,6 +112,10 @@ public class EmailWriter {
             case PROVIDER_APPROVED, PROVIDER_REJECTED, PROVIDER_CHANGES_REQUESTED, PROVIDER_SUSPENDED,
                  PROVIDER_REACTIVATED -> "/backoffice/" + language + "/application";
             case ACCOUNT_CLOSED -> "/" + language;
+            case STAFF_EVENT_GIVEN_UP, STAFF_EMAIL_GIVEN_UP -> "/backoffice/" + language + "/admin/failures";
+            case STAFF_REFUND_TO_HANDLE -> "/backoffice/" + language + "/finance/refunds";
+            case STAFF_PAYMENT_TO_CHECK -> "/backoffice/" + language + "/finance/payments";
+            case STAFF_DISK_NEARLY_FULL -> "/backoffice/" + language;
             case REVIEW_REMINDER -> "/" + language + "/bookings/" + details.bookingId() + "/review";
             default -> "/" + language + "/bookings/" + details.bookingId();
         };

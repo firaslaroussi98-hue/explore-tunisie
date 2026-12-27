@@ -42,6 +42,14 @@ class KeycloakContactsIT {
         assertThat(contacts.find(user(shut, true, false, Map.of()), true)).contains(new Contact(shut, null));
     }
 
+    /** Our realm has one person for each role; the account of this service may ask for them. */
+    @Test
+    void theMembersOfARoleAreFound() {
+        assertThat(contacts.membersOf("FINANCE")).isNotEmpty().doesNotHaveDuplicates()
+                .allSatisfy(member -> assertThat(contacts.find(member, false)).isPresent())
+                .doesNotContainAnyElementsOf(contacts.membersOf("SUPPORT"));
+    }
+
     /** The realm gives notification-service what it needs to call us, and no staff role. */
     @Test
     void theAccountOfNotificationServiceMayOnlyReadContacts() {

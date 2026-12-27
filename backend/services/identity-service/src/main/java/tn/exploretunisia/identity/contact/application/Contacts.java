@@ -1,5 +1,6 @@
 package tn.exploretunisia.identity.contact.application;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -20,4 +21,7 @@ public interface Contacts {
      * @return empty for an account that does not exist, has no verified address, or whose login is disabled
      */
     Optional<Contact> find(UUID userId, boolean alsoShut);
+
+    /** Who has this role in Keycloak, with an open login and a verified address. */
+    List<UUID> membersOf(String role);
 }

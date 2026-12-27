@@ -18,6 +18,8 @@ class EndpointRulesTest extends EndpointRulesContract {
     @Test
     void onlyNotificationServiceReadsAddresses() {
         assertThat(allowed("CONTACT_READER", "GET", "/internal/contacts/x")).isTrue();
+        assertThat(allowed("CONTACT_READER", "GET", "/internal/staff/ADMIN")).isTrue();
+        assertThat(allowed("ADMIN", "GET", "/internal/staff/ADMIN")).isFalse();
         assertThat(allowed("CONTACT_READER", "POST", "/internal/contacts/x")).isFalse();
         assertThat(List.of("ADMIN", "MODERATOR", "SUPPORT", "FINANCE", "PROVIDER", "TRAVELER", "SERVICE"))
                 .noneMatch(role -> allowed(role, "GET", "/internal/contacts/x"));

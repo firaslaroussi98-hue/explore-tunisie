@@ -59,6 +59,11 @@ public class NotificationService {
         }
     }
 
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void tellStaff(UUID member, NotificationType type, NotificationDetails details, Instant until) {
+        saveEmail(member, type, null, details, until, Instant.now(clock));
+    }
+
     private void saveEmail(UUID recipient, NotificationType type, String language, NotificationDetails details, Instant until, Instant now) {
         Notification email = Notification.email(recipient, type, language, details, until, now);
         if (!emailEnabled) {

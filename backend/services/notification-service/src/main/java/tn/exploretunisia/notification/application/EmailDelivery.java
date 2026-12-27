@@ -7,9 +7,12 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionOperations;
 import tn.exploretunisia.notification.application.RecipientContacts.Contact;
+import tn.exploretunisia.notification.domain.Audience;
 import tn.exploretunisia.notification.domain.BookingCopy;
 import tn.exploretunisia.notification.domain.Notification;
+import tn.exploretunisia.notification.domain.NotificationStatus;
 import tn.exploretunisia.notification.domain.NotificationType;
+import tn.exploretunisia.notification.domain.StaffProblem;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -36,16 +39,18 @@ public class EmailDelivery {
     private final RecipientContacts contacts;
     private final EmailWriter writer;
     private final EmailSender sender;
+    private final StaffAlerts staff;
     private final TransactionOperations transaction;
     private final Clock clock;
 
     public EmailDelivery(NotificationRepository notifications, Copies copies, RecipientContacts contacts,
-                         EmailWriter writer, EmailSender sender, TransactionOperations transaction, Clock clock) {
+                         EmailWriter writer, EmailSender sender, StaffAlerts staff, TransactionOperations transaction, Clock clock) {
         this.notifications = notifications;
         this.copies = copies;
         this.contacts = contacts;
         this.writer = writer;
         this.sender = sender;
+        this.staff = staff;
         this.transaction = transaction;
         this.clock = clock;
     }
@@ -125,6 +130,12 @@ public class EmailDelivery {
         transaction.executeWithoutResult(status ->
                 notifications.findById(id)
                         // Meanwhile the account was closed, and nobody writes to it any more.
-                        .filter(Notification::isPending).ifPresent(email -> change.accept(email, Instant.now(clock))));
+                        .filter(Notification::isPending).ifPresent(email -> {
+                            change.accept(email, Instant.now(clock));
+                            // Never about an email to the team itself: that would go round in circles.
+                            if (email.getStatus() == NotificationStatus.FAILED && email.getAudience() != Audience.STAFF) {
+                                staff.report(StaffProblem.EMAIL_GIVEN_UP);
+                            }
+                        }));
     }
 }

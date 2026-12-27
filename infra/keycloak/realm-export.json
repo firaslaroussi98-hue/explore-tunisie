@@ -111,6 +111,7 @@
   "clients": [
     {
       "clientId": "explore-tunisia-gateway",
+      "fullScopeAllowed": false,
       "name": "Gateway (holds the tokens; browsers only get a session cookie)",
       "enabled": true,
       "publicClient": false,
@@ -172,6 +173,7 @@
     },
     {
       "clientId": "etx-service",
+      "fullScopeAllowed": false,
       "name": "Service Account (client credentials)",
       "enabled": true,
       "publicClient": false,
@@ -209,6 +211,7 @@
       "standardFlowEnabled": false,
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": true,
+      "fullScopeAllowed": false,
       "protocolMappers": [
         {
           "name": "audience of the services",
@@ -233,6 +236,7 @@
       "standardFlowEnabled": false,
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": true,
+      "fullScopeAllowed": false,
       "protocolMappers": [
         {
           "name": "audience of the services",
@@ -639,6 +643,12 @@
   ],
   "browserFlow": "etx browser",
   "resetCredentialsFlow": "etx reset password",
+  "scopeMappings": [
+    { "client": "explore-tunisia-gateway", "roles": ["TRAVELER", "PROVIDER", "MODERATOR", "SUPPORT", "FINANCE", "ADMIN", "SUPER_ADMIN"] },
+    { "client": "etx-service", "roles": ["SERVICE"] },
+    { "client": "etx-notification", "roles": ["CONTACT_READER"] },
+    { "client": "etx-accounts", "roles": ["ACCOUNT_CHECKER"] }
+  ],
   "clientScopeMappings": {
     "realm-management": [
       {

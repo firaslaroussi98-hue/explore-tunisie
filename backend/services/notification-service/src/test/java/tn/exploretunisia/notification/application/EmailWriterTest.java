@@ -19,7 +19,7 @@ class EmailWriterTest {
 
     private static final UUID ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
     private static final NotificationDetails BOOKING = new NotificationDetails(ID, ID, null, "Kayak",
-            Instant.parse("2027-01-10T08:30:00Z"), 3, 45_500L, "TND", null, null);
+            Instant.parse("2027-01-10T08:30:00Z"), 3, 45_500L, "TND", null, null, null);
 
     private final EmailWriter writer = new EmailWriter("https://site.test/", "Explore Tunisia");
 
@@ -94,6 +94,12 @@ class EmailWriterTest {
         assertThat(writer.write(NotificationType.ACCOUNT_CLOSED, details, "fr").text())
                 .contains("Votre compte est fermé", "27 décembre 2027", "https://site.test/fr\n").doesNotContain("null");
         assertThat(writer.write(NotificationType.ACCOUNT_CLOSED, details, "ar").text()).contains("أغلق حسابك", "2027");
+    }
+
+    @Test
+    void theTeamIsToldHowManyAndNothingElse() {
+        String text = writer.write(NotificationType.STAFF_REFUND_TO_HANDLE, NotificationDetails.ofCount(4), null).text();
+        assertThat(text).contains("Des remboursements", "Nombre : 4", "https://site.test/backoffice/fr/finance/refunds");
     }
 
     private String cancelled(String who, Long refund) {

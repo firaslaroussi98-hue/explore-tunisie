@@ -25,7 +25,7 @@ class IdentityContactsTest {
         server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
         server.start();
         String url = "http://" + server.getAddress().getHostString() + ":" + server.getAddress().getPort();
-        contacts = new IdentityContacts(new IdentityProperties(url, url + "/token", "etx-notification", "secret"));
+        contacts = new IdentityContacts(new IdentityHttp(new IdentityProperties(url, url + "/token", "etx-notification", "secret")));
     }
 
     @AfterEach
