@@ -87,6 +87,16 @@ export type ProviderApplication =
 export type SaveApplication = Identity['schemas']['SaveApplicationRequest'];
 export type DocumentUpload = Required<Identity['schemas']['UploadResponse']> & { document: ProviderDocument };
 
+/** Administrators only. */
+export type AuditEntry = With<Identity['schemas']['Entry'], 'id' | 'occurredAt' | 'action' | 'targetType' | 'targetId'>;
+export type FailedEvent = With<Identity['schemas']['FailedEvent'], 'id' | 'topic' | 'payload' | 'error' | 'attempts' | 'failedAt'>;
+export type FailedEmail = With<Notification['schemas']['FailedEmailResponse'], 'id' | 'recipientId' | 'type' | 'attempts' | 'createdAt'>;
+export type ManagedCategory = Required<Catalog['schemas']['AdminCategoryResponse']>;
+export type ManagedDestination = With<Catalog['schemas']['AdminDestinationResponse'], 'id' | 'slug' | 'nameFr' | 'nameAr' | 'nameEn'
+  | 'summaryFr' | 'summaryAr' | 'summaryEn' | 'sortOrder' | 'active' | 'publishedActivities' | 'version'>;
+export type Account = Omit<With<Identity['schemas']['AccountResponse'], 'id' | 'emailVerified' | 'roles' | 'staff' | 'blocked' | 'changing'>, 'provider'>
+  & { provider?: Required<Identity['schemas']['Provider']> };
+
 export interface Page<T> {
   items: T[];
   page: number;

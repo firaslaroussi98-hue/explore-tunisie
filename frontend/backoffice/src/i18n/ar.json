@@ -22,7 +22,12 @@
     "support/bookings": "المساعدة في الحجوزات",
     "notifications": "الإشعارات",
     "unread": "الإشعارات ({{unread}})",
-    "reviews": "تقييماتي"
+    "reviews": "تقييماتي",
+    "admin/users": "الحسابات",
+    "admin/categories": "الفئات",
+    "admin/destinations": "الوجهات",
+    "admin/failures": "الرسائل الفاشلة",
+    "admin/audit": "السجل"
   },
   "common": {
     "loading": "جارٍ التحميل…",
@@ -205,6 +210,10 @@
       "PENDING": "قيد المراجعة",
       "APPROVED": "منشور",
       "REJECTED": "غير منشور"
+    },
+    "account": {
+      "ACTIVE": "نشط",
+      "BLOCKED": "محظور"
     }
   },
   "problem": {
@@ -273,7 +282,16 @@
     "REVIEW_ALREADY_ANSWERED": "لقد رددت على هذا التقييم من قبل.",
     "REVIEW_OWN_DECISION": "هذا التقييم لك أو يخص نشاطك. يجب أن يقرر عضو آخر من الفريق.",
     "REVIEW_NOTHING_REPORTED": "اتُّخذ قرار بالفعل.",
-    "REVIEW_STATE_CONFLICT": "تغيرت حالة هذا التقييم في هذه الأثناء."
+    "REVIEW_STATE_CONFLICT": "تغيرت حالة هذا التقييم في هذه الأثناء.",
+    "USER_NOT_FOUND": "لا يوجد حساب مطابق.",
+    "STAFF_ACCOUNT": "تُدار حسابات الفريق في خادم تسجيل الدخول فقط.",
+    "ACCOUNT_STATE_CONFLICT": "الحساب في هذه الحالة مسبقًا.",
+    "LOGIN_SERVER_UNAVAILABLE": "خادم تسجيل الدخول لا يجيب. أعد المحاولة لاحقًا.",
+    "EVENT_FAILED_AGAIN": "فشلت الرسالة مرة أخرى. اقرأ الخطأ الجديد.",
+    "EVENT_ALREADY_CLOSED": "سبق اتخاذ قرار بشأن هذه الرسالة.",
+    "EMAIL_NOT_FAILED": "لم يعد هذا البريد فاشلاً.",
+    "EMAIL_TOO_OLD": "لم يعد لهذا البريد فائدة: انتهت الخرجة.",
+    "ADDRESS_TAKEN": "عنوان الصفحة هذا مستعمل."
   },
   "activity": {
     "new": "نشاط جديد",
@@ -511,5 +529,132 @@
     "REPLY": "الإبلاغ عن هذا الرد",
     "reason": "اشرح المشكلة لفريقنا",
     "sent": "شكرا لك. سيتحقق فريقنا من ذلك."
+  },
+  "areas": {
+    "label": "قسم الموقع",
+    "emails": "البريد الإلكتروني",
+    "identity": "الحسابات والمزودون",
+    "catalog": "الأنشطة",
+    "booking": "الحجوزات",
+    "payment": "المدفوعات",
+    "review": "التقييمات",
+    "notification": "الإشعارات"
+  },
+  "audit": {
+    "hint": "قرارات الفريق، الأحدث أولاً. لا يمكن لأحد تعديلها هنا.",
+    "actionLabel": "الإجراء",
+    "all": "الكل",
+    "actor": "قام به (رقم الحساب)",
+    "target": "يخص (الرقم)",
+    "from": "من",
+    "to": "إلى",
+    "show": "عرض",
+    "system": "النظام",
+    "empty": "لا يوجد قرار مطابق.",
+    "action": {
+      "PROVIDER_APPLICATION_APPROVED": "قبول طلب مزود",
+      "PROVIDER_APPLICATION_REJECTED": "رفض طلب مزود",
+      "PROVIDER_APPLICATION_CHANGES_REQUESTED": "طلب تعديلات من مزود",
+      "PROVIDER_DOCUMENT_OPENED": "فتح وثيقة",
+      "PROVIDER_SUSPENDED": "تعليق مزود",
+      "PROVIDER_REACTIVATED": "رفع تعليق مزود",
+      "USER_BLOCKED": "حظر حساب",
+      "USER_UNBLOCKED": "رفع حظر حساب",
+      "ACTIVITY_APPROVED": "قبول نشاط",
+      "ACTIVITY_REJECTED": "رفض نشاط",
+      "ACTIVITY_SUSPENDED": "تعليق نشاط",
+      "ACTIVITY_REINSTATED": "رفع تعليق نشاط",
+      "CATEGORY_CREATED": "إضافة فئة",
+      "CATEGORY_CHANGED": "تعديل فئة",
+      "DESTINATION_CREATED": "إضافة وجهة",
+      "DESTINATION_CHANGED": "تعديل وجهة",
+      "BOOKING_CANCELLED": "إلغاء حجز",
+      "SESSION_CANCELLED": "إلغاء موعد",
+      "PAYMENT_CHECKED": "التحقق من دفعة",
+      "PAYMENT_ATTEMPT_CLOSED": "إغلاق دفعة دون استلام",
+      "REFUND_SENT_AGAIN": "إعادة إرسال مبلغ مسترجع",
+      "REFUND_COMPLETED_BY_HAND": "استرجاع يدوي",
+      "PAYOUT_RECORDED": "تسجيل تحويل",
+      "PAYOUT_REVERSED": "سحب تحويل",
+      "REVIEW_APPROVED": "نشر تقييم",
+      "REVIEW_REJECTED": "رفض تقييم",
+      "REVIEW_REMOVED": "إزالة تقييم",
+      "REVIEW_REPORTS_KEPT": "إبقاء تقييم مبلّغ عنه",
+      "REVIEW_REPLY_APPROVED": "نشر رد",
+      "REVIEW_REPLY_REJECTED": "رفض رد",
+      "REVIEW_REPLY_REMOVED": "إزالة رد",
+      "REVIEW_REPLY_REPORTS_KEPT": "إبقاء رد مبلّغ عنه",
+      "EMAIL_SENT_AGAIN": "إعادة إرسال بريد إلكتروني",
+      "FAILED_EVENT_HANDLED": "معالجة رسالة فاشلة",
+      "FAILED_EVENT_FAILED_AGAIN": "فشل رسالة من جديد",
+      "FAILED_EVENT_GIVEN_UP": "التخلي عن رسالة فاشلة"
+    }
+  },
+  "failures": {
+    "hint": "حاول النظام عدة مرات. عالج السبب أولاً ثم أعد المحاولة.",
+    "noEmails": "لا يوجد بريد إلكتروني فاشل.",
+    "noEvents": "لا توجد رسالة فاشلة.",
+    "attempts": "عدد المحاولات: {{number}}",
+    "recipient": "المستلم",
+    "sendAgain": "إعادة الإرسال",
+    "content": "محتوى الرسالة",
+    "retry": "إعادة المعالجة",
+    "retryHint": "هذا القسم وحده يعالج الرسالة من جديد. لا تصل إلى الأقسام الأخرى.",
+    "giveUp": "التخلي عنها",
+    "giveUpWarning": "لن تُعالَج الرسالة أبدًا: سينقص ما كانت تعلن عنه في هذا القسم. لا يمكن التراجع عن ذلك."
+  },
+  "managed": {
+    "hint": {
+      "categories": "لا يُحذف شيء: الفئة التي لم تعد لازمة تُخفى.",
+      "destinations": "لا يُحذف شيء: الوجهة التي لم تعد لازمة تُخفى. يضيف المطوّر صور الوجهة الجديدة وخريطتها؛ ومن دونها تكون صفحتها أبسط."
+    },
+    "add": {
+      "categories": "إضافة فئة",
+      "destinations": "إضافة وجهة"
+    },
+    "hidden": "مخفية",
+    "change": "تعديل",
+    "activities": "الأنشطة المنشورة: {{number}}",
+    "address": "عنوان الصفحة",
+    "addressHint": "أحرف لاتينية صغيرة وأرقام وشرطات، مثل cap-bon. لا يمكن تغييره لاحقًا.",
+    "name": "الاسم",
+    "summary": "تقديم",
+    "region": "المنطقة",
+    "order": "الترتيب: الرقم الأصغر يأتي أولاً",
+    "active": "ظاهرة على الموقع",
+    "activeHint": {
+      "categories": "لا يمكن اختيار فئة مخفية. تبقى أنشطتها منشورة.",
+      "destinations": "ليس للوجهة المخفية صفحة ولا يمكن اختيارها. تبقى أنشطتها منشورة."
+    }
+  },
+  "users": {
+    "who": "البريد الإلكتروني أو رقم الحساب",
+    "hint": "العنوان كاملاً. لا يمكن البحث بالاسم، حمايةً للأشخاص.",
+    "numberHint": "رقم الحساب كاملاً",
+    "number": "رقم الحساب",
+    "emailVerified": "البريد الإلكتروني مؤكد",
+    "created": "تاريخ الإنشاء",
+    "roles": "الأدوار",
+    "provider": "المزود",
+    "role": {
+      "TRAVELER": "مسافر",
+      "PROVIDER": "مزود",
+      "MODERATOR": "الإشراف",
+      "SUPPORT": "الدعم",
+      "FINANCE": "المالية",
+      "ADMIN": "الإدارة"
+    },
+    "providerStatus": {
+      "APPLICANT": "مترشح",
+      "ACTIVE": "نشط",
+      "SUSPENDED": "معلّق"
+    },
+    "staff": "حساب من الفريق: يُدار في خادم تسجيل الدخول فقط.",
+    "block": "حظر الحساب",
+    "unblock": "رفع حظر الحساب",
+    "reason": "السبب، دون بيانات شخصية. يُحفظ في السجل الداخلي.",
+    "blockWarning": "يُسجَّل خروج الشخص خلال خمس دقائق على الأكثر ولا يمكنه الدخول. تبقى حجوزاته. لا يُعلَّق المزود: قم بذلك على حدة.",
+    "changing": "يطبّق خادم تسجيل الدخول القرار…",
+    "decisions": "القرارات بشأن هذا الحساب"
   }
 }

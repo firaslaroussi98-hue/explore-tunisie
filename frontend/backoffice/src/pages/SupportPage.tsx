@@ -9,6 +9,7 @@ import { formatDateTime, formatMoney } from '@shared/format';
 import { useLanguage } from '@shared/useLanguage';
 import { Loaded } from '../components/Loaded';
 import { ReasonDialog } from '@shared/components/ReasonDialog';
+import { numberPattern } from '../lib/areas';
 import { Status } from '../components/Status';
 
 /** Support finds a booking by the number that the traveler reads out, never by a name. */
@@ -26,7 +27,7 @@ export function SupportPage() {
       <form onSubmit={onSubmit} className="mb-10 flex flex-wrap items-end gap-3">
         <label className="grow basis-72"><span className="mb-1 block">{t('support.number')}</span>
           <input name="number" key={number} defaultValue={number} required dir="ltr" autoComplete="off" spellCheck={false} aria-describedby="number-hint"
-                 pattern="\s*[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}\s*" title={t('support.hint')} className="input" />
+                 pattern={numberPattern} title={t('support.hint')} className="input" />
         </label>
         <button className="button">{t('support.find')}</button>
         <p id="number-hint" className="w-full text-sm text-muted">{t('support.hint')}</p>

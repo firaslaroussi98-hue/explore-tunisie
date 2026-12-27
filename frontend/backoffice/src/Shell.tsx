@@ -44,6 +44,7 @@ function Frame() {
     ...(moderates ? ['staff/applications', 'staff/activities', 'staff/reviews'] : []),
     ...(handlesMoney ? ['finance/payments', 'finance/refunds', 'finance/earnings'] : []),
     ...(helps ? ['support/bookings'] : []),
+    ...(roles.includes('ADMIN') ? ['admin/users', 'admin/categories', 'admin/destinations', 'admin/failures', 'admin/audit'] : []),
     ...(roles.includes('PROVIDER') ? ['activities', 'sessions', 'bookings', 'reviews', 'earnings', 'profile', 'notifications'] : []),
     ...(session.data?.authenticated && !moderates && !handlesMoney && !helps && !roles.includes('PROVIDER') ? ['application', 'notifications'] : []),
   ];

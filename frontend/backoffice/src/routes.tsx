@@ -5,8 +5,11 @@ import { Start } from './pages/Start';
 import { ActivitiesPage } from './pages/ActivitiesPage';
 import { ActivityPage, NewActivityPage } from './pages/ActivityPage';
 import { ApplicationPage } from './pages/ApplicationPage';
+import { AuditPage } from './pages/AuditPage';
 import { BookingsPage } from './pages/BookingsPage';
 import { EarningsPage } from './pages/EarningsPage';
+import { FailuresPage } from './pages/FailuresPage';
+import { CategoriesPage, DestinationsPage } from './pages/ManagedPage';
 import { NewSessionPage } from './pages/NewSessionPage';
 import { NotificationsPage } from './pages/NotificationsPage';
 import { PaymentsPage } from './pages/PaymentsPage';
@@ -23,12 +26,14 @@ import { SessionsPage } from './pages/SessionsPage';
 import { StaffActivitiesPage } from './pages/StaffActivitiesPage';
 import { StaffApplicationsPage } from './pages/StaffApplicationsPage';
 import { SupportPage } from './pages/SupportPage';
+import { UsersPage } from './pages/UsersPage';
 import { Allowed } from './components/Allowed';
 
 const PROVIDER = ['PROVIDER'];
 const MODERATION = ['MODERATOR', 'ADMIN'];
 const FINANCE = ['FINANCE', 'ADMIN'];
 const SUPPORT = ['SUPPORT', 'ADMIN'];
+const ADMIN = ['ADMIN'];
 
 /** The roles only decide what is shown. The services check every call again. */
 export const routes: RouteObject[] = [
@@ -77,6 +82,17 @@ export const routes: RouteObject[] = [
         ],
       },
       { path: 'support', element: <Allowed roles={SUPPORT} />, children: [{ path: 'bookings', element: <SupportPage /> }] },
+      {
+        path: 'admin',
+        element: <Allowed roles={ADMIN} />,
+        children: [
+          { path: 'users', element: <UsersPage /> },
+          { path: 'categories', element: <CategoriesPage /> },
+          { path: 'destinations', element: <DestinationsPage /> },
+          { path: 'failures', element: <FailuresPage /> },
+          { path: 'audit', element: <AuditPage /> },
+        ],
+      },
       { path: '*', element: <Navigate to=".." relative="path" replace /> },
     ],
   },
