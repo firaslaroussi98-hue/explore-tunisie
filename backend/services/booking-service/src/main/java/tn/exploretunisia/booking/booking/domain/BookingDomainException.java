@@ -48,6 +48,11 @@ public class BookingDomainException extends DomainException {
         return new BookingDomainException("TOO_MANY_UNPAID_BOOKINGS", "Pay or cancel an unpaid booking first", Map.of());
     }
 
+    /** The person closed the account, or is doing it at this moment. */
+    public static BookingDomainException accountClosed() {
+        return new BookingDomainException("ACCOUNT_CLOSED", "This account is being closed", Map.of());
+    }
+
     public static BookingDomainException notEnded() {
         return new BookingDomainException("SESSION_NOT_ENDED", "The activity has not ended yet", Map.of());
     }

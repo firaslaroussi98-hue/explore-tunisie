@@ -65,7 +65,7 @@ class CancellationIT extends BookingIntegrationTest implements AuditLogContract,
 
     @Override
     public HistoryTools historyTools() {
-        return new HistoryTools(historyLog, jdbc, transactions, Set.of("activity_copy", "provider_copy", "booking_status_history"));
+        return new HistoryTools(historyLog, jdbc, transactions, Set.of("activity_copy", "provider_copy", "customer_closure", "booking_status_history"));
     }
 
     @Override
