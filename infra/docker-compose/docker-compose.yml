@@ -31,7 +31,7 @@ x-service-env: &service-env
 
 services:
   postgres:
-    image: postgres:18.7-alpine
+    image: postgres:19.0-alpine
     environment:
       POSTGRES_USER: ${POSTGRES_SUPERUSER:-etx_admin}
       POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:-etx_admin_pw}
