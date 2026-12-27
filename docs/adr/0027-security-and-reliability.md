@@ -7,7 +7,7 @@ one, and that one mistake is never enough.
 ## Unpaid bookings
 
 After three unpaid bookings within 24 hours, an account cannot book until 24 hours after the first of them (owner). Counted are holds that
-expired, and those that the traveler cancelled after more than five minutes. The page says until when.
+expired, and those that the traveler cancelled after more than five minutes. A booking that was paid after all does not count, even if the money had to go back. The page says until when.
 
 ## Limits for each visitor
 
@@ -15,7 +15,9 @@ expired, and those that the traveler cancelled after more than five minutes. The
 - The limits differ by what a request costs: files, pages, reading, writing, and what holds places, starts a payment, stores a file or
   gives work to the team (30 at once, then one every two seconds). Many phones share one address in Tunisia, so reading is generous.
 - The server of the public site asks for many visitors. The gateway gives it a signed number of the visitor, which it sends back with each call.
-- When Valkey is down, nobody is signed in and nothing is counted.
+- Limits read the address as the routes do, decoded. The header `Forwarded` is ignored: only the proxy's `X-Forwarded-*` count.
+- When Keycloak fails for a moment, a login that must be renewed gets 503 and stays. Only its clear refusal ends the session.
+- When Valkey is down, nobody is signed in and nothing is counted. The public pages keep working.
 
 ## Browser rules
 
@@ -28,6 +30,18 @@ expired, and those that the traveler cancelled after more than five minutes. The
 - Every document and photo is checked by ClamAV on the copy that nobody can change any more, before it can be opened (owner). When the scanner is
   down, the file is refused with a clear message and can be sent again.
 - A scanner knows known viruses. The type is still checked, photos are drawn again, and documents are only opened as a download.
+
+## Many visitors at once
+
+A storm test filled the memory of catalog-service, which then stayed silent. Now each part has a ceiling, and says "busy, come back in five seconds" (503)
+beyond it, instead of letting everybody wait:
+
+- a service works on 100 requests at a time, and waits at most 5 seconds for a database connection;
+- the gateway keeps at most 200 connections to each service;
+- the public site prepares at most 30 pages at a time in each of its processes (up to four, one for each processor).
+
+A Java program without memory ends, and Docker starts it again. The server of the public site keeps public answers for five seconds, so a change can appear
+that much later; never the free places, and never anything of a person.
 
 ## Settings
 

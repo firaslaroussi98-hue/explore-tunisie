@@ -34,7 +34,7 @@ free ones from Wikimedia Commons until we have our own.
 
 **5. Booking.** Bookings of an activity that is suspended later stay: the provider is told, the travelers are not. Support cancels the dates one by one, from a list.
 
-**6. Payment.** Only the simulator exists, so nothing can be paid on a real site: the page says so.  Signed messages are kept without a time limit.
+**6. Payment.** Only the simulator exists, so nothing can be paid on a real site: the page says so. Signed messages are kept without a time limit.
 
 **7. Cancellation.** Flouci documents no partial refund, which two of the three policies need: until the owner has an
 answer, finance would return such an amount by hand. Transfers to providers are made by hand and their bank details are not

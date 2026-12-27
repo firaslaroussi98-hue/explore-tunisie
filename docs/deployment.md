@@ -11,7 +11,7 @@ tested backups and a tested rollback. This page lists what is already known.
 | `*_DB_PASSWORD`, `KEYCLOAK_ADMIN_PASSWORD` | all | Secrets, not in Git |
 | `GATEWAY_CLIENT_SECRET` | gateway | New secret, also set in Keycloak |
 | `VALKEY_PASSWORD` | gateway | Required: Valkey holds the login tokens |
-| `KEYCLOAK_PUBLIC_URL`, `KEYCLOAK_ISSUER_URI` | gateway, services | Public HTTPS address |
+| `KEYCLOAK_PUBLIC_URL`, `KEYCLOAK_ISSUER_URI` | gateway, services; the first also web | Public HTTPS address |
 | `FORWARD_HEADERS_STRATEGY` | gateway | `framework`, only behind Caddy |
 | `KEYCLOAK_IDENTITY_SECRET` | identity | New secret, also set in Keycloak. It can change every user: protect it like an administrator password |
 | `KEYCLOAK_ACCOUNTS_SECRET` | identity | New secret, also set in Keycloak for the client `etx-accounts`. Asks booking-service and payment-service before an account is closed |
@@ -32,6 +32,9 @@ tested backups and a tested rollback. This page lists what is already known.
 | `SCANNER_HOST`, `SCANNER_PORT` | identity, catalog | The virus scanner inside the server. It needs 1 GB of memory, 2 GB while it loads new signatures |
 | `MAX_UNPAID_PER_DAY` | booking | Unpaid bookings before an account has to wait, 3 |
 | `DISK_PATH`, `DISK_WARN_BELOW_PERCENT` | notification | Which disk is watched, and when the team is told, 15 |
+| `MAX_REQUESTS` | all services | Requests that one service works on at the same time, 100. More get "busy" |
+| `WEB_WORKERS` | web | Processes of the public site. Without it one for each processor, four at most |
+| `TRACING_SAMPLING_PROBABILITY` | all | `0.1`: following every request costs the gateway much of its time |
 | `ALERT_EMAIL`, `ALERT_FROM`, `ALERT_SMTP_HOST` | Grafana | Who gets the alarms |
 
 Update payment-service before booking-service: an older one would return the whole price where only a part was agreed
@@ -51,6 +54,11 @@ proxy's ports open.
 
 `backend/Dockerfile` builds any service (`--build-arg MODULE=catalog-service`). `frontend/Dockerfile`
 builds the public site (`--target web`) and the back office (`--target backoffice`).
+
+The proxy must replace `X-Forwarded-For`, not add to it: the gateway counts each visitor by it. Caddy does so. The gateway ignores
+the header `Forwarded`; let the proxy remove it as well (`header_up -Forwarded`).
+
+Give every container a memory limit: a Java program takes up to three quarters of what it sees.
 
 Put a cache in front of `/images/`: each copy is otherwise made again for every visitor.
 
