@@ -17,7 +17,18 @@ public class AuditLog {
     }
 
     /** Every part is optional. @param until not included */
-    public record Filter(UUID actor, String action, String target, Instant from, Instant until) {
+    public record Filter(UUID actor, String action, String target, Instant from, Instant until, Position after) {
+
+        public Filter(UUID actor, String action, String target, Instant from, Instant until) {
+            this(actor, action, target, from, until, null);
+        }
+    }
+
+    /**
+     * The last entry that the reader already has. With it the logs of all services can be read as one: the order is the
+     * same everywhere, also for entries of the same moment.
+     */
+    public record Position(Instant occurredAt, UUID id) {
     }
 
     private final JdbcClient jdbc;
@@ -35,11 +46,16 @@ public class AuditLog {
         add(where, values, " AND target_id = ?", filter.target());
         add(where, values, " AND occurred_at >= ?", utc(filter.from()));
         add(where, values, " AND occurred_at < ?", utc(filter.until()));
+        if (filter.after() != null) {
+            where.append(" AND (occurred_at, id) < (?, ?)");
+            values.add(utc(filter.after().occurredAt()));
+            values.add(filter.after().id());
+        }
         long total = jdbc.sql("SELECT count(*)" + where).params(values).query(Long.class).single();
         values.add(size);
         values.add((long) page * size);
         List<Entry> entries = jdbc.sql("SELECT id, occurred_at, actor_id, action, target_type, target_id, detail" + where
-                        + " ORDER BY occurred_at DESC, id LIMIT ? OFFSET ?").params(values)
+                        + " ORDER BY occurred_at DESC, id DESC LIMIT ? OFFSET ?").params(values)
                 .query((row, n) -> new Entry(row.getObject("id", UUID.class), row.getTimestamp("occurred_at").toInstant(),
                         row.getObject("actor_id", UUID.class), row.getString("action"), row.getString("target_type"),
                         row.getString("target_id"), row.getString("detail"))).list();
