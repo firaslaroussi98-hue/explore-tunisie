@@ -97,6 +97,9 @@ Trivy looks for known vulnerabilities in the libraries and in our images, and fo
 code for dangerous patterns. Any finding that has a repair stops the pipeline. Dependabot proposes updates. The actions of the pipeline are
 fixed to one exact version each.
 
+GitHub protects `main` (ruleset "Protect main"): nobody can delete it or rewrite its history, and a commit gets in only when all five jobs of the
+pipeline passed on exactly that commit. So a merge goes to its milestone branch first. Who renames a job changes the ruleset too.
+
 ## Not done yet
 
 Passwords and encryption between the parts inside the server (PostgreSQL, Kafka, Valkey), backups, and a check by somebody from outside the project: milestone 12. See the

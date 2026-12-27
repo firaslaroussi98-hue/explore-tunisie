@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { expect, test, type Page } from '@playwright/test';
-import { expectAccessible, newPerson, photo, signIn, signInAsStaff, tunisianDay } from './people';
+import { expectAccessible, expectOnSite, newPerson, photo, signIn, signInAsStaff, tunisianDay } from './people';
 
 test.use({ actionTimeout: 15_000 });
 
@@ -31,7 +31,7 @@ test('an administrator adds a category and a destination, ends them, and a super
   await page.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(page.getByText('Enregistré.')).toBeVisible();
   await visitor.goto('/ar');
-  await expect(visitor.getByRole('link', { name: `صحراء ${number}` })).toBeVisible();
+  await expectOnSite(visitor, visitor.getByRole('link', { name: `صحراء ${number}` }));
 
   await page.goto('/backoffice/ar/admin/categories');
   await page.getByRole('button', { name: `تعديل صحراء ${number}` }).click();
@@ -40,15 +40,13 @@ test('an administrator adds a category and a destination, ends them, and a super
   await page.getByRole('button', { name: 'حفظ' }).click();
   // An end that has not come yet changes nothing on the site.
   await expect(page.getByRole('listitem').filter({ hasText: `test-${number}` }).getByText(/^تنتهي في/)).toBeVisible();
-  await visitor.reload();
-  await expect(visitor.getByRole('link', { name: `صحراء ${number}` })).toBeVisible();
+  await expectOnSite(visitor, visitor.getByRole('link', { name: `صحراء ${number}` }));
   await page.getByRole('button', { name: `تعديل صحراء ${number}` }).click();
   await page.getByLabel(/^صالحة إلى/).fill(tunisianDay());
   await page.getByRole('button', { name: 'حفظ' }).click();
   await expect(page.getByText('تم الحفظ.')).toBeVisible();
   await expect(page.getByRole('listitem').filter({ hasText: `test-${number}` })).toHaveCount(0);
-  await visitor.reload();
-  await expect(visitor.getByRole('link', { name: `صحراء ${number}` })).toHaveCount(0);
+  await expectOnSite(visitor, visitor.getByRole('link', { name: `صحراء ${number}` }), 0);
   await page.goto('/backoffice/ar/super/archive?kind=categories');
   const ended = page.getByRole('listitem').filter({ hasText: `test-${number}` });
   await expectAccessible(page);
@@ -57,8 +55,7 @@ test('an administrator adds a category and a destination, ends them, and a super
   await expectAccessible(page);
   await page.getByRole('dialog').getByRole('button', { name: 'استعادة' }).click();
   await expect(ended).toHaveCount(0);
-  await visitor.reload();
-  await expect(visitor.getByRole('link', { name: `صحراء ${number}` })).toBeVisible();
+  await expectOnSite(visitor, visitor.getByRole('link', { name: `صحراء ${number}` }));
 
   // A destination without photos has a plain page, also when it comes first.
   await page.goto('/backoffice/fr/admin/destinations');

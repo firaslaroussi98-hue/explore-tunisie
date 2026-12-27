@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { expect, test, type Page } from '@playwright/test';
-import { expectAccessible, mailTo, newPerson, newProvider, openSession, publishActivity, send, setUpSecondFactor, signIn } from './people';
+import { expectAccessible, expectOnSite, mailTo, newPerson, newProvider, openSession, publishActivity, send, setUpSecondFactor, signIn } from './people';
 
 test.use({ actionTimeout: 15_000 });
 const day = new Date(Date.now() + 9 * 86_400_000).toISOString().slice(0, 10);
@@ -158,8 +158,7 @@ test('travelers review an outing in French and in Arabic, the provider answers, 
   await staff.getByRole('dialog').getByLabel(/^Motif/).fill('Faux avis');
   await staff.getByRole('dialog').getByRole('button', { name: 'Retirer l’avis' }).click();
   await expect(complaint).toHaveCount(0);
-  await visitor.reload();
-  await expect(visitor.getByText(words.ar.text)).toHaveCount(0);
+  await expectOnSite(visitor, visitor.getByText(words.ar.text), 0);
   await expect(visitor.getByText('Note : 4 sur 5 · Avis : 1')).toBeVisible();
 
   // The author sees the state, never the notes of the staff, and can take a review back.
@@ -192,5 +191,5 @@ test('travelers review an outing in French and in Arabic, the provider answers, 
   await staff.getByRole('dialog').getByRole('button', { name: 'Publier l’avis' }).click();
   await expect(complaint).toHaveCount(0);
   await visitor.goto(`/ar/activities/${activity}`);
-  await expect(visitor.getByText(words.ar.text)).toBeVisible();
+  await expectOnSite(visitor, visitor.getByText(words.ar.text));
 });
