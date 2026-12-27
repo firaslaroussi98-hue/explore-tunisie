@@ -39,6 +39,13 @@ public interface ReviewRepository extends JpaRepository<Review, UUID> {
     @Query("select r from Review r where r.moderationStatus = 'APPROVED' and r.replyStatus = 'PENDING' order by r.repliedAt, r.id")
     Page<Review> findWithWaitingReply(Pageable pageable);
 
+    /** Refused or removed, or published with such an answer; the latest decision first. */
+    @Query("""
+            select r from Review r where r.moderationStatus = 'REJECTED'
+                or (r.moderationStatus = 'APPROVED' and r.replyStatus = 'REJECTED')
+             order by r.updatedAt desc, r.id""")
+    Page<Review> findRefused(Pageable pageable);
+
     /** Only what is still online: a report about anything else needs no decision. */
     @Query("""
             select r from Review r where r.moderationStatus = 'APPROVED' and exists (

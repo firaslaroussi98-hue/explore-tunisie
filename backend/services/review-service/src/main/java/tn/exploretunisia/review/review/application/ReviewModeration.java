@@ -64,6 +64,28 @@ public class ReviewModeration {
         return page(reviews.findReported(pageable));
     }
 
+    @Transactional(readOnly = true)
+    public PageResponse<StaffReviewResponse> listRefused(Pageable pageable) {
+        return page(reviews.findRefused(pageable));
+    }
+
+    /** On purpose not the same request as the first decision: a page that was open for a while cannot do this by mistake. */
+    @Transactional
+    public StaffReviewResponse publishLater(UUID reviewId, ReportTarget target, String reason) {
+        Review review = require(reviewId);
+        boolean words = target == ReportTarget.REVIEW;
+        ReviewModerationStatus current = words ? review.getModerationStatus() : review.getReplyStatus();
+        if (current != ReviewModerationStatus.REJECTED) {
+            throw ReviewDomainException.illegalTransition(current, ReviewModerationStatus.APPROVED);
+        }
+        audit.record(words ? "REVIEW_PUBLISHED_LATER" : "REVIEW_REPLY_PUBLISHED_LATER", TARGET, reviewId, null);
+        if (words) {
+            return view(changeReview(review, ReviewModerationStatus.APPROVED, reason));
+        }
+        review.moderateReply(ReviewModerationStatus.APPROVED, reason, Instant.now(clock));
+        return view(reviews.saveAndFlush(review));
+    }
+
     @Transactional
     public StaffReviewResponse moderate(UUID reviewId, ReviewModerationStatus status, String notes) {
         Review review = require(reviewId);

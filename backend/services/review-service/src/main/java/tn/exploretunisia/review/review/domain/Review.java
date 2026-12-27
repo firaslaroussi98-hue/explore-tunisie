@@ -294,6 +294,10 @@ public class Review {
         return replyStatus;
     }
 
+    public String getReplyNotes() {
+        return replyNotes;
+    }
+
     public Instant getRepliedAt() {
         return repliedAt;
     }
