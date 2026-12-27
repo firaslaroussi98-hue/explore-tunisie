@@ -115,7 +115,7 @@ public class EmailDelivery {
         return switch (email.getType()) {
             case BOOKING_REMINDER -> !"CONFIRMED".equals(bookingStatus(email));
             // It waited while the mail server was down, and the cancellation may already be sent.
-            case BOOKING_CONFIRMED, PROVIDER_BOOKING_CONFIRMED -> "CANCELLED".equals(bookingStatus(email));
+            case BOOKING_CONFIRMED, PROVIDER_BOOKING_CONFIRMED, BOOKING_IN_DOUBT, BOOKING_BACK_ON -> "CANCELLED".equals(bookingStatus(email));
             case ACCOUNT_CLOSED -> !copies.isClosed(email.getRecipientId());
             default -> false;
         };

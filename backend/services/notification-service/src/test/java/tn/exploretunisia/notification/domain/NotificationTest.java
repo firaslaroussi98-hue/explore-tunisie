@@ -80,7 +80,7 @@ class NotificationTest {
         for (NotificationType type : List.of(NotificationType.BOOKING_REMINDER, NotificationType.BOOKING_CONFIRMED,
                 NotificationType.PROVIDER_BOOKING_CONFIRMED)) {
             Notification announcement = Notification.email(UUID.randomUUID(), type, "fr",
-                    new NotificationDetails(UUID.randomUUID(), null, null, "Kayak", start, 2, null, null, null, null, null), start, NOW);
+                    new NotificationDetails(UUID.randomUUID(), null, null, "Kayak", start, 2, null, null, null, null, null, null), start, NOW);
             announcement.giveUp("no address", NOW);
             assertThatThrownBy(() -> announcement.sendAgain(Duration.ofHours(48), start)).isInstanceOf(NotificationDomainException.class);
             announcement.sendAgain(Duration.ofHours(48), start.minusSeconds(60));

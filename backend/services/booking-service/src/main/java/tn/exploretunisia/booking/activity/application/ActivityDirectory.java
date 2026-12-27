@@ -12,25 +12,44 @@ import java.util.UUID;
 @Service
 public class ActivityDirectory {
 
+    private static final String SUSPENDED = "SUSPENDED";
+
     private final ActivityCopies copies;
     private final ProcessedEvents processed;
+    private final SuspensionListener listener;
 
-    public ActivityDirectory(ActivityCopies copies, ProcessedEvents processed) {
+    public ActivityDirectory(ActivityCopies copies, ProcessedEvents processed, SuspensionListener listener) {
         this.copies = copies;
         this.processed = processed;
+        this.listener = listener;
     }
 
     @Transactional
     public void activityChanged(UUID eventId, long version, ActivityCopy activity) {
-        if (processed.isNew(eventId)) {
-            copies.saveUnlessOlder(activity, version);
+        if (!processed.isNew(eventId)) {
+            return;
+        }
+        String before = copies.statusOf(activity.activityId()).orElse(null);
+        // While the provider is suspended nothing changes for the travelers: they were told, and it is still in doubt.
+        if (copies.saveUnlessOlder(activity, version) && changesDoubt(before, activity.status(), "PUBLISHED")
+                && !SUSPENDED.equals(copies.statusOfProvider(activity.providerId()).orElse(null))) {
+            listener.activityChanged(activity.activityId(), activity.providerId(), SUSPENDED.equals(activity.status()));
         }
     }
 
     @Transactional
     public void providerChanged(UUID eventId, long version, UUID providerId, String status) {
-        if (processed.isNew(eventId)) {
-            copies.saveProviderUnlessOlder(providerId, status, version);
+        if (!processed.isNew(eventId)) {
+            return;
         }
+        String before = copies.statusOfProvider(providerId).orElse(null);
+        if (copies.saveProviderUnlessOlder(providerId, status, version) && changesDoubt(before, status, "ACTIVE")) {
+            listener.providerChanged(providerId, SUSPENDED.equals(status));
+        }
+    }
+
+    /** An activity that goes from suspended to the archive is not online again. */
+    private static boolean changesDoubt(String before, String now, String good) {
+        return SUSPENDED.equals(before) ? good.equals(now) : SUSPENDED.equals(now);
     }
 }

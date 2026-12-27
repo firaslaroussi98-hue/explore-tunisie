@@ -31,6 +31,7 @@ etx:
   site:
     url: ${PUBLIC_URL:http://localhost:8080}
     name: ${SITE_NAME:Explore Tunisia}
+    contact-email: ${CONTACT_EMAIL:} # at the end of every email; production needs it
   email:
     # false: messages only appear on the site, and each email is marked as skipped.
     enabled: ${EMAIL_ENABLED:false}
@@ -50,6 +51,8 @@ etx:
     remind-before: ${NOTIFICATION_REMIND_BEFORE:PT24H}
     reminder-interval-ms: 60000
     staff-interval-ms: 30000 # the team is told of a problem within this time
+    digest-after: "${NOTIFICATION_DIGEST_AFTER:07:00}" # Tunisian time; the services count their waiting work at 06:30
+    digest-interval-ms: 300000
     retention-days: ${NOTIFICATION_RETENTION_DAYS:90}
 
 # Messages wait and are sent later when the mail server is down, so the service stays healthy.

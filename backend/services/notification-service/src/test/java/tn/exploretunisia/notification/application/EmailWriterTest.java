@@ -5,11 +5,13 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import tn.exploretunisia.notification.domain.NotificationDetails;
 import tn.exploretunisia.notification.domain.NotificationType;
+import tn.exploretunisia.notification.domain.StaffWork;
 
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.util.Map;
 import java.util.Properties;
 import java.util.UUID;
 
@@ -19,9 +21,9 @@ class EmailWriterTest {
 
     private static final UUID ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
     private static final NotificationDetails BOOKING = new NotificationDetails(ID, ID, null, "Kayak",
-            Instant.parse("2027-01-10T08:30:00Z"), 3, 45_500L, "TND", null, null, null);
+            Instant.parse("2027-01-10T08:30:00Z"), 3, 45_500L, "TND", null, null, null, null);
 
-    private final EmailWriter writer = new EmailWriter("https://site.test/", "Explore Tunisia");
+    private final EmailWriter writer = new EmailWriter("https://site.test/", "Explore Tunisia", "contact@site.test");
 
     /** A missing text would leave an email unsent for two days. */
     @ParameterizedTest
@@ -90,7 +92,7 @@ class EmailWriterTest {
 
     @Test
     void aClosedAccountCanBeRestoredForAWhile() {
-        NotificationDetails details = NotificationDetails.ofClosure(Instant.parse("2027-12-27T10:00:00Z"));
+        NotificationDetails details = NotificationDetails.ofDeadline(Instant.parse("2027-12-27T10:00:00Z"));
         assertThat(writer.write(NotificationType.ACCOUNT_CLOSED, details, "fr").text())
                 .contains("Votre compte est fermé", "27 décembre 2027", "https://site.test/fr\n").doesNotContain("null");
         assertThat(writer.write(NotificationType.ACCOUNT_CLOSED, details, "ar").text()).contains("أغلق حسابك", "2027");
@@ -100,6 +102,30 @@ class EmailWriterTest {
     void theTeamIsToldHowManyAndNothingElse() {
         String text = writer.write(NotificationType.STAFF_REFUND_TO_HANDLE, NotificationDetails.ofCount(4), null).text();
         assertThat(text).contains("Des remboursements", "Nombre : 4", "https://site.test/backoffice/fr/finance/refunds");
+    }
+
+    @Test
+    void theTeamReadsOnceADayWhatWaits() {
+        for (StaffWork work : StaffWork.values()) {
+            for (String language : new String[]{"fr", "ar", "en"}) {
+                assertThat(writer.write(NotificationType.STAFF_WORK_WAITING, NotificationDetails.ofWork(Map.of(work.name(), 7)), language).text())
+                        .contains(" : 7", "/backoffice/" + language);
+            }
+        }
+    }
+
+    @Test
+    void aForgottenApplicationSaysUntilWhenItsDocumentsStay() {
+        assertThat(writer.write(NotificationType.PROVIDER_DOCUMENTS_REMINDER, NotificationDetails.ofDeadline(Instant.parse("2027-12-27T10:00:00Z")), "fr").text())
+                .contains("Documents gardés jusqu’au : lundi 27 décembre 2027", "/backoffice/fr/application").doesNotContain("Restauration");
+    }
+
+    @Test
+    void everyEmailSaysHowToReachUs() {
+        assertThat(writer.write(NotificationType.BOOKING_IN_DOUBT, BOOKING.withAmount(null, null), "fr").text())
+                .contains("contact@site.test", "https://site.test/fr/bookings/" + ID);
+        assertThat(new EmailWriter("https://site.test", "X", "").write(NotificationType.BOOKING_BACK_ON, BOOKING, "fr").text())
+                .doesNotContain("{contact}", "Pour nous écrire");
     }
 
     private String cancelled(String who, Long refund) {

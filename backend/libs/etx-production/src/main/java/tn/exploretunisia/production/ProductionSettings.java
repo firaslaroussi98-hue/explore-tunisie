@@ -30,6 +30,7 @@ public final class ProductionSettings {
     private static final Map<String, Predicate<String>> MUST_BE = Map.of(
             "server.reactive.session.cookie.secure", "true"::equals,
             "etx.scanner.enabled", "true"::equals,
+            "etx.site.contact-email", Pattern.compile("[^@\\s]+@[^@\\s]+\\.(?!test$|example$|invalid$)[a-z]{2,}").asMatchPredicate(),
             "springdoc.api-docs.enabled", "false"::equals);
 
     private ProductionSettings() {

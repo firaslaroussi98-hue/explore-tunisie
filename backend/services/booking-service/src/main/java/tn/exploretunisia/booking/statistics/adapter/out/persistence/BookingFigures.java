@@ -34,7 +34,7 @@ public class BookingFigures {
                              int participants, long totalAmount, String currency) {
     }
 
-    private static final String ENDANGERED = """
+    public static final String ENDANGERED = """
              FROM booking b
              LEFT JOIN activity_copy a ON a.activity_id = b.activity_id
              LEFT JOIN provider_copy p ON p.provider_id = b.provider_id

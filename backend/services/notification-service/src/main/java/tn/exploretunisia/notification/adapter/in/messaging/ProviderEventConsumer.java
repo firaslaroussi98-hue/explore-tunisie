@@ -5,6 +5,7 @@ import org.springframework.stereotype.Component;
 import tn.exploretunisia.commons.event.EventEnvelope;
 import tn.exploretunisia.notification.application.EventMessages;
 
+import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -24,7 +25,7 @@ public class ProviderEventConsumer {
     public void onProviderChanged(String message) {
         EventEnvelope<Provider> event = events.read(message, Provider.class);
         messages.providerChanged(EventReader.fact(event), event.payload().providerId(), event.aggregateVersion(),
-                event.payload().userId());
+                event.payload().userId(), event.payload().documentsUntil());
     }
 
     @KafkaListener(topics = "catalog.activity.v1")
@@ -34,7 +35,7 @@ public class ProviderEventConsumer {
         messages.activityChanged(EventReader.fact(event), activity.providerId(), activity.activityId(), activity.title());
     }
 
-    private record Provider(UUID providerId, UUID userId) {
+    private record Provider(UUID providerId, UUID userId, Instant documentsUntil) {
         private Provider {
             Objects.requireNonNull(providerId, "providerId");
             Objects.requireNonNull(userId, "userId");

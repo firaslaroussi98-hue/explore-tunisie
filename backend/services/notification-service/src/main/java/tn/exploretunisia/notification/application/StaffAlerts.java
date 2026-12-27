@@ -62,7 +62,7 @@ public class StaffAlerts {
             Instant toldBefore = now.minus(problem.atMostEvery());
             if (book.isDue(problem, toldBefore)) {
                 try {
-                    tell(problem, members(problem.role()), toldBefore, now);
+                    tell(problem, responsible(staff, problem.role()), toldBefore, now);
                 } catch (EmailSendException ex) {
                     log.warn("The team is told of {} later: {}", problem, ex.getMessage());
                 }
@@ -70,7 +70,8 @@ public class StaffAlerts {
         }
     }
 
-    private Set<UUID> members(String role) {
+    /** Somebody has to know: without anyone in that role, the administrators. */
+    static Set<UUID> responsible(StaffDirectory staff, String role) {
         Set<UUID> members = staff.membersOf(role);
         return members.isEmpty() && !role.equals(LAST_RESORT) ? staff.membersOf(LAST_RESORT) : members;
     }

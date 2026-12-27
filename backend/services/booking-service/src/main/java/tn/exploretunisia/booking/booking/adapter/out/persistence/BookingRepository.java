@@ -67,12 +67,25 @@ public interface BookingRepository extends JpaRepository<Booking, UUID> {
     @Query("select b.scheduleId from Booking b where b.id = :id")
     Optional<UUID> findScheduleId(@Param("id") UUID id);
 
+    @Query("select b.providerId from Booking b where b.id = :id")
+    Optional<UUID> findProviderId(@Param("id") UUID id);
+
     @Query("select b.customerId from Booking b where b.id = :id")
     Optional<UUID> findCustomerId(@Param("id") UUID id);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select b from Booking b where b.id = :id")
     Optional<Booking> lock(@Param("id") UUID id);
+
+    @Query("select b from Booking b where b.activityId = :activity and b.status = 'CONFIRMED' and b.sessionEndAt > :now order by b.id")
+    List<Booking> findPaidAhead(@Param("activity") UUID activity, @Param("now") Instant now);
+
+    /** Without the activities that are suspended themselves: for them nothing changes. */
+    @Query(value = """
+            SELECT b.* FROM booking b LEFT JOIN activity_copy a ON a.activity_id = b.activity_id
+             WHERE b.provider_id = :provider AND b.status = 'CONFIRMED' AND b.session_end_at > now()
+               AND a.status IS DISTINCT FROM 'SUSPENDED' ORDER BY b.id""", nativeQuery = true)
+    List<Booking> findPaidAheadOfProvider(@Param("provider") UUID provider);
 
     @Query("select b.id from Booking b where b.status = :status and b.holdExpiresAt < :now order by b.holdExpiresAt")
     List<UUID> findHoldsBefore(@Param("status") BookingStatus status, @Param("now") Instant now, Limit limit);

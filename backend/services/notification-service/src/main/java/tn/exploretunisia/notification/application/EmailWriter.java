@@ -26,10 +26,13 @@ public class EmailWriter {
 
     private final String siteUrl;
     private final String siteName;
+    private final String contact;
 
-    public EmailWriter(@Value("${etx.site.url}") String siteUrl, @Value("${etx.site.name}") String siteName) {
+    public EmailWriter(@Value("${etx.site.url}") String siteUrl, @Value("${etx.site.name}") String siteName,
+                       @Value("${etx.site.contact-email}") String contact) {
         this.siteUrl = siteUrl.replaceAll("/+$", "");
         this.siteName = siteName;
+        this.contact = contact.strip();
     }
 
     /** @param wanted French when empty or unknown */
@@ -42,10 +45,11 @@ public class EmailWriter {
         if (type == NotificationType.BOOKING_CANCELLED) {
             message += "\n\n" + texts.getString(refundKey(details));
         }
-        Map<String, String> facts = facts(details, texts, LOCALES.get(language));
+        Map<String, String> facts = facts(type, details, texts, LOCALES.get(language));
         String link = siteUrl + path(type, details, language);
         String action = texts.getString("action." + actionKey(type, details));
-        String footer = texts.getString("footer").replace("{site}", siteName);
+        String footer = texts.getString("footer").replace("{site}", siteName)
+                + (contact.isEmpty() ? "" : " " + texts.getString("footer.contact").replace("{contact}", contact));
         return new Email(subject, text(message, facts, action, link, footer),
                 html(language, subject, message, facts, action, link, footer));
     }
@@ -69,7 +73,7 @@ public class EmailWriter {
         return details.amount() == 0 ? "refund.nothing" : "refund.amount";
     }
 
-    private static Map<String, String> facts(NotificationDetails details, ResourceBundle texts, Locale locale) {
+    private static Map<String, String> facts(NotificationType type, NotificationDetails details, ResourceBundle texts, Locale locale) {
         Map<String, String> facts = new LinkedHashMap<>();
         if (details.activityTitle() != null) {
             facts.put(texts.getString("fact.activity"), details.activityTitle());
@@ -85,11 +89,14 @@ public class EmailWriter {
             facts.put(texts.getString("fact.amount"), amount(details.amount(), details.currency(), locale));
         }
         if (details.until() != null) {
-            facts.put(texts.getString("fact.until"), DateTimeFormatter.ofPattern(texts.getString("date.pattern"), locale)
+            facts.put(texts.getString(type == NotificationType.PROVIDER_DOCUMENTS_REMINDER ? "fact.documents-until" : "fact.until"), DateTimeFormatter.ofPattern(texts.getString("date.pattern"), locale)
                     .format(details.until().atZone(TUNISIA)));
         }
         if (details.count() != null) {
             facts.put(texts.getString("fact.count"), String.valueOf(details.count()));
+        }
+        if (details.work() != null) {
+            details.work().forEach((work, waiting) -> facts.put(texts.getString("work." + work), String.valueOf(waiting)));
         }
         return facts;
     }
@@ -110,12 +117,13 @@ public class EmailWriter {
             case ACTIVITY_APPROVED, ACTIVITY_REJECTED, ACTIVITY_SUSPENDED, ACTIVITY_REINSTATED ->
                     "/backoffice/" + language + "/activities/" + details.activityId();
             case PROVIDER_APPROVED, PROVIDER_REJECTED, PROVIDER_CHANGES_REQUESTED, PROVIDER_SUSPENDED,
-                 PROVIDER_REACTIVATED -> "/backoffice/" + language + "/application";
+                 PROVIDER_REACTIVATED, PROVIDER_DOCUMENTS_REMINDER -> "/backoffice/" + language + "/application";
+            case PROVIDER_NAME_ACCEPTED, PROVIDER_NAME_REFUSED -> "/backoffice/" + language + "/profile";
             case ACCOUNT_CLOSED -> "/" + language;
             case STAFF_EVENT_GIVEN_UP, STAFF_EMAIL_GIVEN_UP -> "/backoffice/" + language + "/admin/failures";
             case STAFF_REFUND_TO_HANDLE -> "/backoffice/" + language + "/finance/refunds";
             case STAFF_PAYMENT_TO_CHECK -> "/backoffice/" + language + "/finance/payments";
-            case STAFF_DISK_NEARLY_FULL -> "/backoffice/" + language;
+            case STAFF_DISK_NEARLY_FULL, STAFF_WORK_WAITING -> "/backoffice/" + language;
             case REVIEW_REMINDER -> "/" + language + "/bookings/" + details.bookingId() + "/review";
             default -> "/" + language + "/bookings/" + details.bookingId();
         };

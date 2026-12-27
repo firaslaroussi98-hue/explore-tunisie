@@ -15,7 +15,8 @@ public class ActivityCopies {
     private static final String SELECT = """
             SELECT a.activity_id, a.provider_id, a.status, a.title, a.duration_minutes, a.min_participants,
                    a.max_participants, a.price_amount, a.price_currency, a.cancellation_policy,
-                   coalesce(p.status = 'SUSPENDED', false) AS provider_suspended
+                   coalesce(p.status <> 'ACTIVE', false)
+                       OR EXISTS (SELECT 1 FROM provider_pause s WHERE s.provider_id = a.provider_id AND s.paused_until > now()) AS provider_away
               FROM activity_copy a LEFT JOIN provider_copy p ON p.provider_id = a.provider_id
              WHERE a.activity_id IN (:ids)""";
 
@@ -34,9 +35,17 @@ public class ActivityCopies {
                 : jdbc.sql(SELECT).param("ids", activityIds).query(ActivityCopy.class).list();
     }
 
-    /** Does nothing when a newer version is already here. */
-    public void saveUnlessOlder(ActivityCopy activity, long version) {
-        jdbc.sql("""
+    public Optional<String> statusOf(UUID activityId) {
+        return jdbc.sql("SELECT status FROM activity_copy WHERE activity_id = ?").param(activityId).query(String.class).optional();
+    }
+
+    public Optional<String> statusOfProvider(UUID providerId) {
+        return jdbc.sql("SELECT status FROM provider_copy WHERE provider_id = ?").param(providerId).query(String.class).optional();
+    }
+
+    /** @return false when a newer version is already here */
+    public boolean saveUnlessOlder(ActivityCopy activity, long version) {
+        return jdbc.sql("""
                         INSERT INTO activity_copy (activity_id, provider_id, status, title, duration_minutes,
                             min_participants, max_participants, price_amount, price_currency, cancellation_policy, version)
                         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -51,15 +60,15 @@ public class ActivityCopies {
                 .params(activity.activityId(), activity.providerId(), activity.status(), activity.title(),
                         activity.durationMinutes(), activity.minParticipants(), activity.maxParticipants(),
                         activity.priceAmount(), activity.priceCurrency(), activity.cancellationPolicy(), version)
-                .update();
+                .update() == 1;
     }
 
-    public void saveProviderUnlessOlder(UUID providerId, String status, long version) {
-        jdbc.sql("""
+    public boolean saveProviderUnlessOlder(UUID providerId, String status, long version) {
+        return jdbc.sql("""
                         INSERT INTO provider_copy (provider_id, status, version) VALUES (?, ?, ?)
                         ON CONFLICT (provider_id) DO UPDATE SET status = EXCLUDED.status, version = EXCLUDED.version
                          WHERE provider_copy.version <= EXCLUDED.version
                         """)
-                .params(providerId, status, version).update();
+                .params(providerId, status, version).update() == 1;
     }
 }
