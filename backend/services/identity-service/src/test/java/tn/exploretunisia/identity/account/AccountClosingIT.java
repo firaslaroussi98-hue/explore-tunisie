@@ -5,6 +5,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -40,6 +41,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -228,6 +230,10 @@ class AccountClosingIT {
         RequestPostProcessor me = traveler(id, Instant.now());
         http.perform(post("/api/v1/users/register").with(me).contentType(MediaType.APPLICATION_JSON).content("{}"));
         applicant(id, "REJECTED");
+        jdbc.sql("""
+                INSERT INTO outbox_event (id, aggregate_type, aggregate_id, event_type, topic, payload, occurred_at, published_at)
+                SELECT gen_random_uuid(), 'Provider', p.id::text, 'provider.application.rejected.v1', 'identity.provider.v1', 'Amel Tours', now(), now()
+                  FROM provider_profile p JOIN user_profile u ON u.id = p.user_profile_id WHERE u.keycloak_user_id = ?""").param(id).update();
         close(me).andExpect(status().isOk());
         sync.run();
         erasure.run();
@@ -247,9 +253,29 @@ class AccountClosingIT {
                 .param(email).query(Long.class).single()).as("the history never knew the details").isZero();
         assertThat(jdbc.sql("SELECT event_type FROM outbox_event WHERE topic = 'identity.account.v1' AND aggregate_id = ? ORDER BY sequence")
                 .param(id.toString()).query(String.class).list()).containsExactly("account.closed.v1", "account.erased.v1");
+        assertThat(jdbc.sql("SELECT payload::text FROM outbox_event WHERE topic = 'identity.provider.v1' ORDER BY sequence DESC LIMIT 2")
+                .query(String.class).list()).as("the copies of the name are emptied, and what was sent is forgotten")
+                .satisfiesExactly(last -> assertThat(last).contains("provider.erased.v1").contains("\"businessName\":\"-\""),
+                        sent -> assertThat(sent).isEqualTo("{}"));
         http.perform(get(ARCHIVE).with(superAdmin)).andExpect(jsonPath("$.items[?(@.id == '" + id + "')].erasedAt").isNotEmpty());
         restore(id, "Too late", superAdmin).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ACCOUNT_ERASED"));
         assertThat(register()).as("the address is free again").isNotEqualTo(id);
+    }
+
+    /** The profile follows the new address in a transaction of its own, which must not wait for the one that saves the application. */
+    @Test
+    @Timeout(30)
+    void somebodyWithANewAddressCanApplyAsAProvider() throws Exception {
+        UUID id = register();
+        http.perform(post("/api/v1/users/register").with(traveler(id, Instant.now())).contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isCreated());
+        http.perform(put("/api/v1/me/provider-application").with(as(id, "TRAVELER", Instant.now(), "new-" + email))
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                                {"businessName": "Voiles", "contactEmail": "c@example.test", "phone": "+21600000000", "address": "Port",
+                                 "registrationNumber": "1", "description": "", "offersSeaActivities": false}"""))
+                .andExpect(status().isOk());
+        assertThat(jdbc.sql("SELECT email FROM user_profile WHERE keycloak_user_id = ?").param(id).query(String.class).single())
+                .isEqualTo("new-" + email);
     }
 
     private void applicant(UUID user, String state) {

@@ -11,6 +11,7 @@ import tn.exploretunisia.identity.account.adapter.out.persistence.AccountBlocks;
 import tn.exploretunisia.identity.provider.adapter.out.persistence.ProviderApplicationRepository;
 import tn.exploretunisia.identity.provider.adapter.out.persistence.ProviderProfileRepository;
 import tn.exploretunisia.identity.provider.application.ProviderDocumentService;
+import tn.exploretunisia.identity.provider.application.ProviderEvents;
 import tn.exploretunisia.identity.user.adapter.out.persistence.UserProfileRepository;
 import tn.exploretunisia.identity.user.domain.UserProfile;
 
@@ -35,12 +36,13 @@ public class AccountErasure {
     private final Accounts accounts;
     private final AccountBlocks blocks;
     private final AccountEvents events;
+    private final ProviderEvents providerEvents;
     private final TransactionOperations transaction;
     private final Clock clock;
     private final ArchivePeriod archive;
 
     AccountErasure(UserProfileRepository profiles, ProviderProfileRepository providers, ProviderApplicationRepository applications,
-                   ProviderDocumentService documents, Accounts accounts, AccountBlocks blocks, AccountEvents events,
+                   ProviderDocumentService documents, Accounts accounts, AccountBlocks blocks, AccountEvents events, ProviderEvents providerEvents,
                    TransactionOperations transaction, Clock clock, ArchivePeriod archive) {
         this.profiles = profiles;
         this.providers = providers;
@@ -49,6 +51,7 @@ public class AccountErasure {
         this.accounts = accounts;
         this.blocks = blocks;
         this.events = events;
+        this.providerEvents = providerEvents;
         this.transaction = transaction;
         this.clock = clock;
         this.archive = archive;
@@ -95,6 +98,7 @@ public class AccountErasure {
             providers.findByUserProfileKeycloakUserId(id).ifPresent(provider -> {
                 provider.erase(now);
                 applications.eraseReasons(provider.getId());
+                providerEvents.erased(provider);
             });
             blocks.gone(id);
             events.publish(AccountEvents.ERASED, user);

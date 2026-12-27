@@ -74,6 +74,8 @@ test('a person applies, is approved, works as a provider and is suspended', asyn
   await page.reload();
   await expect(page.getByText('Votre demande est acceptée.')).toBeVisible();
   await signInAsProvider(page, applicant);
+  await expect(page.getByText('Rien à faire pour le moment.')).toBeVisible();
+  await page.getByRole('link', { name: 'Mes activités' }).click();
   await expect(page.getByText('Vous n’avez pas encore d’activité.')).toBeVisible();
 
   await page.getByRole('link', { name: 'Mon entreprise' }).click();

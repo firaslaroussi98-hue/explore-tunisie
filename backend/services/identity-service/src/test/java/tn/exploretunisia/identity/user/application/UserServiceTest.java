@@ -15,6 +15,8 @@ import tn.exploretunisia.identity.user.domain.UserDomainException;
 import tn.exploretunisia.identity.user.domain.UserProfile;
 
 import java.time.Clock;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -30,6 +32,7 @@ import static org.mockito.Mockito.verify;
 class UserServiceTest {
 
     private static final UUID USER = UUID.randomUUID();
+    private static final Map<UUID, String> LOGIN = new HashMap<>();
 
     @Mock
     private UserProfileRepository repository;
@@ -37,7 +40,7 @@ class UserServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new UserService(repository, new CurrentPrincipal(), Clock.systemUTC());
+        service = new UserService(repository, id -> Optional.ofNullable(LOGIN.get(id)), new CurrentPrincipal(), Clock.systemUTC());
         lenient().when(repository.saveAndFlush(any())).thenAnswer(call -> call.getArgument(0));
         lenient().when(repository.save(any())).thenAnswer(call -> call.getArgument(0));
     }
@@ -45,6 +48,7 @@ class UserServiceTest {
     @AfterEach
     void signOut() {
         SecurityContextHolder.clearContext();
+        LOGIN.clear();
     }
 
     @Test
@@ -96,6 +100,31 @@ class UserServiceTest {
 
         assertThat(service.registerCurrentUser(null, null, null).getEmail()).isEqualTo("old@example.test");
         verify(repository, never()).saveAndFlush(any());
+    }
+
+    /** Otherwise somebody could not open their own page because of a person who no longer has the address. */
+    @Test
+    void aFreedAddressIsTakenFromAProfileThatHasNotFollowedYet() {
+        signIn("reused@example.test", true);
+        UUID other = UUID.randomUUID();
+        LOGIN.put(other, "moved@example.test");
+        UserProfile holder = UserProfile.create(other, "reused@example.test", "A", "B", "FR", Clock.systemUTC().instant());
+        lenient().when(repository.existsByEmail("reused@example.test")).thenReturn(true);
+        lenient().when(repository.findByEmail("reused@example.test")).thenReturn(Optional.of(holder));
+
+        assertThat(service.registerCurrentUser("C", "D", "FR").getEmail()).isEqualTo("reused@example.test");
+        assertThat(holder.getEmail()).isEqualTo("moved@example.test");
+    }
+
+    @Test
+    void aNewNameIsSavedAlsoWhenTheAddressIsTaken() {
+        signIn("taken@example.test", true);
+        UserProfile profile = UserProfile.create(USER, "old@example.test", "A", "B", "FR", Clock.systemUTC().instant());
+        lenient().when(repository.findByKeycloakUserId(USER)).thenReturn(Optional.of(profile));
+        lenient().when(repository.existsByEmail("taken@example.test")).thenReturn(true);
+
+        assertThat(service.updateCurrentUser("C", null, null).getFirstName()).isEqualTo("C");
+        assertThat(profile.getEmail()).isEqualTo("old@example.test");
     }
 
     private static void signIn(String email, boolean verified) {

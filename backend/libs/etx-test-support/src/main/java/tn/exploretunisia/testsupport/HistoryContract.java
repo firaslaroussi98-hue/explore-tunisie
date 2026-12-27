@@ -25,7 +25,7 @@ public interface HistoryContract {
     /** They could not be erased after the year that is promised, so they never enter the history. */
     Set<String> PERSONAL = Set.of("email", "first_name", "last_name", "contact_name", "contact_phone", "contact_email", "phone",
             "address", "registration_number", "comment", "reply_text", "reason", "decision_reason", "moderation_notes",
-            "reply_notes", "checkout_url", "error_message");
+            "reply_notes", "checkout_url", "error_message", "reporter_id", "rating");
     Set<String> TECHNICAL = Set.of("outbox_event", "processed_event", "failed_event", "audit_log", "record_history",
             "flyway_schema_history");
 

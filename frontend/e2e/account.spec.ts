@@ -65,7 +65,7 @@ test('a traveler changes their details, closes the account, and a super administ
   await owner.getByLabel(/^E-mail complet/).fill(address);
   await owner.getByRole('button', { name: 'Chercher' }).click();
   await expect(owner.getByRole('heading', { name: address })).toBeVisible();
-  await expect(owner.getByText('Amélie Test')).toBeVisible();
+  await expect(owner.getByRole('article').filter({ hasText: address }).getByText('Amélie Test')).toBeVisible();
   expect(owner.url()).not.toContain('example.test');
   await expectAccessible(owner);
   await owner.getByRole('button', { name: 'Rétablir' }).click();

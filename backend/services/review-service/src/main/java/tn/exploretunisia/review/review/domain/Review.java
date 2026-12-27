@@ -164,7 +164,8 @@ public class Review {
     }
 
     public void moderateReply(ReviewModerationStatus newStatus, String notes, Instant now) {
-        if (replyStatus == null || newStatus == null || !replyStatus.canTransitionTo(newStatus)) {
+        // The words of an archived review are not for moderators, and would be public once it is restored.
+        if (isDeleted() || replyStatus == null || newStatus == null || !replyStatus.canTransitionTo(newStatus)) {
             throw ReviewDomainException.illegalTransition(replyStatus, newStatus);
         }
         this.replyStatus = newStatus;

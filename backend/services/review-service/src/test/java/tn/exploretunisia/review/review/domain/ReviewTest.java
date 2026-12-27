@@ -177,6 +177,7 @@ class ReviewTest {
         assertThat(review.isPublic()).isFalse();
         assertThat(review.getPublicReply()).isNull();
         assertThatThrownBy(() -> review.end(EndedBy.ACCOUNT, now)).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> review.moderateReply(ReviewModerationStatus.APPROVED, null, now)).isInstanceOf(ReviewDomainException.class);
         review.restore(now);
         assertThat(review.isPublic()).isTrue();
         assertThat(review.getValidTo()).isNull();

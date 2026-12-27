@@ -1,5 +1,7 @@
 package tn.exploretunisia.identity.user.application;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -12,20 +14,26 @@ import tn.exploretunisia.identity.user.domain.UserProfile;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
 @Transactional
 public class UserService {
 
+    private static final Logger log = LoggerFactory.getLogger(UserService.class);
+
     private final UserProfileRepository userRepository;
+    private final LoginAddresses addresses;
     private final CurrentPrincipal currentPrincipal;
     private final Clock clock;
 
     public UserService(UserProfileRepository userRepository,
+                       LoginAddresses addresses,
                        CurrentPrincipal currentPrincipal,
                        Clock clock) {
         this.userRepository = userRepository;
+        this.addresses = addresses;
         this.currentPrincipal = currentPrincipal;
         this.clock = clock;
     }
@@ -60,15 +68,40 @@ public class UserService {
     /** An address that another account still holds is left alone: it must not keep anybody from their own page. */
     private UserProfile followAddress(UserProfile profile) {
         String email = currentPrincipal.verifiedEmail().map(String::toLowerCase).orElse(profile.getEmail());
-        if (email.equals(profile.getEmail()) || userRepository.existsByEmail(email)) {
+        if (email.equals(profile.getEmail()) || userRepository.existsByEmail(email) && !free(email)) {
             return profile;
         }
         profile.updateProfile(email, null, null, null, Instant.now(clock));
         return userRepository.saveAndFlush(profile);
     }
 
+    /**
+     * The login server gives an address to one person only. When another profile still has it, its owner has moved to a
+     * new one without visiting us since, so that profile follows first.
+     */
+    private boolean free(String email) {
+        try {
+            return userRepository.findByEmail(email).map(holder -> {
+                String moved = addresses.verifiedAddressOf(holder.getKeycloakUserId()).map(String::toLowerCase).orElse(email);
+                if (moved.equals(email)) {
+                    return false;
+                }
+                holder.updateProfile(moved, null, null, null, Instant.now(clock));
+                userRepository.saveAndFlush(holder);
+                return true;
+            }).orElse(false);
+        } catch (RuntimeException ex) {
+            log.warn("The address of a profile could not follow the login server: {}", ex.getClass().getName());
+            return false;
+        }
+    }
+
     private UserProfile createProfile(UUID keycloakUserId, String email, String firstName,
                                       String lastName, String language, Instant now) {
+        String address = email.toLowerCase();
+        if (userRepository.existsByEmail(address)) {
+            free(address);
+        }
         try {
             return userRepository.saveAndFlush(
                     UserProfile.create(keycloakUserId, email, firstName, lastName, language, now));
@@ -95,8 +128,8 @@ public class UserService {
 
     /** For what must not happen while the account is being closed. */
     @Transactional(propagation = Propagation.MANDATORY)
-    public void holdOpen(UUID keycloakUserId) {
-        userRepository.lock(keycloakUserId).map(UserService::requireOpen);
+    public Optional<UserProfile> holdOpen(UUID keycloakUserId) {
+        return userRepository.lock(keycloakUserId).map(UserService::requireOpen);
     }
 
     /** The email follows the one verified by Keycloak, which is where a user changes it. */
@@ -105,9 +138,9 @@ public class UserService {
         UserProfile user = getCurrentUser();
         String email = currentPrincipal.verifiedEmail().orElse(null);
 
-        if (email != null && !email.equalsIgnoreCase(user.getEmail())
-                && userRepository.existsByEmail(email.toLowerCase())) {
-            throw UserDomainException.emailConflict(email);
+        // The name has already changed in the login server. The next visit sorts out the address.
+        if (email != null && !email.equalsIgnoreCase(user.getEmail()) && userRepository.existsByEmail(email.toLowerCase())) {
+            email = null;
         }
 
         user.updateProfile(email, firstName, lastName, language, now);

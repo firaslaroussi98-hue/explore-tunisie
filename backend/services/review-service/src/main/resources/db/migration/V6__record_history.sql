@@ -57,7 +57,7 @@ END;
 $$;
 
 CREATE TRIGGER review_history AFTER UPDATE OR DELETE ON review
-    FOR EACH ROW EXECUTE FUNCTION keep_history('id', 'comment', 'moderation_notes', 'reply_text', 'reply_notes');
+    FOR EACH ROW EXECUTE FUNCTION keep_history('id', 'rating', 'comment', 'moderation_notes', 'reply_text', 'reply_notes');
 
 CREATE TRIGGER review_report_history AFTER UPDATE OR DELETE ON review_report
-    FOR EACH ROW EXECUTE FUNCTION keep_history('id', 'reason');
+    FOR EACH ROW EXECUTE FUNCTION keep_history('id', 'reporter_id', 'reason');
