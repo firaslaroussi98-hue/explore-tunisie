@@ -14,7 +14,7 @@ The milestones are defined in section 8 of [the brief](BRIEF.md). One at a time.
 | 8 | Notifications | Done, approved on 2026-12-26 |
 | 9 | Reviews | Done, approved on 2026-12-27 |
 | 10a | Back office: administrators | Done, approved on 2026-12-27 |
-| 10b | Accounts, archive and history, provider statistics, support list | Built, waits for approval |
+| 10b | Accounts, archive and history, provider statistics, support list | Done, approved on 2026-12-27 |
 | 11, 12 | Hardening, production | Not started |
 
 Parts of later milestones already exist in the backend, from before the brief. They are tested but
