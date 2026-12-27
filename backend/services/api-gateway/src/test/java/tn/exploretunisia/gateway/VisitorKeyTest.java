@@ -1,0 +1,52 @@
+package tn.exploretunisia.gateway;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.mock.http.server.reactive.MockServerHttpRequest;
+
+import java.net.InetSocketAddress;
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class VisitorKeyTest {
+
+    private final VisitorKey keys = new VisitorKey();
+
+    @Test
+    void everyAddressHasANumberThatDoesNotShowIt() {
+        assertThat(keys.of(from("41.224.1.1"))).isEqualTo(keys.of(from("41.224.1.1"))).isNotEqualTo(keys.of(from("41.224.1.2")))
+                .doesNotContain("41.224");
+        assertThat(keys.of(from("2001:db8:1:2::1"))).as("one connection").isEqualTo(keys.of(from("2001:db8:1:2:ffff::9")))
+                .isNotEqualTo(keys.of(from("2001:db8:1:3::1")));
+        assertThat(new VisitorKey().of(from("41.224.1.1"))).as("another process").isNotEqualTo(keys.of(from("41.224.1.1")));
+    }
+
+    @Test
+    void theSiteSpeaksForItsVisitorButNobodyElseCan() {
+        HttpHeaders passedOn = new HttpHeaders();
+        keys.passOn(from("41.224.1.1"), passedOn);
+        String signed = passedOn.getFirst(VisitorKey.HEADER);
+
+        assertThat(keys.of(from("10.0.0.5", signed))).isEqualTo(keys.of(from("41.224.1.1")));
+        for (String forged : new String[]{"", ".", "x", "x.y", "a" + signed, signed + "a", signed.substring(0, 43)}) {
+            assertThat(keys.of(from("10.0.0.5", forged))).as(forged).isEqualTo(keys.of(from("10.0.0.5")));
+        }
+    }
+
+    @Test
+    void whatCostsMoreHasASmallerLimit() {
+        Map.of("/api/v1/bookings", Limit.COSTLY, "/api/v1/payments", Limit.COSTLY, "/api/v1/me/closure", Limit.COSTLY,
+                "/api/v1/bookings/1/cancel", Limit.WRITES, "/api/v1/webhooks/payments/x", Limit.MESSAGES)
+                .forEach((path, limit) -> assertThat(Limit.ofApi(MockServerHttpRequest.method(HttpMethod.POST, path).build())).as(path).isEqualTo(limit));
+        assertThat(Limit.ofApi(MockServerHttpRequest.get("/api/v1/bookings").build())).isEqualTo(Limit.READS);
+        assertThat(Limit.ofPage(MockServerHttpRequest.get("/fr").build())).isEqualTo(Limit.PAGES);
+        assertThat(Limit.ofPage(MockServerHttpRequest.get("/assets/a.js").build())).isEqualTo(Limit.FILES);
+    }
+
+    private static MockServerHttpRequest from(String address, String... header) {
+        var request = MockServerHttpRequest.get("/").remoteAddress(new InetSocketAddress(address, 1000));
+        return (header.length == 0 ? request : request.header(VisitorKey.HEADER, header)).build();
+    }
+}

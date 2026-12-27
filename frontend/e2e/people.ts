@@ -111,7 +111,7 @@ export async function photo(page: Page, color: string) {
 
 /** A write through the gateway with the login of this page. */
 export async function send<T>(page: Page, method: 'POST' | 'PUT', path: string, data?: unknown, headers: Record<string, string> = {}): Promise<T> {
-  const csrf = (await page.context().cookies()).find((cookie) => cookie.name === 'XSRF-TOKEN')!.value;
+  const csrf = (await page.context().cookies()).find((cookie) => cookie.name === '__Host-XSRF-TOKEN')!.value;
   const response = await page.request.fetch(`/api/v1${path}`, { method, data, headers: { ...headers, 'X-XSRF-TOKEN': csrf } });
   expect(response.ok(), `${method} ${path}: ${response.status()} ${await response.text()}`).toBe(true);
   const text = await response.text();

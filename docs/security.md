@@ -3,7 +3,7 @@
 ## Login
 
 The gateway is the only OAuth 2.0 client (authorization code with PKCE). Tokens stay in its session in
-Valkey. The browser holds `ETX_SESSION` (`Secure`, `HttpOnly`, `SameSite=Lax`) and a readable CSRF
+Valkey. The browser holds `__Host-ETX_SESSION` (`Secure`, `HttpOnly`, `SameSite=Lax`) and a readable CSRF
 token that it sends back in `X-XSRF-TOKEN` on every write. See [ADR-0010](adr/0010-gateway-sessions.md).
 
 - `GET /login?returnTo=/path` starts the login. Only paths of this site are accepted.

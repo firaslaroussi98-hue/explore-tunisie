@@ -106,7 +106,7 @@ test('a provider sees their own lists, and a write needs the CSRF token', async 
   await expect(page.getByRole('heading', { level: 1, name: 'My activities' })).toBeVisible();
 
   expect((await page.request.post('/api/v1/provider/activities', { data: {} })).status()).toBe(403);
-  const csrf = (await page.context().cookies()).find((cookie) => cookie.name === 'XSRF-TOKEN')!.value;
+  const csrf = (await page.context().cookies()).find((cookie) => cookie.name === '__Host-XSRF-TOKEN')!.value;
   const refused = await page.request.post('/api/v1/provider/activities', { data: {}, headers: { 'X-XSRF-TOKEN': csrf } });
   expect(refused.status()).toBe(400); // past the CSRF check, but there is nothing in it
 

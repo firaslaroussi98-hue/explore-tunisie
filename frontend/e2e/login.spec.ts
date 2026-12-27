@@ -12,11 +12,11 @@ test('sign in, use a personal page, sign out', async ({ page, context }) => {
   await expect(page.getByText('Vous n’avez pas encore de réservation.')).toBeVisible();
 
   // The browser holds a protected session cookie and never a token.
-  const session = (await context.cookies()).find((cookie) => cookie.name === 'ETX_SESSION');
+  const session = (await context.cookies()).find((cookie) => cookie.name === '__Host-ETX_SESSION');
   expect(session).toMatchObject({ httpOnly: true, secure: true, sameSite: 'Lax' });
   const readable = await page.evaluate(() => JSON.stringify([document.cookie, { ...localStorage }, { ...sessionStorage }]));
   expect(readable).not.toContain('eyJ');
-  expect(readable).not.toContain('ETX_SESSION');
+  expect(readable).not.toContain('__Host-ETX_SESSION');
 
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
   await page.waitForURL(/^http:\/\/localhost:\d+\/(fr|en)/);

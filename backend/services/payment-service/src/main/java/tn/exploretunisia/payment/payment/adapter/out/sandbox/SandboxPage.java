@@ -49,7 +49,7 @@ public class SandboxPage {
             <a id="back" href="%s">Go back without paying</a><p role="alert" id="error"></p></main><script>
             const back = document.getElementById('back').href;
             for (const button of document.querySelectorAll('button')) button.onclick = async () => {
-              const token = decodeURIComponent(document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/)?.[1] ?? '');
+              const token = decodeURIComponent(document.cookie.match(/(?:^|; )__Host-XSRF-TOKEN=([^;]*)/)?.[1] ?? '');
               const query = new URLSearchParams({outcome: button.dataset.outcome, refund: document.getElementById('refund').value});
               const answer = await fetch(location.pathname + '?' + query, {method: 'POST', headers: {'X-XSRF-TOKEN': token}});
               if (answer.ok) location.assign(back); else document.getElementById('error').textContent = 'Failed: ' + answer.status;

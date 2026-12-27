@@ -2,8 +2,9 @@ package tn.exploretunisia.gateway;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cloud.gateway.filter.GatewayFilter;
 import org.springframework.cloud.gateway.filter.factory.TokenRelayGatewayFilterFactory;
-import org.springframework.cloud.gateway.filter.ratelimit.KeyResolver;
 import org.springframework.cloud.gateway.filter.ratelimit.RedisRateLimiter;
 import org.springframework.cloud.gateway.route.RouteLocator;
 import org.springframework.cloud.gateway.route.builder.RouteLocatorBuilder;
@@ -28,13 +29,21 @@ public class RouteConfig {
 
     @Bean
     RedisRateLimiter rateLimiter() {
-        return new RedisRateLimiter(50, 100);
+        RedisRateLimiter limiter = new RedisRateLimiter(1, 1);
+        limiter.setIncludeHeaders(false);
+        for (Limit limit : Limit.values()) {
+            limiter.getConfig().put(limit.name(), limit.config());
+        }
+        return limiter;
     }
 
     @Bean
     RouteLocator routes(RouteLocatorBuilder builder, Targets to, TokenRelayGatewayFilterFactory tokenRelay,
-                        RedisRateLimiter limiter, KeyResolver callerKeyResolver) {
-        Api api = new Api(tokenRelay, limiter, callerKeyResolver);
+                        Limiter limiter, VisitorKey visitors,
+                        @Value("${etx.storage-public-url}") String storage, @Value("${etx.keycloak.public-url}") String keycloak) {
+        Api api = new Api(tokenRelay, limiter);
+        GatewayFilter pageLimit = (exchange, chain) ->
+                limiter.limit(exchange, Limit.ofPage(exchange.getRequest()), () -> chain.filter(exchange));
         RouteLocatorBuilder.Builder routes = builder.routes();
         api.route(routes, "payment", to.payment(), "/api/v1/payments/**", "/api/v1/webhooks/payments/*",
                 "/api/v1/admin/payments/**", "/api/v1/admin/refunds", "/api/v1/admin/refunds/**",
@@ -65,27 +74,27 @@ public class RouteConfig {
                 "/api/v1/admin/provider-applications/**", "/api/v1/admin/providers/*/suspend",
                 "/api/v1/admin/providers/*/reactivate", "/api/v1/admin/users/**",
                 "/api/v1/admin/archive/accounts", "/api/v1/admin/archive/accounts/**");
-        page(routes, "backoffice", to.backoffice(), "/backoffice", "/backoffice/**");
+        // Front-end servers never receive the session cookie.
+        routes.route("backoffice", r -> r.path("/backoffice", "/backoffice/**")
+                .filters(f -> f.removeRequestHeader("Cookie").removeRequestHeader("Authorization").removeRequestHeader(VisitorKey.HEADER)
+                        .filter(pageLimit).filter(new BackofficePolicyFilter(storage, keycloak)))
+                .uri(to.backoffice()));
         // Resized photos. imgproxy only answers addresses that catalog-service signed.
         routes.route("images", r -> r.path("/images/**").and().method(HttpMethod.GET, HttpMethod.HEAD)
-                .filters(f -> f.removeRequestHeader("Cookie").removeRequestHeader("Authorization").stripPrefix(1))
+                .filters(f -> f.removeRequestHeader("Cookie").removeRequestHeader("Authorization").removeRequestHeader(VisitorKey.HEADER)
+                        .filter(pageLimit).stripPrefix(1))
                 .uri(to.images()));
         // Whatever is not an API, internal or operational path is a public page.
         routes.route("web", r -> r.path("/**")
                 .and().not(p -> p.path("/api/**", "/internal/**", "/actuator/**"))
-                .filters(f -> f.removeRequestHeader("Cookie").removeRequestHeader("Authorization"))
+                .filters(f -> f.removeRequestHeader("Cookie").removeRequestHeader("Authorization").filter(pageLimit)
+                        .filter((exchange, chain) -> chain.filter(exchange.mutate().request(request ->
+                                request.headers(headers -> visitors.passOn(exchange.getRequest(), headers))).build())))
                 .uri(to.web()));
         return routes.build();
     }
 
-    /** Front-end servers never receive the session cookie. */
-    private static void page(RouteLocatorBuilder.Builder routes, String id, String uri, String... paths) {
-        routes.route(id, r -> r.path(paths)
-                .filters(f -> f.removeRequestHeader("Cookie").removeRequestHeader("Authorization"))
-                .uri(uri));
-    }
-
-    private record Api(TokenRelayGatewayFilterFactory tokenRelay, RedisRateLimiter limiter, KeyResolver caller) {
+    private record Api(TokenRelayGatewayFilterFactory tokenRelay, Limiter limiter) {
 
         /** Every service also answers for its own audit log, history and failed events. */
         void route(RouteLocatorBuilder.Builder routes, String id, String uri, String... paths) {
@@ -98,7 +107,9 @@ public class RouteConfig {
                             .removeRequestHeader("Cookie")
                             // Only the token of the server-side session is ever forwarded.
                             .removeRequestHeader("Authorization")
-                            .requestRateLimiter(c -> c.setRateLimiter(limiter).setKeyResolver(caller))
+                            .filter((exchange, chain) -> limiter.limit(exchange, Limit.ofApi(exchange.getRequest()), () -> chain.filter(exchange)))
+                            .removeRequestHeader(VisitorKey.HEADER)
+                            .filter(new BodyLimitFilter())
                             .filter(new EndedLoginFilter())
                             .filter(tokenRelay.apply(c -> { })))
                     .uri(uri));

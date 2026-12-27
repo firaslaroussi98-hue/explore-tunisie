@@ -7,7 +7,7 @@ server:
     session:
       timeout: ${SESSION_TIMEOUT:8h}
       cookie:
-        name: ETX_SESSION
+        name: __Host-ETX_SESSION # browsers then refuse one set by another site under our domain
         http-only: true
         # Browsers accept Secure cookies on http://localhost, so this stays on in development.
         secure: ${SESSION_COOKIE_SECURE:true}
@@ -77,7 +77,9 @@ management:
         enabled: ${OTLP_EXPORT_ENABLED:false}
 
 etx:
+  storage-public-url: ${STORAGE_PUBLIC_ENDPOINT:http://localhost:8333} # browsers upload files to it
   keycloak:
+    public-url: ${KEYCLOAK_PUBLIC_URL:http://localhost:8081}
     logout-uri: ${KEYCLOAK_PUBLIC_URL:http://localhost:8081}/realms/explore-tunisia/protocol/openid-connect/logout
     issuer: ${KEYCLOAK_ISSUER_URI:http://localhost:8081/realms/explore-tunisia}
   routes:

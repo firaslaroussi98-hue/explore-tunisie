@@ -26,6 +26,9 @@ import org.springframework.security.web.server.csrf.CookieServerCsrfTokenReposit
 import org.springframework.security.web.server.csrf.CsrfToken;
 import org.springframework.security.web.server.csrf.CsrfWebFilter;
 import org.springframework.security.web.server.csrf.ServerCsrfTokenRequestAttributeHandler;
+import org.springframework.security.web.server.header.CrossOriginOpenerPolicyServerHttpHeadersWriter.CrossOriginOpenerPolicy;
+import org.springframework.security.web.server.header.CrossOriginResourcePolicyServerHttpHeadersWriter.CrossOriginResourcePolicy;
+import org.springframework.security.web.server.header.ReferrerPolicyServerHttpHeadersWriter.ReferrerPolicy;
 import org.springframework.security.web.server.util.matcher.NegatedServerWebExchangeMatcher;
 import org.springframework.security.web.server.util.matcher.AndServerWebExchangeMatcher;
 import org.springframework.security.web.server.util.matcher.ServerWebExchangeMatchers;
@@ -51,7 +54,9 @@ public class SecurityConfig {
                                                   ServerOAuth2AuthorizationRequestResolver authorizationRequests,
                                                   ServerLogoutSuccessHandler logoutSuccess) {
         CookieServerCsrfTokenRepository csrfCookie = CookieServerCsrfTokenRepository.withHttpOnlyFalse();
-        csrfCookie.setCookieCustomizer(cookie -> cookie.sameSite("Lax").path("/"));
+        // The prefix keeps another site under the same domain from setting a token of its own.
+        csrfCookie.setCookieName("__Host-XSRF-TOKEN");
+        csrfCookie.setCookieCustomizer(cookie -> cookie.sameSite("Lax").path("/").secure(true));
 
         return http
                 .csrf(csrf -> csrf
@@ -95,6 +100,14 @@ public class SecurityConfig {
                         .frameOptions(frame -> frame.mode(
                                 org.springframework.security.web.server.header.XFrameOptionsServerHttpHeadersWriter
                                         .Mode.DENY))
+                        // For answers without a policy of their own: they are data, not pages.
+                        .contentSecurityPolicy(csp -> csp.policyDirectives(
+                                "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"))
+                        .referrerPolicy(referrer -> referrer.policy(ReferrerPolicy.SAME_ORIGIN))
+                        .permissionsPolicy(permissions -> permissions.policy(
+                                "camera=(), microphone=(), geolocation=(), payment=(), usb=(), display-capture=()"))
+                        .crossOriginOpenerPolicy(opener -> opener.policy(CrossOriginOpenerPolicy.SAME_ORIGIN))
+                        .crossOriginResourcePolicy(resource -> resource.policy(CrossOriginResourcePolicy.SAME_ORIGIN))
                         // Services and the web server decide their own caching.
                         .cache(ServerHttpSecurity.HeaderSpec.CacheSpec::disable))
                 .build();

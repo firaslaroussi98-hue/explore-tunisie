@@ -6,8 +6,11 @@ export class ApiError extends Error {
   }
 }
 
+/** Set by the server of the public site: who the page is for, so that the gateway counts each visitor alone. */
+export const serverHeaders: { current: () => Record<string, string> } = { current: () => ({}) };
+
 export function csrfToken(): string {
-  return decodeURIComponent(document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/)?.[1] ?? '');
+  return decodeURIComponent(document.cookie.match(/(?:^|; )__Host-XSRF-TOKEN=([^;]*)/)?.[1] ?? '');
 }
 
 /**
@@ -25,6 +28,7 @@ export async function api<T>(path: string, init: Omit<RequestInit, 'headers'> & 
       signal: AbortSignal.timeout(onServer ? 4000 : 15000),
       headers: {
         ...init.headers,
+        ...(onServer ? serverHeaders.current() : {}),
         Accept: 'application/json',
         ...(init.body ? { 'Content-Type': 'application/json' } : {}),
         ...(write && !onServer ? { 'X-XSRF-TOKEN': csrfToken() } : {}),
