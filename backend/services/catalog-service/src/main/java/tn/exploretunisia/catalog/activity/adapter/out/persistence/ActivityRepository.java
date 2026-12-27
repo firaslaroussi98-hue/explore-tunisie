@@ -18,6 +18,10 @@ public interface ActivityRepository extends JpaRepository<Activity, UUID> {
 
     Page<Activity> findByProviderId(UUID providerId, Pageable pageable);
 
+    long countByCategoryIdAndStatus(UUID categoryId, ActivityStatus status);
+
+    long countByDestinationIdAndStatus(UUID destinationId, ActivityStatus status);
+
     Page<Activity> findByStatus(ActivityStatus status, Pageable pageable);
 
     /** Every change of an activity, its revision or its photos starts here, so they never overlap. */

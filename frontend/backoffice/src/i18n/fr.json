@@ -22,7 +22,12 @@
     "support/bookings": "Aide aux réservations",
     "notifications": "Notifications",
     "unread": "Notifications ({{unread}})",
-    "reviews": "Avis reçus"
+    "reviews": "Avis reçus",
+    "admin/users": "Comptes",
+    "admin/categories": "Catégories",
+    "admin/destinations": "Destinations",
+    "admin/failures": "Messages en échec",
+    "admin/audit": "Journal"
   },
   "common": {
     "loading": "Chargement…",
@@ -205,6 +210,10 @@
       "PENDING": "En vérification",
       "APPROVED": "Publiée",
       "REJECTED": "Non publiée"
+    },
+    "account": {
+      "ACTIVE": "Actif",
+      "BLOCKED": "Bloqué"
     }
   },
   "problem": {
@@ -273,7 +282,16 @@
     "REVIEW_ALREADY_ANSWERED": "Vous avez déjà répondu à cet avis.",
     "REVIEW_OWN_DECISION": "Cet avis est le vôtre ou concerne votre activité. Un autre membre de l’équipe doit décider.",
     "REVIEW_NOTHING_REPORTED": "Une décision a déjà été prise.",
-    "REVIEW_STATE_CONFLICT": "L’état de cet avis a changé entre-temps."
+    "REVIEW_STATE_CONFLICT": "L’état de cet avis a changé entre-temps.",
+    "USER_NOT_FOUND": "Aucun compte ne correspond.",
+    "STAFF_ACCOUNT": "Les comptes de l’équipe sont gérés uniquement dans le serveur de connexion.",
+    "ACCOUNT_STATE_CONFLICT": "Ce compte est déjà dans cet état.",
+    "LOGIN_SERVER_UNAVAILABLE": "Le serveur de connexion ne répond pas. Réessayez plus tard.",
+    "EVENT_FAILED_AGAIN": "Le message a échoué une fois de plus. Lisez la nouvelle erreur.",
+    "EVENT_ALREADY_CLOSED": "Une décision a déjà été prise sur ce message.",
+    "EMAIL_NOT_FAILED": "Cet e-mail n’est plus en échec.",
+    "EMAIL_TOO_OLD": "Cet e-mail ne sert plus à rien : la sortie est passée.",
+    "ADDRESS_TAKEN": "Cette adresse de page est déjà utilisée."
   },
   "activity": {
     "new": "Nouvelle activité",
@@ -373,7 +391,8 @@
     "positionHint": "Cliquez sur la carte à l’endroit du rendez-vous, ou écrivez la position en degrés. Facultatif.",
     "positionHintNoChart": "Écrivez la position en degrés. Facultatif.",
     "positionOutside": "Cette position est en dehors de la carte de la destination.",
-    "positionRemove": "Retirer la position"
+    "positionRemove": "Retirer la position",
+    "hiddenChoice": "Choix actuel, masqué par l’administration"
   },
   "sessions": {
     "new": "Ouvrir des dates",
@@ -511,5 +530,132 @@
     "REPLY": "Signaler cette réponse",
     "reason": "Expliquez le problème à notre équipe",
     "sent": "Merci. Notre équipe va vérifier."
+  },
+  "areas": {
+    "label": "Partie du site",
+    "emails": "E-mails",
+    "identity": "Comptes et prestataires",
+    "catalog": "Activités",
+    "booking": "Réservations",
+    "payment": "Paiements",
+    "review": "Avis",
+    "notification": "Notifications"
+  },
+  "audit": {
+    "hint": "Les décisions de l’équipe, les plus récentes d’abord. Personne ne peut les modifier ici.",
+    "actionLabel": "Action",
+    "all": "Toutes",
+    "actor": "Fait par (numéro de compte)",
+    "target": "Concerne (numéro)",
+    "from": "Du",
+    "to": "Au",
+    "show": "Afficher",
+    "system": "le système",
+    "empty": "Aucune décision ne correspond.",
+    "action": {
+      "PROVIDER_APPLICATION_APPROVED": "Demande de prestataire acceptée",
+      "PROVIDER_APPLICATION_REJECTED": "Demande de prestataire refusée",
+      "PROVIDER_APPLICATION_CHANGES_REQUESTED": "Corrections demandées à un prestataire",
+      "PROVIDER_DOCUMENT_OPENED": "Document ouvert",
+      "PROVIDER_SUSPENDED": "Prestataire suspendu",
+      "PROVIDER_REACTIVATED": "Suspension d’un prestataire levée",
+      "USER_BLOCKED": "Compte bloqué",
+      "USER_UNBLOCKED": "Compte débloqué",
+      "ACTIVITY_APPROVED": "Activité acceptée",
+      "ACTIVITY_REJECTED": "Activité refusée",
+      "ACTIVITY_SUSPENDED": "Activité suspendue",
+      "ACTIVITY_REINSTATED": "Suspension d’une activité levée",
+      "CATEGORY_CREATED": "Catégorie ajoutée",
+      "CATEGORY_CHANGED": "Catégorie modifiée",
+      "DESTINATION_CREATED": "Destination ajoutée",
+      "DESTINATION_CHANGED": "Destination modifiée",
+      "BOOKING_CANCELLED": "Réservation annulée",
+      "SESSION_CANCELLED": "Date annulée",
+      "PAYMENT_CHECKED": "Paiement vérifié",
+      "PAYMENT_ATTEMPT_CLOSED": "Paiement clos sans encaissement",
+      "REFUND_SENT_AGAIN": "Remboursement renvoyé",
+      "REFUND_COMPLETED_BY_HAND": "Remboursement fait à la main",
+      "PAYOUT_RECORDED": "Virement noté",
+      "PAYOUT_REVERSED": "Virement repris",
+      "REVIEW_APPROVED": "Avis publié",
+      "REVIEW_REJECTED": "Avis refusé",
+      "REVIEW_REMOVED": "Avis retiré",
+      "REVIEW_REPORTS_KEPT": "Avis signalé gardé",
+      "REVIEW_REPLY_APPROVED": "Réponse publiée",
+      "REVIEW_REPLY_REJECTED": "Réponse refusée",
+      "REVIEW_REPLY_REMOVED": "Réponse retirée",
+      "REVIEW_REPLY_REPORTS_KEPT": "Réponse signalée gardée",
+      "EMAIL_SENT_AGAIN": "E-mail renvoyé",
+      "FAILED_EVENT_HANDLED": "Message en échec traité",
+      "FAILED_EVENT_FAILED_AGAIN": "Nouvel échec d’un message",
+      "FAILED_EVENT_GIVEN_UP": "Message en échec abandonné"
+    }
+  },
+  "failures": {
+    "hint": "Le système a déjà essayé plusieurs fois. Corrigez d’abord la cause, puis réessayez.",
+    "noEmails": "Aucun e-mail en échec.",
+    "noEvents": "Aucun message en échec.",
+    "attempts": "Essais : {{number}}",
+    "recipient": "Destinataire",
+    "sendAgain": "Renvoyer",
+    "content": "Contenu du message",
+    "retry": "Traiter à nouveau",
+    "retryHint": "Seule cette partie du site traite le message une nouvelle fois. Les autres ne le reçoivent pas.",
+    "giveUp": "Abandonner",
+    "giveUpWarning": "Le message ne sera jamais traité : ce qu’il annonçait manquera dans cette partie du site. C’est définitif."
+  },
+  "managed": {
+    "hint": {
+      "categories": "Rien n’est supprimé : une catégorie dont on n’a plus besoin est masquée.",
+      "destinations": "Rien n’est supprimé : une destination dont on n’a plus besoin est masquée. Les photos et la carte d’une nouvelle destination sont ajoutées par le développeur ; sans elles, sa page est plus simple."
+    },
+    "add": {
+      "categories": "Ajouter une catégorie",
+      "destinations": "Ajouter une destination"
+    },
+    "hidden": "Masquée",
+    "change": "Modifier",
+    "activities": "Activités publiées : {{number}}",
+    "address": "Adresse de la page",
+    "addressHint": "Lettres minuscules sans accent, chiffres et tirets, par exemple cap-bon. Elle ne peut plus être changée.",
+    "name": "Nom",
+    "summary": "Présentation",
+    "region": "Région",
+    "order": "Ordre : le plus petit nombre vient en premier",
+    "active": "Visible sur le site",
+    "activeHint": {
+      "categories": "Une catégorie masquée ne peut plus être choisie. Ses activités restent publiées.",
+      "destinations": "Une destination masquée n’a plus de page et ne peut plus être choisie. Ses activités restent publiées."
+    }
+  },
+  "users": {
+    "who": "E-mail ou numéro de compte",
+    "hint": "L’adresse entière. La recherche par nom n’existe pas, pour protéger les personnes.",
+    "numberHint": "Le numéro complet d’un compte",
+    "number": "Numéro de compte",
+    "emailVerified": "E-mail confirmé",
+    "created": "Créé le",
+    "roles": "Rôles",
+    "provider": "Prestataire",
+    "role": {
+      "TRAVELER": "Voyageur",
+      "PROVIDER": "Prestataire",
+      "MODERATOR": "Modération",
+      "SUPPORT": "Assistance",
+      "FINANCE": "Finances",
+      "ADMIN": "Administration"
+    },
+    "providerStatus": {
+      "APPLICANT": "candidat",
+      "ACTIVE": "actif",
+      "SUSPENDED": "suspendu"
+    },
+    "staff": "Compte de l’équipe : il est géré uniquement dans le serveur de connexion.",
+    "block": "Bloquer le compte",
+    "unblock": "Débloquer le compte",
+    "reason": "Raison, sans donnée personnelle. Gardée dans le journal interne.",
+    "blockWarning": "La personne est déconnectée en cinq minutes au plus et ne peut plus se connecter. Ses réservations restent. Un prestataire n’est pas suspendu : faites-le à part.",
+    "changing": "Le serveur de connexion applique la décision…",
+    "decisions": "Décisions sur ce compte"
   }
 }

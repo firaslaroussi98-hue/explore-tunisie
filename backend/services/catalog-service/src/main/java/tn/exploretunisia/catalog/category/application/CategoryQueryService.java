@@ -1,6 +1,5 @@
 package tn.exploretunisia.catalog.category.application;
 
-import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.exploretunisia.catalog.category.adapter.in.web.dto.CategoryResponse;
@@ -18,8 +17,7 @@ public class CategoryQueryService {
     }
 
     @Transactional(readOnly = true)
-    @Cacheable("categories")
     public List<CategoryResponse> listActive() {
-        return categories.findByActiveTrueOrderBySortOrderAsc().stream().map(CategoryResponse::from).toList();
+        return categories.findByActiveTrueOrderBySortOrderAscNameFrAsc().stream().map(CategoryResponse::from).toList();
     }
 }

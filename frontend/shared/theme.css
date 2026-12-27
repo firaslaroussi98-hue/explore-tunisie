@@ -26,6 +26,8 @@
 
 @layer components {
   .input { @apply min-h-11 w-full rounded-md border border-muted bg-white px-3 py-2 font-normal; }
+  /* One of a few lists on the same page. */
+  .choice { @apply inline-flex min-h-11 items-center text-sea underline-offset-8 hover:underline aria-[current=true]:font-medium aria-[current=true]:underline; }
   .page { @apply mx-auto w-full max-w-5xl px-5; }
   .button { @apply inline-flex min-h-11 cursor-pointer items-center justify-center rounded-md bg-sea px-5 font-normal text-white hover:bg-deep disabled:cursor-default disabled:opacity-50; }
   .button-quiet { @apply inline-flex min-h-11 cursor-pointer items-center justify-center rounded-md border border-sea px-4 font-normal text-sea hover:bg-white disabled:cursor-default disabled:opacity-50; }

@@ -24,5 +24,5 @@ date, but only booking-service knows the sessions and their free places.
 - No separate search server to run. Two swapped letters in a short word are not always found.
 - The copy is a few seconds late. A visitor may see an activity whose last place was just taken;
   booking-service decides again when they book.
-- Category and place names are copied into the search text at approval. Renaming one needs a migration.
+- Category and place names are copied into the search text at approval. Since [ADR-0025](0025-pages-for-administrators.md) renaming one updates it.
 - Every booking writes one more event.

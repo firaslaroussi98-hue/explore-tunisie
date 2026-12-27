@@ -4,6 +4,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 
 import java.math.BigDecimal;
 import java.util.UUID;
@@ -57,8 +58,55 @@ public class Destination {
     @Column(name = "active", nullable = false)
     private boolean active;
 
+    @Column(name = "sort_order", nullable = false)
+    private int sortOrder;
+
+    @Version
+    @Column(name = "version", nullable = false)
+    private long version;
+
     protected Destination() {
         // for JPA
+    }
+
+    /** @param slug is in the address of its page and names its photos, so it never changes */
+    public static Destination create(String slug) {
+        Destination destination = new Destination();
+        destination.id = UUID.randomUUID();
+        destination.slug = slug;
+        destination.countryCode = "TN";
+        return destination;
+    }
+
+    public void rename(String nameFr, String nameAr, String nameEn) {
+        this.nameFr = nameFr.strip();
+        this.nameAr = nameAr.strip();
+        this.nameEn = nameEn.strip();
+    }
+
+    public void describe(String summaryFr, String summaryAr, String summaryEn) {
+        this.summaryFr = summaryFr.strip();
+        this.summaryAr = summaryAr.strip();
+        this.summaryEn = summaryEn.strip();
+    }
+
+    public void locate(String region, BigDecimal latitude, BigDecimal longitude) {
+        this.region = region == null || region.isBlank() ? null : region.strip();
+        this.latitude = latitude;
+        this.longitude = longitude;
+    }
+
+    public void show(int sortOrder, boolean active) {
+        this.sortOrder = sortOrder;
+        this.active = active;
+    }
+
+    public int getSortOrder() {
+        return sortOrder;
+    }
+
+    public long getVersion() {
+        return version;
     }
 
     public UUID getId() {

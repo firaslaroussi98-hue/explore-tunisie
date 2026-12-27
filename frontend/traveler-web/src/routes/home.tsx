@@ -28,7 +28,7 @@ export async function loader() {
 export function meta({ loaderData, params, matches, location }: Route.MetaArgs) {
   const site = matches[0].loaderData;
   const language = isLanguage(params.lang) ? params.lang : defaultLanguage;
-  const place = placeOf(loaderData?.destinations[0]?.slug);
+  const place = firstPlace(loaderData?.destinations);
   return pageMeta({
     title: site?.siteName ?? '',
     description: createI18n(language, '').t('home.description'),
@@ -49,6 +49,9 @@ export function meta({ loaderData, params, matches, location }: Route.MetaArgs) 
   });
 }
 
+/** A destination that was just added has no photos yet, and may come first. */
+const firstPlace = (destinations: Destination[] = []) => destinations.map(({ slug }) => placeOf(slug)).find(Boolean);
+
 /** Four photos of different sizes, so that the page does not look like a catalogue. */
 const layout = [
   { span: 'sm:col-span-7', shape: 'aspect-4/5 sm:aspect-square', sizes: '(min-width: 80rem) 44rem, (min-width: 40rem) 58vw, 75vw' },
@@ -61,7 +64,7 @@ export default function Home({ loaderData: { destinations, categories, activitie
   const { t } = useTranslation();
   const language = useLanguage();
   const { revalidate } = useRevalidator();
-  const first = placeOf(destinations[0]?.slug);
+  const first = firstPlace(destinations);
   const items = activities?.items ?? [];
   return (
     <>

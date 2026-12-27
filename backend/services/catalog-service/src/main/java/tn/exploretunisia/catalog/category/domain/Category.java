@@ -4,6 +4,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 
 import java.util.UUID;
 
@@ -34,8 +35,32 @@ public class Category {
     @Column(name = "active", nullable = false)
     private boolean active;
 
+    @Version
+    @Column(name = "version", nullable = false)
+    private long version;
+
     protected Category() {
         // for JPA
+    }
+
+    /** @param code is in the address of its page, so it never changes */
+    public static Category create(String code) {
+        Category category = new Category();
+        category.id = UUID.randomUUID();
+        category.code = code;
+        return category;
+    }
+
+    public void change(String nameFr, String nameAr, String nameEn, int sortOrder, boolean active) {
+        this.nameFr = nameFr.strip();
+        this.nameAr = nameAr.strip();
+        this.nameEn = nameEn.strip();
+        this.sortOrder = sortOrder;
+        this.active = active;
+    }
+
+    public long getVersion() {
+        return version;
     }
 
     public UUID getId() {

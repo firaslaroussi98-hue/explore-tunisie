@@ -82,7 +82,7 @@ public class ActivityEditor {
         Instant now = Instant.now(clock);
         Activity activity = lockOwn(id, version);
         activity.requireOpen();
-        requireUsable(content, id);
+        requireUsable(content, activity);
         revisions.findOpen(id).ifPresentOrElse(open -> open.edit(content),
                 () -> revisions.save(ActivityRevision.start(id, content, now)));
         activity.edited(now);
@@ -96,7 +96,7 @@ public class ActivityEditor {
         ActivityStatus before = activity.getStatus();
         ActivityRevision open = requireRevision(id);
         // A category may have been closed since the draft was saved.
-        requireUsable(open.getContent(), id);
+        requireUsable(open.getContent(), activity);
         open.submit(now);
         activity.submitted(now);
         remember(activity, ActivityAction.SUBMITTED, before, now);
@@ -171,15 +171,24 @@ public class ActivityEditor {
         return revisions.findOpen(id).orElseThrow(ActivityEditor::nothingToChange);
     }
 
-    private void requireUsable(ActivityContent content, UUID activityId) {
-        if (categories.findById(content.categoryId()).filter(Category::isActive).isEmpty()) {
+    /**
+     * What an administrator hid cannot be chosen, but a public activity may keep it: otherwise its provider could not even
+     * correct a price.
+     *
+     * @param activity null when it does not exist yet
+     */
+    private void requireUsable(ActivityContent content, Activity activity) {
+        boolean isPublic = activity != null && activity.wasPublished();
+        if (categories.findById(content.categoryId()).filter(category -> category.isActive()
+                || isPublic && category.getId().equals(activity.getCategoryId())).isEmpty()) {
             throw new ActivityDomainException("CATEGORY_UNAVAILABLE", "This category cannot be chosen");
         }
-        if (destinations.findById(content.destinationId()).filter(Destination::isActive).isEmpty()) {
+        if (destinations.findById(content.destinationId()).filter(destination -> destination.isActive()
+                || isPublic && destination.getId().equals(activity.getDestinationId())).isEmpty()) {
             throw new ActivityDomainException("DESTINATION_UNAVAILABLE", "This destination cannot be chosen");
         }
         long usable = photos.findAllById(content.photos()).stream()
-                .filter(photo -> photo.getActivityId().equals(activityId) && photo.isReady()).count();
+                .filter(photo -> activity != null && photo.getActivityId().equals(activity.getId()) && photo.isReady()).count();
         if (usable != content.photos().size()) {
             throw new ActivityDomainException("PHOTO_MISSING", "A photo of this version is no longer available");
         }

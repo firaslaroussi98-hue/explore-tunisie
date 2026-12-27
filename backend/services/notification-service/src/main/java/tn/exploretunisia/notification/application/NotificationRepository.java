@@ -1,13 +1,16 @@
 package tn.exploretunisia.notification.application;
 
+import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import tn.exploretunisia.notification.domain.Audience;
 import tn.exploretunisia.notification.domain.Notification;
 import tn.exploretunisia.notification.domain.NotificationChannel;
+import tn.exploretunisia.notification.domain.NotificationStatus;
 
 import java.time.Instant;
 import java.util.Optional;
@@ -20,6 +23,13 @@ public interface NotificationRepository extends JpaRepository<Notification, UUID
 
     long countByRecipientIdAndAudienceAndChannelAndReadAtIsNull(UUID recipientId, Audience audience,
                                                                 NotificationChannel channel);
+
+    Page<Notification> findByChannelAndStatusOrderByCreatedAtDescId(NotificationChannel channel, NotificationStatus status,
+                                                                    Pageable pageable);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT n FROM Notification n WHERE n.id = :id")
+    Optional<Notification> lockById(UUID id);
 
     /** Locks one email that is due. Two programs never get the same one. */
     @Query(nativeQuery = true, value = """

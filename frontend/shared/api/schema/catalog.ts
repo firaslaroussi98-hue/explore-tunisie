@@ -18,6 +18,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/destinations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change, order, hide or show a destination */
+        put: operations["update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/categories/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change, order, hide or show a category */
+        put: operations["update_1"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/provider/activities": {
         parameters: {
             query?: never;
@@ -138,6 +172,76 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/failed-events/catalog-service/{id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Handle the event again, in this service only */
+        post: operations["tryAgain"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/failed-events/catalog-service/{id}/give-up": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close an event that can never be handled */
+        post: operations["giveUp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/destinations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** All destinations, also the hidden ones */
+        get: operations["list_1"];
+        put?: never;
+        /** Add a destination */
+        post: operations["create_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** All categories, also the hidden ones */
+        get: operations["list_2"];
+        put?: never;
+        /** Add a category */
+        post: operations["create_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/activities/{id}/suspend": {
         parameters: {
             query?: never;
@@ -214,7 +318,7 @@ export interface paths {
             cookie?: never;
         };
         /** List active destinations */
-        get: operations["list_1"];
+        get: operations["list_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -248,7 +352,41 @@ export interface paths {
             cookie?: never;
         };
         /** List active activity categories */
-        get: operations["list_2"];
+        get: operations["list_4"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/failed-events/catalog-service": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Events that this service could not handle, oldest first */
+        get: operations["waiting"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/audit-log/catalog-service": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What staff did in this service, newest first; both dates are included, in Tunisian time */
+        get: operations["find"];
         put?: never;
         post?: never;
         delete?: never;
@@ -265,7 +403,7 @@ export interface paths {
             cookie?: never;
         };
         /** List activities; PENDING_REVIEW is the queue of new versions, oldest first */
-        get: operations["list_3"];
+        get: operations["list_5"];
         put?: never;
         post?: never;
         delete?: never;
@@ -440,6 +578,74 @@ export interface components {
             medium?: string;
             large?: string;
         };
+        DestinationContent: {
+            nameFr: string;
+            nameAr: string;
+            nameEn: string;
+            summaryFr: string;
+            summaryAr: string;
+            summaryEn: string;
+            region?: string;
+            latitude?: number;
+            longitude?: number;
+            /** Format: int32 */
+            sortOrder: number;
+            active: boolean;
+        };
+        UpdateDestinationRequest: {
+            /** Format: int64 */
+            version: number;
+            content: components["schemas"]["DestinationContent"];
+        };
+        AdminDestinationResponse: {
+            /** Format: uuid */
+            id?: string;
+            slug?: string;
+            nameFr?: string;
+            nameAr?: string;
+            nameEn?: string;
+            summaryFr?: string;
+            summaryAr?: string;
+            summaryEn?: string;
+            region?: string;
+            latitude?: number;
+            longitude?: number;
+            /** Format: int32 */
+            sortOrder?: number;
+            active?: boolean;
+            /** Format: int64 */
+            publishedActivities?: number;
+            /** Format: int64 */
+            version?: number;
+        };
+        CategoryContent: {
+            nameFr: string;
+            nameAr: string;
+            nameEn: string;
+            /** Format: int32 */
+            sortOrder: number;
+            active: boolean;
+        };
+        UpdateCategoryRequest: {
+            /** Format: int64 */
+            version: number;
+            content: components["schemas"]["CategoryContent"];
+        };
+        AdminCategoryResponse: {
+            /** Format: uuid */
+            id?: string;
+            code?: string;
+            nameFr?: string;
+            nameAr?: string;
+            nameEn?: string;
+            /** Format: int32 */
+            sortOrder?: number;
+            active?: boolean;
+            /** Format: int64 */
+            publishedActivities?: number;
+            /** Format: int64 */
+            version?: number;
+        };
         VersionRequest: {
             /** Format: int64 */
             version: number;
@@ -459,6 +665,17 @@ export interface components {
             };
             /** Format: date-time */
             expiresAt?: string;
+        };
+        GiveUpRequest: {
+            reason: string;
+        };
+        CreateDestinationRequest: {
+            slug: string;
+            content: components["schemas"]["DestinationContent"];
+        };
+        CreateCategoryRequest: {
+            code: string;
+            content: components["schemas"]["CategoryContent"];
         };
         ReasonRequest: {
             reason: string;
@@ -523,6 +740,54 @@ export interface components {
             nameAr?: string;
             /** Format: int32 */
             sortOrder?: number;
+        };
+        FailedEvent: {
+            /** Format: uuid */
+            id?: string;
+            topic?: string;
+            key?: string;
+            payload?: string;
+            error?: string;
+            /** Format: int32 */
+            attempts?: number;
+            /** Format: date-time */
+            failedAt?: string;
+        };
+        PageResponseFailedEvent: {
+            items?: components["schemas"]["FailedEvent"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
+            hasNext?: boolean;
+        };
+        Entry: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: date-time */
+            occurredAt?: string;
+            /** Format: uuid */
+            actorId?: string;
+            action?: string;
+            targetType?: string;
+            targetId?: string;
+            detail?: string;
+        };
+        PageResponseEntry: {
+            items?: components["schemas"]["Entry"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
+            hasNext?: boolean;
         };
         ActivitySummaryResponse: {
             /** Format: uuid */
@@ -665,6 +930,58 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ActivityWorkResponse"];
+                };
+            };
+        };
+    };
+    update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateDestinationRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminDestinationResponse"];
+                };
+            };
+        };
+    };
+    update_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCategoryRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminCategoryResponse"];
                 };
             };
         };
@@ -869,6 +1186,138 @@ export interface operations {
             };
         };
     };
+    tryAgain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    giveUp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GiveUpRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminDestinationResponse"][];
+                };
+            };
+        };
+    };
+    create_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateDestinationRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminDestinationResponse"];
+                };
+            };
+        };
+    };
+    list_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminCategoryResponse"][];
+                };
+            };
+        };
+    };
+    create_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCategoryRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminCategoryResponse"];
+                };
+            };
+        };
+    };
     suspend: {
         parameters: {
             query?: never;
@@ -969,7 +1418,7 @@ export interface operations {
             };
         };
     };
-    list_1: {
+    list_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -1011,7 +1460,7 @@ export interface operations {
             };
         };
     };
-    list_2: {
+    list_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -1031,7 +1480,58 @@ export interface operations {
             };
         };
     };
-    list_3: {
+    waiting: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseFailedEvent"];
+                };
+            };
+        };
+    };
+    find: {
+        parameters: {
+            query?: {
+                actor?: string;
+                action?: string;
+                target?: string;
+                from?: string;
+                to?: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseEntry"];
+                };
+            };
+        };
+    };
+    list_5: {
         parameters: {
             query?: {
                 status?: "DRAFT" | "PENDING_REVIEW" | "PUBLISHED" | "REJECTED" | "SUSPENDED" | "ARCHIVED";

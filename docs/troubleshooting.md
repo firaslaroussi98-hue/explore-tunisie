@@ -32,5 +32,5 @@ address.
 
 **The realm did not change**: Keycloak imports it only at the first start. Recreate its database.
 
-**A Kafka event does not arrive**: look for rows with an empty `published_at` in `outbox_event`, then for
-messages in the `<topic>.DLT` topics.
+**A Kafka event does not arrive**: look for rows with an empty `published_at` in `outbox_event`, then at
+"Failed messages" in the back office as an administrator (table `failed_event` of the service that listens).

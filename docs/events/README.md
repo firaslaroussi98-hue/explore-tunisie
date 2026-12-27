@@ -48,5 +48,6 @@ in order, each with the whole state. The consumer saves the event ID with the ef
 - Booking confirmation has a single source of truth: booking-service consumes a
   `payment.succeeded.v1`, which payment-service publishes once the payment company confirmed it. A redirect never confirms a booking, and notifications
   never change booking state.
-- Failed consumers retry with bounded backoff, then publish to `<topic>.DLT`. While the database is unavailable
+- Failed consumers retry with bounded backoff, then save the event in the table `failed_event` of the consumer, where an administrator
+  handles it again or gives up ([ADR-0025](../adr/0025-pages-for-administrators.md)). While the database is unavailable
   they wait instead, because no event could succeed.

@@ -1,0 +1,151 @@
+import { execFileSync } from 'node:child_process';
+import { expect, test, type Page } from '@playwright/test';
+import { expectAccessible, newPerson, setUpSecondFactor, signIn } from './people';
+
+test.use({ actionTimeout: 15_000 });
+
+function sql(database: string, statement: string) {
+  execFileSync('docker', ['exec', process.env.E2E_POSTGRES ?? 'explore-tunisia-postgres-1', 'psql', '-U', 'etx_admin', '-d', database, '-v', 'ON_ERROR_STOP=1', '-c', statement]);
+}
+
+async function signInAsAdministrator(page: Page) {
+  await page.goto('/backoffice/fr/admin/users');
+  await page.getByRole('main').getByRole('link', { name: 'Se connecter' }).click();
+  await signIn(page, await newPerson('ADMIN'));
+  await setUpSecondFactor(page);
+  await expect(page.getByRole('heading', { level: 1, name: 'Comptes' })).toBeVisible();
+}
+
+test('an administrator adds a category and a destination, changes them and hides them', async ({ page, browser }) => {
+  test.setTimeout(120_000);
+  const number = Date.now();
+  const visitor = await (await browser.newContext({ viewport: page.viewportSize() })).newPage();
+  await signInAsAdministrator(page);
+
+  await page.goto('/backoffice/fr/admin/categories');
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Ajouter une catégorie' }).click();
+  await page.getByLabel('Adresse de la page').fill(`test-${number}`);
+  for (const [language, name] of [['Français', `Désert ${number}`], ['العربية', `صحراء ${number}`], ['English', `Desert ${number}`]] as const) {
+    await page.getByRole('group', { name: language }).getByLabel('Nom').fill(name);
+  }
+  await page.getByLabel(/^Ordre/).fill('90000');
+  await page.getByLabel('Visible sur le site').check();
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(page.getByText('Enregistré.')).toBeVisible();
+  await visitor.goto('/ar');
+  await expect(visitor.getByRole('link', { name: `صحراء ${number}` })).toBeVisible();
+
+  await page.goto('/backoffice/ar/admin/categories');
+  await page.getByRole('button', { name: `تعديل صحراء ${number}` }).click();
+  await page.getByLabel('ظاهرة على الموقع').uncheck();
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'حفظ' }).click();
+  await expect(page.getByRole('listitem').filter({ hasText: `test-${number}` }).getByText('مخفية')).toBeVisible();
+  await visitor.reload();
+  await expect(visitor.getByRole('link', { name: `صحراء ${number}` })).toHaveCount(0);
+
+  // A destination without photos has a plain page, also when it comes first.
+  await page.goto('/backoffice/fr/admin/destinations');
+  await page.getByRole('button', { name: 'Ajouter une destination' }).click();
+  await page.getByLabel('Adresse de la page').fill(`test-${number}`);
+  for (const [language, name] of [['Français', `Oasis ${number}`], ['العربية', `واحة ${number}`], ['English', `Oasis ${number}`]] as const) {
+    await page.getByRole('group', { name: language }).getByLabel('Nom').fill(name);
+    await page.getByRole('group', { name: language }).getByLabel('Présentation').fill(`${name}.`);
+  }
+  await page.getByLabel('Latitude').fill('33.9');
+  await page.getByLabel(/^Ordre/).fill('90000');
+  await page.getByLabel('Visible sur le site').check();
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(page.getByRole('alert')).toContainText('Vérifiez les champs');
+  await page.getByLabel('Longitude').fill('8.1');
+  await page.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(page.getByText('Enregistré.')).toBeVisible();
+  for (const [language, name] of [['fr', `Oasis ${number}`], ['ar', `واحة ${number}`]] as const) {
+    await visitor.goto(`/${language}/destinations/test-${number}`);
+    await expect(visitor.getByRole('heading', { level: 1, name })).toBeVisible();
+    await expectAccessible(visitor);
+  }
+  await page.goto('/backoffice/ar/admin/destinations');
+  await page.getByRole('button', { name: `تعديل واحة ${number}` }).click();
+  await page.getByLabel('ظاهرة على الموقع').uncheck();
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'حفظ' }).click();
+  await expect(page.getByRole('listitem').filter({ hasText: `test-${number}` }).getByText('مخفية')).toBeVisible();
+  expect((await visitor.request.get(`/fr/destinations/test-${number}`)).status()).toBe(404);
+});
+
+test('an administrator blocks an account, decides about a failed message and reads both in the log', async ({ page, browser }) => {
+  test.setTimeout(150_000);
+  const address = await newPerson('TRAVELER');
+  await signInAsAdministrator(page);
+  await expectAccessible(page);
+  await page.getByLabel('E-mail ou numéro de compte').fill('nobody@example.test');
+  await page.getByRole('button', { name: 'Chercher' }).click();
+  await expect(page.getByRole('alert')).toHaveText('Aucun compte ne correspond.');
+  await page.getByLabel('E-mail ou numéro de compte').fill(address);
+  await page.getByRole('button', { name: 'Chercher' }).click();
+  await expect(page.getByRole('heading', { name: address })).toContainText('Actif');
+  expect(page.url()).not.toContain('example.test');
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Bloquer le compte' }).click();
+  await page.getByRole('dialog').getByLabel(/^Raison/).fill('Insultes répétées');
+  await expectAccessible(page);
+  await page.getByRole('dialog').getByRole('button', { name: 'Bloquer le compte' }).click();
+  await expect(page.getByRole('heading', { name: address })).toContainText('Bloqué');
+  await expect(page.getByText('Le serveur de connexion applique la décision…')).toHaveCount(0, { timeout: 20_000 });
+
+  const traveler = await (await browser.newContext()).newPage();
+  await traveler.goto('/fr/bookings');
+  await traveler.getByRole('main').getByRole('link', { name: 'Se connecter' }).click();
+  await signIn(traveler, address);
+  await expect(traveler.locator('#kc-login, button[type=submit]').first()).toBeVisible();
+  expect(new URL(traveler.url()).pathname).toContain('/realms/');
+
+  const id = new URL(page.url()).searchParams.get('id')!;
+  await page.goto(`/backoffice/ar/admin/users?id=${id}`);
+  await expect(page.getByRole('heading', { name: address })).toContainText('محظور');
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'رفع حظر الحساب' }).click();
+  await page.getByRole('dialog').getByLabel(/^السبب/).fill('خطأ');
+  await page.getByRole('dialog').getByRole('button', { name: 'رفع حظر الحساب' }).click();
+  await expect(page.getByRole('heading', { name: address })).toContainText('نشط');
+  await expect(page.getByText('يطبّق خادم تسجيل الدخول القرار…')).toHaveCount(0, { timeout: 20_000 });
+  await traveler.goto('/fr/bookings');
+  await traveler.getByRole('main').getByRole('link', { name: 'Se connecter' }).click();
+  await signIn(traveler, address);
+  await expect(traveler).toHaveURL(/\/fr\/bookings$/);
+
+  // A message that can never be read. Trying again says so, and giving up closes it.
+  const failed = crypto.randomUUID();
+  sql('catalog_db', `INSERT INTO failed_event (id, topic, event_key, payload, error) VALUES ('${failed}', 'identity.provider.v1', 'x', '{"broken ${failed}', 'Unexpected end of input')`);
+  await page.goto('/backoffice/fr/admin/failures?area=catalog');
+  const line = page.getByRole('listitem').filter({ hasText: failed });
+  await expect(line).toBeVisible();
+  await line.getByText('Contenu du message').click();
+  await expectAccessible(page);
+  await line.getByRole('button', { name: 'Traiter à nouveau' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Traiter à nouveau' }).click();
+  await expect(line.getByRole('alert')).toContainText('a échoué une fois de plus');
+  await expect(line.getByText('Essais : 2')).toBeVisible();
+  await page.goto('/backoffice/ar/admin/failures?area=catalog');
+  await expect(line).toBeVisible();
+  await expectAccessible(page);
+  await line.getByRole('button', { name: 'التخلي عنها' }).click();
+  await page.getByRole('dialog').getByRole('textbox').fill('رسالة تجريبية');
+  await page.getByRole('dialog').getByRole('button', { name: 'التخلي عنها' }).click();
+  await expect(line).toHaveCount(0);
+
+  await page.goto(`/backoffice/fr/admin/audit?area=catalog&target=${failed}`);
+  await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveText(['Message en échec abandonné', 'Nouvel échec d’un message']);
+  await expectAccessible(page);
+  await page.goto(`/backoffice/ar/admin/audit?area=identity&target=${id}`);
+  await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveText(['رفع حظر حساب', 'حظر حساب']);
+  await expect(page.getByText('Insultes répétées')).toBeVisible();
+  await expectAccessible(page);
+  await page.getByLabel('الإجراء').selectOption('USER_BLOCKED');
+  await page.getByRole('button', { name: 'عرض' }).click();
+  await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveText(['حظر حساب']);
+});

@@ -36,7 +36,7 @@
 | 404 | Resource not found (or not visible to the caller) |
 | 409 | Conflict: capacity unavailable, illegal state transition, duplicate idempotency key |
 | 422 | Semantically invalid but well-formed request |
-| 503 | Payment provider, file storage or image service unavailable |
+| 503 | Payment provider, login server, file storage or image service unavailable |
 | 500 | Unexpected server error |
 
 ## catalog-service (port 8082)
@@ -79,6 +79,25 @@
 | POST | `/{id}/reject` | `{ version, reason }`. The provider reads the reason. |
 | POST | `/{id}/suspend` | `{ reason }`. Hides the activity. |
 | POST | `/{id}/reinstate` | End the suspension. |
+
+### Categories and destinations: `/api/v1/admin` (role `ADMIN`)
+
+| Method | Path | Description |
+| --- | --- | --- |
+| GET | `/categories`, `/destinations` | All of them, also the hidden ones, with the number of published activities. |
+| POST | `/categories`, `/destinations` | `{ code, content }` or `{ slug, content }`. `201`. `ADDRESS_TAKEN` when it exists. |
+| PUT | `/categories/{id}`, `/destinations/{id}` | `{ version, content }`: names, summaries, position, order, `active`. |
+
+## Every service: `/api/v1/admin` (role `ADMIN`)
+
+`<service>` is for example `catalog-service`.
+
+| Method | Path | Description |
+| --- | --- | --- |
+| GET | `/audit-log/<service>` | Newest first. Query: `actor`, `action`, `target`, `from`, `to` (days in Tunisia, both included). |
+| GET | `/failed-events/<service>` | Events this service could not handle, oldest first. |
+| POST | `/failed-events/<service>/{id}/retry` | Handle it again, here only. `204`, or `EVENT_FAILED_AGAIN`. |
+| POST | `/failed-events/<service>/{id}/give-up` | `{ reason }`. `204`. |
 
 ## gateway (port 8080)
 
@@ -161,6 +180,11 @@
 | POST | `/api/v1/admin/provider-applications/{id}/request-changes` | MODERATOR, ADMIN | Send back, body `{ "version": 3, "reason": "..." }`. |
 | POST | `/api/v1/admin/providers/{id}/suspend` | MODERATOR, ADMIN | Suspend, body `{ "reason": "..." }`. |
 | POST | `/api/v1/admin/providers/{id}/reactivate` | MODERATOR, ADMIN | End a suspension. |
+| POST | `/api/v1/admin/users/find` | ADMIN | `{ email }`, the whole address. Answers `{ id }`. |
+| GET | `/api/v1/admin/users/{id}` | ADMIN | Address, roles, whether it is blocked, and its provider. |
+| POST | `/api/v1/admin/users/{id}/block`, `/unblock` | ADMIN | `{ reason }`. `changing` is true until Keycloak follows. |
+
+Codes: `STAFF_ACCOUNT` (also for oneself), `ACCOUNT_STATE_CONFLICT`, `LOGIN_SERVER_UNAVAILABLE` (503).
 
 `version` is the one from the application that was read. If it changed since, the answer is `409 CONCURRENT_MODIFICATION`.
 
@@ -220,6 +244,8 @@ An activity of catalog-service, in the search and on its page, has `rating: { av
 | GET | `/api/v1/notifications/unread-count?audience=` | authenticated | `{unread}`. |
 | GET | `/api/v1/notifications/{id}` | owner | One notification. |
 | POST | `/api/v1/notifications/{id}/read` | owner | Mark as read. |
+| GET | `/api/v1/admin/failed-emails` | ADMIN | Emails that did not leave, without their text. |
+| POST | `/api/v1/admin/failed-emails/{id}/send-again` | ADMIN | `EMAIL_NOT_FAILED`, `EMAIL_TOO_OLD`. |
 
 ## Booking request example
 

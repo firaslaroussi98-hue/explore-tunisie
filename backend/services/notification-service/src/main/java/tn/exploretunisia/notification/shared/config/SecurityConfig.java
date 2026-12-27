@@ -11,6 +11,7 @@ public class SecurityConfig {
     @Bean
     EndpointRules endpointRules() {
         return requests -> requests
-                .requestMatchers("/api/v1/notifications", "/api/v1/notifications/**").authenticated();
+                .requestMatchers("/api/v1/notifications", "/api/v1/notifications/**").authenticated()
+                .requestMatchers("/api/v1/admin/failed-emails", "/api/v1/admin/failed-emails/*/send-again").hasRole("ADMIN");
     }
 }

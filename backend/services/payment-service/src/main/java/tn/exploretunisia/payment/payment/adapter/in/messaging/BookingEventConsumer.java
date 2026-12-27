@@ -11,7 +11,7 @@ import tools.jackson.databind.json.JsonMapper;
 import java.time.Instant;
 import java.util.UUID;
 
-/** A booking's events arrive in order on one topic. An unreadable one fails, so it ends in the dead-letter topic. */
+/** A booking's events arrive in order on one topic. An unreadable one fails, so it ends in the list of failed events. */
 @Component
 public class BookingEventConsumer {
 

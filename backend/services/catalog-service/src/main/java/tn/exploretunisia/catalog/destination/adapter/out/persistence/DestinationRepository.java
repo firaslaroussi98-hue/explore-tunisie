@@ -9,7 +9,11 @@ import java.util.UUID;
 
 public interface DestinationRepository extends JpaRepository<Destination, UUID> {
 
-    List<Destination> findByActiveTrueOrderByNameEnAsc();
+    List<Destination> findByActiveTrueOrderBySortOrderAscNameEnAsc();
+
+    List<Destination> findAllByOrderBySortOrderAscNameEnAsc();
+
+    boolean existsBySlug(String slug);
 
     Optional<Destination> findBySlug(String slug);
 }

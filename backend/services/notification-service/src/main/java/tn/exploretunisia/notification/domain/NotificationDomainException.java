@@ -11,6 +11,10 @@ public class NotificationDomainException extends DomainException {
         super("NOTIFICATION_RULE_VIOLATION", message);
     }
 
+    public NotificationDomainException(String code, String message) {
+        super(code, message);
+    }
+
     public NotificationDomainException(String message, Throwable cause) {
         super("NOTIFICATION_RULE_VIOLATION", message, cause);
     }

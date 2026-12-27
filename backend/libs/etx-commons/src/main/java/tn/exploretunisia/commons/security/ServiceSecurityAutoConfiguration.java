@@ -39,6 +39,8 @@ public class ServiceSecurityAutoConfiguration {
                     requests.requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/**",
                             "/actuator/info", "/v3/api-docs", "/v3/api-docs/**", "/swagger-ui/**",
                             "/swagger-ui.html").permitAll();
+                    // The pages that every service has for the administrators, see AuditLogController and FailedEventController.
+                    requests.requestMatchers("/api/v1/admin/audit-log/**", "/api/v1/admin/failed-events/**").hasRole("ADMIN");
                     rules.apply(requests);
                     requests.anyRequest().denyAll();
                 })

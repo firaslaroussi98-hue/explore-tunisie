@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -63,6 +64,28 @@ class NotificationTest {
         assertThatThrownBy(() -> skipped.claim(Duration.ofMinutes(5), NOW)).isInstanceOf(NotificationDomainException.class);
         assertThat(skipped.getStatus()).isEqualTo(NotificationStatus.SKIPPED);
         assertThat(skipped.getSentAt()).isNull();
+    }
+
+    @Test
+    void aFailedEmailIsSentAgainUnlessItsOutingHasStarted() {
+        Notification email = email();
+        assertThatThrownBy(() -> email.sendAgain(Duration.ofHours(48), NOW)).as("still waiting").isInstanceOf(NotificationDomainException.class);
+        email.giveUp("no address", NOW);
+        Instant later = NOW.plus(Duration.ofDays(10));
+        email.sendAgain(Duration.ofHours(48), later);
+        assertThat(email.isPending()).isTrue();
+        assertThat(email.getSendUntil()).isEqualTo(later.plus(Duration.ofHours(48)));
+
+        Instant start = NOW.plus(Duration.ofHours(20));
+        for (NotificationType type : List.of(NotificationType.BOOKING_REMINDER, NotificationType.BOOKING_CONFIRMED,
+                NotificationType.PROVIDER_BOOKING_CONFIRMED)) {
+            Notification announcement = Notification.email(UUID.randomUUID(), type, "fr",
+                    new NotificationDetails(UUID.randomUUID(), null, null, "Kayak", start, 2, null, null, null), start, NOW);
+            announcement.giveUp("no address", NOW);
+            assertThatThrownBy(() -> announcement.sendAgain(Duration.ofHours(48), start)).isInstanceOf(NotificationDomainException.class);
+            announcement.sendAgain(Duration.ofHours(48), start.minusSeconds(60));
+            assertThat(announcement.getSendUntil()).isEqualTo(start);
+        }
     }
 
     private static Notification email() {

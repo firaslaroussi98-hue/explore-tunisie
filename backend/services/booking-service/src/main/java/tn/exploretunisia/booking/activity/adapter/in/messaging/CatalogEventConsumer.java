@@ -22,7 +22,7 @@ public class CatalogEventConsumer {
         this.json = json;
     }
 
-    /** An unreadable event fails, so it ends in the dead-letter topic instead of being lost. */
+    /** An unreadable event fails, so it ends in the list of failed events instead of being lost. */
     @KafkaListener(topics = "catalog.activity.v1")
     public void onActivityChanged(String message) {
         EventEnvelope<Activity> event = json.readValue(message, new TypeReference<>() {

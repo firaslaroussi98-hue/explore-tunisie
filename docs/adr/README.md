@@ -29,6 +29,7 @@ the decision, and its consequences.
 | [0022](0022-cancellation-and-earnings.md) | A cancellation gives back what was agreed, once, and the rest is shared with the provider | Accepted |
 | [0023](0023-notifications.md) | An email waits until it can be sent, and the address of a person stays in Keycloak | Accepted |
 | [0024](0024-reviews.md) | Only somebody who came can review, once, without a name, and staff read it first | Accepted |
+| [0025](0025-pages-for-administrators.md) | Failed events wait in the service that could not handle them, and administrators run the site without the database | Accepted |
 
 ## Adding an ADR
 

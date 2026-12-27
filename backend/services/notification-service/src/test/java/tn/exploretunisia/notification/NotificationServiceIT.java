@@ -12,13 +12,17 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
+import tn.exploretunisia.commons.audit.AuditRecorder;
+import tn.exploretunisia.commons.kafka.FailedEvents;
 import tn.exploretunisia.notification.application.BookingReminders;
 import tn.exploretunisia.notification.application.Email;
 import tn.exploretunisia.notification.application.EmailDelivery;
@@ -30,6 +34,8 @@ import tn.exploretunisia.notification.application.RecipientContacts.Contact;
 import tn.exploretunisia.notification.domain.Audience;
 import tn.exploretunisia.notification.domain.Notification;
 import tn.exploretunisia.notification.domain.NotificationType;
+import tn.exploretunisia.testsupport.AuditLogContract;
+import tn.exploretunisia.testsupport.FailedEventsContract;
 import tn.exploretunisia.testsupport.TestInfrastructure;
 
 import java.time.Duration;
@@ -59,7 +65,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ActiveProfiles("test")
 @Tag("integration")
 @ExtendWith(OutputCaptureExtension.class)
-class NotificationServiceIT {
+class NotificationServiceIT implements AuditLogContract, FailedEventsContract {
 
     private record Sent(String to, Email email) {
     }
@@ -82,6 +88,12 @@ class NotificationServiceIT {
     private JdbcClient jdbc;
     @Autowired
     private MockMvc mvc;
+    @Autowired
+    private AuditRecorder audit;
+    @Autowired
+    private FailedEvents failedEvents;
+    @Autowired
+    private PlatformTransactionManager transactions;
     @MockitoBean
     private EmailSender mailServer;
     @MockitoBean
@@ -141,7 +153,7 @@ class NotificationServiceIT {
 
         mailServerIsDown = false;
         delivery.sendWaiting(); // the first one waits a minute, the other was not tried
-        jdbc.sql("UPDATE notification SET next_retry_at = now() WHERE status = 'RETRYING'").update();
+        jdbc.sql("UPDATE notification SET next_retry_at = now() - interval '1 minute' WHERE status = 'RETRYING'").update();
         delivery.sendWaiting();
         assertThat(sent).hasSize(2);
         assertThat(emailStatus(traveler)).containsExactly("SENT");
@@ -212,7 +224,7 @@ class NotificationServiceIT {
         awaitMessages(traveler, Audience.TRAVELER, NotificationType.BOOKING_CONFIRMED, NotificationType.BOOKING_CANCELLED);
 
         mailServerIsDown = false;
-        jdbc.sql("UPDATE notification SET next_retry_at = now() WHERE status = 'RETRYING'").update();
+        jdbc.sql("UPDATE notification SET next_retry_at = now() - interval '1 minute' WHERE status = 'RETRYING'").update();
         delivery.sendWaiting();
         assertThat(sent).extracting(one -> one.email().subject()).hasSize(2)
                 .noneMatch(subject -> subject.contains("مؤكد") || subject.contains("Nouvelle"));
@@ -315,12 +327,55 @@ class NotificationServiceIT {
         mvc.perform(get("/api/v1/notifications/" + email).with(as(traveler))).andExpect(status().isNotFound());
     }
 
+    @Test
+    void anAdministratorSendsAFailedEmailAgain() throws Exception {
+        when(contacts.find(any())).thenReturn(Optional.empty());
+        send(booking("booking.confirmed.v1", 2, "CONFIRMED", ""));
+        awaitMessages(traveler, Audience.TRAVELER, NotificationType.BOOKING_CONFIRMED);
+        delivery.sendWaiting();
+        String failed = jdbc.sql("SELECT id FROM notification WHERE recipient_id = ? AND channel = 'EMAIL'").param(traveler)
+                .query(UUID.class).single().toString();
+        String path = "/api/v1/admin/failed-emails";
+        RequestPostProcessor admin = jwt().jwt(token -> token.subject(UUID.randomUUID().toString()))
+                .authorities(new SimpleGrantedAuthority("ROLE_ADMIN"));
+
+        mvc.perform(get(path)).andExpect(status().isUnauthorized());
+        mvc.perform(get(path).with(as(traveler))).andExpect(status().isForbidden());
+        mvc.perform(post(path + "/" + failed + "/send-again").with(as(traveler))).andExpect(status().isForbidden());
+        String list = mvc.perform(get(path + "?size=100").with(admin)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[?(@.id == '" + failed + "')].reason").value("The account has no verified address"))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(list).doesNotContain("@example.test", "Kayak");
+
+        when(contacts.find(any())).thenAnswer(call -> Optional.of(new Contact(call.getArgument(0) + "@example.test", null)));
+        mvc.perform(post(path + "/" + failed + "/send-again").with(admin)).andExpect(status().isNoContent());
+        mvc.perform(post(path + "/" + failed + "/send-again").with(admin)).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("EMAIL_NOT_FAILED"));
+        delivery.sendWaiting();
+        assertThat(sent).extracting(Sent::to).containsExactly(traveler + "@example.test");
+        assertThat(jdbc.sql("SELECT action FROM audit_log WHERE target_id = ?").param(failed).query(String.class).list())
+                .containsExactly("EMAIL_SENT_AGAIN");
+        String shown = jdbc.sql("SELECT id FROM notification WHERE recipient_id = ? AND channel = 'IN_APP'").param(traveler)
+                .query(UUID.class).single().toString();
+        mvc.perform(post(path + "/" + shown + "/send-again").with(admin)).andExpect(status().isNotFound());
+    }
+
+    @Override
+    public Tools auditTools() {
+        return new Tools(audit, jdbc, transactions);
+    }
+
+    @Override
+    public FailedEventTools failedEventTools() {
+        return new FailedEventTools(failedEvents, jdbc, "booking.booking.v1");
+    }
+
     private static RequestPostProcessor as(UUID user) {
         return jwt().jwt(token -> token.subject(user.toString()));
     }
 
     private void aDayBeforeTheStart() {
-        jdbc.sql("UPDATE booking_copy SET remind_at = now() WHERE booking_id = ? AND remind_at IS NOT NULL").param(booking).update();
+        jdbc.sql("UPDATE booking_copy SET remind_at = now() - interval '1 minute' WHERE booking_id = ? AND remind_at IS NOT NULL").param(booking).update();
     }
 
     private void awaitMessages(UUID user, Audience audience, NotificationType... expected) {

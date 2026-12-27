@@ -21,7 +21,7 @@ public class ProviderEventConsumer {
         this.json = json;
     }
 
-    /** An unreadable event fails, so it ends in the dead-letter topic instead of being lost. */
+    /** An unreadable event fails, so it ends in the list of failed events instead of being lost. */
     @KafkaListener(topics = "identity.provider.v1")
     public void onProviderChanged(String message) {
         EventEnvelope<Payload> event = json.readValue(message, new TypeReference<>() {

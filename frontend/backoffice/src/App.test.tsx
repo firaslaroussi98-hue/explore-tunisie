@@ -372,3 +372,87 @@ it('shows a provider what happened, and counts it as read once opened', async ()
   fireEvent.click(link);
   await waitFor(() => expect(requests).toContain('POST /notifications/n1/read'));
 });
+
+const nobody = { items: [], page: 0, totalPages: 0, totalElements: 0 };
+
+it.each(['admin/users', 'admin/categories', 'admin/destinations', 'admin/failures', 'admin/audit'])('shows %s to administrators only', async (page) => {
+  open(`/en/${page}`, ['MODERATOR', 'FINANCE', 'SUPPORT']);
+  expect(await screen.findByText('Your account has no access to this page.')).toBeVisible();
+  expect(requests.filter((request) => request.includes('/admin/'))).toEqual([]);
+});
+
+it('asks only the chosen part of the site for its log', async () => {
+  open('/en/admin/audit?area=payment', ['ADMIN'], {
+    'GET /admin/audit-log/payment-service': { ...nobody, items: [
+      { id: 'e1', occurredAt: '2027-01-05T10:00:00Z', actorId: 'u1', action: 'PAYOUT_RECORDED', targetType: 'Payout', targetId: 'x1', detail: 'TR-9' },
+      { id: 'e2', occurredAt: '2027-01-05T09:00:00Z', action: 'NEW_ACTION', targetType: 'User', targetId: 'u2' },
+    ] },
+  });
+  expect(await screen.findByRole('heading', { name: 'Transfer recorded' })).toBeVisible();
+  expect(screen.getByRole('heading', { name: 'NEW_ACTION' })).toBeVisible();
+  expect(screen.getByRole('link', { name: 'u2' })).toHaveAttribute('href', '/en/admin/users?id=u2');
+  expect(requests.filter((request) => request.includes('audit-log'))).toEqual(['GET /admin/audit-log/payment-service']);
+});
+
+it('has a failed message handled again by its own service only', async () => {
+  const path = '/admin/failed-events/catalog-service';
+  open('/en/admin/failures?area=catalog', ['ADMIN'], {
+    [`GET ${path}`]: { ...nobody, totalElements: 1, items: [
+      { id: 'f1', topic: 'identity.provider.v1', payload: '{}', error: 'Broken', attempts: 1, failedAt: '2027-01-05T10:00:00Z' }] },
+    [`POST ${path}/f1/retry`]: {},
+  });
+  expect(await screen.findByRole('link', { name: 'Activities (1)' })).toHaveAttribute('aria-current', 'true');
+  fireEvent.click(screen.getAllByRole('button', { name: 'Handle again', hidden: true }).at(-1)!);
+  await waitFor(() => expect(requests.filter((request) => request.startsWith('POST'))).toEqual([`POST ${path}/f1/retry`]));
+});
+
+it('saves a category with the version that was opened, even when the list loads again', async () => {
+  const category = { id: 'c1', code: 'sea', nameFr: 'Mer', nameAr: 'بحر', nameEn: 'Sea', sortOrder: 10, active: true, publishedActivities: 2, version: 3 };
+  const answers: Record<string, unknown> = { 'GET /admin/categories': [category], 'PUT /admin/categories/c1': {} };
+  const queries = open('/en/admin/categories', ['ADMIN'], answers);
+  fireEvent.click(await screen.findByRole('button', { name: 'Change Sea' }));
+  answers['GET /admin/categories'] = [{ ...category, nameEn: 'Ocean', version: 4 }];
+  await queries.invalidateQueries();
+  fireEvent.click(screen.getByLabelText('Shown on the site'));
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  expect(await screen.findByText('Saved.')).toBeVisible();
+  expect(JSON.parse(String(bodies[0]))).toEqual({ version: 3, content: { nameFr: 'Mer', nameAr: 'بحر', nameEn: 'Sea', sortOrder: 10, active: false } });
+});
+
+const account = { id: '11111111-1111-4111-8111-111111111111', email: 'a@example.test', emailVerified: true, roles: ['TRAVELER'], staff: false, blocked: false, changing: false };
+
+it('finds an account by its address without putting it into the address of a page', async () => {
+  open('/en/admin/users', ['ADMIN'], {
+    'POST /admin/users/find': { id: account.id }, [`GET /admin/users/${account.id}`]: account,
+    [`POST /admin/users/${account.id}/block`]: { ...account, blocked: true, changing: true },
+  });
+  fireEvent.change(await screen.findByLabelText('Email or account number'), { target: { value: ' a@example.test ' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Find' }));
+  expect(await screen.findByRole('heading', { name: /a@example.test/ })).toHaveTextContent('Active');
+  expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).includes('example.test'))).toBe(false);
+  fireEvent.change(screen.getByLabelText(/^Reason/), { target: { value: 'Insults' } });
+  fireEvent.click(screen.getAllByRole('button', { name: 'Block the account', hidden: true }).at(-1)!);
+  expect(await screen.findByText(/applying the decision/)).toBeVisible();
+  expect(screen.getByRole('heading', { name: /a@example.test/ })).toHaveTextContent('Blocked');
+  expect(bodies.at(-1)).toBe('{"reason":"Insults"}');
+});
+
+it('offers no block for the team', async () => {
+  open(`/en/admin/users?id=${account.id}`, ['ADMIN'], { [`GET /admin/users/${account.id}`]: { ...account, roles: ['FINANCE'], staff: true } });
+  expect(await screen.findByText(/managed only in the login server/)).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'Block the account' })).toBeNull();
+});
+
+it('says that a category was hidden, instead of showing another one as chosen', async () => {
+  open('/en/activities/k1', ['PROVIDER'], { ...choices, 'GET /provider/activities/k1': { ...activity, live: { ...content, categoryId: 'gone' } } });
+  const field = await screen.findByLabelText('Category');
+  await waitFor(() => expect(field).toHaveDisplayValue('Current choice, hidden by the administration'));
+  fireEvent.change(field, { target: { value: 'c1' } });
+  expect(field).toHaveDisplayValue('Sea');
+});
+
+it('tells staff that the category of an activity is hidden', async () => {
+  open('/en/staff/activities/k1', ['MODERATOR'], { ...choices, 'GET /admin/activities/k1': {
+    ...activity, status: 'PENDING_REVIEW', live: undefined, open: { status: 'PENDING_REVIEW', content: { ...content, categoryId: 'gone' } } } });
+  expect(await screen.findByText('Current choice, hidden by the administration')).toBeVisible();
+});

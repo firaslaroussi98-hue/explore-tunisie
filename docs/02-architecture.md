@@ -74,7 +74,7 @@ See [03-service-map.md](03-service-map.md).
 | Oversell under concurrency | Atomic conditional SQL update + DB row locks (ADR-0006) |
 | Duplicate booking requests | Required `Idempotency-Key` header + unique constraint |
 | Expired payment holds | Booking expiry job releases capacity, one booking per transaction, session locked first; payment job ends the payment and keeps asking about open attempts; both are idempotent |
-| Poison messages | Bounded retries + `<topic>.DLT` dead-letter topics |
+| Poison messages | Bounded retries, then the table `failed_event` of the service, with a page to handle them again (ADR-0025) |
 | Tracing across services | Correlation ID (MDC) propagated via `X-Correlation-Id` |
 | Slow dependency | Explicit connect/read timeouts, no DB transaction held during external call |
 

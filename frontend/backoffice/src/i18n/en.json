@@ -22,7 +22,12 @@
     "support/bookings": "Booking support",
     "notifications": "Notifications",
     "unread": "Notifications ({{unread}})",
-    "reviews": "My reviews"
+    "reviews": "My reviews",
+    "admin/users": "Accounts",
+    "admin/categories": "Categories",
+    "admin/destinations": "Destinations",
+    "admin/failures": "Failed messages",
+    "admin/audit": "Audit log"
   },
   "common": {
     "loading": "Loading…",
@@ -205,6 +210,10 @@
       "PENDING": "Being checked",
       "APPROVED": "Published",
       "REJECTED": "Not published"
+    },
+    "account": {
+      "ACTIVE": "Active",
+      "BLOCKED": "Blocked"
     }
   },
   "problem": {
@@ -273,7 +282,16 @@
     "REVIEW_ALREADY_ANSWERED": "You have already answered this review.",
     "REVIEW_OWN_DECISION": "This review is yours or about your activity. Another member of the team must decide.",
     "REVIEW_NOTHING_REPORTED": "A decision was already made.",
-    "REVIEW_STATE_CONFLICT": "The state of this review has changed in the meantime."
+    "REVIEW_STATE_CONFLICT": "The state of this review has changed in the meantime.",
+    "USER_NOT_FOUND": "No account matches.",
+    "STAFF_ACCOUNT": "Accounts of the team are managed only in the login server.",
+    "ACCOUNT_STATE_CONFLICT": "This account is already in this state.",
+    "LOGIN_SERVER_UNAVAILABLE": "The login server does not answer. Try again later.",
+    "EVENT_FAILED_AGAIN": "The message failed once more. Read the new error.",
+    "EVENT_ALREADY_CLOSED": "A decision about this message was already made.",
+    "EMAIL_NOT_FAILED": "This email is no longer in the failed state.",
+    "EMAIL_TOO_OLD": "This email is no longer useful: the outing is over.",
+    "ADDRESS_TAKEN": "This page address is already used."
   },
   "activity": {
     "new": "New activity",
@@ -373,7 +391,8 @@
     "positionHint": "Click the chart where you meet, or type the position in degrees. Optional.",
     "positionHintNoChart": "Type the position in degrees. Optional.",
     "positionOutside": "This position is outside the chart of the destination.",
-    "positionRemove": "Remove the position"
+    "positionRemove": "Remove the position",
+    "hiddenChoice": "Current choice, hidden by the administration"
   },
   "sessions": {
     "new": "Open dates",
@@ -511,5 +530,132 @@
     "REPLY": "Report this answer",
     "reason": "Explain the problem to our team",
     "sent": "Thank you. Our team will check it."
+  },
+  "areas": {
+    "label": "Part of the site",
+    "emails": "Emails",
+    "identity": "Accounts and providers",
+    "catalog": "Activities",
+    "booking": "Bookings",
+    "payment": "Payments",
+    "review": "Reviews",
+    "notification": "Notifications"
+  },
+  "audit": {
+    "hint": "Decisions of the team, newest first. Nobody can change them here.",
+    "actionLabel": "Action",
+    "all": "All",
+    "actor": "Done by (account number)",
+    "target": "About (number)",
+    "from": "From",
+    "to": "To",
+    "show": "Show",
+    "system": "the system",
+    "empty": "No decision matches.",
+    "action": {
+      "PROVIDER_APPLICATION_APPROVED": "Provider application approved",
+      "PROVIDER_APPLICATION_REJECTED": "Provider application rejected",
+      "PROVIDER_APPLICATION_CHANGES_REQUESTED": "Changes requested from a provider",
+      "PROVIDER_DOCUMENT_OPENED": "Document opened",
+      "PROVIDER_SUSPENDED": "Provider suspended",
+      "PROVIDER_REACTIVATED": "Suspension of a provider ended",
+      "USER_BLOCKED": "Account blocked",
+      "USER_UNBLOCKED": "Account unblocked",
+      "ACTIVITY_APPROVED": "Activity approved",
+      "ACTIVITY_REJECTED": "Activity rejected",
+      "ACTIVITY_SUSPENDED": "Activity suspended",
+      "ACTIVITY_REINSTATED": "Suspension of an activity ended",
+      "CATEGORY_CREATED": "Category added",
+      "CATEGORY_CHANGED": "Category changed",
+      "DESTINATION_CREATED": "Destination added",
+      "DESTINATION_CHANGED": "Destination changed",
+      "BOOKING_CANCELLED": "Booking cancelled",
+      "SESSION_CANCELLED": "Date cancelled",
+      "PAYMENT_CHECKED": "Payment checked",
+      "PAYMENT_ATTEMPT_CLOSED": "Payment closed without money",
+      "REFUND_SENT_AGAIN": "Refund sent again",
+      "REFUND_COMPLETED_BY_HAND": "Refund completed by hand",
+      "PAYOUT_RECORDED": "Transfer recorded",
+      "PAYOUT_REVERSED": "Transfer taken back",
+      "REVIEW_APPROVED": "Review published",
+      "REVIEW_REJECTED": "Review rejected",
+      "REVIEW_REMOVED": "Review removed",
+      "REVIEW_REPORTS_KEPT": "Reported review kept",
+      "REVIEW_REPLY_APPROVED": "Answer published",
+      "REVIEW_REPLY_REJECTED": "Answer rejected",
+      "REVIEW_REPLY_REMOVED": "Answer removed",
+      "REVIEW_REPLY_REPORTS_KEPT": "Reported answer kept",
+      "EMAIL_SENT_AGAIN": "Email sent again",
+      "FAILED_EVENT_HANDLED": "Failed message handled",
+      "FAILED_EVENT_FAILED_AGAIN": "Message failed again",
+      "FAILED_EVENT_GIVEN_UP": "Failed message given up"
+    }
+  },
+  "failures": {
+    "hint": "The system has already tried several times. Fix the cause first, then try again.",
+    "noEmails": "No failed email.",
+    "noEvents": "No failed message.",
+    "attempts": "Attempts: {{number}}",
+    "recipient": "Recipient",
+    "sendAgain": "Send again",
+    "content": "Content of the message",
+    "retry": "Handle again",
+    "retryHint": "Only this part of the site handles the message again. The others do not receive it.",
+    "giveUp": "Give up",
+    "giveUpWarning": "The message will never be handled: what it announced stays missing in this part of the site. This cannot be undone."
+  },
+  "managed": {
+    "hint": {
+      "categories": "Nothing is deleted: a category that is no longer needed is hidden.",
+      "destinations": "Nothing is deleted: a destination that is no longer needed is hidden. The developer adds the photos and the chart of a new destination; without them its page is plainer."
+    },
+    "add": {
+      "categories": "Add a category",
+      "destinations": "Add a destination"
+    },
+    "hidden": "Hidden",
+    "change": "Change",
+    "activities": "Published activities: {{number}}",
+    "address": "Address of the page",
+    "addressHint": "Small letters without accents, digits and hyphens, for example cap-bon. It cannot be changed later.",
+    "name": "Name",
+    "summary": "Summary",
+    "region": "Region",
+    "order": "Order: the smallest number comes first",
+    "active": "Shown on the site",
+    "activeHint": {
+      "categories": "A hidden category can no longer be chosen. Its activities stay published.",
+      "destinations": "A hidden destination has no page and can no longer be chosen. Its activities stay published."
+    }
+  },
+  "users": {
+    "who": "Email or account number",
+    "hint": "The whole address. There is no search by name, to protect people.",
+    "numberHint": "The whole number of an account",
+    "number": "Account number",
+    "emailVerified": "Email confirmed",
+    "created": "Created on",
+    "roles": "Roles",
+    "provider": "Provider",
+    "role": {
+      "TRAVELER": "Traveler",
+      "PROVIDER": "Provider",
+      "MODERATOR": "Moderation",
+      "SUPPORT": "Support",
+      "FINANCE": "Finance",
+      "ADMIN": "Administration"
+    },
+    "providerStatus": {
+      "APPLICANT": "applicant",
+      "ACTIVE": "active",
+      "SUSPENDED": "suspended"
+    },
+    "staff": "An account of the team: it is managed only in the login server.",
+    "block": "Block the account",
+    "unblock": "Unblock the account",
+    "reason": "Reason, without personal data. Kept in the internal log.",
+    "blockWarning": "The person is signed out within five minutes and cannot sign in. Their bookings stay. A provider is not suspended: do that separately.",
+    "changing": "The login server is applying the decision…",
+    "decisions": "Decisions about this account"
   }
 }

@@ -80,6 +80,18 @@ public abstract class EndpointRulesContract {
         assertThat(allowed(new Endpoint("GET", "/api/v1/not-declared"))).isFalse();
     }
 
+    @Test
+    void onlyAdministratorsReadTheAuditLogAndTheFailedEvents() {
+        for (Endpoint endpoint : List.of(new Endpoint("GET", "/api/v1/admin/audit-log/some-service"),
+                new Endpoint("GET", "/api/v1/admin/failed-events/some-service"),
+                new Endpoint("POST", "/api/v1/admin/failed-events/some-service/x/retry"),
+                new Endpoint("POST", "/api/v1/admin/failed-events/some-service/x/give-up"))) {
+            assertThat(allowed("ADMIN", endpoint.method(), endpoint.path())).as(endpoint.path()).isTrue();
+            assertThat(List.of("MODERATOR", "SUPPORT", "FINANCE", "PROVIDER", "TRAVELER", "SERVICE", "CONTACT_READER"))
+                    .as(endpoint.path()).noneMatch(role -> allowed(role, endpoint.method(), endpoint.path()));
+        }
+    }
+
     /** For the tests of a service: may somebody with only this role call the endpoint? */
     protected boolean allowed(String role, String method, String path) {
         return allowed(new Endpoint(method, path), new TestingAuthenticationToken("user", "n/a", "ROLE_" + role));
