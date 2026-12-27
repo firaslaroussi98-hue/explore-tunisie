@@ -11,6 +11,8 @@ RUN --mount=type=cache,target=/root/.m2 \
     && cp services/${MODULE}/target/*-SNAPSHOT.jar /app.jar
 
 FROM eclipse-temurin:25-jre
+# Security fixes that are newer than the base image.
+RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
 RUN useradd -r -u 1001 etx
 WORKDIR /app
 COPY --from=build /app.jar app.jar
