@@ -50,7 +50,9 @@ jobs:
     name: Whole system in Docker
     needs: [backend, frontend]
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
+    env:
+      FORWARD_HEADERS_STRATEGY: framework # as behind the proxy of production; the load tests count on it
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -60,8 +62,23 @@ jobs:
         run: docker compose --profile apps up -d --build --wait --wait-timeout 600
       - run: npm ci && npx playwright install --with-deps chromium && npm run e2e
         working-directory: frontend
+      # See load/README.md. Slower than a real server, so fewer pages a second than the test normally asks for.
+      - name: Many people at once
+        if: ${{ !cancelled() }}
+        run: |
+          (cd frontend && npx playwright test -c playwright.load.config.ts)
+          k6() { docker run --rm --network host -v "$PWD/load:/load" -e SITE=http://localhost:8080 grafana/k6:2.4.0 run --quiet "$@"; }
+          k6 /load/booking-race.js
+          k6 -e RATE=20 /load/visit.js
+          k6 /load/stress.js
+      - name: Each part of the system stops in turn
+        if: ${{ !cancelled() }}
+        run: |
+          (cd frontend && LOAD_PLACES=100 npx playwright test -c playwright.load.config.ts)
+          node load/failures.mjs
       # Our own images: the system files below our code. The reports show the images of others too, which only they can repair.
       - name: Known vulnerabilities in the images
+        if: ${{ !cancelled() }}
         run: |
           scan() { docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy:/root/.cache "$TRIVY" image --quiet --scanners vuln --ignore-unfixed "$@"; }
           for image in $(docker compose --profile apps config --images | grep -v explore-tunisia-); do scan --severity HIGH,CRITICAL --format table --table-mode summary "$image"; done

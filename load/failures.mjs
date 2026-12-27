@@ -43,7 +43,7 @@ async function soon(what, ask, status = 200) {
   const start = Date.now();
   let answer;
   do {
-    answer = await ask();
+    answer = await ask().catch(() => ({ status: 0 })); // the storage itself may still refuse the file
     if (answer.status === status) break;
     await new Promise((resolve) => setTimeout(resolve, 1000));
   } while (Date.now() - start < 120_000);

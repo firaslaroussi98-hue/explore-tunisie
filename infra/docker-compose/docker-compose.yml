@@ -311,6 +311,7 @@ services:
     environment:
       SERVER_PORT: 8080
       VALKEY_HOST: valkey
+      FORWARD_HEADERS_STRATEGY: ${FORWARD_HEADERS_STRATEGY:-none}
       STORAGE_PUBLIC_ENDPOINT: http://localhost:${STORAGE_PORT:-8333}
       KEYCLOAK_PUBLIC_URL: http://localhost:${KEYCLOAK_PORT:-8081}
       KEYCLOAK_INTERNAL_URL: http://keycloak:8080
