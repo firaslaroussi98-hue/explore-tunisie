@@ -22,7 +22,7 @@ describe('calls of the server for a visitor', () => {
     }));
     const page = (visitor?: string) => onBehalfOf(new Request('http://x/fr', { headers: visitor ? { 'X-Etx-Visitor': visitor } : {} }), async () => {
       await new Promise((done) => setTimeout(done, 5));
-      await api('/activities');
+      await api('/activities/1/schedules'); // never shared between visitors
     });
     await Promise.all([page('a.1'), page('b.2'), page()]);
     expect(seen.sort()).toEqual(['a.1', 'b.2', undefined]);
