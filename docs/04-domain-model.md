@@ -20,7 +20,8 @@ Category 1───* Activity *───1 Destination
   See [ADR-0016](adr/0016-activity-versions.md).
 - **ActivityPhoto**: status, storage keys, MIME type, size. The first photo of a version is its cover.
 - **Category**: code (unique), localized names (EN/FR/AR), sortOrder, active. Reference data.
-- **Destination**: slug (unique), localized names and summaries, countryCode, region, lat/lng, active.
+- **Destination**: slug (unique), localized names and summaries, countryCode, region, lat/lng, sortOrder, active. Administrators change
+  both; the code and the slug never change.
 - **ActivityStatusHistory**: action, from/to status, changedBy, reason, changedAt.
 
 ## booking-service (`booking_db`)
@@ -57,6 +58,7 @@ ActivityCopy, ProviderCopy (from events)
   which uses a stronger conditional update).
 - Every mutable aggregate change is recorded with an audit/history row and, where relevant,
   an outbox event.
+- Every service has `audit_log` (what staff decided) and `failed_event` (events it could not handle).
 
 ## identity-service (`identity_db`) - implemented
 
@@ -65,6 +67,7 @@ ActivityCopy, ProviderCopy (from events)
   (`APPLICANT`, `ACTIVE`, `SUSPENDED`).
 - `ProviderApplication`: status, sea activities or not, reason of the decision. One open per provider.
 - `ProviderDocument`: type, status, storage keys, MIME type, size. The file is in the private storage.
+- `AccountBlock`: the last decision about an account that was ever blocked, and whether Keycloak follows it yet.
 - `OutboxEvent`: transactional outbox.
 
 ## payment-service (`payment_db`) - implemented

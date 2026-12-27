@@ -6,7 +6,7 @@
 | --- | --- | --- | --- | --- |
 | catalog-service **impl** | Activities, categories, destinations, versions and their approval, photos, public search | `catalog_db` | `catalog.activity.v1` | `identity.provider.v1`, `booking.availability.v1`, `review.review.v1` |
 | booking-service **impl** | Schedules, capacity, bookings, holds, cancellations, completion | `booking_db` | `booking.availability.v1`, `booking.booking.v1` | `catalog.activity.v1`, `identity.provider.v1`, `payment.payment.v1` |
-| identity-service **impl** | Application user profiles, provider applications and their private documents, provider profiles | `identity_db` | `identity.provider.v1` | — |
+| identity-service **impl** | Application user profiles, blocked accounts, provider applications and their private documents, provider profiles | `identity_db` | `identity.provider.v1` | — |
 | payment-service **impl** | Payment attempts, verified webhooks, refunds, reconciliation, what the site owes each provider | `payment_db` | `payment.payment.v1` | `booking.booking.v1`, `identity.provider.v1` |
 | review-service **impl** | Reviews and who may write one, answers, moderation, reports, ratings of providers | `review_db` | `review.review.v1` | `booking.booking.v1` |
 | notification-service **impl** | Emails and in-app notifications with delivery tracking | `notification_db` | — | `booking.booking.v1`, `payment.payment.v1`, `identity.provider.v1`, `catalog.activity.v1`, `review.review.v1` |
@@ -30,7 +30,7 @@ state of their providers, so it can decide alone whether something can be booked
 ## Shared code policy
 
 `backend/libs/etx-commons` holds only small, stable, domain-free primitives: error
-handling, security, the correlation-id filter, `PageResponse`, the `EventEnvelope` and the outbox. No business rules live in shared code, to avoid hidden coupling between
+handling, security, the correlation-id filter, `PageResponse`, the `EventEnvelope`, the outbox, the audit log and the failed events. No business rules live in shared code, to avoid hidden coupling between
 services.
 
 ## Payment ownership

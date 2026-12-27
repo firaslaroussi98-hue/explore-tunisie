@@ -6,7 +6,7 @@ import tn.exploretunisia.notification.application.EventMessages.Fact;
 import tools.jackson.databind.JavaType;
 import tools.jackson.databind.json.JsonMapper;
 
-/** Reads event payloads. An unreadable event throws, so it ends in the dead-letter topic. */
+/** Reads event payloads. An unreadable event throws, so it ends in the list of failed events. */
 @Component
 class EventReader {
 

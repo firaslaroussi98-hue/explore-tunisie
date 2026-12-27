@@ -105,5 +105,5 @@ searching, booking, paying, cancelling, refunds and payouts in a browser, and `r
   - The scheduled outbox publisher reads records and publishes to Kafka with at-least-once guarantee.
 - **Consumer Idempotency**:
   - Verification: Replaying message with same `eventId` yields idempotent result without duplicate state mutations.
-- **Dead Letter Topic (DLT)**:
-  - Verification: Malformed payloads or persistent failures are routed to `<topic>.DLT` after 3 failed retries with exponential backoff.
+- **Failed events**:
+  - Verification: Malformed payloads or persistent failures are saved in the table `failed_event` of the consumer after the last attempt, and can be handled again there.

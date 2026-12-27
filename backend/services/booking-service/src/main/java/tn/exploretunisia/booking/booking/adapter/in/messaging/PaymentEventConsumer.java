@@ -24,7 +24,7 @@ public class PaymentEventConsumer {
         this.json = json;
     }
 
-    /** A payment's events arrive in order on one topic. An unreadable one ends in the dead-letter topic. */
+    /** A payment's events arrive in order on one topic. An unreadable one ends in the list of failed events. */
     @KafkaListener(topics = "payment.payment.v1")
     public void onPaymentChanged(String message) {
         EventEnvelope<PaymentPayload> event = read(message);

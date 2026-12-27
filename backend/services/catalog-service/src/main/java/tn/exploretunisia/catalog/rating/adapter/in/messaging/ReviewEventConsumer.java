@@ -21,7 +21,7 @@ public class ReviewEventConsumer {
         this.json = json;
     }
 
-    /** An unreadable event fails, so it ends in the dead-letter topic instead of being lost. */
+    /** An unreadable event fails, so it ends in the list of failed events instead of being lost. */
     @KafkaListener(topics = "review.review.v1")
     public void onReviewChanged(String message) {
         EventEnvelope<Payload> event = json.readValue(message, new TypeReference<>() {

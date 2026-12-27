@@ -37,6 +37,9 @@ checks are only a first filter.
   opened before that did not ask for the second factor.
 - Every decision is written to the `audit_log` table of the service, in the same transaction, with the
   person from the token. The database refuses to change or delete a row.
+  Only `ADMIN` can read the logs.
+- `ADMIN` can block travelers and providers, never staff or themselves. Open logins end within five minutes. There is no list of accounts and
+  no search by name ([ADR-0025](adr/0025-pages-for-administrators.md)).
 
 `/internal/**` and `/actuator/**` are never reachable through the gateway, except the health check.
 
@@ -72,4 +75,4 @@ or the name of the photographer; the original stays private. See [ADR-0017](adr/
 
 ## Not done yet
 
-A page to read the audit log (milestone 10), a virus scan of uploads and account deletion. See the gaps in [the roadmap](roadmap.md).
+A virus scan of uploads, and account deletion (milestone 10b). See the gaps in [the roadmap](roadmap.md).
