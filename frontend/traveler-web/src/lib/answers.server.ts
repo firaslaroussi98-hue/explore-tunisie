@@ -1,13 +1,13 @@
 import { ApiError, siteServer } from '@shared/api/client';
 
-const keepFor = 5_000;
+const keepFor = 1_000;
 const most = 500;
 /** Never the free places of a date: they change with every booking. */
 const kept = /^\/(categories|destinations|activities|providers)(?!.*\/schedules)/;
 const answers = new Map<string, { until: number; answer: Promise<unknown> }>();
 
 /**
- * Pages show public data only, the same for everybody, so a few seconds are shared: many visitors at once ask the services once.
+ * Pages show public data only, the same for everybody, so for one second they are shared: many visitors at once ask the services once.
  * A failure is never kept. The limit of one visitor (429) is not given to another.
  */
 export function share<T>(path: string, ask: () => Promise<T>, now = Date.now()): Promise<T> {

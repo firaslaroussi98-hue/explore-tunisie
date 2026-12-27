@@ -40,7 +40,7 @@ beyond it, instead of letting everybody wait:
 - the gateway keeps at most 200 connections to each service;
 - the public site prepares at most 30 pages at a time in each of its processes (up to four, one for each processor).
 
-A Java program without memory ends, and Docker starts it again. The server of the public site keeps public answers for five seconds, so a change can appear
+A Java program without memory ends, and Docker starts it again. The server of the public site keeps public answers for one second, so a change can appear
 that much later; never the free places, and never anything of a person.
 
 ## Settings

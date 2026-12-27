@@ -3,13 +3,13 @@ import { ApiError } from '@shared/api/client';
 import { share } from './answers.server';
 
 describe('answers shared between visitors', () => {
-  it('asks once for a few seconds', async () => {
+  it('asks once a second', async () => {
     const ask = vi.fn().mockResolvedValue('list');
     await Promise.all([share('/activities?a', ask, 1_000), share('/activities?a', ask, 1_000)]);
-    expect(await share('/activities?a', ask, 5_999)).toBe('list');
+    expect(await share('/activities?a', ask, 1_999)).toBe('list');
     expect(ask).toHaveBeenCalledTimes(1);
-    await share('/activities?b', ask, 5_999);
-    await share('/activities?a', ask, 6_001);
+    await share('/activities?b', ask, 1_999);
+    await share('/activities?a', ask, 2_001);
     expect(ask).toHaveBeenCalledTimes(3);
   });
 
