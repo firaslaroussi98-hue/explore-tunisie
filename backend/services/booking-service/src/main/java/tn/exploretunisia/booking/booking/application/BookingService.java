@@ -300,7 +300,7 @@ public class BookingService {
             change(booking, SYSTEM, reason, BookingEvents.CONFIRMED, one -> one.confirm(now));
             return;
         }
-        String refund = "payment arrived for a booking that is " + before;
+        String refund = BookingRepository.LATE_PAYMENT + before;
         log.warn("Booking {} is {} but was paid: asking for a refund", bookingId, before);
         change(booking, SYSTEM, refund, BookingEvents.REFUND_REQUIRED, one -> one.touch(now));
     }

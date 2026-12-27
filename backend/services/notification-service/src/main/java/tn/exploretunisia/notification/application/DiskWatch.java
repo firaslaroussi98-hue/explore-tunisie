@@ -43,6 +43,8 @@ public class DiskWatch {
         if (free < warnBelow) {
             log.error("Only {} % of the disk is free", free);
             transaction.executeWithoutResult(status -> alerts.report(StaffProblem.DISK_NEARLY_FULL));
+        } else {
+            alerts.solved(StaffProblem.DISK_NEARLY_FULL);
         }
     }
 }

@@ -37,6 +37,7 @@ import tn.exploretunisia.notification.application.RecipientContacts.Contact;
 import tn.exploretunisia.notification.domain.Audience;
 import tn.exploretunisia.notification.domain.Notification;
 import tn.exploretunisia.notification.domain.NotificationType;
+import tn.exploretunisia.notification.domain.StaffProblem;
 import tn.exploretunisia.testsupport.AuditLogContract;
 import tn.exploretunisia.testsupport.FailedEventsContract;
 import tn.exploretunisia.testsupport.TestInfrastructure;
@@ -478,6 +479,10 @@ class NotificationServiceIT implements AuditLogContract, FailedEventsContract {
         disk.look();
         alerts.tell();
         assertThat(emailStatus(administrator)).hasSize(1);
+
+        assertThat(waiting("DISK_NEARLY_FULL")).isEqualTo(1);
+        alerts.solved(StaffProblem.DISK_NEARLY_FULL);
+        assertThat(waiting("DISK_NEARLY_FULL")).as("no email tomorrow about a disk that was enlarged today").isZero();
     }
 
     private void awaitProblem(String problem, int count) {

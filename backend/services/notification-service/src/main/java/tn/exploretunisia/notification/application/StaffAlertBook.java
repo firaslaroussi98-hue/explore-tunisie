@@ -10,6 +10,9 @@ public interface StaffAlertBook {
 
     void add(StaffProblem problem);
 
+    /** It is over: what was not told yet needs no email any more. */
+    void solved(StaffProblem problem);
+
     /** @param toldBefore the last email about it must be older than this */
     boolean isDue(StaffProblem problem, Instant toldBefore);
 

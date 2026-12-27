@@ -50,6 +50,11 @@ public class StaffAlerts {
         book.add(problem);
     }
 
+    @Transactional
+    public void solved(StaffProblem problem) {
+        book.solved(problem);
+    }
+
     @Scheduled(fixedDelayString = "${etx.notification.staff-interval-ms}", initialDelayString = "${etx.notification.staff-interval-ms}")
     public void tell() {
         for (StaffProblem problem : StaffProblem.values()) {

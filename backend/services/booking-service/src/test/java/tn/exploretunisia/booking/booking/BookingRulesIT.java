@@ -7,6 +7,7 @@ import org.springframework.kafka.core.KafkaTemplate;
 import tn.exploretunisia.booking.BookingIntegrationTest;
 import tn.exploretunisia.booking.BookingSamples;
 import tn.exploretunisia.booking.activity.application.ActivityDirectory;
+import tn.exploretunisia.booking.booking.adapter.out.persistence.BookingRepository;
 import tn.exploretunisia.booking.booking.adapter.in.web.dto.CreateBookingRequest;
 import tn.exploretunisia.booking.booking.adapter.in.web.dto.ProviderBookingResponse;
 import tn.exploretunisia.booking.booking.application.BookingService;
@@ -129,7 +130,7 @@ class BookingRulesIT extends BookingIntegrationTest {
         // Giving up just before the end blocks others as long as letting it run out.
         UUID late = bookings.create(customer, people(session, 1), key()).id();
         jdbc.sql("UPDATE booking SET created_at = created_at - interval '14 minutes' WHERE id = ?").param(late).update();
-        bookings.requestCancellation(late, customer, null, null);
+        bookings.requestCancellation(late, customer, null, BookingRepository.LATE_PAYMENT + "a trick"); // a reason proves nothing
         // A quick change of mind costs nobody anything.
         for (int i = 0; i < 4; i++) {
             bookings.requestCancellation(bookings.create(customer, people(session, 1), key()).id(), customer, null, null);
@@ -150,6 +151,26 @@ class BookingRulesIT extends BookingIntegrationTest {
         assertThat(code(() -> bookings.create(customer, people(session, 1), key()))).isEqualTo("BOOKING_PAUSED");
         jdbc.sql("UPDATE booking_status_history SET changed_at = changed_at - interval '25 hours' WHERE booking_id = ?").param(late).update();
         bookings.create(customer, people(session, 1), key());
+    }
+
+    @Test
+    void whoPaidLateDidNotBlockPlaces() {
+        UUID session = samples.session(10), full = samples.session(1);
+        // The money came when somebody else had the place, and goes back.
+        UUID refunded = expired(full, 1);
+        bookings.create(UUID.randomUUID(), people(full, 1), key());
+        bookings.paymentSucceeded(UUID.randomUUID(), refunded, "paid");
+        // Confirmed by a late payment, cancelled much later.
+        UUID cancelled = expired(session, 1);
+        bookings.paymentSucceeded(UUID.randomUUID(), cancelled, "paid");
+        jdbc.sql("UPDATE booking SET status = 'CANCELLED' WHERE id = ?").param(cancelled).update();
+        expired(session, 1);
+        UUID failed = expired(session, 1);
+        bookings.paymentFailed(UUID.randomUUID(), failed, "refused by the bank");
+
+        bookings.create(customer, people(session, 1), key());
+        expired(session, 1);
+        assertThat(code(() -> bookings.create(customer, people(session, 1), key()))).isEqualTo("BOOKING_PAUSED");
     }
 
     @Test

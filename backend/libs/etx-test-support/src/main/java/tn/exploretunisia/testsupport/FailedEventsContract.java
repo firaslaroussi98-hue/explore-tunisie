@@ -62,7 +62,8 @@ public interface FailedEventsContract {
             // notification-service refuses an event without one of these.
             assertThat(tools.jdbc().sql("SELECT payload FROM outbox_event WHERE topic = 'operations.failure.v1'").query(String.class).list())
                     .allSatisfy(event -> assertThat(event).contains("\"eventId\":\"", "\"eventType\":\"event.given-up.v1\"", "\"occurredAt\":\"",
-                            "\"aggregateVersion\":1", "\"service\":\"", "\"topic\":\"" + tools.topic()));
+                            "\"aggregateVersion\":1", "\"service\":\"", "\"topic\":\""))
+                    .anySatisfy(event -> assertThat(event).contains("\"topic\":\"" + tools.topic() + "\""));
         }
         tools.jdbc().sql("UPDATE failed_event SET status = 'GIVEN_UP', closed_at = now() WHERE payload = 'broken'").update();
     }

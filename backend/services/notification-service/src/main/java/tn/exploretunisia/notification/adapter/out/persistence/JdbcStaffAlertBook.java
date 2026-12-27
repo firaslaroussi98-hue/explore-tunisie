@@ -29,6 +29,11 @@ class JdbcStaffAlertBook implements StaffAlertBook {
     }
 
     @Override
+    public void solved(StaffProblem problem) {
+        jdbc.sql("UPDATE staff_alert SET waiting = 0 WHERE problem = ? AND waiting > 0").param(problem.name()).update();
+    }
+
+    @Override
     public boolean isDue(StaffProblem problem, Instant toldBefore) {
         return jdbc.sql("SELECT count(*)" + DUE).params(problem.name(), at(toldBefore)).query(Long.class).single() > 0;
     }
