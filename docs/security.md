@@ -23,7 +23,8 @@ checks are only a first filter.
   controller method has no rule ([ADR-0011](adr/0011-no-security-switch.md)).
 - **Ownership:** checked in the application layer. Someone else's object answers 404, like a missing one.
 - **Roles:** `TRAVELER`, `PROVIDER`, and the staff roles. `MODERATOR` decides on providers, activities and
-  reviews, `FINANCE` on refunds and payouts, `SUPPORT` on cancellations; `ADMIN` may do all. Support and finance never see who
+  reviews, `FINANCE` on refunds and payouts, `SUPPORT` on cancellations; `ADMIN` may do all of this. `SUPER_ADMIN` may
+  do the same and is the only one to open the archive and the history: only the owner gives it, in Keycloak. Support and finance never see who
   booked or paid. Nobody decides about their own booking, payment, refund, activity
   or earnings.
 - **Providers:** the role `PROVIDER` and the claim `provider_id` follow the staff decision automatically
@@ -38,6 +39,8 @@ checks are only a first filter.
 - Every decision is written to the `audit_log` table of the service, in the same transaction, with the
   person from the token. The database refuses to change or delete a row.
   Only `ADMIN` can read the logs.
+- The database also keeps every earlier version of a record and who changed it, for `SUPER_ADMIN`. It names a personal detail that changed, never
+  its value ([ADR-0026](adr/0026-end-dates-instead-of-deletion.md)).
 - `ADMIN` can block travelers and providers, never staff or themselves. Open logins end within five minutes. There is no list of accounts and
   no search by name ([ADR-0025](adr/0025-pages-for-administrators.md)).
 
@@ -65,7 +68,10 @@ or the name of the photographer; the original stays private. See [ADR-0017](adr/
 ## Data
 
 - Reviews show no name: only the month of the outing. Neither the provider nor the staff see who wrote or reported one, and its author never sees
-  the notes of the staff. A deleted review keeps no text and no rating.
+  the notes of the staff. A review that its author takes back leaves the site at once, and its words are erased after a year.
+- A traveler can close the account, after signing in again. The login stops at once. The personal details stay in the archive for a year, then a
+  job erases them; bookings, payments and logs stay with only the number of the account. Backups keep erased data until they expire.
+- The site never sees a password: Keycloak's own pages change the password and the email, and a new email counts once its link is opened.
 - The email of a profile is the one Keycloak verified. It cannot be sent in a request.
 - Only notification-service may ask for the address of someone (`/internal/contacts`, role `CONTACT_READER`), and the gateway
   never forwards that path. It does not store or log the address. Emails to providers never name a traveler.

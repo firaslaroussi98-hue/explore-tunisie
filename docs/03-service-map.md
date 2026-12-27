@@ -5,17 +5,19 @@
 | Service | Responsibility | Database | Publishes | Consumes |
 | --- | --- | --- | --- | --- |
 | catalog-service **impl** | Activities, categories, destinations, versions and their approval, photos, public search | `catalog_db` | `catalog.activity.v1` | `identity.provider.v1`, `booking.availability.v1`, `review.review.v1` |
-| booking-service **impl** | Schedules, capacity, bookings, holds, cancellations, completion | `booking_db` | `booking.availability.v1`, `booking.booking.v1` | `catalog.activity.v1`, `identity.provider.v1`, `payment.payment.v1` |
-| identity-service **impl** | Application user profiles, blocked accounts, provider applications and their private documents, provider profiles | `identity_db` | `identity.provider.v1` | — |
+| booking-service **impl** | Schedules, capacity, bookings, holds, cancellations, completion | `booking_db` | `booking.availability.v1`, `booking.booking.v1` | `catalog.activity.v1`, `identity.provider.v1`, `identity.account.v1`, `payment.payment.v1` |
+| identity-service **impl** | Application user profiles, blocked and closed accounts, provider applications and their private documents, provider profiles | `identity_db` | `identity.provider.v1`, `identity.account.v1` | — |
 | payment-service **impl** | Payment attempts, verified webhooks, refunds, reconciliation, what the site owes each provider | `payment_db` | `payment.payment.v1` | `booking.booking.v1`, `identity.provider.v1` |
-| review-service **impl** | Reviews and who may write one, answers, moderation, reports, ratings of providers | `review_db` | `review.review.v1` | `booking.booking.v1` |
-| notification-service **impl** | Emails and in-app notifications with delivery tracking | `notification_db` | — | `booking.booking.v1`, `payment.payment.v1`, `identity.provider.v1`, `catalog.activity.v1`, `review.review.v1` |
+| review-service **impl** | Reviews and who may write one, answers, moderation, reports, ratings of providers | `review_db` | `review.review.v1` | `booking.booking.v1`, `identity.account.v1` |
+| notification-service **impl** | Emails and in-app notifications with delivery tracking | `notification_db` | — | `booking.booking.v1`, `payment.payment.v1`, `identity.provider.v1`, `identity.account.v1`, `catalog.activity.v1`, `review.review.v1` |
 | api-gateway **impl** | Login session, CSRF, routing, rate limiting, correlation IDs | — | — | — |
 
 ## Implemented dependencies
 
-One service calls another over HTTP: notification-service asks identity-service for the verified address of a person each time it
-sends an email ([ADR-0023](adr/0023-notifications.md)). Emails wait while it is down. booking-service keeps a copy of the public activities and of the
+Two services call another over HTTP. notification-service asks identity-service for the verified address of a person each time it
+sends an email ([ADR-0023](adr/0023-notifications.md)). Emails wait while it is down.
+identity-service asks booking-service and payment-service whether something is still open before it closes an account
+([ADR-0026](adr/0026-end-dates-instead-of-deletion.md)); when one of them is down, nothing is closed. booking-service keeps a copy of the public activities and of the
 state of their providers, so it can decide alone whether something can be booked
 ([ADR-0020](adr/0020-booking-rules.md)). review-service keeps the completed bookings, and catalog-service the ratings
 ([ADR-0024](adr/0024-reviews.md)).
@@ -30,7 +32,7 @@ state of their providers, so it can decide alone whether something can be booked
 ## Shared code policy
 
 `backend/libs/etx-commons` holds only small, stable, domain-free primitives: error
-handling, security, the correlation-id filter, `PageResponse`, the `EventEnvelope`, the outbox, the audit log and the failed events. No business rules live in shared code, to avoid hidden coupling between
+handling, security, the correlation-id filter, `PageResponse`, the `EventEnvelope`, the outbox, the audit log, the history of records and the failed events. No business rules live in shared code, to avoid hidden coupling between
 services.
 
 ## Payment ownership

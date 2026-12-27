@@ -84,9 +84,18 @@
 
 | Method | Path | Description |
 | --- | --- | --- |
-| GET | `/categories`, `/destinations` | All of them, also the hidden ones, with the number of published activities. |
+| GET | `/categories`, `/destinations` | All that have not ended, also those that begin later, with the number of published activities. |
 | POST | `/categories`, `/destinations` | `{ code, content }` or `{ slug, content }`. `201`. `ADDRESS_TAKEN` when it exists. |
-| PUT | `/categories/{id}`, `/destinations/{id}` | `{ version, content }`: names, summaries, position, order, `active`. |
+| PUT | `/categories/{id}`, `/destinations/{id}` | `{ version, content }`: names, summaries, position, order, `validFrom` (empty: today), `validTo` (the first day on which it no longer counts; empty: no end). `RECORD_ENDED` once it is in the archive. |
+
+### Archive: `/api/v1/admin/archive` (role `SUPER_ADMIN`)
+
+The same paths exist for what other services keep, see there. A reason is required and goes to the audit log.
+
+| Method | Path | Description |
+| --- | --- | --- |
+| GET | `/categories`, `/destinations` | What has ended, the latest first. |
+| POST | `/categories/{id}/restore`, `/destinations/{id}/restore` | `{ reason }`. `204`, or `NOT_ENDED`. |
 
 ## Every service: `/api/v1/admin` (role `ADMIN`)
 
@@ -98,6 +107,7 @@
 | GET | `/failed-events/<service>` | Events this service could not handle, oldest first. |
 | POST | `/failed-events/<service>/{id}/retry` | Handle it again, here only. `204`, or `EVENT_FAILED_AGAIN`. |
 | POST | `/failed-events/<service>/{id}/give-up` | `{ reason }`. `204`. |
+| GET | `/history/<service>` | `SUPER_ADMIN` only. Earlier versions of records, newest first, not in notification-service. Query: `table`, `record`, `actor`, `from`, `to`. |
 
 ## gateway (port 8080)
 
@@ -126,7 +136,7 @@
 | POST | `/bookings/{id}/cancellation-requests` | Cancel until the start. `{ "refundAmount": 45500 }` is the amount that was read; not needed for a booking that is not paid. |
 
 `409` codes when booking: `PRICE_CHANGED` (with `totalAmount`, `totalCurrency`), `POLICY_CHANGED`, `SCHEDULE_SOLD_OUT` (with
-`remainingCapacity`), `SESSION_CLOSED`, `ACTIVITY_NOT_AVAILABLE`, `TOO_MANY_UNPAID_BOOKINGS`,
+`remainingCapacity`), `SESSION_CLOSED`, `ACTIVITY_NOT_AVAILABLE`, `TOO_MANY_UNPAID_BOOKINGS`, `ACCOUNT_CLOSED`,
 `IDEMPOTENCY_KEY_REUSED` (same key, other content).
 
 `409` codes when cancelling: `REFUND_CHANGED` (with `refundAmount`, `refundCurrency`; nothing was cancelled), `CANCELLATION_TOO_LATE`,
@@ -144,6 +154,8 @@
 | POST | `/schedules/{id}/closing`, `/reopening` | Stop or start taking bookings. |
 | POST | `/schedules/{id}/cancellation` | `{ "reason": "..." }`, which travelers read. Cancel the session until its end; everyone who paid gets everything back. |
 | GET | `/bookings`, `/bookings/{id}` | Bookings of all sessions. |
+| GET | `/bookings/overview` | The next five sessions, and those whose attendance is not noted. |
+| GET | `/bookings/months?from=2027-01&to=2027-06` | Bookings, participants, places and cancellations by the month of the outing. At most 24 months; empty ones are left out. |
 | POST | `/bookings/{id}/completion`, `/no-show` | After the end of the session. |
 
 ### Support: `/api/v1/admin` (roles `SUPPORT`, `ADMIN`)
@@ -153,6 +165,7 @@
 | GET | `/bookings/{id}` | One booking by its number, without who made it, and how many paid bookings its session has. |
 | POST | `/bookings/{id}/cancellation` | `{ "refund": "BY_RULE", "refundAmount": 22750, "reason": "..." }`, or `FULL`. `refundAmount` is the amount that was shown. |
 | POST | `/schedules/{id}/cancellation` | `{ "reason": "..." }`. Everyone who paid gets everything back. `204`. |
+| GET | `/schedules/suspended` | Coming sessions that people paid for, whose activity or provider is suspended. |
 
 `OWN_BOOKING` (409): somebody else of the team must decide.
 
@@ -160,10 +173,15 @@
 
 | Method | Path | Role | Description |
 | --- | --- | --- | --- |
-| POST | `/api/v1/users/register` | authenticated | Idempotently create a local profile; subject and verified email come from the JWT, never the body. |
+| POST | `/api/v1/users/register` | authenticated | Idempotently create a local profile, or answer with it; subject and verified email come from the JWT, never the body. |
 | GET | `/internal/contacts/{userId}` | `CONTACT_READER` (notification-service) | Verified address and language. Never routed by the gateway. |
 | GET | `/api/v1/me` | any | Current user's profile. |
-| PATCH | `/api/v1/me` | any | Update display name/language. |
+| PATCH | `/api/v1/me` | any | Update name and language. The name also changes in Keycloak. |
+| GET | `/api/v1/me/closure` | authenticated | `{ obstacles, freshLogin, restorableUntil }`: whether the account can be closed now. |
+| POST | `/api/v1/me/closure` | authenticated | `{ language }`. Close it. `LOGIN_AGAIN` after five minutes, `ACCOUNT_IN_USE`, `CHECK_UNAVAILABLE` (503). |
+| GET | `/api/v1/admin/archive/accounts` | SUPER_ADMIN | Closed accounts, the latest first. |
+| POST | `/api/v1/admin/archive/accounts/find` | SUPER_ADMIN | `{ email }`, the whole address of a closed account. |
+| POST | `/api/v1/admin/archive/accounts/{id}/restore` | SUPER_ADMIN | `{ reason }`. `204`, `ACCOUNT_NOT_CLOSED`, `ACCOUNT_ERASED`. |
 | GET, PATCH | `/api/v1/provider/profile` | PROVIDER | Business profile of an approved provider. |
 | GET | `/api/v1/providers/{id}` | public | Name and description of an approved provider. `404` for an applicant or a suspended one. |
 | GET | `/api/v1/me/provider-application` | authenticated | My latest application with its documents. |
@@ -181,10 +199,10 @@
 | POST | `/api/v1/admin/providers/{id}/suspend` | MODERATOR, ADMIN | Suspend, body `{ "reason": "..." }`. |
 | POST | `/api/v1/admin/providers/{id}/reactivate` | MODERATOR, ADMIN | End a suspension. |
 | POST | `/api/v1/admin/users/find` | ADMIN | `{ email }`, the whole address. Answers `{ id }`. |
-| GET | `/api/v1/admin/users/{id}` | ADMIN | Address, roles, whether it is blocked, and its provider. |
+| GET | `/api/v1/admin/users/{id}` | ADMIN | Address, roles, whether it is blocked or closed, and its provider. |
 | POST | `/api/v1/admin/users/{id}/block`, `/unblock` | ADMIN | `{ reason }`. `changing` is true until Keycloak follows. |
 
-Codes: `STAFF_ACCOUNT` (also for oneself), `ACCOUNT_STATE_CONFLICT`, `LOGIN_SERVER_UNAVAILABLE` (503).
+Codes: `STAFF_ACCOUNT` (also for oneself), `ACCOUNT_STATE_CONFLICT`, `ACCOUNT_CLOSED`, `LOGIN_SERVER_UNAVAILABLE` (503).
 
 `version` is the one from the application that was read. If it changed since, the answer is `409 CONCURRENT_MODIFICATION`.
 
@@ -203,6 +221,7 @@ Codes: `STAFF_ACCOUNT` (also for oneself), `ACCOUNT_STATE_CONFLICT`, `LOGIN_SERV
 | POST | `/api/v1/admin/refunds/{refundId}/send-again` | FINANCE, ADMIN | The money was not sent. |
 | POST | `/api/v1/admin/refunds/{refundId}/complete` | FINANCE, ADMIN | `{"note": "..."}`: the money went back. |
 | GET | `/api/v1/provider/earnings`, `/entries` | PROVIDER | What the site owes me, and how it came about. |
+| GET | `/api/v1/provider/earnings/months?from=&to=` | PROVIDER | Sales, commission and what is earned, by the month of the outing. |
 | GET | `/api/v1/admin/earnings`, `/{providerId}`, `/{providerId}/entries` | FINANCE, ADMIN | The same for each provider. |
 | POST | `/api/v1/admin/earnings/{providerId}/payouts` | FINANCE, ADMIN | `{"amount": 40500, "note": "..."}`: money was sent. `Idempotency-Key` is required. `204`. |
 | POST | `/api/v1/admin/earnings/payouts/{entryId}/reversal` | FINANCE, ADMIN | `{"note": "..."}`: it was a mistake, or came back. `204`. |
@@ -219,19 +238,22 @@ The simulator signs `X-Sandbox-Signature: t=<seconds>,v1=<hex HMAC-SHA256 of "se
 | Method | Path | Role | Description |
 | --- | --- | --- | --- |
 | POST | `/api/v1/reviews` | authenticated | `{ bookingId, rating, comment }` for the caller's completed booking, within 30 days. |
-| DELETE | `/api/v1/reviews/{id}` | author | Erases it for good. |
+| DELETE | `/api/v1/reviews/{id}` | author | Takes it off the site, into the archive. |
 | GET | `/api/v1/bookings/{bookingId}/review` | owner | `{ open, until, review }`. `404` until the booking is completed. |
-| GET | `/api/v1/me/reviews` | authenticated | The caller's reviews, without the deleted ones. |
+| GET | `/api/v1/me/reviews` | authenticated | The caller's reviews, without the archived ones. |
 | GET | `/api/v1/activities/{id}/reviews`, `/api/v1/providers/{id}/reviews` | public | Approved reviews, newest first. No name: only `outingMonth`. |
 | GET | the same with `/summary` | public | `{ averageRating, totalReviews }`; 0 and 0 without reviews. |
 | POST | `/api/v1/reviews/{id}/reports` | authenticated | `{ target: REVIEW or REPLY, reason }`. A second time replaces the first reason and waits for a decision again. |
 | GET | `/api/v1/provider/reviews` | PROVIDER | Published reviews of the caller's activities, with the state of each answer. |
+| GET | `/api/v1/provider/reviews/overview`, `/months?from=&to=` | PROVIDER | Reviews without an answer and the average; both by the month of the outing. |
 | POST | `/api/v1/provider/reviews/{id}/reply` | PROVIDER | `{ text }`, once. |
 | GET | `/api/v1/admin/reviews/pending`, `/replies/pending`, `/reported` | MODERATOR, ADMIN | What waits for a decision, without author or reporter. |
 | POST | `/api/v1/admin/reviews/{id}/moderation`, `/{id}/reply/moderation` | MODERATOR, ADMIN | `{ status: APPROVED or REJECTED, moderatorNotes }`, only while it is `PENDING`. Notes are for staff only. |
 | POST | `/api/v1/admin/reviews/{id}/reports/decision` | MODERATOR, ADMIN | `{ target, reportIds, decision: KEEP or REMOVE, moderatorNotes }`, for the listed reports. |
+| GET | `/api/v1/admin/archive/reviews` | SUPER_ADMIN | Archived reviews, the latest first. |
+| POST | `/api/v1/admin/archive/reviews/{id}/restore` | SUPER_ADMIN | `{ reason }`. `204`, `NOT_ENDED`, `REVIEW_ERASED`, `ACCOUNT_CLOSED`. |
 
-Codes: `REVIEW_WINDOW_CLOSED`, `REVIEW_ALREADY_EXISTS` (also after deleting it), `REVIEW_OWN_ACTIVITY`, `REVIEW_ALREADY_ANSWERED`,
+Codes: `REVIEW_WINDOW_CLOSED`, `REVIEW_ALREADY_EXISTS` (also when it is archived), `REVIEW_OWN_ACTIVITY`, `REVIEW_ALREADY_ANSWERED`,
 `REVIEW_OWN_DECISION`, `REVIEW_NOTHING_REPORTED`, `REVIEW_STATE_CONFLICT`.
 
 An activity of catalog-service, in the search and on its page, has `rating: { average, count }`, or nothing without reviews.

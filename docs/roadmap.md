@@ -14,7 +14,7 @@ The milestones are defined in section 8 of [the brief](BRIEF.md). One at a time.
 | 8 | Notifications | Done, approved on 2026-12-26 |
 | 9 | Reviews | Done, approved on 2026-12-27 |
 | 10a | Back office: administrators | Done, approved on 2026-12-27 |
-| 10b | Back office: account deletion, provider statistics, support list | Not started |
+| 10b | Accounts, archive and history, provider statistics, support list | Built, waits for approval |
 | 11, 12 | Hardening, production | Not started |
 
 Parts of later milestones already exist in the backend, from before the brief. They are tested but
@@ -31,7 +31,7 @@ not scanned for viruses.
 **4. Discovery.** No street map to find a meeting point: the owner decides whether to add one. The photos of El Haouaria are
 free ones from Wikimedia Commons until we have our own.
 
-**5. Booking.** Bookings of an activity that is suspended later stay: the provider is told, the travelers are not. Support has to cancel the dates of a suspended activity one by one, and there is no list of them (milestone 10b).
+**5. Booking.** Bookings of an activity that is suspended later stay: the provider is told, the travelers are not. Support cancels the dates one by one, from a list.
 
 **6. Payment.** Only the simulator exists, so nothing can be paid on a real site: the page says so. Finance gets no message
 when something needs a decision, only a list. Signed messages are kept without a time limit.
@@ -46,6 +46,8 @@ stored.
 
 **10. Back office.** No page for the commission and the cancellation rules: the owner decided to keep them in the configuration. Photos and the
 chart of a new destination need a developer. Nobody gets a message when an event or an email fails, only an error in the log (milestone 11).
+Erased personal details stay in backups until those expire (milestone 12). The history of changes is never cleaned. A provider cannot close an account alone.
+The site shows no address to contact the team: the owner has to give one.
 
 **11. Hardening.** One account can hold all places of three sessions without paying, again and again. All requests from the site's server share one rate-limit bucket.
 When a login ends while a page is loading, the gateway can answer 500 ("Session was invalidated") instead of 401.
@@ -53,5 +55,6 @@ When a login ends while a page is loading, the gateway can answer 500 ("Session 
 ## Before milestone 12, the owner confirms
 
 The merchant contract and foreign cards; whether collecting money for providers is allowed; whether a
-category A travel agency licence is required; the INPDP declaration and hosting location; the permits
+category A travel agency licence is required; the INPDP declaration and hosting location; that personal
+details may be kept for a year after an account is closed, and how long bookings and payments must be kept; the permits
 for maritime activities.

@@ -76,7 +76,8 @@ Refund:   REQUESTED -> PROCESSING -> COMPLETED | FAILED | MANUAL_REQUIRED
 
 ```
 Review:  PENDING -> APPROVED | REJECTED        APPROVED -> REJECTED       (staff)
-         any     -> DELETED                                               (its author; final)
+         any     -> DELETED                                               (its author, or the account of its author is closed)
+         DELETED -> the state before                                      (super administrator, for a year)
 
 Answer:  (none)  -> PENDING -> APPROVED | REJECTED    APPROVED -> REJECTED
 
@@ -85,4 +86,17 @@ Report:  OPEN    -> KEPT | REMOVED             KEPT | REMOVED -> OPEN   (the sam
 
 - Only `APPROVED` is public. An answer is public when its review is, too.
 - `REMOVED` puts the reported review or answer in `REJECTED`. It is the only way from `APPROVED` to `REJECTED`.
+- `DELETED` means archived: the review has a `validTo` and nobody but a super administrator sees it. After a year its words are erased
+  and it cannot return ([ADR-0026](adr/0026-end-dates-instead-of-deletion.md)).
 - Every change of a review is one event on `review.review.v1`. See [ADR-0024](adr/0024-reviews.md).
+
+## Account
+
+```
+OPEN -> CLOSED          (its owner, with a fresh login and nothing open)
+CLOSED -> OPEN          (super administrator, for a year)
+CLOSED -> ERASED        (a job, after a year; final)
+```
+
+- Every change is one event on `identity.account.v1`. booking-service hides the contact of the traveler, and erases it with the account;
+  review-service archives the reviews, brings them back or erases them.

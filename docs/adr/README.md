@@ -30,6 +30,7 @@ the decision, and its consequences.
 | [0023](0023-notifications.md) | An email waits until it can be sent, and the address of a person stays in Keycloak | Accepted |
 | [0024](0024-reviews.md) | Only somebody who came can review, once, without a name, and staff read it first | Accepted |
 | [0025](0025-pages-for-administrators.md) | Failed events wait in the service that could not handle them, and administrators run the site without the database | Accepted |
+| [0026](0026-end-dates-instead-of-deletion.md) | Things end on a date instead of being deleted, can be restored for a year, and every change is kept | Accepted |
 
 ## Adding an ADR
 
