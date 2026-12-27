@@ -24,6 +24,8 @@ import tn.exploretunisia.catalog.activity.domain.ActivityContent;
 import tn.exploretunisia.testsupport.TestInfrastructure;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -62,7 +64,11 @@ class ManagedPlacesIT {
     @Autowired
     private ActivityModeration moderation;
 
+    private static final String ARCHIVE = "/api/v1/admin/archive/";
+    private static final LocalDate TODAY = LocalDate.now(ZoneId.of("Africa/Tunis"));
+
     private final RequestPostProcessor admin = as("ADMIN");
+    private final RequestPostProcessor superAdmin = as("SUPER_ADMIN");
     /** Only letters, so that the search finds it as one word. */
     private final String unique = UUID.randomUUID().toString().replaceAll("[^a-f]", "") + "zq";
 
@@ -84,7 +90,7 @@ class ManagedPlacesIT {
     }
 
     @Test
-    void aCategoryIsAddedRenamedAndHidden() throws Exception {
+    void aCategoryIsAddedRenamedAndEnded() throws Exception {
         String path = "/api/v1/admin/categories";
         String created = send(post(path), Map.of("code", "c-" + unique, "content", category("Old " + unique, true)), admin)
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.publishedActivities").value(0))
@@ -106,16 +112,20 @@ class ManagedPlacesIT {
 
         send(put(path + "/" + id), Map.of("version", 1, "content", category("Renamed" + unique, false)), admin).andExpect(status().isOk());
         http.perform(get("/api/v1/categories")).andExpect(jsonPath("$[?(@.id == '" + id + "')]").isEmpty());
-        http.perform(get(path).with(admin)).andExpect(jsonPath("$[?(@.id == '" + id + "')].active").value(false));
+        http.perform(get(path).with(admin)).andExpect(jsonPath("$[?(@.id == '" + id + "')]").isEmpty());
+        send(put(path + "/" + id), Map.of("version", 2, "content", category("Back", true)), admin).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("RECORD_ENDED"));
         http.perform(get("/api/v1/activities/" + activity)).andExpect(status().isOk());
-        aPublicActivityKeepsTheHiddenOneButNoOtherCanTakeIt(activity, id);
+        aPublicActivityKeepsTheEndedOneButNoOtherCanTakeIt(activity, id);
         assertThat(jdbc.sql("SELECT action || ' ' || detail FROM audit_log WHERE target_id = ? ORDER BY occurred_at")
-                .param(id.toString()).query(String.class).list()).containsExactly("CATEGORY_CREATED c-" + unique,
-                "CATEGORY_CHANGED c-" + unique, "CATEGORY_CHANGED c-" + unique + ", hidden");
+                .param(id.toString()).query(String.class).list()).containsExactly("CATEGORY_CREATED c-" + unique + ", " + TODAY + "..",
+                "CATEGORY_CHANGED c-" + unique + ", " + TODAY + "..", "CATEGORY_CHANGED c-" + unique + ", " + TODAY + ".." + TODAY);
+        isRestored("categories", id);
+        http.perform(get("/api/v1/categories")).andExpect(jsonPath("$[?(@.id == '" + id + "')].nameFr").value("Renamed" + unique));
     }
 
     @Test
-    void aDestinationIsAddedRenamedAndHidden() throws Exception {
+    void aDestinationIsAddedRenamedAndEnded() throws Exception {
         String path = "/api/v1/admin/destinations";
         String slug = "d-" + unique;
         String created = send(post(path), Map.of("slug", slug, "content", destination("Place" + unique, true)), admin)
@@ -131,8 +141,48 @@ class ManagedPlacesIT {
 
         send(put(path + "/" + id), Map.of("version", 1, "content", destination("Harbour" + unique, false)), admin).andExpect(status().isOk());
         http.perform(get("/api/v1/destinations/" + slug)).andExpect(status().isNotFound());
+        isRestored("destinations", id);
+        http.perform(get("/api/v1/destinations/" + slug)).andExpect(status().isOk());
         send(put(path + "/" + UUID.randomUUID()), Map.of("version", 0, "content", destination("X", true)), admin)
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void itBeginsAndEndsByItself() throws Exception {
+        String path = "/api/v1/admin/categories";
+        Map<String, Object> later = category("Later", true);
+        later.put("validFrom", TODAY.plusDays(1).toString());
+        String created = send(post(path), Map.of("code", "l-" + unique, "content", later), admin).andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        String it = "$[?(@.id == '" + json.readTree(created).path("id").asString() + "')]";
+        http.perform(get("/api/v1/categories")).andExpect(jsonPath(it).isEmpty());
+        http.perform(get(path).with(admin)).andExpect(jsonPath(it).isNotEmpty());
+
+        // The same row a day later, and on its last day.
+        jdbc.sql("UPDATE category SET valid_from = ?, valid_to = ? WHERE code = ?").params(TODAY, TODAY.plusDays(1), "l-" + unique).update();
+        http.perform(get("/api/v1/categories")).andExpect(jsonPath(it).isNotEmpty());
+        http.perform(get(ARCHIVE + "categories").with(superAdmin)).andExpect(jsonPath(it).isEmpty());
+        jdbc.sql("UPDATE category SET valid_from = ?, valid_to = ? WHERE code = ?").params(TODAY.minusDays(1), TODAY, "l-" + unique).update();
+        http.perform(get("/api/v1/categories")).andExpect(jsonPath(it).isEmpty());
+        http.perform(get(ARCHIVE + "categories").with(superAdmin)).andExpect(jsonPath(it).isNotEmpty());
+
+        later.put("validTo", TODAY.toString());
+        send(post(path), Map.of("code", "m-" + unique, "content", later), admin).andExpect(status().isBadRequest());
+    }
+
+    private void isRestored(String kind, UUID id) throws Exception {
+        String restore = ARCHIVE + kind + "/" + id + "/restore";
+        http.perform(get(ARCHIVE + kind).with(admin)).andExpect(status().isForbidden());
+        send(post(restore), Map.of("reason", "x"), admin).andExpect(status().isForbidden());
+        http.perform(get(ARCHIVE + kind).with(superAdmin)).andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.id == '" + id + "')].validTo").value(TODAY.toString()));
+        send(post(restore), Map.of("reason", " "), superAdmin).andExpect(status().isBadRequest());
+        send(post(restore), Map.of("reason", "Asked by the owner"), superAdmin).andExpect(status().isNoContent());
+        send(post(restore), Map.of("reason", "Twice"), superAdmin).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("NOT_ENDED"));
+        send(post(ARCHIVE + kind + "/" + UUID.randomUUID() + "/restore"), Map.of("reason", "x"), superAdmin).andExpect(status().isNotFound());
+        assertThat(jdbc.sql("SELECT detail FROM audit_log WHERE target_id = ? AND action LIKE '%_RESTORED'").param(id.toString())
+                .query(String.class).list()).containsExactly("Asked by the owner");
     }
 
     @Test
@@ -151,18 +201,22 @@ class ManagedPlacesIT {
         send(post("/api/v1/admin/destinations"), Map.of("slug", "x-" + unique, "content", half), admin).andExpect(status().isBadRequest());
     }
 
-    private static Map<String, Object> category(String name, boolean active) {
-        return new HashMap<>(Map.of("nameFr", name, "nameAr", "اسم", "nameEn", name, "sortOrder", 900, "active", active));
+    private static Map<String, Object> category(String name, boolean goesOn) {
+        Map<String, Object> content = new HashMap<>(Map.of("nameFr", name, "nameAr", "اسم", "nameEn", name, "sortOrder", 900));
+        if (!goesOn) {
+            content.put("validTo", TODAY.toString());
+        }
+        return content;
     }
 
-    private static Map<String, Object> destination(String name, boolean active) {
-        Map<String, Object> content = category(name, active);
+    private static Map<String, Object> destination(String name, boolean goesOn) {
+        Map<String, Object> content = category(name, goesOn);
         content.putAll(Map.of("summaryFr", "Un port", "summaryAr", "ميناء", "summaryEn", "A port", "region", "Bizerte",
                 "latitude", 37.2, "longitude", 9.8));
         return content;
     }
 
-    private void aPublicActivityKeepsTheHiddenOneButNoOtherCanTakeIt(UUID activity, UUID category) {
+    private void aPublicActivityKeepsTheEndedOneButNoOtherCanTakeIt(UUID activity, UUID category) {
         UUID provider = jdbc.sql("SELECT provider_id FROM activity WHERE id = ?").param(activity).query(UUID.class).single();
         ActivitySamples.signIn(UUID.randomUUID(), provider);
         var work = editor.get(activity);

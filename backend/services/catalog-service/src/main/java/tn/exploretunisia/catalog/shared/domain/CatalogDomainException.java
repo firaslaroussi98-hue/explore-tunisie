@@ -12,4 +12,12 @@ public class CatalogDomainException extends DomainException {
     public static CatalogDomainException addressTaken(String address) {
         return new CatalogDomainException("ADDRESS_TAKEN", "Another page already has the address " + address);
     }
+
+    public static CatalogDomainException ended() {
+        return new CatalogDomainException("RECORD_ENDED", "It has ended: a super administrator can restore it from the archive");
+    }
+
+    public static CatalogDomainException notEnded() {
+        return new CatalogDomainException("NOT_ENDED", "It has not ended, so there is nothing to restore");
+    }
 }

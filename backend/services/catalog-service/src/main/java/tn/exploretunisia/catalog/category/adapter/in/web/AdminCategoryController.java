@@ -33,7 +33,7 @@ public class AdminCategoryController {
     }
 
     @GetMapping
-    @Operation(summary = "All categories, also the hidden ones")
+    @Operation(summary = "All categories that have not ended, also those that begin later")
     public List<AdminCategoryResponse> list() {
         return editor.list();
     }
@@ -46,7 +46,7 @@ public class AdminCategoryController {
     }
 
     @PutMapping("/{id}")
-    @Operation(summary = "Change, order, hide or show a category")
+    @Operation(summary = "Change or order a category, and say from when until when it counts")
     public AdminCategoryResponse update(@PathVariable UUID id, @Valid @RequestBody UpdateCategoryRequest request) {
         return editor.update(id, request.version(), request.content());
     }

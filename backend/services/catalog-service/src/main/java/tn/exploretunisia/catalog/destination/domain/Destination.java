@@ -1,10 +1,12 @@
 package tn.exploretunisia.catalog.destination.domain;
 
 import jakarta.persistence.Column;
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
+import tn.exploretunisia.catalog.validity.domain.Validity;
 
 import java.math.BigDecimal;
 import java.util.UUID;
@@ -55,8 +57,8 @@ public class Destination {
     @Column(name = "longitude", precision = 9, scale = 6)
     private BigDecimal longitude;
 
-    @Column(name = "active", nullable = false)
-    private boolean active;
+    @Embedded
+    private Validity validity;
 
     @Column(name = "sort_order", nullable = false)
     private int sortOrder;
@@ -96,9 +98,9 @@ public class Destination {
         this.longitude = longitude;
     }
 
-    public void show(int sortOrder, boolean active) {
+    public void show(int sortOrder, Validity validity) {
         this.sortOrder = sortOrder;
-        this.active = active;
+        this.validity = validity;
     }
 
     public int getSortOrder() {
@@ -157,7 +159,12 @@ public class Destination {
         return longitude;
     }
 
-    public boolean isActive() {
-        return active;
+    public Validity getValidity() {
+        return validity;
+    }
+
+    /** Without its end it counts again. */
+    public void restore() {
+        this.validity = validity.withoutEnd();
     }
 }

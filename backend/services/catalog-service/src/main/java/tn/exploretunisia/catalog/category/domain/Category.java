@@ -1,10 +1,12 @@
 package tn.exploretunisia.catalog.category.domain;
 
 import jakarta.persistence.Column;
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
+import tn.exploretunisia.catalog.validity.domain.Validity;
 
 import java.util.UUID;
 
@@ -32,8 +34,8 @@ public class Category {
     @Column(name = "sort_order", nullable = false)
     private int sortOrder;
 
-    @Column(name = "active", nullable = false)
-    private boolean active;
+    @Embedded
+    private Validity validity;
 
     @Version
     @Column(name = "version", nullable = false)
@@ -51,12 +53,12 @@ public class Category {
         return category;
     }
 
-    public void change(String nameFr, String nameAr, String nameEn, int sortOrder, boolean active) {
+    public void change(String nameFr, String nameAr, String nameEn, int sortOrder, Validity validity) {
         this.nameFr = nameFr.strip();
         this.nameAr = nameAr.strip();
         this.nameEn = nameEn.strip();
         this.sortOrder = sortOrder;
-        this.active = active;
+        this.validity = validity;
     }
 
     public long getVersion() {
@@ -87,7 +89,12 @@ public class Category {
         return sortOrder;
     }
 
-    public boolean isActive() {
-        return active;
+    public Validity getValidity() {
+        return validity;
+    }
+
+    /** Without its end it counts again. */
+    public void restore() {
+        this.validity = validity.withoutEnd();
     }
 }
