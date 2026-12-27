@@ -1,34 +1,53 @@
 package tn.exploretunisia.review;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.data.domain.PageRequest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.transaction.PlatformTransactionManager;
 import tn.exploretunisia.commons.audit.AuditRecorder;
-import tn.exploretunisia.commons.outbox.OutboxPublisher;
-import tn.exploretunisia.review.review.application.ReviewService;
-import tn.exploretunisia.review.review.domain.ReviewDomainException;
-import tn.exploretunisia.review.review.domain.ReviewModerationStatus;
+import tn.exploretunisia.review.review.adapter.in.messaging.BookingEventConsumer;
 import tn.exploretunisia.testsupport.AuditLogContract;
 import tn.exploretunisia.testsupport.TestInfrastructure;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
-import javax.sql.DataSource;
 import java.time.Duration;
+import java.time.Instant;
+import java.util.Collections;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.Executors;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.awaitility.Awaitility.await;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** The review workflow against real PostgreSQL and Kafka. */
+/** The rules of reviews over HTTP, with a real database and Kafka. Every test has its own people and activity. */
 @SpringBootTest
+@AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Tag("integration")
 class ReviewServiceIT implements AuditLogContract {
@@ -40,54 +59,385 @@ class ReviewServiceIT implements AuditLogContract {
     }
 
     @Autowired
-    private ReviewService reviews;
+    private MockMvc http;
+    @Autowired
+    private JsonMapper json;
     @Autowired
     private KafkaTemplate<String, String> kafka;
     @Autowired
-    private JdbcClient jdbc;
+    private BookingEventConsumer bookings;
     @Autowired
-    private DataSource dataSource;
-
-    @Test
-    void onlyACompletedBookingOfTheSameTravelerCanBeReviewedOnce() {
-        UUID booking = UUID.randomUUID();
-        UUID activity = UUID.randomUUID();
-        UUID traveler = UUID.randomUUID();
-        assertThatThrownBy(() -> reviews.createReview(booking, traveler, 5, "Too early"))
-                .isInstanceOf(ReviewDomainException.class);
-
-        String completed = """
-                {"eventId":"%s","eventType":"booking.completed.v1","schemaVersion":1,
-                 "occurredAt":"2026-11-07T14:00:00Z","aggregateId":"%s",
-                 "payload":{"bookingId":"%s","activityId":"%s","customerId":"%s","status":"COMPLETED"}}
-                """.formatted(UUID.randomUUID(), booking, booking, activity, traveler);
-        kafka.send("booking.booking.v1", completed);
-        kafka.send("booking.booking.v1", completed); // redelivery must be harmless
-        await().atMost(Duration.ofSeconds(30)).until(() -> jdbc.sql(
-                "SELECT count(*) FROM completed_booking WHERE booking_id = ?").param(booking).query(Long.class)
-                .single() == 1);
-
-        assertThatThrownBy(() -> reviews.createReview(booking, UUID.randomUUID(), 5, "Not mine"))
-                .isInstanceOf(ReviewDomainException.class);
-        var created = reviews.createReview(booking, traveler, 5, "Outstanding");
-        assertThatThrownBy(() -> reviews.createReview(booking, traveler, 1, "Again"))
-                .isInstanceOf(ReviewDomainException.class);
-
-        assertThat(reviews.getReviewsForActivity(activity, PageRequest.of(0, 20)).items()).isEmpty();
-        AuditLogContract.signIn(UUID.randomUUID()); // the audit log needs to know who decides
-        reviews.moderateReview(created.id(), ReviewModerationStatus.APPROVED, UUID.randomUUID(), "ok");
-        assertThat(reviews.getReviewsForActivity(activity, PageRequest.of(0, 20)).items()).hasSize(1);
-
-        // Submitted and approved events are stored with the change, then reach Kafka in order.
-        new OutboxPublisher(dataSource, kafka).publishPending();
-        assertThat(jdbc.sql("SELECT event_type FROM outbox_event WHERE published_at IS NOT NULL ORDER BY sequence")
-                .query(String.class).list()).containsExactly("review.submitted.v1", "review.approved.v1");
-    }
-
+    private JdbcClient jdbc;
     @Autowired
     private AuditRecorder audit;
     @Autowired
     private PlatformTransactionManager transactions;
+
+    private final UUID activity = UUID.randomUUID();
+    private final UUID provider = UUID.randomUUID();
+    private final UUID travelerId = UUID.randomUUID();
+    private final RequestPostProcessor traveler = as(travelerId, "TRAVELER", null);
+    private final RequestPostProcessor owner = as(UUID.randomUUID(), "PROVIDER", provider);
+    private final RequestPostProcessor moderator = as(UUID.randomUUID(), "MODERATOR", null);
+
+    @AfterEach
+    void signOut() {
+        SecurityContextHolder.clearContext();
+    }
+
+    @Test
+    void aCompletedBookingIsReviewedOnceAndOnlyByWhoBooked() throws Exception {
+        UUID booking = UUID.randomUUID();
+        write(booking, traveler).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("BOOKING_NOT_FOUND"));
+
+        String completed = completed(booking, Instant.now().minus(Duration.ofDays(1)));
+        kafka.send("booking.booking.v1", booking.toString(), completed);
+        kafka.send("booking.booking.v1", booking.toString(), completed); // redelivery must be harmless
+        await().atMost(Duration.ofSeconds(60)).until(() -> jdbc.sql(
+                "SELECT count(*) FROM completed_booking WHERE booking_id = ?").param(booking).query(Long.class).single() == 1);
+
+        // Whether or not a review exists, a stranger learns nothing.
+        RequestPostProcessor stranger = as(UUID.randomUUID(), "TRAVELER", null);
+        write(booking, stranger).andExpect(status().isNotFound());
+        read("/bookings/" + booking + "/review", traveler).andExpect(jsonPath("$.open").value(true))
+                .andExpect(jsonPath("$.review").doesNotExist());
+        write(booking, traveler).andExpect(status().isCreated()).andExpect(jsonPath("$.status").value("PENDING"));
+        write(booking, stranger).andExpect(status().isNotFound());
+        read("/bookings/" + booking + "/review", stranger).andExpect(status().isNotFound());
+        write(booking, traveler).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("REVIEW_ALREADY_EXISTS"));
+    }
+
+    @Test
+    void twentyRequestsAtOnceWriteOneReview() throws Exception {
+        UUID booking = completedBooking();
+        try (var threads = Executors.newFixedThreadPool(20)) {
+            List<Integer> answers = threads.invokeAll(Collections.nCopies(20, (Callable<Integer>) () ->
+                    write(booking, traveler).andReturn().getResponse().getStatus())).stream().map(done -> {
+                        try {
+                            return done.get();
+                        } catch (Exception ex) {
+                            throw new IllegalStateException(ex);
+                        }
+                    }).toList();
+            assertThat(answers).containsOnly(201, 409).containsOnlyOnce(201);
+        }
+    }
+
+    @Test
+    void afterThirtyDaysItIsTooLate() throws Exception {
+        UUID late = UUID.randomUUID();
+        bookings.onBookingChanged(completed(late, Instant.now().minus(Duration.ofDays(30)).minusSeconds(60)));
+        write(late, traveler).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("REVIEW_WINDOW_CLOSED"));
+        read("/bookings/" + late + "/review", traveler).andExpect(jsonPath("$.open").value(false));
+
+        UUID justInTime = UUID.randomUUID();
+        bookings.onBookingChanged(completed(justInTime, Instant.now().minus(Duration.ofDays(30)).plusSeconds(60)));
+        write(justInTime, traveler).andExpect(status().isCreated());
+    }
+
+    @Test
+    void aProviderCannotReviewTheirOwnActivity() throws Exception {
+        write(completedBooking(), as(travelerId, "PROVIDER", provider)).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("REVIEW_OWN_ACTIVITY"));
+    }
+
+    @Test
+    void aReviewIsPublicOnlyOnceApprovedAndNeverSaysWhoWroteIt() throws Exception {
+        String review = written();
+        publicReviews().andExpect(jsonPath("$.items").isEmpty());
+        read("/admin/reviews/pending?size=100", moderator).andExpect(jsonPath("$.items[?(@.id == '" + review + "')]").exists());
+
+        decide(review, "APPROVED", null).andExpect(status().isOk());
+        String body = publicReviews().andExpect(jsonPath("$.items[0].rating").value(4))
+                .andExpect(jsonPath("$.items[0].outingMonth").exists()).andReturn().getResponse().getContentAsString();
+        assertThat(body).doesNotContain(travelerId.toString(), "bookingId", "userId", "moderat", "status");
+        read("/activities/" + activity + "/reviews/summary", null).andExpect(jsonPath("$.averageRating").value(4.0))
+                .andExpect(jsonPath("$.totalReviews").value(1));
+        read("/providers/" + provider + "/reviews", null).andExpect(jsonPath("$.items[0].activityTitle").value("Kayak"));
+        read("/providers/" + provider + "/reviews/summary", null).andExpect(jsonPath("$.totalReviews").value(1));
+        assertThat(audited(review)).containsExactly("REVIEW_APPROVED");
+    }
+
+    @Test
+    void theTravelerNeverSeesTheNotesOfTheStaff() throws Exception {
+        UUID booking = completedBooking();
+        String review = id(write(booking, traveler));
+        decide(review, "REJECTED", "secret note").andExpect(status().isOk());
+        for (String path : List.of("/bookings/" + booking + "/review", "/me/reviews")) {
+            String body = read(path, traveler).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+            assertThat(body).contains("REJECTED").doesNotContain("secret note", "moderat");
+        }
+        publicReviews().andExpect(jsonPath("$.items").isEmpty());
+    }
+
+    @Test
+    void nobodyInTheStaffDecidesAboutTheirOwnReviewOrActivity() throws Exception {
+        String review = written();
+        for (RequestPostProcessor self : List.of(as(travelerId, "MODERATOR", null), as(UUID.randomUUID(), "MODERATOR", provider))) {
+            decide(review, "APPROVED", null, self).andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.code").value("REVIEW_OWN_DECISION"));
+        }
+        assertThat(audited(review)).isEmpty();
+    }
+
+    @Test
+    void theProviderAnswersOnceAndTheAnswerIsCheckedFirst() throws Exception {
+        String review = written();
+        reply(review, owner).andExpect(status().isNotFound()); // not public yet, so it does not exist for them
+        decide(review, "APPROVED", null);
+        reply(review, as(UUID.randomUUID(), "PROVIDER", UUID.randomUUID())).andExpect(status().isNotFound());
+        reply(review, traveler).andExpect(status().isForbidden());
+        reply(review, owner).andExpect(status().isOk()).andExpect(jsonPath("$.reply.status").value("PENDING"));
+        reply(review, owner).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("REVIEW_ALREADY_ANSWERED"));
+
+        publicReviews().andExpect(jsonPath("$.items[0].reply").doesNotExist());
+        read("/admin/reviews/replies/pending?size=100", moderator)
+                .andExpect(jsonPath("$.items[?(@.id == '" + review + "')].reply.text").value("Thank you"));
+        send(post("/api/v1/admin/reviews/" + review + "/reply/moderation"), "{\"status\":\"APPROVED\"}", moderator)
+                .andExpect(status().isOk());
+        publicReviews().andExpect(jsonPath("$.items[0].reply").value("Thank you"));
+        read("/provider/reviews", owner).andExpect(jsonPath("$.items[0].reply.status").value("APPROVED"));
+        assertThat(audited(review)).containsExactly("REVIEW_APPROVED", "REVIEW_REPLY_APPROVED");
+    }
+
+    @Test
+    void aReportedReviewStaysOnlineUntilStaffDecide() throws Exception {
+        String review = written();
+        report(review, "REVIEW", traveler).andExpect(status().isNotFound()); // nobody learns about what is not public
+        decide(review, "APPROVED", null);
+        report(review, "REPLY", traveler).andExpect(status().isNotFound());
+        report(review, "REVIEW", owner).andExpect(status().isCreated());
+        report(review, "REVIEW", owner).andExpect(status().isCreated()); // pressed twice
+        assertThat(jdbc.sql("SELECT count(*) FROM review_report WHERE review_id = ?").param(UUID.fromString(review))
+                .query(Long.class).single()).isEqualTo(1);
+        publicReviews().andExpect(jsonPath("$.items.length()").value(1));
+        String queue = read("/admin/reviews/reported?size=100", moderator)
+                .andExpect(jsonPath("$.items[?(@.id == '" + review + "')].reports[0].reason").value("Not true"))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(queue).doesNotContain("reporterId", travelerId.toString());
+
+        settle(review, "REVIEW", "KEEP").andExpect(status().isOk());
+        settle(review, "REVIEW", "REMOVE").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("REVIEW_NOTHING_REPORTED"));
+        assertThat(reported()).doesNotContain(review);
+
+        report(review, "REVIEW", owner, "Now with a phone number").andExpect(status().isCreated()); // the same person, again
+        assertThat(openReports(review, "REVIEW")).hasSize(1);
+        assertThat(reported()).contains(review, "Now with a phone number");
+        settle(review, "REVIEW", "REMOVE").andExpect(status().isOk());
+        publicReviews().andExpect(jsonPath("$.items").isEmpty());
+        assertThat(audited(review)).containsExactly("REVIEW_APPROVED", "REVIEW_REPORTS_KEPT", "REVIEW_REMOVED");
+    }
+
+    @Test
+    void aStalePageDoesNotOverturnTheDecisionOfAColleague() throws Exception {
+        for (List<String> decisions : List.of(List.of("APPROVED", "REJECTED"), List.of("REJECTED", "APPROVED"))) {
+            String review = written();
+            decide(review, decisions.getFirst(), null).andExpect(status().isOk());
+            decide(review, decisions.getLast(), null).andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.code").value("REVIEW_STATE_CONFLICT"));
+            assertThat(audited(review)).containsExactly("REVIEW_" + decisions.getFirst());
+
+            String answered = written();
+            decide(answered, "APPROVED", null);
+            reply(answered, owner);
+            decideReply(answered, decisions.getFirst()).andExpect(status().isOk());
+            decideReply(answered, decisions.getLast()).andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.code").value("REVIEW_STATE_CONFLICT"));
+            assertThat(audited(answered)).containsExactly("REVIEW_APPROVED", "REVIEW_REPLY_" + decisions.getFirst());
+        }
+    }
+
+    @Test
+    void aDecisionClosesOnlyTheReportsThatWereShown() throws Exception {
+        String review = written();
+        decide(review, "APPROVED", null);
+        report(review, "REVIEW", owner);
+        List<String> shown = openReports(review, "REVIEW");
+        report(review, "REVIEW", as(UUID.randomUUID(), "TRAVELER", null), "Arrived later");
+        settle(review, "REVIEW", "KEEP", shown).andExpect(status().isOk());
+        assertThat(reported()).contains(review, "Arrived later");
+
+        // The same person changes the reason after the page was loaded: what they say now was not read.
+        List<String> before = openReports(review, "REVIEW");
+        report(review, "REVIEW", owner);
+        List<String> own = openReports(review, "REVIEW").stream().filter(id -> !before.contains(id)).toList();
+        report(review, "REVIEW", owner, "Another reason");
+        settle(review, "REVIEW", "KEEP", own).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("REVIEW_NOTHING_REPORTED"));
+
+        String other = written();
+        decide(other, "APPROVED", null);
+        settle(other, "REVIEW", "REMOVE", openReports(review, "REVIEW")).andExpect(status().isConflict());
+        settle(review, "REPLY", "KEEP", openReports(review, "REVIEW")).andExpect(status().isConflict());
+        settle(review, "REVIEW", "KEEP", List.of()).andExpect(status().isBadRequest());
+        assertThat(audited(review)).containsExactly("REVIEW_APPROVED", "REVIEW_REPORTS_KEPT");
+    }
+
+    @Test
+    void aReportedAnswerIsRemovedWithoutTheReview() throws Exception {
+        String review = written();
+        decide(review, "APPROVED", null);
+        reply(review, owner);
+        send(post("/api/v1/admin/reviews/" + review + "/reply/moderation"), "{\"status\":\"APPROVED\"}", moderator);
+        report(review, "REPLY", traveler).andExpect(status().isCreated());
+        settle(review, "REPLY", "REMOVE").andExpect(status().isOk());
+        publicReviews().andExpect(jsonPath("$.items.length()").value(1)).andExpect(jsonPath("$.items[0].reply").doesNotExist());
+    }
+
+    @Test
+    void aDeletedReviewLeavesNoWordsAndCannotBeWrittenAgain() throws Exception {
+        UUID booking = completedBooking();
+        String review = id(write(booking, traveler));
+        decide(review, "APPROVED", "note");
+        reply(review, owner);
+        http.perform(delete("/api/v1/reviews/" + review).with(as(UUID.randomUUID(), "TRAVELER", null)))
+                .andExpect(status().isNotFound());
+        http.perform(delete("/api/v1/reviews/" + review).with(traveler)).andExpect(status().isNoContent());
+        http.perform(delete("/api/v1/reviews/" + review).with(traveler)).andExpect(status().isNoContent());
+
+        assertThat(jdbc.sql("""
+                        SELECT concat_ws('', comment, rating, reply_text, moderation_notes, reply_notes) FROM review WHERE id = ?""")
+                .param(UUID.fromString(review)).query(String.class).single()).isEmpty();
+        publicReviews().andExpect(jsonPath("$.items").isEmpty());
+        read("/activities/" + activity + "/reviews/summary", null).andExpect(jsonPath("$.totalReviews").value(0));
+        read("/me/reviews", traveler).andExpect(jsonPath("$.items").isEmpty());
+        read("/bookings/" + booking + "/review", traveler).andExpect(jsonPath("$.open").value(false));
+        write(booking, traveler).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("REVIEW_ALREADY_EXISTS"));
+        decide(review, "APPROVED", null).andExpect(status().isConflict());
+    }
+
+    @Test
+    void theEventsAreInOrderOnOneTopicWithoutTheWords() throws Exception {
+        String review = written();
+        decide(review, "APPROVED", null);
+        http.perform(delete("/api/v1/reviews/" + review).with(traveler));
+        List<JsonNode> events = jdbc.sql("SELECT payload FROM outbox_event WHERE aggregate_id = ? AND topic = 'review.review.v1' ORDER BY sequence")
+                .param(review).query(String.class).list().stream().map(json::readTree).toList();
+        assertThat(events).extracting(event -> event.path("eventType").asString())
+                .containsExactly("review.submitted.v1", "review.approved.v1", "review.deleted.v1");
+        assertThat(events).extracting(event -> event.path("aggregateVersion").asLong()).isSorted().doesNotHaveDuplicates();
+        assertThat(events.get(1).path("payload").path("rating").asInt()).isEqualTo(4);
+        assertThat(events.get(1).path("payload").path("providerId").asString()).isEqualTo(provider.toString());
+        assertThat(events.toString()).doesNotContain("Lovely", travelerId.toString());
+    }
+
+    @Test
+    void onlyModeratorsReachTheQueues() throws Exception {
+        for (String path : List.of("/admin/reviews/pending", "/admin/reviews/replies/pending", "/admin/reviews/reported")) {
+            read(path, moderator).andExpect(status().isOk());
+            read(path, traveler).andExpect(status().isForbidden());
+            read(path, owner).andExpect(status().isForbidden());
+            read(path, null).andExpect(status().isUnauthorized());
+        }
+    }
+
+    private static RequestPostProcessor as(UUID user, String role, UUID provider) {
+        return jwt().jwt(token -> {
+            token.subject(user.toString());
+            if (provider != null) {
+                token.claim("provider_id", provider.toString());
+            }
+        }).authorities(new SimpleGrantedAuthority("ROLE_" + role));
+    }
+
+    private UUID completedBooking() {
+        UUID booking = UUID.randomUUID();
+        bookings.onBookingChanged(completed(booking, Instant.now().minus(Duration.ofDays(1))));
+        return booking;
+    }
+
+    private String written() throws Exception {
+        return id(write(completedBooking(), traveler));
+    }
+
+    private String completed(UUID booking, Instant end) {
+        return """
+                {"eventId":"%s","eventType":"booking.completed.v1","schemaVersion":1,"occurredAt":"%s","aggregateId":"%s",
+                 "aggregateVersion":3,"payload":{"bookingId":"%s","activityId":"%s","providerId":"%s","customerId":"%s",
+                 "status":"COMPLETED","activityTitle":"Kayak","startAt":"%s","endAt":"%s"}}
+                """.formatted(UUID.randomUUID(), Instant.now(), booking, booking, activity, provider, travelerId,
+                end.minusSeconds(7200), end);
+    }
+
+    private ResultActions write(UUID booking, RequestPostProcessor who) throws Exception {
+        return send(post("/api/v1/reviews"), "{\"bookingId\":\"%s\",\"rating\":4,\"comment\":\"Lovely\"}".formatted(booking), who);
+    }
+
+    private ResultActions decide(String review, String status, String notes) throws Exception {
+        return decide(review, status, notes, moderator);
+    }
+
+    private ResultActions decide(String review, String status, String notes, RequestPostProcessor who) throws Exception {
+        return send(post("/api/v1/admin/reviews/" + review + "/moderation"), "{\"status\":\"%s\",\"moderatorNotes\":%s}"
+                .formatted(status, notes == null ? "null" : "\"" + notes + "\""), who);
+    }
+
+    private ResultActions reply(String review, RequestPostProcessor who) throws Exception {
+        return send(post("/api/v1/provider/reviews/" + review + "/reply"), "{\"text\":\"Thank you\"}", who);
+    }
+
+    private ResultActions report(String review, String target, RequestPostProcessor who) throws Exception {
+        return report(review, target, who, "Not true");
+    }
+
+    private ResultActions report(String review, String target, RequestPostProcessor who, String reason) throws Exception {
+        return send(post("/api/v1/reviews/" + review + "/reports"),
+                "{\"target\":\"%s\",\"reason\":\"%s\"}".formatted(target, reason), who);
+    }
+
+    private ResultActions decideReply(String review, String status) throws Exception {
+        return send(post("/api/v1/admin/reviews/" + review + "/reply/moderation"), "{\"status\":\"%s\"}".formatted(status), moderator);
+    }
+
+    /** As a page that was just loaded; without reports it sends one that is gone. */
+    private ResultActions settle(String review, String target, String decision) throws Exception {
+        List<String> open = openReports(review, target);
+        return settle(review, target, decision, open.isEmpty() ? List.of(UUID.randomUUID().toString()) : open);
+    }
+
+    private ResultActions settle(String review, String target, String decision, List<String> reportIds) throws Exception {
+        return send(post("/api/v1/admin/reviews/" + review + "/reports/decision"), json.writeValueAsString(
+                Map.of("target", target, "decision", decision, "reportIds", reportIds)), moderator);
+    }
+
+    private List<String> openReports(String review, String target) throws Exception {
+        List<String> ids = new ArrayList<>();
+        for (JsonNode item : json.readTree(reported()).path("items")) {
+            for (JsonNode report : item.path("reports")) {
+                if (item.path("id").asString().equals(review) && report.path("target").asString().equals(target)) {
+                    ids.add(report.path("id").asString());
+                }
+            }
+        }
+        return ids;
+    }
+
+    private ResultActions send(MockHttpServletRequestBuilder request, String body, RequestPostProcessor who) throws Exception {
+        return http.perform(request.with(who).contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
+    private ResultActions read(String path, RequestPostProcessor who) throws Exception {
+        MockHttpServletRequestBuilder request = get("/api/v1" + path);
+        return http.perform(who == null ? request : request.with(who));
+    }
+
+    private ResultActions publicReviews() throws Exception {
+        return read("/activities/" + activity + "/reviews", null).andExpect(status().isOk());
+    }
+
+    private String reported() throws Exception {
+        return read("/admin/reviews/reported?size=100", moderator).andReturn().getResponse().getContentAsString();
+    }
+
+    private String id(ResultActions created) throws Exception {
+        return json.readTree(created.andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).path("id").asString();
+    }
+
+    private List<String> audited(String review) {
+        return jdbc.sql("SELECT action FROM audit_log WHERE target_id = ? ORDER BY occurred_at").param(review)
+                .query(String.class).list();
+    }
 
     @Override
     public Tools auditTools() {

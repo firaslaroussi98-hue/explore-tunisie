@@ -15,7 +15,7 @@
         "tags": [
           "Reviews"
         ],
-        "summary": "Create a review for a completed booking. User can only review bookings they own and that are completed.",
+        "summary": "Create a review for a completed booking of the caller, within 30 days",
         "operationId": "create",
         "requestBody": {
           "content": {
@@ -33,7 +33,7 @@
             "content": {
               "*/*": {
                 "schema": {
-                  "$ref": "#/components/schemas/ReviewResponse"
+                  "$ref": "#/components/schemas/MyReviewResponse"
                 }
               }
             }
@@ -46,7 +46,7 @@
         "tags": [
           "Reviews"
         ],
-        "summary": "Report a review for inappropriate content",
+        "summary": "Report a published review or its answer",
         "operationId": "report",
         "parameters": [
           {
@@ -76,12 +76,138 @@
         }
       }
     },
+    "/api/v1/provider/reviews/{reviewId}/reply": {
+      "post": {
+        "tags": [
+          "Reviews (provider)"
+        ],
+        "summary": "Answer a published review, once. Staff check the answer before it is public",
+        "operationId": "reply",
+        "parameters": [
+          {
+            "name": "reviewId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderReviewResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/reviews/{reviewId}/reports/decision": {
+      "post": {
+        "tags": [
+          "Review Moderation (staff)"
+        ],
+        "summary": "Keep or remove a reported review or answer; closes the reports that were read",
+        "operationId": "decideReports",
+        "parameters": [
+          {
+            "name": "reviewId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportDecisionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffReviewResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/reviews/{reviewId}/reply/moderation": {
+      "post": {
+        "tags": [
+          "Review Moderation (staff)"
+        ],
+        "summary": "Approve or reject an answer that waits for a decision",
+        "operationId": "moderateReply",
+        "parameters": [
+          {
+            "name": "reviewId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModerationDecisionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffReviewResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/reviews/{reviewId}/moderation": {
       "post": {
         "tags": [
-          "Review Moderation (Admin)"
+          "Review Moderation (staff)"
         ],
-        "summary": "Moderate a review (approve or reject)",
+        "summary": "Approve or reject a review that waits for a decision",
         "operationId": "moderate",
         "parameters": [
           {
@@ -110,7 +236,134 @@
             "content": {
               "*/*": {
                 "schema": {
-                  "$ref": "#/components/schemas/ReviewResponse"
+                  "$ref": "#/components/schemas/StaffReviewResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/providers/{providerId}/reviews": {
+      "get": {
+        "tags": [
+          "Reviews"
+        ],
+        "summary": "Get approved reviews for all activities of a provider (public endpoint)",
+        "operationId": "listForProvider",
+        "parameters": [
+          {
+            "name": "providerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageResponsePublicReviewResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/providers/{providerId}/reviews/summary": {
+      "get": {
+        "tags": [
+          "Reviews"
+        ],
+        "summary": "Get review summary (average rating and count) for a provider",
+        "operationId": "providerSummary",
+        "parameters": [
+          {
+            "name": "providerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewSummaryResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/provider/reviews": {
+      "get": {
+        "tags": [
+          "Reviews (provider)"
+        ],
+        "summary": "List the published reviews of the caller's activities, newest first",
+        "operationId": "list",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageResponseProviderReviewResponse"
                 }
               }
             }
@@ -153,7 +406,7 @@
             "content": {
               "*/*": {
                 "schema": {
-                  "$ref": "#/components/schemas/PageResponseReviewResponse"
+                  "$ref": "#/components/schemas/PageResponseMyReviewResponse"
                 }
               }
             }
@@ -166,7 +419,7 @@
         "tags": [
           "Reviews"
         ],
-        "summary": "Get the review for a specific booking (user's own review only)",
+        "summary": "Whether the caller can review a completed booking, and what they wrote",
         "operationId": "getForBooking",
         "parameters": [
           {
@@ -185,7 +438,93 @@
             "content": {
               "*/*": {
                 "schema": {
-                  "$ref": "#/components/schemas/ReviewResponse"
+                  "$ref": "#/components/schemas/BookingReviewResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/reviews/reported": {
+      "get": {
+        "tags": [
+          "Review Moderation (staff)"
+        ],
+        "summary": "List published reviews with reports that wait for a decision",
+        "operationId": "listReported",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageResponseStaffReviewResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/reviews/replies/pending": {
+      "get": {
+        "tags": [
+          "Review Moderation (staff)"
+        ],
+        "summary": "List published reviews whose answer waits for a decision, oldest first",
+        "operationId": "listPendingReplies",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageResponseStaffReviewResponse"
                 }
               }
             }
@@ -196,7 +535,7 @@
     "/api/v1/admin/reviews/pending": {
       "get": {
         "tags": [
-          "Review Moderation (Admin)"
+          "Review Moderation (staff)"
         ],
         "summary": "List reviews pending moderation, oldest first",
         "operationId": "listPending",
@@ -228,7 +567,7 @@
             "content": {
               "*/*": {
                 "schema": {
-                  "$ref": "#/components/schemas/PageResponseReviewResponse"
+                  "$ref": "#/components/schemas/PageResponseStaffReviewResponse"
                 }
               }
             }
@@ -294,7 +633,7 @@
           "Reviews"
         ],
         "summary": "Get review summary (average rating and count) for an activity",
-        "operationId": "getSummary",
+        "operationId": "activitySummary",
         "parameters": [
           {
             "name": "activityId",
@@ -316,6 +655,31 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/v1/reviews/{reviewId}": {
+      "delete": {
+        "tags": [
+          "Reviews"
+        ],
+        "summary": "Delete the caller's review for good",
+        "operationId": "delete",
+        "parameters": [
+          {
+            "name": "reviewId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
           }
         }
       }
@@ -347,7 +711,7 @@
           "rating"
         ]
       },
-      "ReviewResponse": {
+      "MyReviewResponse": {
         "type": "object",
         "properties": {
           "id": {
@@ -362,9 +726,8 @@
             "type": "string",
             "format": "uuid"
           },
-          "userId": {
-            "type": "string",
-            "format": "uuid"
+          "activityTitle": {
+            "type": "string"
           },
           "rating": {
             "type": "integer",
@@ -373,38 +736,34 @@
           "comment": {
             "type": "string"
           },
-          "moderationStatus": {
+          "status": {
             "type": "string",
             "enum": [
               "PENDING",
               "APPROVED",
-              "REJECTED"
+              "REJECTED",
+              "DELETED"
             ]
-          },
-          "moderationNotes": {
-            "type": "string"
-          },
-          "moderatedBy": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "moderatedAt": {
-            "type": "string",
-            "format": "date-time"
           },
           "createdAt": {
             "type": "string",
             "format": "date-time"
           },
-          "updatedAt": {
-            "type": "string",
-            "format": "date-time"
+          "reply": {
+            "type": "string"
           }
         }
       },
       "ReportReviewRequest": {
         "type": "object",
         "properties": {
+          "target": {
+            "type": "string",
+            "enum": [
+              "REVIEW",
+              "REPLY"
+            ]
+          },
           "reason": {
             "type": "string",
             "maxLength": 1000,
@@ -412,8 +771,177 @@
           }
         },
         "required": [
-          "reason"
+          "reason",
+          "target"
         ]
+      },
+      "ReplyRequest": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "ProviderReviewResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "activityId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "activityTitle": {
+            "type": "string"
+          },
+          "rating": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "comment": {
+            "type": "string"
+          },
+          "outingMonth": {
+            "type": "string"
+          },
+          "reply": {
+            "$ref": "#/components/schemas/ReplyResponse"
+          }
+        }
+      },
+      "ReplyResponse": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "APPROVED",
+              "REJECTED",
+              "DELETED"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ReportDecisionRequest": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "enum": [
+              "REVIEW",
+              "REPLY"
+            ]
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "KEEP",
+              "REMOVE"
+            ]
+          },
+          "reportIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "minItems": 1
+          },
+          "moderatorNotes": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "decision",
+          "reportIds",
+          "target"
+        ]
+      },
+      "Report": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "target": {
+            "type": "string",
+            "enum": [
+              "REVIEW",
+              "REPLY"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "StaffReviewResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "activityId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "activityTitle": {
+            "type": "string"
+          },
+          "rating": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "comment": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "APPROVED",
+              "REJECTED",
+              "DELETED"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reply": {
+            "$ref": "#/components/schemas/ReplyResponse"
+          },
+          "reports": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Report"
+            }
+          }
+        }
       },
       "ModerationDecisionRequest": {
         "type": "object",
@@ -423,46 +951,19 @@
             "enum": [
               "PENDING",
               "APPROVED",
-              "REJECTED"
+              "REJECTED",
+              "DELETED"
             ]
           },
           "moderatorNotes": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 0
           }
         },
         "required": [
           "status"
         ]
-      },
-      "PageResponseReviewResponse": {
-        "type": "object",
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ReviewResponse"
-            }
-          },
-          "page": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "size": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "totalElements": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "totalPages": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "hasNext": {
-            "type": "boolean"
-          }
-        }
       },
       "PageResponsePublicReviewResponse": {
         "type": "object",
@@ -505,6 +1006,9 @@
             "type": "string",
             "format": "uuid"
           },
+          "activityTitle": {
+            "type": "string"
+          },
           "rating": {
             "type": "integer",
             "format": "int32"
@@ -512,19 +1016,17 @@
           "comment": {
             "type": "string"
           },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
+          "outingMonth": {
+            "type": "string"
+          },
+          "reply": {
+            "type": "string"
           }
         }
       },
       "ReviewSummaryResponse": {
         "type": "object",
         "properties": {
-          "activityId": {
-            "type": "string",
-            "format": "uuid"
-          },
           "averageRating": {
             "type": "number",
             "format": "double"
@@ -532,6 +1034,118 @@
           "totalReviews": {
             "type": "integer",
             "format": "int64"
+          }
+        }
+      },
+      "PageResponseProviderReviewResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProviderReviewResponse"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hasNext": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PageResponseMyReviewResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MyReviewResponse"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hasNext": {
+            "type": "boolean"
+          }
+        }
+      },
+      "BookingReviewResponse": {
+        "type": "object",
+        "properties": {
+          "activityId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "activityTitle": {
+            "type": "string"
+          },
+          "open": {
+            "type": "boolean"
+          },
+          "until": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "review": {
+            "$ref": "#/components/schemas/MyReviewResponse"
+          }
+        }
+      },
+      "PageResponseStaffReviewResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StaffReviewResponse"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hasNext": {
+            "type": "boolean"
           }
         }
       }

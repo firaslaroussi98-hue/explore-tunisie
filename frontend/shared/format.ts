@@ -46,6 +46,11 @@ export function byDay<T extends { startAt: string }>(sessions: T[]): Map<string,
   return days;
 }
 
+/** An average of reviews: 4.33 becomes "4,3". */
+export function formatRating(average: number, language: Language): string {
+  return new Intl.NumberFormat(locales[language], { maximumFractionDigits: 1 }).format(average);
+}
+
 export function formatMonth(month: string, language: Language): string {
   return new Intl.DateTimeFormat(locales[language], { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${month}-01T00:00:00Z`));
 }

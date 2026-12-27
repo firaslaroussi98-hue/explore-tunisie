@@ -194,14 +194,23 @@ The simulator signs `X-Sandbox-Signature: t=<seconds>,v1=<hex HMAC-SHA256 of "se
 
 | Method | Path | Role | Description |
 | --- | --- | --- | --- |
-| POST | `/api/v1/reviews` | TRAVELER | Create review for a completed booking (one review per booking). |
-| GET | `/api/v1/activities/{activityId}/reviews` | public | Paginated list of approved reviews for an activity. |
-| GET | `/api/v1/activities/{activityId}/reviews/summary` | public | Rating breakdown and average score for an activity. |
-| GET | `/api/v1/me/reviews` | authenticated | The caller's reviews. |
-| GET | `/api/v1/bookings/{bookingId}/review` | owner | The caller's review of a booking. |
-| POST | `/api/v1/reviews/{id}/reports` | authenticated | Report a review. |
-| GET | `/api/v1/admin/reviews/pending` | ADMIN | Reviews awaiting moderation. |
-| POST | `/api/v1/admin/reviews/{id}/moderation` | ADMIN | Body `{ "status": "APPROVED" }` or `REJECTED`, with optional `moderatorNotes`. |
+| POST | `/api/v1/reviews` | authenticated | `{ bookingId, rating, comment }` for the caller's completed booking, within 30 days. |
+| DELETE | `/api/v1/reviews/{id}` | author | Erases it for good. |
+| GET | `/api/v1/bookings/{bookingId}/review` | owner | `{ open, until, review }`. `404` until the booking is completed. |
+| GET | `/api/v1/me/reviews` | authenticated | The caller's reviews, without the deleted ones. |
+| GET | `/api/v1/activities/{id}/reviews`, `/api/v1/providers/{id}/reviews` | public | Approved reviews, newest first. No name: only `outingMonth`. |
+| GET | the same with `/summary` | public | `{ averageRating, totalReviews }`; 0 and 0 without reviews. |
+| POST | `/api/v1/reviews/{id}/reports` | authenticated | `{ target: REVIEW or REPLY, reason }`. A second time replaces the first reason and waits for a decision again. |
+| GET | `/api/v1/provider/reviews` | PROVIDER | Published reviews of the caller's activities, with the state of each answer. |
+| POST | `/api/v1/provider/reviews/{id}/reply` | PROVIDER | `{ text }`, once. |
+| GET | `/api/v1/admin/reviews/pending`, `/replies/pending`, `/reported` | MODERATOR, ADMIN | What waits for a decision, without author or reporter. |
+| POST | `/api/v1/admin/reviews/{id}/moderation`, `/{id}/reply/moderation` | MODERATOR, ADMIN | `{ status: APPROVED or REJECTED, moderatorNotes }`, only while it is `PENDING`. Notes are for staff only. |
+| POST | `/api/v1/admin/reviews/{id}/reports/decision` | MODERATOR, ADMIN | `{ target, reportIds, decision: KEEP or REMOVE, moderatorNotes }`, for the listed reports. |
+
+Codes: `REVIEW_WINDOW_CLOSED`, `REVIEW_ALREADY_EXISTS` (also after deleting it), `REVIEW_OWN_ACTIVITY`, `REVIEW_ALREADY_ANSWERED`,
+`REVIEW_OWN_DECISION`, `REVIEW_NOTHING_REPORTED`, `REVIEW_STATE_CONFLICT`.
+
+An activity of catalog-service, in the search and on its page, has `rating: { average, count }`, or nothing without reviews.
 
 ## notification-service (port 8087)
 

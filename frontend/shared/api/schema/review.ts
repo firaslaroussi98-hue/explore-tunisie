@@ -9,7 +9,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Create a review for a completed booking. User can only review bookings they own and that are completed. */
+        /** Create a review for a completed booking of the caller, within 30 days */
         post: operations["create"];
         delete?: never;
         options?: never;
@@ -26,8 +26,59 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Report a review for inappropriate content */
+        /** Report a published review or its answer */
         post: operations["report"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/provider/reviews/{reviewId}/reply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Answer a published review, once. Staff check the answer before it is public */
+        post: operations["reply"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reviews/{reviewId}/reports/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Keep or remove a reported review or answer; closes the reports that were read */
+        post: operations["decideReports"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reviews/{reviewId}/reply/moderation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve or reject an answer that waits for a decision */
+        post: operations["moderateReply"];
         delete?: never;
         options?: never;
         head?: never;
@@ -43,8 +94,59 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Moderate a review (approve or reject) */
+        /** Approve or reject a review that waits for a decision */
         post: operations["moderate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/providers/{providerId}/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get approved reviews for all activities of a provider (public endpoint) */
+        get: operations["listForProvider"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/providers/{providerId}/reviews/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get review summary (average rating and count) for a provider */
+        get: operations["providerSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/provider/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the published reviews of the caller's activities, newest first */
+        get: operations["list"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -75,8 +177,42 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get the review for a specific booking (user's own review only) */
+        /** Whether the caller can review a completed booking, and what they wrote */
         get: operations["getForBooking"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reviews/reported": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List published reviews with reports that wait for a decision */
+        get: operations["listReported"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reviews/replies/pending": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List published reviews whose answer waits for a decision, oldest first */
+        get: operations["listPendingReplies"];
         put?: never;
         post?: never;
         delete?: never;
@@ -127,10 +263,27 @@ export interface paths {
             cookie?: never;
         };
         /** Get review summary (average rating and count) for an activity */
-        get: operations["getSummary"];
+        get: operations["activitySummary"];
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reviews/{reviewId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete the caller's review for good */
+        delete: operations["delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -147,49 +300,87 @@ export interface components {
             rating: number;
             comment?: string;
         };
-        ReviewResponse: {
+        MyReviewResponse: {
             /** Format: uuid */
             id?: string;
             /** Format: uuid */
             bookingId?: string;
             /** Format: uuid */
             activityId?: string;
-            /** Format: uuid */
-            userId?: string;
+            activityTitle?: string;
             /** Format: int32 */
             rating?: number;
             comment?: string;
             /** @enum {string} */
-            moderationStatus?: "PENDING" | "APPROVED" | "REJECTED";
-            moderationNotes?: string;
-            /** Format: uuid */
-            moderatedBy?: string;
-            /** Format: date-time */
-            moderatedAt?: string;
+            status?: "PENDING" | "APPROVED" | "REJECTED" | "DELETED";
             /** Format: date-time */
             createdAt?: string;
-            /** Format: date-time */
-            updatedAt?: string;
+            reply?: string;
         };
         ReportReviewRequest: {
+            /** @enum {string} */
+            target: "REVIEW" | "REPLY";
             reason: string;
+        };
+        ReplyRequest: {
+            text: string;
+        };
+        ProviderReviewResponse: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            activityId?: string;
+            activityTitle?: string;
+            /** Format: int32 */
+            rating?: number;
+            comment?: string;
+            outingMonth?: string;
+            reply?: components["schemas"]["ReplyResponse"];
+        };
+        ReplyResponse: {
+            text?: string;
+            /** @enum {string} */
+            status?: "PENDING" | "APPROVED" | "REJECTED" | "DELETED";
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        ReportDecisionRequest: {
+            /** @enum {string} */
+            target: "REVIEW" | "REPLY";
+            /** @enum {string} */
+            decision: "KEEP" | "REMOVE";
+            reportIds: string[];
+            moderatorNotes?: string;
+        };
+        Report: {
+            /** Format: uuid */
+            id?: string;
+            /** @enum {string} */
+            target?: "REVIEW" | "REPLY";
+            reason?: string;
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        StaffReviewResponse: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            activityId?: string;
+            activityTitle?: string;
+            /** Format: int32 */
+            rating?: number;
+            comment?: string;
+            /** @enum {string} */
+            status?: "PENDING" | "APPROVED" | "REJECTED" | "DELETED";
+            /** Format: date-time */
+            createdAt?: string;
+            reply?: components["schemas"]["ReplyResponse"];
+            reports?: components["schemas"]["Report"][];
         };
         ModerationDecisionRequest: {
             /** @enum {string} */
-            status: "PENDING" | "APPROVED" | "REJECTED";
+            status: "PENDING" | "APPROVED" | "REJECTED" | "DELETED";
             moderatorNotes?: string;
-        };
-        PageResponseReviewResponse: {
-            items?: components["schemas"]["ReviewResponse"][];
-            /** Format: int32 */
-            page?: number;
-            /** Format: int32 */
-            size?: number;
-            /** Format: int64 */
-            totalElements?: number;
-            /** Format: int32 */
-            totalPages?: number;
-            hasNext?: boolean;
         };
         PageResponsePublicReviewResponse: {
             items?: components["schemas"]["PublicReviewResponse"][];
@@ -208,19 +399,63 @@ export interface components {
             id?: string;
             /** Format: uuid */
             activityId?: string;
+            activityTitle?: string;
             /** Format: int32 */
             rating?: number;
             comment?: string;
-            /** Format: date-time */
-            createdAt?: string;
+            outingMonth?: string;
+            reply?: string;
         };
         ReviewSummaryResponse: {
-            /** Format: uuid */
-            activityId?: string;
             /** Format: double */
             averageRating?: number;
             /** Format: int64 */
             totalReviews?: number;
+        };
+        PageResponseProviderReviewResponse: {
+            items?: components["schemas"]["ProviderReviewResponse"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
+            hasNext?: boolean;
+        };
+        PageResponseMyReviewResponse: {
+            items?: components["schemas"]["MyReviewResponse"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
+            hasNext?: boolean;
+        };
+        BookingReviewResponse: {
+            /** Format: uuid */
+            activityId?: string;
+            activityTitle?: string;
+            open?: boolean;
+            /** Format: date-time */
+            until?: string;
+            review?: components["schemas"]["MyReviewResponse"];
+        };
+        PageResponseStaffReviewResponse: {
+            items?: components["schemas"]["StaffReviewResponse"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
+            hasNext?: boolean;
         };
     };
     responses: never;
@@ -250,7 +485,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ReviewResponse"];
+                    "*/*": components["schemas"]["MyReviewResponse"];
                 };
             };
         };
@@ -279,6 +514,84 @@ export interface operations {
             };
         };
     };
+    reply: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reviewId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplyRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProviderReviewResponse"];
+                };
+            };
+        };
+    };
+    decideReports: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reviewId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportDecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StaffReviewResponse"];
+                };
+            };
+        };
+    };
+    moderateReply: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reviewId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModerationDecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StaffReviewResponse"];
+                };
+            };
+        };
+    };
     moderate: {
         parameters: {
             query?: never;
@@ -300,7 +613,77 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ReviewResponse"];
+                    "*/*": components["schemas"]["StaffReviewResponse"];
+                };
+            };
+        };
+    };
+    listForProvider: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                providerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponsePublicReviewResponse"];
+                };
+            };
+        };
+    };
+    providerSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                providerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReviewSummaryResponse"];
+                };
+            };
+        };
+    };
+    list: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseProviderReviewResponse"];
                 };
             };
         };
@@ -323,7 +706,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["PageResponseReviewResponse"];
+                    "*/*": components["schemas"]["PageResponseMyReviewResponse"];
                 };
             };
         };
@@ -345,7 +728,53 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ReviewResponse"];
+                    "*/*": components["schemas"]["BookingReviewResponse"];
+                };
+            };
+        };
+    };
+    listReported: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseStaffReviewResponse"];
+                };
+            };
+        };
+    };
+    listPendingReplies: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseStaffReviewResponse"];
                 };
             };
         };
@@ -368,7 +797,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["PageResponseReviewResponse"];
+                    "*/*": components["schemas"]["PageResponseStaffReviewResponse"];
                 };
             };
         };
@@ -398,7 +827,7 @@ export interface operations {
             };
         };
     };
-    getSummary: {
+    activitySummary: {
         parameters: {
             query?: never;
             header?: never;
@@ -417,6 +846,26 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["ReviewSummaryResponse"];
                 };
+            };
+        };
+    };
+    delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reviewId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

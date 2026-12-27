@@ -15,6 +15,8 @@ import tn.exploretunisia.catalog.activity.domain.ActivityContent;
 import tn.exploretunisia.catalog.activity.domain.ActivityRevision;
 import tn.exploretunisia.catalog.provider.adapter.out.persistence.ProviderCopyRepository;
 import tn.exploretunisia.catalog.provider.domain.ProviderCopy;
+import tn.exploretunisia.catalog.rating.adapter.out.persistence.ReviewCopies;
+import tn.exploretunisia.catalog.rating.domain.Rating;
 import tn.exploretunisia.commons.error.ResourceNotFoundException;
 import tn.exploretunisia.commons.web.PageResponse;
 
@@ -33,14 +35,16 @@ public class ActivityService {
     private final ActivityRevisionRepository revisions;
     private final ProviderCopyRepository providers;
     private final ActivityWork work;
+    private final ReviewCopies ratings;
 
     public ActivityService(ActivitySearch search, ActivityRepository activities, ActivityRevisionRepository revisions,
-                           ProviderCopyRepository providers, ActivityWork work) {
+                           ProviderCopyRepository providers, ActivityWork work, ReviewCopies ratings) {
         this.search = search;
         this.activities = activities;
         this.revisions = revisions;
         this.providers = providers;
         this.work = work;
+        this.ratings = ratings;
     }
 
     @Transactional(readOnly = true)
@@ -54,7 +58,7 @@ public class ActivityService {
                 a.getStatus(), live.originalLanguage(), live.texts(), a.getCategoryId(), a.getDestinationId(),
                 a.getDurationMinutes(), a.getMinParticipants(), a.getMaxParticipants(), a.getPriceAmount(),
                 a.getPriceCurrency(), a.getLatitude(), a.getLongitude(), live.cancellationPolicy(), live.languages(),
-                live.tags(), a.getPublishedAt(), work.photosOf(live));
+                live.tags(), a.getPublishedAt(), work.photosOf(live), ratings.of(List.of(activityId)).get(activityId));
     }
 
     @Transactional(readOnly = true)
@@ -67,18 +71,20 @@ public class ActivityService {
         Map<UUID, ActivityContent> live = versions.stream()
                 .collect(Collectors.toMap(ActivityRevision::getActivityId, ActivityRevision::getContent));
         Map<UUID, PhotoResponse> covers = work.covers(versions);
+        Map<UUID, Rating> rated = ratings.of(page.getContent());
         return PageResponse.of(page.getContent().stream().map(found::get)
-                        .map(activity -> summary(activity, live.get(activity.getId()), covers.get(activity.getId())))
+                        .map(activity -> summary(activity, live.get(activity.getId()), covers.get(activity.getId()),
+                                rated.get(activity.getId())))
                         .toList(),
                 page.getNumber(), page.getSize(), page.getTotalElements());
     }
 
-    private static ActivitySummaryResponse summary(Activity a, ActivityContent live, PhotoResponse cover) {
+    private static ActivitySummaryResponse summary(Activity a, ActivityContent live, PhotoResponse cover, Rating rating) {
         var texts = live.texts().entrySet().stream().collect(Collectors.toMap(Map.Entry::getKey,
                 text -> new ActivitySummaryResponse.Text(text.getValue().title(), text.getValue().summary())));
         return new ActivitySummaryResponse(a.getId(), a.getProviderId(), a.getSlug(), live.originalLanguage(), texts,
                 a.getCategoryId(), a.getDestinationId(), a.getDurationMinutes(), a.getMinParticipants(),
                 a.getMaxParticipants(), a.getPriceAmount(), a.getPriceCurrency(), a.getLatitude(), a.getLongitude(),
-                live.languages(), live.tags(), cover);
+                live.languages(), live.tags(), cover, rating);
     }
 }

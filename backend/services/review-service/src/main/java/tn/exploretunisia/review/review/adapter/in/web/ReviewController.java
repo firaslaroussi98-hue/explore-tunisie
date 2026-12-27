@@ -6,6 +6,7 @@ import jakarta.validation.Valid;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -15,15 +16,14 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import tn.exploretunisia.commons.web.PageResponse;
+import tn.exploretunisia.review.review.adapter.in.web.dto.BookingReviewResponse;
 import tn.exploretunisia.review.review.adapter.in.web.dto.CreateReviewRequest;
-import tn.exploretunisia.review.review.adapter.in.web.dto.ReportReviewRequest;
+import tn.exploretunisia.review.review.adapter.in.web.dto.MyReviewResponse;
 import tn.exploretunisia.review.review.adapter.in.web.dto.PublicReviewResponse;
-import tn.exploretunisia.review.review.adapter.in.web.dto.ReviewResponse;
+import tn.exploretunisia.review.review.adapter.in.web.dto.ReportReviewRequest;
 import tn.exploretunisia.review.review.adapter.in.web.dto.ReviewSummaryResponse;
 import tn.exploretunisia.review.review.application.ReviewService;
-import tn.exploretunisia.commons.security.CurrentPrincipal;
 
-import java.util.Optional;
 import java.util.UUID;
 
 @RestController
@@ -34,61 +34,74 @@ public class ReviewController {
     private static final int MAX_PAGE_SIZE = 100;
 
     private final ReviewService reviewService;
-    private final CurrentPrincipal currentPrincipal;
 
-    public ReviewController(ReviewService reviewService, CurrentPrincipal currentPrincipal) {
+    public ReviewController(ReviewService reviewService) {
         this.reviewService = reviewService;
-        this.currentPrincipal = currentPrincipal;
     }
 
     @PostMapping("/reviews")
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Create a review for a completed booking. " +
-            "User can only review bookings they own and that are completed.")
-    public ReviewResponse create(@Valid @RequestBody CreateReviewRequest request) {
-        return reviewService.createReview(
-                request.bookingId(),
-                currentPrincipal.userId(),
-                request.rating(),
-                request.comment()
-        );
+    @Operation(summary = "Create a review for a completed booking of the caller, within 30 days")
+    public MyReviewResponse create(@Valid @RequestBody CreateReviewRequest request) {
+        return reviewService.createReview(request.bookingId(), request.rating(), request.comment());
+    }
+
+    @DeleteMapping("/reviews/{reviewId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Delete the caller's review for good")
+    public void delete(@PathVariable UUID reviewId) {
+        reviewService.deleteReview(reviewId);
     }
 
     @GetMapping("/activities/{activityId}/reviews")
     @Operation(summary = "Get approved reviews for an activity (public endpoint)")
-    public PageResponse<PublicReviewResponse> listForActivity(
-            @PathVariable UUID activityId,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size) {
-        Pageable pageable = PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), MAX_PAGE_SIZE));
-        return reviewService.getReviewsForActivity(activityId, pageable);
+    public PageResponse<PublicReviewResponse> listForActivity(@PathVariable UUID activityId,
+                                                              @RequestParam(defaultValue = "0") int page,
+                                                              @RequestParam(defaultValue = "20") int size) {
+        return reviewService.getReviewsForActivity(activityId, page(page, size));
     }
 
     @GetMapping("/activities/{activityId}/reviews/summary")
     @Operation(summary = "Get review summary (average rating and count) for an activity")
-    public ReviewSummaryResponse getSummary(@PathVariable UUID activityId) {
-        return reviewService.getReviewSummary(activityId);
+    public ReviewSummaryResponse activitySummary(@PathVariable UUID activityId) {
+        return reviewService.getActivitySummary(activityId);
+    }
+
+    @GetMapping("/providers/{providerId}/reviews")
+    @Operation(summary = "Get approved reviews for all activities of a provider (public endpoint)")
+    public PageResponse<PublicReviewResponse> listForProvider(@PathVariable UUID providerId,
+                                                              @RequestParam(defaultValue = "0") int page,
+                                                              @RequestParam(defaultValue = "20") int size) {
+        return reviewService.getReviewsForProvider(providerId, page(page, size));
+    }
+
+    @GetMapping("/providers/{providerId}/reviews/summary")
+    @Operation(summary = "Get review summary (average rating and count) for a provider")
+    public ReviewSummaryResponse providerSummary(@PathVariable UUID providerId) {
+        return reviewService.getProviderSummary(providerId);
     }
 
     @GetMapping("/bookings/{bookingId}/review")
-    @Operation(summary = "Get the review for a specific booking (user's own review only)")
-    public Optional<ReviewResponse> getForBooking(@PathVariable UUID bookingId) {
-        return reviewService.getReviewForBooking(bookingId, currentPrincipal.userId());
+    @Operation(summary = "Whether the caller can review a completed booking, and what they wrote")
+    public BookingReviewResponse getForBooking(@PathVariable UUID bookingId) {
+        return reviewService.getReviewForBooking(bookingId);
     }
 
     @GetMapping("/me/reviews")
     @Operation(summary = "List the current user's reviews")
-    public PageResponse<ReviewResponse> listMine(
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size) {
-        Pageable pageable = PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), MAX_PAGE_SIZE));
-        return reviewService.listMyReviews(currentPrincipal.userId(), pageable);
+    public PageResponse<MyReviewResponse> listMine(@RequestParam(defaultValue = "0") int page,
+                                                   @RequestParam(defaultValue = "20") int size) {
+        return reviewService.listMyReviews(page(page, size));
     }
 
     @PostMapping("/reviews/{reviewId}/reports")
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Report a review for inappropriate content")
+    @Operation(summary = "Report a published review or its answer")
     public void report(@PathVariable UUID reviewId, @Valid @RequestBody ReportReviewRequest request) {
-        reviewService.reportReview(reviewId, currentPrincipal.userId(), request.reason());
+        reviewService.reportReview(reviewId, request.target(), request.reason());
+    }
+
+    static Pageable page(int page, int size) {
+        return PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), MAX_PAGE_SIZE));
     }
 }

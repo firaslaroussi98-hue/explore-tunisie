@@ -9,7 +9,7 @@ import { formatMoney, parseDinars } from '@shared/format';
 import { useLanguage } from '@shared/useLanguage';
 import { EarningsLines } from '../components/EarningsLines';
 import { Loaded } from '../components/Loaded';
-import { ReasonDialog } from '../components/ReasonDialog';
+import { ReasonDialog } from '@shared/components/ReasonDialog';
 
 export function PayoutPage() {
   const { t } = useTranslation();

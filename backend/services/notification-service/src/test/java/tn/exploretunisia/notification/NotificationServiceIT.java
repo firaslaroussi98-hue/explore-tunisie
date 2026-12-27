@@ -238,8 +238,36 @@ class NotificationServiceIT {
         send(booking("booking.completed.v1", 10, "COMPLETED", ""));
         await().atMost(Duration.ofSeconds(30)).until(() -> jdbc.sql("SELECT count(*) FROM booking_copy WHERE booking_id = ? AND version = 10")
                 .param(booking).query(Long.class).single() == 1);
-        awaitMessages(traveler, Audience.TRAVELER, NotificationType.BOOKING_CANCELLED, NotificationType.PAYMENT_FAILED);
+        awaitMessages(traveler, Audience.TRAVELER, NotificationType.BOOKING_CANCELLED, NotificationType.PAYMENT_FAILED,
+                NotificationType.REVIEW_REMINDER);
         assertThat(types(providerUser, Audience.PROVIDER)).isEmpty();
+    }
+
+    @Test
+    void afterTheOutingTheTravelerIsInvitedOnce() {
+        String completed = booking("booking.completed.v1", 4, "COMPLETED", "");
+        send(completed);
+        send(completed);
+        awaitMessages(traveler, Audience.TRAVELER, NotificationType.REVIEW_REMINDER);
+        delivery.sendWaiting();
+        delivery.sendWaiting();
+        assertThat(sent).singleElement().satisfies(one -> {
+            assertThat(one.to()).startsWith(traveler.toString());
+            assertThat(one.email().text()).contains("/ar/bookings/" + booking + "/review");
+        });
+        assertThat(types(providerUser, Audience.PROVIDER)).isEmpty();
+    }
+
+    @Test
+    void aProviderHearsOfAPublishedReviewOnTheSiteOnly() {
+        String review = "{\"reviewId\":\"%s\",\"activityId\":\"%s\",\"providerId\":\"%s\",\"activityTitle\":\"Kayak\"}"
+                .formatted(UUID.randomUUID(), UUID.randomUUID(), provider);
+        for (String type : List.of("review.submitted.v1", "review.approved.v1", "review.rejected.v1", "review.deleted.v1")) {
+            kafka.send("review.review.v1", "r", event(type, 1, Instant.now(), review));
+        }
+        awaitMessages(providerUser, Audience.PROVIDER, NotificationType.PROVIDER_REVIEW_PUBLISHED);
+        delivery.sendWaiting();
+        assertThat(sent).isEmpty();
     }
 
     @Test

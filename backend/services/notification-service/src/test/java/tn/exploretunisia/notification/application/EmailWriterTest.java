@@ -82,6 +82,12 @@ class EmailWriterTest {
                 .contains("https://site.test/backoffice/fr/application");
     }
 
+    @Test
+    void theInvitationToReviewOpensTheForm() {
+        assertThat(writer.write(NotificationType.REVIEW_REMINDER, BOOKING.withAmount(null, null), "fr").text())
+                .contains("Kayak", "30 jours", "Donner mon avis", "https://site.test/fr/bookings/" + ID + "/review");
+    }
+
     private String cancelled(String who, Long refund) {
         return writer.write(NotificationType.BOOKING_CANCELLED, BOOKING.withCancelledBy(who).withAmount(refund, "TND"), "fr").text();
     }

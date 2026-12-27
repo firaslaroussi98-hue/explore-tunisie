@@ -72,6 +72,7 @@ public class EventMessages {
                     tellProvider(fact, booking.providerId(), NotificationType.PROVIDER_BOOKING_CANCELLED, cancelled);
                 }
             }
+            case "booking.completed.v1" -> tell(fact, booking, NotificationType.REVIEW_REMINDER, details);
             default -> {
                 // The rest is on the site.
             }
@@ -124,6 +125,14 @@ public class EventMessages {
         };
         if (type != null && processed.isNew(fact.eventId())) {
             tellProvider(fact, providerId, type, NotificationDetails.ofActivity(activityId, title));
+        }
+    }
+
+    /** The traveler sees the decision next to their booking; the provider can only learn it from us. */
+    public void reviewChanged(Fact fact, UUID providerId, UUID activityId, String title) {
+        if ("review.approved.v1".equals(fact.type()) && processed.isNew(fact.eventId())) {
+            tellProvider(fact, providerId, NotificationType.PROVIDER_REVIEW_PUBLISHED,
+                    NotificationDetails.ofActivity(activityId, title));
         }
     }
 

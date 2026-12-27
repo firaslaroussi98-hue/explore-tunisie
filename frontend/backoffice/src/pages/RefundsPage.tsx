@@ -9,7 +9,7 @@ import { formatDateTime, formatMoney } from '@shared/format';
 import { useLanguage } from '@shared/useLanguage';
 import { List } from '../components/List';
 import { MoneyLine } from '../components/MoneyLine';
-import { ReasonDialog } from '../components/ReasonDialog';
+import { ReasonDialog } from '@shared/components/ReasonDialog';
 import { Status } from '../components/Status';
 import { StatusFilter } from '../components/StatusFilter';
 import { useList } from '../lib/useList';

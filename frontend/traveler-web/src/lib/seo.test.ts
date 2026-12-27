@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { pageMeta, shorten } from './pageMeta';
+import { pageMeta, shorten, stars } from './pageMeta';
 import { sitemap } from './sitemap';
 
 const site = { siteName: 'Explore Tunisia', publicUrl: 'https://example.tn' };
@@ -26,6 +26,12 @@ it('keeps the page number in the address for search engines, and drops the filte
     .flatMap((tag) => ('href' in tag ? [tag.href] : []));
   expect(address('?q=mer&page=2')).toEqual(['fr', 'fr', 'ar', 'en'].map((language) => `https://example.tn/${language}/activities?page=2`));
   expect(address('?q=mer&page=0')[0]).toBe('https://example.tn/fr/activities');
+});
+
+it('gives search engines a rating only when there are reviews', () => {
+  expect(stars(undefined)).toEqual({});
+  expect(stars({ average: 0, count: 0 })).toEqual({});
+  expect(stars({ average: 4.33, count: 3 }).aggregateRating).toMatchObject({ ratingValue: 4.33, reviewCount: 3 });
 });
 
 it('shortens at a word', () => {

@@ -92,6 +92,15 @@ class GatewaySecurityTest {
     }
 
     @Test
+    void reviewsAreReadableWithoutASessionButNotTheSpaceOfTheProvider() {
+        client.get().uri("/api/v1/activities/x/reviews").exchange().expectStatus().isOk();
+        client.get().uri("/api/v1/providers/x/reviews").exchange().expectStatus().isOk();
+        client.get().uri("/api/v1/providers/x/reviews/summary").exchange().expectStatus().isOk();
+        client.get().uri("/api/v1/provider/reviews").exchange().expectStatus().isUnauthorized();
+        client.mutateWith(mockOidcLogin()).get().uri("/api/v1/provider/reviews").exchange().expectStatus().isOk();
+    }
+
+    @Test
     void aPhotoCanBeCachedForEverybody() {
         client.get().uri("/images/signature/photo.webp").header("Cookie", "SESSION=secret").exchange()
                 .expectStatus().isOk().expectHeader().doesNotExist("Set-Cookie");

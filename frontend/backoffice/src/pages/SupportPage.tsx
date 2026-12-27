@@ -8,7 +8,7 @@ import { Failure } from '@shared/components/Failure';
 import { formatDateTime, formatMoney } from '@shared/format';
 import { useLanguage } from '@shared/useLanguage';
 import { Loaded } from '../components/Loaded';
-import { ReasonDialog } from '../components/ReasonDialog';
+import { ReasonDialog } from '@shared/components/ReasonDialog';
 import { Status } from '../components/Status';
 
 /** Support finds a booking by the number that the traveler reads out, never by a name. */

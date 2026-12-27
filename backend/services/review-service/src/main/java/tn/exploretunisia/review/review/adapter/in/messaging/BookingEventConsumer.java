@@ -4,9 +4,11 @@ import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 import tn.exploretunisia.commons.event.EventEnvelope;
 import tn.exploretunisia.review.review.application.ReviewService;
+import tn.exploretunisia.review.review.domain.CompletedBooking;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.time.Instant;
 import java.util.UUID;
 
 /** Only a completed booking can be reviewed; the other events of a booking do not matter here. */
@@ -27,15 +29,20 @@ public class BookingEventConsumer {
         EventEnvelope<Booking> event = json.readValue(message, new TypeReference<>() {
         });
         Booking booking = event.payload();
-        if (event.eventType() == null || booking == null || booking.bookingId() == null
-                || booking.activityId() == null || booking.customerId() == null) {
+        if (event.eventId() == null || event.eventType() == null || booking == null || booking.bookingId() == null
+                || booking.activityId() == null || booking.providerId() == null || booking.customerId() == null) {
             throw new IllegalArgumentException("Incomplete booking event " + event.eventId());
         }
         if (event.eventType().equals("booking.completed.v1")) {
-            reviews.onBookingCompleted(booking.bookingId(), booking.activityId(), booking.customerId());
+            if (booking.startAt() == null || booking.endAt() == null) {
+                throw new IllegalArgumentException("Incomplete booking event " + event.eventId());
+            }
+            reviews.onBookingCompleted(event.eventId(), new CompletedBooking(booking.bookingId(), booking.activityId(),
+                    booking.providerId(), booking.customerId(), booking.activityTitle(), booking.startAt(), booking.endAt()));
         }
     }
 
-    private record Booking(UUID bookingId, UUID activityId, UUID customerId) {
+    private record Booking(UUID bookingId, UUID activityId, UUID providerId, UUID customerId, String activityTitle,
+                           Instant startAt, Instant endAt) {
     }
 }

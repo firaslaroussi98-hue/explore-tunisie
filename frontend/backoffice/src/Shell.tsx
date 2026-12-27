@@ -44,7 +44,7 @@ function Frame() {
     ...(moderates ? ['staff/applications', 'staff/activities', 'staff/reviews'] : []),
     ...(handlesMoney ? ['finance/payments', 'finance/refunds', 'finance/earnings'] : []),
     ...(helps ? ['support/bookings'] : []),
-    ...(roles.includes('PROVIDER') ? ['activities', 'sessions', 'bookings', 'earnings', 'profile', 'notifications'] : []),
+    ...(roles.includes('PROVIDER') ? ['activities', 'sessions', 'bookings', 'reviews', 'earnings', 'profile', 'notifications'] : []),
     ...(session.data?.authenticated && !moderates && !handlesMoney && !helps && !roles.includes('PROVIDER') ? ['application', 'notifications'] : []),
   ];
   const unread = useUnread('PROVIDER', session.data?.authenticated === true && pages.includes('notifications'));

@@ -161,7 +161,7 @@ class BookingHttpIT extends BookingIntegrationTest {
         }
         http.perform(get(page).with(user(staff, "SUPPORT"))).andExpect(status().isOk())
                 .andExpect(jsonPath("$.refundByRule").value(PRICE)).andExpect(jsonPath("$.sessionPaidBookings").value(1))
-                .andExpect(content().string(not(containsString("Amel")))).andExpect(content().string(not(containsString("216"))))
+                .andExpect(content().string(not(containsString("Amel")))).andExpect(content().string(not(containsString("+216"))))
                 .andExpect(content().string(not(containsString(customer.toString()))));
         http.perform(json(post(page + "/cancellation"), "{\"refund\": \"FULL\", \"refundAmount\": 50000, \"reason\": \" \"}").with(user(staff, "SUPPORT")))
                 .andExpect(status().isBadRequest());

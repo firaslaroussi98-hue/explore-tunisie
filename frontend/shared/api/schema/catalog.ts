@@ -553,6 +553,7 @@ export interface components {
             languages?: ("EN" | "FR" | "AR" | "DE" | "IT" | "ES")[];
             tags?: string[];
             photo?: components["schemas"]["PhotoResponse"];
+            rating?: components["schemas"]["Rating"];
         };
         PageResponseActivitySummaryResponse: {
             items?: components["schemas"]["ActivitySummaryResponse"][];
@@ -565,6 +566,12 @@ export interface components {
             /** Format: int32 */
             totalPages?: number;
             hasNext?: boolean;
+        };
+        Rating: {
+            /** Format: double */
+            average?: number;
+            /** Format: int64 */
+            count?: number;
         };
         ActivityDetailResponse: {
             /** Format: uuid */
@@ -603,6 +610,7 @@ export interface components {
             /** Format: date-time */
             publishedAt?: string;
             photos?: components["schemas"]["PhotoResponse"][];
+            rating?: components["schemas"]["Rating"];
         };
     };
     responses: never;

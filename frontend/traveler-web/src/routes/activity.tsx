@@ -2,13 +2,14 @@ import { useTranslation } from 'react-i18next';
 import { Link, useRevalidator } from 'react-router';
 import { ActivityDates } from '@/components/ActivityDates';
 import { Hero, heroPhoto, heroSizes, overPhoto } from '@/components/Hero';
-import { absolute, pageMeta, shorten } from '@/lib/pageMeta';
+import { RatingLine, ReviewList } from '@/components/Reviews';
+import { absolute, pageMeta, shorten, stars } from '@/lib/pageMeta';
 import { pageLanguage, photoWidths, spokenLanguage, textFor } from '@shared/activity';
 import { loadOrFail, loadOrNull } from '@shared/api/client';
 import type { ActivityDetail, Destination, Page, PublicReview, Schedule } from '@shared/api/types';
 import { Notice } from '@shared/components/Notice';
 import { SeaChart } from '@shared/components/SeaChart';
-import { formatDate, formatDuration, formatMoney, toDinars } from '@shared/format';
+import { formatDuration, formatMoney, toDinars } from '@shared/format';
 import { directionOf, isLanguage, languageNames } from '@shared/languages';
 import { nameOf } from '@shared/names';
 import { isOnChart, placeOf } from '@shared/places';
@@ -47,7 +48,7 @@ export function meta({ loaderData, params, matches, location }: Route.MetaArgs) 
       ...(image && { image: absolute(image, site) }),
       ...(activity.providerName && { provider: { '@type': 'Organization', name: activity.providerName } }),
       ...(destination && { itinerary: { '@type': 'Place', name: nameOf(destination, language) } }),
-      offers: { '@type': 'Offer', price: toDinars(activity.priceAmount), priceCurrency: activity.priceCurrency },
+      offers: { '@type': 'Offer', price: toDinars(activity.priceAmount), priceCurrency: activity.priceCurrency, ...stars(activity.rating) },
     },
     pathname: location.pathname,
     site,
@@ -84,6 +85,7 @@ export default function Activity({ loaderData: { activity, destination, schedule
         <p className="mt-4 text-lg">
           {formatDuration(activity.durationMinutes, language)} · {t('activity.people', { min: activity.minParticipants, max: activity.maxParticipants })}
         </p>
+        <RatingLine rating={activity.rating} className="mt-2 text-lg" />
       </Hero>
       <div className="page grid gap-12 py-12 sm:py-20 lg:grid-cols-[1fr_22rem] lg:gap-20">
         <article className="min-w-0">
@@ -132,15 +134,9 @@ export default function Activity({ loaderData: { activity, destination, schedule
             <h2 className="display mb-4 text-3xl">{t('activity.reviews')}</h2>
             {reviews === null && <Notice onRetry={retry}>{t('error.unavailable')}</Notice>}
             {reviews?.items.length === 0 && <Notice>{t('activity.noReviews')}</Notice>}
-            <ul className="space-y-6">
-              {reviews?.items.map((review) => (
-                <li key={review.id}>
-                  <p className="font-medium">{t('activity.rating', { rating: review.rating })}</p>
-                  <p dir="auto">{review.comment}</p>
-                  <p className="text-sm text-muted">{formatDate(review.createdAt, language)}</p>
-                </li>
-              ))}
-            </ul>
+            <RatingLine rating={activity.rating} className="mb-4 text-lg" />
+            {reviews && reviews.items.length > 0 && <ReviewList reviews={reviews.items} />}
+            {reviews && reviews.totalPages > 1 && <Link className="button-quiet mt-6" to={`/${language}/activities/${activity.id}/reviews`}>{t('review.all')}</Link>}
           </section>
         </article>
         <aside className="hidden lg:block" aria-label={t('activity.price')}>

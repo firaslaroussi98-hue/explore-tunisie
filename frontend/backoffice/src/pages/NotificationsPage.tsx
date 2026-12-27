@@ -10,6 +10,7 @@ import { useList } from '../lib/useList';
 function pageOf({ type, details }: AppNotification): string {
   if (type.startsWith('ACTIVITY_')) return `activities/${details.activityId}`;
   if (type.startsWith('PROVIDER_BOOKING_')) return `sessions/${details.scheduleId}`;
+  if (type === 'PROVIDER_REVIEW_PUBLISHED') return 'reviews';
   return 'application';
 }
 

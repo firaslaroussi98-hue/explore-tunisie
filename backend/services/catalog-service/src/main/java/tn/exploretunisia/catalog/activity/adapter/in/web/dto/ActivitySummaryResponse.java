@@ -3,6 +3,7 @@ package tn.exploretunisia.catalog.activity.adapter.in.web.dto;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import tn.exploretunisia.catalog.activity.domain.LanguageCode;
 import tn.exploretunisia.catalog.activity.domain.TextLanguage;
+import tn.exploretunisia.catalog.rating.domain.Rating;
 
 import java.math.BigDecimal;
 import java.util.Map;
@@ -13,6 +14,7 @@ import java.util.UUID;
  * Compact public representation used in search results and lists.
  *
  * @param texts only the languages the provider wrote; the page falls back to the original
+ * @param rating of published reviews; empty without any
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record ActivitySummaryResponse(
@@ -32,7 +34,8 @@ public record ActivitySummaryResponse(
         BigDecimal longitude,
         Set<LanguageCode> languages,
         Set<String> tags,
-        PhotoResponse photo
+        PhotoResponse photo,
+        Rating rating
 ) {
 
     public record Text(String title, String summary) {

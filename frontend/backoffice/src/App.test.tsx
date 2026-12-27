@@ -305,6 +305,44 @@ it('lets support cancel with the refund that was shown, or a full one', async ()
   expect(screen.queryByRole('link', { name: 'Refunds' })).toBeNull();
 });
 
+const page = (item: object) => ({ items: [item], page: 0, totalPages: 1, totalElements: 1 });
+
+it('lets a moderator keep or remove what was reported, each text on its own', async () => {
+  HTMLDialogElement.prototype.close = vi.fn(); // jsdom has none
+  open('/en/staff/reviews?status=REPORTED', ['MODERATOR'], {
+    'GET /admin/reviews/reported': page({
+      id: 'r1', activityId: 'k1', activityTitle: 'Kayak', rating: 1, comment: 'Bad words', status: 'APPROVED', createdAt: '2027-01-10T08:00:00Z',
+      reply: { text: 'Worse words', status: 'APPROVED', createdAt: '2027-01-11T08:00:00Z' },
+      reports: [{ id: 'p1', target: 'REVIEW', reason: 'Insult', createdAt: '2027-01-12T08:00:00Z' }, { id: 'p2', target: 'REPLY', reason: 'A phone number', createdAt: '2027-01-12T08:00:00Z' }],
+    }),
+    'POST /admin/reviews/r1/reports/decision': {},
+  });
+  fireEvent.click(await screen.findByRole('button', { name: 'Keep the review' }));
+  await waitFor(() => expect(bodies).toHaveLength(1));
+  const dialog = screen.getByLabelText('Remove the answer', { selector: 'dialog' });
+  fireEvent.change(dialog.querySelector('textarea')!, { target: { value: 'Personal data' } });
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Remove the answer' })).toBeEnabled());
+  fireEvent.submit(dialog.querySelector('form')!);
+  await waitFor(() => expect(bodies.map((body) => JSON.parse(body as string))).toEqual([
+    { target: 'REVIEW', reportIds: ['p1'], decision: 'KEEP' }, { target: 'REPLY', reportIds: ['p2'], decision: 'REMOVE', moderatorNotes: 'Personal data' },
+  ]));
+});
+
+it('lets a provider answer a review once', async () => {
+  HTMLDialogElement.prototype.close = vi.fn(); // jsdom has none
+  const review = { id: 'r1', activityId: 'k1', activityTitle: 'Kayak', rating: 4, comment: 'Nice', outingMonth: '2027-01' };
+  const answers: Record<string, unknown> = { 'GET /provider/reviews': page(review), 'POST /provider/reviews/r1/reply': {} };
+  open('/en/reviews', ['PROVIDER'], answers);
+  const answer = await screen.findByLabelText('Answer', { selector: 'dialog' });
+  expect(screen.getByText(/January 2027/)).toBeVisible();
+  answers['GET /provider/reviews'] = page({ ...review, reply: { text: 'Thank you', status: 'PENDING', createdAt: '2027-02-01T08:00:00Z' } });
+  fireEvent.change(answer.querySelector('textarea')!, { target: { value: 'Thank you' } });
+  fireEvent.submit(answer.querySelector('form')!);
+  expect(await screen.findByText('Being checked')).toBeVisible();
+  expect(bodies).toEqual(['{"text":"Thank you"}']);
+  expect(screen.queryByRole('button', { name: 'Answer' })).toBeNull();
+});
+
 it('shows staff pages to moderators only', async () => {
   open('/en/staff/applications', ['PROVIDER']);
   expect(await screen.findByText('Your account has no access to this page.')).toBeVisible();

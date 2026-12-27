@@ -13,8 +13,8 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * Review aggregate. Users can review completed bookings once; reviews require moderation
- * before publication.
+ * Review aggregate, with the one answer of the provider. Users can review completed bookings once; reviews and
+ * answers require moderation before publication. The words never change: they can only be deleted.
  */
 @Entity
 @Table(name = "review")
@@ -33,8 +33,19 @@ public class Review {
     @Column(name = "user_id", nullable = false, updatable = false)
     private UUID userId;
 
-    @Column(name = "rating", nullable = false)
-    private int rating;
+    /** Empty for reviews from before it was copied. */
+    @Column(name = "provider_id", updatable = false)
+    private UUID providerId;
+
+    @Column(name = "activity_title", updatable = false)
+    private String activityTitle;
+
+    @Column(name = "outing_at", updatable = false)
+    private Instant outingAt;
+
+    /** Empty once the review is deleted. */
+    @Column(name = "rating")
+    private Integer rating;
 
     @Column(name = "comment", length = 2000)
     private String comment;
@@ -52,6 +63,20 @@ public class Review {
     @Column(name = "moderated_at")
     private Instant moderatedAt;
 
+    @Column(name = "reply_text", length = 2000)
+    private String replyText;
+
+    /** PENDING, APPROVED or REJECTED; empty without an answer. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "reply_status", length = 16)
+    private ReviewModerationStatus replyStatus;
+
+    @Column(name = "reply_notes", length = 500)
+    private String replyNotes;
+
+    @Column(name = "replied_at")
+    private Instant repliedAt;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -66,11 +91,10 @@ public class Review {
         // for JPA
     }
 
-    public static Review create(UUID bookingId, UUID activityId, UUID userId, int rating,
-                                String comment, int maxCommentLength, Instant now) {
-        Objects.requireNonNull(bookingId);
-        Objects.requireNonNull(activityId);
-        Objects.requireNonNull(userId);
+    public static Review create(CompletedBooking booking, int rating, String comment, int maxCommentLength, Instant now) {
+        Objects.requireNonNull(booking.bookingId());
+        Objects.requireNonNull(booking.activityId());
+        Objects.requireNonNull(booking.customerId());
 
         if (rating < 1 || rating > 5) {
             throw ReviewDomainException.invalidRating(rating);
@@ -82,11 +106,14 @@ public class Review {
 
         Review review = new Review();
         review.id = UUID.randomUUID();
-        review.bookingId = bookingId;
-        review.activityId = activityId;
-        review.userId = userId;
+        review.bookingId = booking.bookingId();
+        review.activityId = booking.activityId();
+        review.userId = booking.customerId();
+        review.providerId = booking.providerId();
+        review.activityTitle = booking.activityTitle();
+        review.outingAt = booking.startAt();
         review.rating = rating;
-        review.comment = comment;
+        review.comment = comment == null || comment.isBlank() ? null : comment.strip();
         review.moderationStatus = ReviewModerationStatus.PENDING;
         review.createdAt = now;
         review.updatedAt = now;
@@ -105,6 +132,55 @@ public class Review {
         this.moderationNotes = notes;
         this.moderatedAt = now;
         this.updatedAt = now;
+    }
+
+    /** One answer, for a review that everybody can read. A refused answer cannot be replaced. */
+    public void reply(String text, Instant now) {
+        if (replyText != null) {
+            throw ReviewDomainException.alreadyAnswered();
+        }
+        if (!isPublic()) {
+            throw new ReviewDomainException("Only a published review can be answered");
+        }
+        this.replyText = text.strip();
+        this.replyStatus = ReviewModerationStatus.PENDING;
+        this.repliedAt = now;
+        this.updatedAt = now;
+    }
+
+    public void moderateReply(ReviewModerationStatus newStatus, String notes, Instant now) {
+        if (replyStatus == null || newStatus == null || !replyStatus.canTransitionTo(newStatus)) {
+            throw ReviewDomainException.illegalTransition(replyStatus, newStatus);
+        }
+        this.replyStatus = newStatus;
+        this.replyNotes = notes;
+        this.updatedAt = now;
+    }
+
+    /** Nothing that anybody wrote stays. The row does, so the booking cannot be reviewed again. */
+    public void delete(Instant now) {
+        this.moderationStatus = ReviewModerationStatus.DELETED;
+        this.rating = null;
+        this.comment = null;
+        this.moderationNotes = null;
+        this.replyText = null;
+        this.replyStatus = null;
+        this.replyNotes = null;
+        this.repliedAt = null;
+        this.updatedAt = now;
+    }
+
+    public boolean isDeleted() {
+        return moderationStatus == ReviewModerationStatus.DELETED;
+    }
+
+    public boolean isAbout(UUID candidateProviderId) {
+        return candidateProviderId.equals(providerId);
+    }
+
+    /** The answer, once everybody may read it. */
+    public String getPublicReply() {
+        return isPublic() && replyStatus == ReviewModerationStatus.APPROVED ? replyText : null;
     }
 
     public boolean isOwnedBy(UUID candidateUserId) {
@@ -131,8 +207,32 @@ public class Review {
         return userId;
     }
 
-    public int getRating() {
+    public UUID getProviderId() {
+        return providerId;
+    }
+
+    public String getActivityTitle() {
+        return activityTitle;
+    }
+
+    public Instant getOutingAt() {
+        return outingAt;
+    }
+
+    public Integer getRating() {
         return rating;
+    }
+
+    public String getReplyText() {
+        return replyText;
+    }
+
+    public ReviewModerationStatus getReplyStatus() {
+        return replyStatus;
+    }
+
+    public Instant getRepliedAt() {
+        return repliedAt;
     }
 
     public String getComment() {

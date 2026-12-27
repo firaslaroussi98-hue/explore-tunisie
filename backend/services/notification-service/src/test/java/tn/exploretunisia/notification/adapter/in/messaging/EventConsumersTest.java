@@ -20,6 +20,7 @@ class EventConsumersTest {
         assertThatThrownBy(() -> new BookingEventConsumer(messages, reader).onBookingChanged(event("{\"status\":\"CONFIRMED\"}")));
         assertThatThrownBy(() -> new ProviderEventConsumer(messages, reader).onProviderChanged(event("{}")));
         assertThatThrownBy(() -> new ProviderEventConsumer(messages, reader).onActivityChanged(event("{}")));
+        assertThatThrownBy(() -> new ReviewEventConsumer(messages, reader).onReviewChanged(event("{}")));
         assertThatThrownBy(() -> new PaymentEventConsumer(messages, reader).onPaymentChanged("not json"));
         verifyNoInteractions(messages);
     }

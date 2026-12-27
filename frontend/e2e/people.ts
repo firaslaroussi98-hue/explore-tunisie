@@ -134,7 +134,7 @@ export async function signInAsProvider(page: Page, address: string) {
   await expect(async () => {
     await page.goto('/backoffice/fr');
     await page.getByRole('button', { name: 'Se déconnecter' }).first().click();
-    await page.waitForURL(/localhost:8080/);
+    await page.waitForURL(/^https?:\/\/[^/]+\/(fr|ar|en)/);
     await page.goto('/backoffice/fr');
     await page.getByRole('main').getByRole('link', { name: 'Se connecter' }).click();
     await signIn(page, address);

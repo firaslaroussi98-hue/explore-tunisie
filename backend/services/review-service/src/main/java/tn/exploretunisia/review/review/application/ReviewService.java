@@ -2,195 +2,189 @@ package tn.exploretunisia.review.review.application;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.slf4j.MDC;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import tn.exploretunisia.commons.event.EventEnvelope;
-import tn.exploretunisia.commons.web.CorrelationIdFilter;
+import tn.exploretunisia.commons.error.ResourceNotFoundException;
+import tn.exploretunisia.commons.event.ProcessedEvents;
+import tn.exploretunisia.commons.security.CurrentPrincipal;
 import tn.exploretunisia.commons.web.PageResponse;
+import tn.exploretunisia.review.review.adapter.in.web.dto.BookingReviewResponse;
+import tn.exploretunisia.review.review.adapter.in.web.dto.MyReviewResponse;
+import tn.exploretunisia.review.review.adapter.in.web.dto.ProviderReviewResponse;
 import tn.exploretunisia.review.review.adapter.in.web.dto.PublicReviewResponse;
-import tn.exploretunisia.review.review.adapter.in.web.dto.ReviewResponse;
 import tn.exploretunisia.review.review.adapter.in.web.dto.ReviewSummaryResponse;
-import tn.exploretunisia.review.review.application.event.ReviewEventPayload;
-import tn.exploretunisia.review.review.application.event.ReviewEventTypes;
+import tn.exploretunisia.review.review.adapter.out.persistence.CompletedBookingRepository;
 import tn.exploretunisia.review.review.adapter.out.persistence.ReviewReportRepository;
 import tn.exploretunisia.review.review.adapter.out.persistence.ReviewRepository;
+import tn.exploretunisia.review.review.application.event.ReviewEventTypes;
+import tn.exploretunisia.review.review.domain.CompletedBooking;
+import tn.exploretunisia.review.review.domain.ReportTarget;
 import tn.exploretunisia.review.review.domain.Review;
 import tn.exploretunisia.review.review.domain.ReviewDomainException;
-import tn.exploretunisia.review.review.domain.ReviewEligibility;
 import tn.exploretunisia.review.review.domain.ReviewModerationStatus;
-import tn.exploretunisia.review.review.domain.ReviewReport;
-import tn.exploretunisia.review.review.adapter.out.persistence.CompletedBookingRepository;
-import tn.exploretunisia.commons.error.ResourceNotFoundException;
-import tn.exploretunisia.commons.audit.AuditRecorder;
-import tn.exploretunisia.commons.outbox.OutboxRecorder;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.function.Predicate;
 
-/**
- * Review use cases. Users can review completed bookings once; reviews require moderation
- * before publication.
- */
+/** What travelers, providers and visitors do with reviews. {@link ReviewModeration} is for the staff. */
 @Service
 public class ReviewService {
 
     private static final Logger log = LoggerFactory.getLogger(ReviewService.class);
-    private static final String AGGREGATE_TYPE = "Review";
+    private static final int MAX_COMMENT_LENGTH = 2000;
 
     private final ReviewRepository reviews;
     private final ReviewReportRepository reports;
     private final CompletedBookingRepository completedBookings;
-    private final OutboxRecorder outbox;
-    private final AuditRecorder audit;
+    private final ReviewEvents events;
+    private final ProcessedEvents processed;
+    private final CurrentPrincipal currentPrincipal;
     private final Clock clock;
-    private final int maxCommentLength;
+    private final Duration openFor;
 
-    public ReviewService(ReviewRepository reviews,
-                         ReviewReportRepository reports,
-                         CompletedBookingRepository completedBookings,
-                         OutboxRecorder outbox,
-                         AuditRecorder audit,
-                         Clock clock,
-                         @Value("${app.review.max-comment-length:2000}") int maxCommentLength) {
+    public ReviewService(ReviewRepository reviews, ReviewReportRepository reports,
+                         CompletedBookingRepository completedBookings, ReviewEvents events, ProcessedEvents processed,
+                         CurrentPrincipal currentPrincipal, Clock clock, @Value("${etx.review.open-for}") Duration openFor) {
         this.reviews = reviews;
         this.reports = reports;
         this.completedBookings = completedBookings;
-        this.outbox = outbox;
-        this.audit = audit;
+        this.events = events;
+        this.processed = processed;
+        this.currentPrincipal = currentPrincipal;
         this.clock = clock;
-        this.maxCommentLength = maxCommentLength;
+        this.openFor = openFor;
     }
 
     @Transactional
-    public ReviewResponse createReview(UUID bookingId, UUID userId, int rating, String comment) {
-        // Check if review already exists for this booking
-        if (reviews.existsByBookingId(bookingId)) {
-            throw new ReviewDomainException("A review already exists for this booking");
+    public MyReviewResponse createReview(UUID bookingId, int rating, String comment) {
+        CompletedBooking booking = requireBooking(bookingId);
+        if (booking.providerId() != null && currentPrincipal.actsFor(booking.providerId())) {
+            throw ReviewDomainException.ownActivity();
         }
-
-        ReviewEligibility eligibility = completedBookings.checkEligibility(bookingId, userId);
-        eligibility.requireEligible();
-
+        if (reviews.existsByBookingId(bookingId)) {
+            throw ReviewDomainException.alreadyExists();
+        }
         Instant now = Instant.now(clock);
-        Review review = Review.create(bookingId, eligibility.activityId(), userId, rating, comment, maxCommentLength, now);
-        save(review);
+        if (!booking.isOpen(openFor, now)) {
+            throw ReviewDomainException.windowClosed();
+        }
+        Review review;
+        try {
+            review = reviews.saveAndFlush(Review.create(booking, rating, comment, MAX_COMMENT_LENGTH, now));
+        } catch (DataIntegrityViolationException ex) {
+            // booking_id is the only business constraint: a concurrent request won the race.
+            throw ReviewDomainException.alreadyExists();
+        }
+        events.publish(ReviewEventTypes.REVIEW_SUBMITTED, review);
+        log.info("Review {} created", review.getId());
+        return MyReviewResponse.from(review);
+    }
 
-        publish(ReviewEventTypes.REVIEW_SUBMITTED, review);
-        log.info("Review {} created for booking {} by user {}", review.getId(), bookingId, userId);
+    @Transactional(readOnly = true)
+    public BookingReviewResponse getReviewForBooking(UUID bookingId) {
+        CompletedBooking booking = requireBooking(bookingId);
+        Optional<Review> written = reviews.findByBookingId(bookingId);
+        return new BookingReviewResponse(booking.activityId(), booking.activityTitle(),
+                written.isEmpty() && booking.isOpen(openFor, Instant.now(clock)), booking.reviewUntil(openFor),
+                written.filter(review -> !review.isDeleted()).map(MyReviewResponse::from).orElse(null));
+    }
 
-        return ReviewResponse.from(review);
+    /** Twice is the same as once. */
+    @Transactional
+    public void deleteReview(UUID reviewId) {
+        Review review = require(reviewId, found -> found.isOwnedBy(currentPrincipal.userId()));
+        if (review.isDeleted()) {
+            return;
+        }
+        review.delete(Instant.now(clock));
+        events.publish(ReviewEventTypes.REVIEW_DELETED, reviews.saveAndFlush(review));
+        log.info("Review {} deleted by its author", reviewId);
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<MyReviewResponse> listMyReviews(Pageable pageable) {
+        return page(reviews.findByUserIdAndModerationStatusNotOrderByCreatedAtDescId(currentPrincipal.userId(),
+                ReviewModerationStatus.DELETED, pageable), MyReviewResponse::from);
     }
 
     @Transactional(readOnly = true)
     public PageResponse<PublicReviewResponse> getReviewsForActivity(UUID activityId, Pageable pageable) {
-        Page<Review> page = reviews.findByActivityIdAndModerationStatusOrderByCreatedAtDesc(
-                activityId, ReviewModerationStatus.APPROVED, pageable);
-        return PageResponse.of(page.getContent().stream().map(PublicReviewResponse::from).toList(),
-                page.getNumber(), page.getSize(), page.getTotalElements());
+        return page(reviews.findByActivityIdAndModerationStatusOrderByCreatedAtDescId(activityId,
+                ReviewModerationStatus.APPROVED, pageable), PublicReviewResponse::from);
     }
 
     @Transactional(readOnly = true)
-    public Optional<ReviewResponse> getReviewForBooking(UUID bookingId, UUID userId) {
-        return reviews.findByBookingId(bookingId)
-                .filter(review -> review.isOwnedBy(userId))
-                .map(ReviewResponse::from);
+    public PageResponse<PublicReviewResponse> getReviewsForProvider(UUID providerId, Pageable pageable) {
+        return page(reviews.findByProviderIdAndModerationStatusOrderByCreatedAtDescId(providerId,
+                ReviewModerationStatus.APPROVED, pageable), PublicReviewResponse::from);
     }
 
     @Transactional(readOnly = true)
-    public ReviewSummaryResponse getReviewSummary(UUID activityId) {
-        Double averageRating = reviews.getAverageRatingForActivity(activityId);
-        long totalReviews = reviews.countApprovedReviewsForActivity(activityId);
-        return new ReviewSummaryResponse(
-                activityId,
-                averageRating != null ? Math.round(averageRating * 100.0) / 100.0 : 0.0,
-                totalReviews
-        );
+    public ReviewSummaryResponse getActivitySummary(UUID activityId) {
+        return summary(reviews.summaryOfActivity(activityId));
     }
 
-    @Transactional
-    public ReviewResponse moderateReview(UUID reviewId, ReviewModerationStatus newStatus,
-                                        UUID moderatorId, String moderatorNotes) {
-        Review review = require(reviewId);
-        Instant now = Instant.now(clock);
-        ReviewModerationStatus previousStatus = review.getModerationStatus();
-
-        review.moderate(newStatus, moderatorId, moderatorNotes, now);
-        save(review);
-        audit.record("REVIEW_" + newStatus, AGGREGATE_TYPE, reviewId, null);
-
-        String eventType = newStatus == ReviewModerationStatus.APPROVED
-                ? ReviewEventTypes.REVIEW_APPROVED
-                : ReviewEventTypes.REVIEW_REJECTED;
-        publish(eventType, review);
-
-        log.info("Review {} moderated from {} to {} by {}", reviewId, previousStatus, newStatus, moderatorId);
-        return ReviewResponse.from(review);
+    @Transactional(readOnly = true)
+    public ReviewSummaryResponse getProviderSummary(UUID providerId) {
+        return summary(reviews.summaryOfProvider(providerId));
     }
 
-    @Transactional
-    public void reportReview(UUID reviewId, UUID reporterId, String reason) {
-        Review review = require(reviewId);
+    @Transactional(readOnly = true)
+    public PageResponse<ProviderReviewResponse> listForProvider(Pageable pageable) {
+        return page(reviews.findByProviderIdAndModerationStatusOrderByCreatedAtDescId(currentPrincipal.providerId(),
+                ReviewModerationStatus.APPROVED, pageable), ProviderReviewResponse::from);
+    }
 
-        // Prevent duplicate reports from the same user
-        if (reports.existsByReviewIdAndReporterId(reviewId, reporterId)) {
-            log.info("User {} already reported review {}", reporterId, reviewId);
-            return; // Idempotent
+    /** Of two answers at the same moment, the version of the review refuses the second. */
+    @Transactional
+    public ProviderReviewResponse reply(UUID reviewId, String text) {
+        UUID provider = currentPrincipal.providerId();
+        Review review = require(reviewId, found -> found.isAbout(provider) && found.isPublic());
+        review.reply(text, Instant.now(clock));
+        return ProviderReviewResponse.from(reviews.saveAndFlush(review));
+    }
+
+    /** Only what everybody can read can be reported; anything else does not exist. */
+    @Transactional
+    public void reportReview(UUID reviewId, ReportTarget target, String reason) {
+        require(reviewId, target == ReportTarget.REVIEW ? Review::isPublic : found -> found.getPublicReply() != null);
+        reports.saveOrReopen(UUID.randomUUID(), reviewId, currentPrincipal.userId(), target.name(), reason.strip(), Instant.now(clock));
+        log.info("Review {} reported: {}", reviewId, target);
+    }
+
+    /** Called by BookingEventConsumer when a booking is completed, making it eligible for review. */
+    @Transactional
+    public void onBookingCompleted(UUID eventId, CompletedBooking booking) {
+        if (processed.isNew(eventId)) {
+            completedBookings.recordCompleted(booking);
         }
-
-        ReviewReport report = ReviewReport.create(reviewId, reporterId, reason, Instant.now(clock));
-        reports.save(report);
-
-        long reportCount = reports.countByReviewId(reviewId);
-        log.info("Review {} reported by user {}. Total reports: {}", reviewId, reporterId, reportCount);
     }
 
-    @Transactional(readOnly = true)
-    public PageResponse<ReviewResponse> listPendingReviews(Pageable pageable) {
-        Page<Review> page = reviews.findByModerationStatusOrderByCreatedAtAsc(
-                ReviewModerationStatus.PENDING, pageable);
-        return PageResponse.of(page.getContent().stream().map(ReviewResponse::from).toList(),
-                page.getNumber(), page.getSize(), page.getTotalElements());
+    private CompletedBooking requireBooking(UUID bookingId) {
+        return completedBookings.find(bookingId, currentPrincipal.userId())
+                .orElseThrow(() -> new ResourceNotFoundException("Booking", bookingId));
     }
 
-    @Transactional(readOnly = true)
-    public PageResponse<ReviewResponse> listMyReviews(UUID userId, Pageable pageable) {
-        Page<Review> page = reviews.findByUserIdOrderByCreatedAtDesc(userId, pageable);
-        return PageResponse.of(page.getContent().stream().map(ReviewResponse::from).toList(),
-                page.getNumber(), page.getSize(), page.getTotalElements());
-    }
-
-    /**
-     * Called by BookingEventConsumer when a booking is completed, making it eligible for review.
-     */
-    @Transactional
-    public void onBookingCompleted(UUID bookingId, UUID activityId, UUID userId) {
-        completedBookings.recordCompleted(bookingId, activityId, userId);
-    }
-
-    private Review require(UUID reviewId) {
-        return reviews.findById(reviewId)
+    private Review require(UUID reviewId, Predicate<Review> mayTouch) {
+        return reviews.findById(reviewId).filter(mayTouch)
                 .orElseThrow(() -> new ResourceNotFoundException("Review", reviewId));
     }
 
-    private void save(Review review) {
-        try {
-            reviews.saveAndFlush(review);
-        } catch (DataIntegrityViolationException ex) {
-            // booking_id is the only business constraint: a concurrent request won the race.
-            throw new ReviewDomainException("A review already exists for this booking");
-        }
+    private static ReviewSummaryResponse summary(ReviewRepository.Summary found) {
+        return new ReviewSummaryResponse(found.average() == null ? 0 : Math.round(found.average() * 100) / 100.0, found.total());
     }
 
-    private void publish(String eventType, Review review) {
-        outbox.record(AGGREGATE_TYPE, review.getId().toString(),
-                EventEnvelope.of(eventType, 1, review.getId().toString(), MDC.get(CorrelationIdFilter.MDC_KEY),
-                        ReviewEventPayload.of(review)));
+    private static <T> PageResponse<T> page(Page<Review> page, Function<Review, T> view) {
+        return PageResponse.of(page.getContent().stream().map(view).toList(), page.getNumber(), page.getSize(),
+                page.getTotalElements());
     }
 }

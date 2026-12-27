@@ -40,7 +40,7 @@ function NotificationList() {
         {data.items.map((notification) => (
           <li key={notification.id} className="py-5">
             <NotificationItem notification={notification} markRead={markRead}
-                              to={`/${language}/bookings${notification.details.bookingId ? `/${notification.details.bookingId}` : ''}`} />
+                              to={`/${language}/bookings${notification.details.bookingId ? `/${notification.details.bookingId}${notification.type === 'REVIEW_REMINDER' ? '/review' : ''}` : ''}`} />
           </li>
         ))}
       </ul>

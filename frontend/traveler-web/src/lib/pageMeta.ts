@@ -40,6 +40,12 @@ export function pageMeta({ title, description, image, data, pathname, search, si
   ];
 }
 
+/** For search engines, and only when somebody reviewed it. */
+export function stars(rating: { average: number; count: number } | undefined) {
+  return rating && rating.count > 0
+    ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: rating.average, reviewCount: rating.count, bestRating: 5, worstRating: 1 } } : {};
+}
+
 /** A provider writes long texts; a search engine shows about this much. */
 export function shorten(text: string | undefined, length = 160): string | undefined {
   const line = text?.replace(/\s+/g, ' ').trim();
