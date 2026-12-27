@@ -16,7 +16,7 @@ The milestones are defined in section 8 of [the brief](BRIEF.md). One at a time.
 | 10a | Back office: administrators | Done, approved on 2026-12-27 |
 | 10b | Accounts, archive and history, provider statistics, support list | Done, approved on 2026-12-27 |
 | 11a | Security and reliability | Done, approved on 2026-12-27 |
-| 11b | Remaining limits for users and staff | In progress |
+| 11b | Remaining limits for users and staff | Done, approved on 2026-12-28 |
 | 12 | Production | Not started |
 
 Parts of later milestones already exist in the backend, from before the brief. They are tested but
