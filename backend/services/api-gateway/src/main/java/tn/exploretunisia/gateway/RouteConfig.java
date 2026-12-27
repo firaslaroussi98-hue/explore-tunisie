@@ -47,7 +47,8 @@ public class RouteConfig {
         RouteLocatorBuilder.Builder routes = builder.routes();
         api.route(routes, "payment", to.payment(), "/api/v1/payments/**", "/api/v1/webhooks/payments/*",
                 "/api/v1/admin/payments/**", "/api/v1/admin/refunds", "/api/v1/admin/refunds/**",
-                "/api/v1/provider/earnings", "/api/v1/provider/earnings/entries", "/api/v1/provider/earnings/months", "/api/v1/admin/earnings",
+                "/api/v1/provider/earnings", "/api/v1/provider/earnings/entries", "/api/v1/provider/earnings/months",
+                "/api/v1/provider/earnings/statement", "/api/v1/provider/payout-account", "/api/v1/admin/earnings",
                 "/api/v1/admin/earnings/**");
         api.route(routes, "review", to.review(), "/api/v1/activities/*/reviews",
                 "/api/v1/activities/*/reviews/summary", "/api/v1/reviews", "/api/v1/reviews/**",
@@ -65,7 +66,8 @@ public class RouteConfig {
                 "/api/v1/categories", "/api/v1/destinations", "/api/v1/destinations/*",
                 "/api/v1/provider/activities", "/api/v1/provider/activities/**", "/api/v1/admin/activities",
                 "/api/v1/admin/activities/**", "/api/v1/admin/categories", "/api/v1/admin/categories/*",
-                "/api/v1/admin/destinations", "/api/v1/admin/destinations/*",
+                "/api/v1/admin/destinations", "/api/v1/admin/destinations/*", "/api/v1/admin/destinations/*/photos",
+                "/api/v1/admin/destinations/*/photos/*", "/api/v1/admin/destinations/*/photos/*/complete",
                 "/api/v1/admin/archive/categories", "/api/v1/admin/archive/categories/**",
                 "/api/v1/admin/archive/destinations", "/api/v1/admin/archive/destinations/**");
         api.route(routes, "identity", to.identity(), "/api/v1/me", "/api/v1/me/closure", "/api/v1/users/register",

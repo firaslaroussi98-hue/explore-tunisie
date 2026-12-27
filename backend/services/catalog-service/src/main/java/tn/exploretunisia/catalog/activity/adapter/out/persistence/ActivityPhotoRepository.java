@@ -17,7 +17,7 @@ public interface ActivityPhotoRepository extends JpaRepository<ActivityPhoto, UU
 
     @Query("""
             select p from ActivityPhoto p where p.createdAt < :before and (p.uploadRemoved = false
-                or p.status <> tn.exploretunisia.catalog.activity.domain.ActivityPhoto.Status.READY)
+                or p.status <> tn.exploretunisia.catalog.photo.domain.StoredPhoto.Status.READY)
              order by p.createdAt""")
     List<ActivityPhoto> unfinished(Instant before, Limit limit);
 
