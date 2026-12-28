@@ -35,5 +35,13 @@ extract around -6,23,24,45 6
 - The browser asks the visitor, and only after a click. The page rounds the position to two decimals, about one kilometre, before it leaves the device. The service refuses more.
 - It is sent in the header `X-Visitor-Position`, never in an address: web servers, traces and browsers write addresses down. The browser asks the service itself, so the server
   that makes the pages never sees it. It is kept in the memory of the open page only: after a reload the visitor chooses again.
-- Distances are straight lines, in whole kilometres. An index for positions is not worth it yet: with 5000 activities a search takes about 0.1 seconds.
+- Distances are straight lines, in whole kilometres. There is no index for positions yet: with 5000 activities the database needs less than 0.05 seconds for the slowest such search.
 - Only the public site may ask for a position (`Permissions-Policy`); the back office may not.
+
+## Many searches at once
+
+One search at a time was fast, but `load/search.js` with 30 a second among 5000 activities refused a quarter of them. Three rules came out of it:
+
+- A value that is computed from the words or the position stands in a `SELECT` of its own. Otherwise PostgreSQL computes it again for every activity, once it reuses a plan.
+- Words that are only spelled alike are looked for in separate searches, not in conditions joined by `OR`, which cannot use the index.
+- The number of results comes with the page, in one query.

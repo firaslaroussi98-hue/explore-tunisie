@@ -332,6 +332,16 @@ class ActivitySearchIT {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(0));
     }
 
+    @Test
+    void aPageAfterTheLastOneStillTellsHowManyThereAre() throws Exception {
+        for (String word : List.of("kayak", "kayac")) {
+            http.perform(get("/api/v1/activities").param("providerId", provider.toString()).param("q", word)
+                            .param("people", "2").param("maxDuration", "180").param("language", "FR").param("page", "7"))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(0))
+                    .andExpect(jsonPath("$.totalElements").value(1));
+        }
+    }
+
     private UUID publish(UUID category, int minutes, int people, long price, Set<LanguageCode> spoken,
                          Map<TextLanguage, ActivityText> texts) {
         ActivitySamples.signIn(UUID.randomUUID(), provider);
