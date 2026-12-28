@@ -19,6 +19,7 @@ export function ActivityMap({ query, position }: { query: string; position: stri
   const language = useLanguage();
   const container = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
+  const [attempt, setAttempt] = useState(0);
   const [chosen, setChosen] = useState<string[]>([]);
   const positions = useQuery({
     queryKey: ['positions', query, position],
@@ -49,15 +50,22 @@ export function ActivityMap({ query, position }: { query: string; position: stri
         },
         onChoose: setChosen,
         onReady: () => setState('ready'),
+        onFailed: () => setState('failed'),
       });
     }).catch(() => { if (!gone) setState('failed'); });
     return () => { gone = true; remove(); };
-  }, [data, language, i18n]);
+  }, [data, language, i18n, attempt]);
+
+  const retry = () => {
+    setState('loading');
+    setAttempt(attempt + 1);
+    if (positions.isError) void positions.refetch();
+  };
 
   const failed = positions.isError || state === 'failed';
   return (
     <section aria-label={t('map.title')} className="mb-12">
-      {failed ? <Notice>{t('map.failed')}</Notice> : (
+      {failed ? <Notice onRetry={retry}>{t('map.failed')}</Notice> : (
         <>
           <div className="relative">
             <div ref={container} data-map={state} className="h-[60svh] max-h-[36rem] min-h-80 w-full overflow-hidden rounded-sm bg-surf" />

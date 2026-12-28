@@ -70,7 +70,7 @@ export default function Activities({ loaderData }: Route.ComponentProps) {
           )}
         </div>
         <NearMe near={near} active={!!position} />
-        {showsMap && <ActivityMap query={query} position={position} />}
+        {showsMap && <ActivityMap key={`${query} ${position}`} query={query} position={position} />}
         {activities.items.length === 0 ? (
           <>
             <Notice>{t(filters.date ? 'activities.emptyDate' : position ? 'near.empty' : 'activities.empty')}</Notice>

@@ -108,6 +108,7 @@ export default function Home({ loaderData: { destinations, categories, activitie
           <h2 className="display mb-10 text-3xl sm:text-5xl">{t('home.regions')}</h2>
           {regions.map((region) => {
             const inside = destinations.filter(({ regionId }) => regionId === region.id);
+            if (inside.length === 0) return null;
             return (
               <section key={region.id} className="mb-16">
                 <h3 className="display text-2xl sm:text-4xl"><Link className="hover:underline" to={`/${language}/regions/${region.slug}`}>{nameOf(region, language)}</Link></h3>
@@ -120,7 +121,7 @@ export default function Home({ loaderData: { destinations, categories, activitie
           {elsewhere.length > 0 && (
             <section>
               <h3 className="display mb-6 text-2xl sm:text-4xl">{t('home.elsewhere')}</h3>
-              <PlaceGrid destinations={elsewhere.slice(0, 6)} />
+              <PlaceGrid destinations={elsewhere} />
             </section>
           )}
         </section>

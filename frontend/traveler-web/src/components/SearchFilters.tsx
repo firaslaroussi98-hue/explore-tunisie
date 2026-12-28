@@ -24,12 +24,19 @@ export function SearchFilters({ filters, choices: { categories, regions, destina
   const form = useRef<HTMLFormElement>(null);
 
   // "Show all" and the back button change the address without this form.
+  const started = useRef(false);
   useEffect(() => {
-    for (const name of filterNames) {
-      const field = form.current?.elements.namedItem(name);
+    const fields = filterNames.map((name) => ({ name, field: form.current?.elements.namedItem(name) }));
+    if (!started.current) {
+      started.current = true;
+      // On a slow phone somebody chooses before the scripts have started. That choice counts, and typed words stay.
+      if (fields.some(({ name, field }) => field instanceof HTMLSelectElement && field.value !== filters[name])) void submit(form.current, { preventScrollReset: true });
+      return;
+    }
+    for (const { name, field } of fields) {
       if (field instanceof HTMLInputElement || field instanceof HTMLSelectElement) field.value = filters[name];
     }
-  }, [filters]);
+  }, [filters, submit]);
 
   const field = (name: FilterName, control: ReactNode) => (
     <label key={name} className="filter"><span>{t(`activities.filter.${name}`)}</span>{control}</label>
@@ -44,7 +51,7 @@ export function SearchFilters({ filters, choices: { categories, regions, destina
   const region = regions.find(({ slug }) => slug === filters.region);
   const places = region ? destinations.filter(({ regionId }) => regionId === region.id) : destinations;
   return (
-    <Form ref={form} role="search" className="z-10 border-b border-line bg-white sm:sticky sm:top-0">
+    <Form ref={form} role="search" autoComplete="off" className="z-10 border-b border-line bg-white sm:sticky sm:top-0">
       <div className="page flex gap-2 pt-3">
         <label className="filter min-w-0 flex-1 basis-60">
           <span>{t('activities.search')}</span>

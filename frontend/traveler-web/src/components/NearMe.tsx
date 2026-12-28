@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router';
 import { distances, usualDistance } from '@/lib/searchFilters';
@@ -13,8 +13,14 @@ export function NearMe({ near, active }: { near: string; active: boolean }) {
   const [search] = useSearchParams();
   const navigate = useNavigate();
   const [state, setState] = useState<'idle' | 'finding' | 'denied'>('idle');
-  const go = (distance: string) => {
-    const next = new URLSearchParams(search);
+  // The answer may take a while. Until then the visitor may change the search, or leave.
+  const latest = useRef<URLSearchParams | null>(search);
+  useEffect(() => {
+    latest.current = search;
+    return () => { latest.current = null; };
+  }, [search]);
+  const go = (distance: string, from = search) => {
+    const next = new URLSearchParams(from);
     next.delete('page');
     if (distance) next.set('near', distance); else next.delete('near');
     void navigate(`?${next}`, { preventScrollReset: true });
@@ -24,7 +30,7 @@ export function NearMe({ near, active }: { near: string; active: boolean }) {
     try {
       await findPosition();
       setState('idle');
-      go(near || String(usualDistance));
+      if (latest.current) go(latest.current.get('near') || String(usualDistance), latest.current);
     } catch {
       setState('denied');
     }

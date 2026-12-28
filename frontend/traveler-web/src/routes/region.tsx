@@ -61,10 +61,13 @@ export default function Region({ loaderData: { region, destinations, activities 
           <Link className="button-quiet min-h-12" to={`${all}&map=1`}>{t('region.map')}</Link>
         </p>
       </section>
-      <section className="page pb-14 sm:pb-24">
-        <h2 className="display mb-8 text-3xl sm:text-5xl">{t('region.destinations')}</h2>
-        {destinations === null ? failed : <PlaceGrid destinations={destinations} />}
-      </section>
+      {/* Its only destination may have ended while its activities go on. */}
+      {destinations?.length !== 0 && (
+        <section className="page pb-14 sm:pb-24">
+          <h2 className="display mb-8 text-3xl sm:text-5xl">{t('region.destinations')}</h2>
+          {destinations === null ? failed : <PlaceGrid destinations={destinations} />}
+        </section>
+      )}
     </>
   );
 }

@@ -14,7 +14,7 @@ public record VisitorPosition(BigDecimal latitude, BigDecimal longitude) {
 
     private static final Pattern FORM = Pattern.compile("(-?\\d{1,2}(?:\\.\\d{1,2})?),(-?\\d{1,3}(?:\\.\\d{1,2})?)");
 
-    /** Spring calls it for the header; what it throws becomes a 400. The message never repeats the value. */
+    /** Spring calls it for the header; what it throws becomes a 400. Only the sender reads it, and it is not logged. */
     public static VisitorPosition valueOf(String text) {
         Matcher parts = FORM.matcher(text);
         if (parts.matches()) {

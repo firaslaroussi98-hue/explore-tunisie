@@ -23,6 +23,8 @@ const whole: [number, number, number, number] = [7.4, 30.1, 11.8, 37.8];
 const detail = 12;
 /** Beyond it a group is one place, and opens as a list. */
 const groupsUntil = 13;
+/** Seconds that somebody looks at an empty map before we say that it failed. */
+const patience = 45;
 
 const letters = [
   { url: arabicLetters, 'unicode-range': ['U+0600-06FF', 'U+0750-077F', 'U+0870-08FF', 'U+FB50-FDFF', 'U+FE70-FEFC'] },
@@ -60,10 +62,12 @@ interface Options {
   words: Record<string, string>;
   onChoose: (activities: string[]) => void;
   onReady: () => void;
+  /** It did not appear in time, for example because its worker could not be loaded. */
+  onFailed: () => void;
 }
 
 /** Throws when the browser cannot draw it. */
-export function drawMap(container: HTMLElement, { language, positions, words, onChoose, onReady }: Options): () => void {
+export function drawMap(container: HTMLElement, { language, positions, words, onChoose, onReady, onFailed }: Options): () => void {
   const edges = new LngLatBounds();
   for (const { longitude, latitude } of positions) edges.extend([longitude, latitude]);
   const map = new Drawing({
@@ -84,7 +88,22 @@ export function drawMap(container: HTMLElement, { language, positions, words, on
   map.keyboard.disableRotation();
   map.addControl(new NavigationControl({ showCompass: false }), language === 'ar' ? 'top-left' : 'top-right');
 
+  // A single missing part is also an error, so errors do not count. A page in the background draws nothing, so that time does not count.
+  let waited = 0;
+  const waiting = setInterval(() => {
+    if (document.hidden || ++waited < patience) return;
+    remove();
+    onFailed();
+  }, 1000);
+  let removed = false;
+  const remove = () => {
+    clearInterval(waiting);
+    if (!removed) map.remove();
+    removed = true;
+  };
+
   map.on('load', () => {
+    clearInterval(waiting);
     map.addSource('activities', {
       type: 'geojson',
       cluster: true,
@@ -129,5 +148,5 @@ export function drawMap(container: HTMLElement, { language, positions, words, on
     });
     onReady();
   });
-  return () => map.remove();
+  return remove;
 }
