@@ -18,7 +18,8 @@ public record AdminDestinationResponse(
         String summaryFr,
         String summaryAr,
         String summaryEn,
-        String region,
+        String governorate,
+        UUID regionId,
         BigDecimal latitude,
         BigDecimal longitude,
         int sortOrder,
@@ -30,6 +31,6 @@ public record AdminDestinationResponse(
     public static AdminDestinationResponse from(Destination found, long publishedActivities) {
         return new AdminDestinationResponse(found.getId(), found.getSlug(), found.getNameFr(), found.getNameAr(), found.getNameEn(),
                 found.getSummaryFr(), found.getSummaryAr(), found.getSummaryEn(),
-                found.getRegion(), found.getLatitude(), found.getLongitude(), found.getSortOrder(), found.getValidity().getFrom(), found.getValidity().getTo(), publishedActivities, found.getVersion());
+                found.getGovernorate(), found.getRegionId(), found.getLatitude(), found.getLongitude(), found.getSortOrder(), found.getValidity().getFrom(), found.getValidity().getTo(), publishedActivities, found.getVersion());
     }
 }
