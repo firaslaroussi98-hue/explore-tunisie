@@ -80,7 +80,7 @@ test('search engines find every page', async ({ request }) => {
 });
 
 test('unknown pages, destinations and languages are 404', async ({ request, page }) => {
-  for (const path of ['/fr/nothing', '/fr/destinations/nothing', '/de', '/fr/activities/not-an-id', '/fr/categories/nothing']) {
+  for (const path of ['/fr/nothing', '/fr/destinations/nothing', '/de', '/fr/activities/not-an-id', '/fr/categories/nothing', '/fr/regions/nothing']) {
     expect((await request.get(path)).status(), path).toBe(404);
   }
   await page.goto('/ar/nothing');

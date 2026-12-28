@@ -16,19 +16,22 @@
     "provider": "Offer your activities"
   },
   "home": {
-    "title": "El Haouaria, from the sea",
-    "intro": "Outings led by the people who live here, at the tip of Cap Bon.",
-    "description": "Boat trips, walks and visits in El Haouaria, with local providers whose documents we check.",
-    "activities": "Things to do near the water",
+    "title": "Tunisia with the people who live there",
+    "intro": "Outings at sea, on foot and in the desert, led by locals.",
+    "description": "Boat trips, walks and visits in Tunisia, with local providers whose documents we check.",
+    "activities": "Things to do now",
     "noActivities": "No activity is published yet.",
     "discover": "Discover {{name}}",
     "categories": "What do you feel like?",
-    "noDestinations": "No destination is published yet."
+    "noDestinations": "No destination is published yet.",
+    "regions": "Where to go",
+    "elsewhere": "Elsewhere in Tunisia"
   },
   "destination": {
     "region": "Region:",
     "activities": "Activities here",
-    "noActivities": "No activity is published here yet."
+    "noActivities": "No activity is published here yet.",
+    "governorate": "Governorate:"
   },
   "category": {
     "description": "{{name}}: every activity offered by verified local providers.",
@@ -44,7 +47,9 @@
     "title": "Photo and chart credits",
     "changes": "These photos belong to the people named here; many come from Wikimedia Commons. We made them smaller, and some are cropped on screen. They stay under the licence shown.",
     "coast": "Simplified coastline:",
-    "source": "See the original"
+    "source": "See the original",
+    "map": "Map of Tunisia:",
+    "mapSource": "Base map from Protomaps, kept on our own server."
   },
   "activities": {
     "title": "Activities",
@@ -65,7 +70,8 @@
       "price": "Price per person",
       "duration": "Duration",
       "people": "Participants",
-      "language": "Spoken language"
+      "language": "Spoken language",
+      "region": "Region"
     },
     "any": {
       "category": "All",
@@ -73,7 +79,8 @@
       "price": "Any price",
       "duration": "Any",
       "people": "Any",
-      "language": "Any"
+      "language": "Any",
+      "region": "All"
     },
     "duration": {
       "short": "2 h or less",
@@ -380,5 +387,41 @@
     "address": "Address",
     "registration": "National business register",
     "missing": "Not filled in yet"
+  },
+  "region": {
+    "destinations": "Destinations",
+    "activities": "Activities in the region",
+    "map": "See on the map"
+  },
+  "near": {
+    "button": "Near me",
+    "finding": "Finding where you are…",
+    "hint": "Your browser asks for your permission. Your position is rounded to about 1 km, serves this search only and is never stored.",
+    "within": "Within {{km}} km of you",
+    "label": "Distance",
+    "stop": "Stop using my position",
+    "again": "Your position is not kept from one visit to the next.",
+    "denied": "Your browser did not give your position. You can choose a region or a place.",
+    "distance": "About {{km}} km from you",
+    "close": "Less than 1 km from you",
+    "empty": "Nothing at this distance. Try further away."
+  },
+  "map": {
+    "title": "Map of the activities",
+    "loading": "The map is loading…",
+    "failed": "The map cannot be shown here. The list below has the same activities.",
+    "hint": "Choose a point to see the activity. A number stands for several activities close together.",
+    "ofPlace": "A lighter point shows only the place: the meeting point is not given.",
+    "nothing": "None of these activities has a position on the map yet.",
+    "chosen": "Activities at this point",
+    "close": "Close",
+    "credit": "Map data:",
+    "windows": "Use Ctrl and the wheel to zoom the map",
+    "mac": "Use ⌘ and the wheel to zoom the map",
+    "mobile": "Use two fingers to move the map",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "more": "And {{number}} more: zoom in or use the list.",
+    "canvas": "Interactive map"
   }
 }

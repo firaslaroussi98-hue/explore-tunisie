@@ -15,6 +15,8 @@ export type DestinationPhoto = With<Catalog['schemas']['DestinationPhotoResponse
   'id' | 'small' | 'medium' | 'large' | 'altFr' | 'altAr' | 'altEn' | 'author' | 'licence' | 'sortOrder' | 'version'>;
 export type Destination = Omit<With<Catalog['schemas']['DestinationResponse'],
   'id' | 'slug' | 'nameFr' | 'nameAr' | 'nameEn' | 'summaryFr' | 'summaryAr' | 'summaryEn'>, 'photos'> & { photos: DestinationPhoto[] };
+export type Region = Required<Catalog['schemas']['RegionResponse']>;
+export type ActivityPosition = With<Catalog['schemas']['ActivityPosition'], 'id' | 'latitude' | 'longitude'>;
 export type Category = With<Catalog['schemas']['CategoryResponse'], 'id' | 'code' | 'nameFr' | 'nameAr' | 'nameEn'>;
 export type Photo = Required<Catalog['schemas']['PhotoResponse']>;
 /** Missing when nobody has reviewed it yet. */
@@ -112,6 +114,8 @@ export type FailedEvent = With<Identity['schemas']['FailedEvent'], 'id' | 'topic
 export type FailedEmail = With<Notification['schemas']['FailedEmailResponse'], 'id' | 'recipientId' | 'type' | 'attempts' | 'createdAt'>;
 export type ManagedCategory = With<Catalog['schemas']['AdminCategoryResponse'], 'id' | 'code' | 'nameFr' | 'nameAr' | 'nameEn' | 'sortOrder'
   | 'validFrom' | 'publishedActivities' | 'version'>;
+export type ManagedRegion = With<Catalog['schemas']['AdminRegionResponse'], 'id' | 'slug' | 'nameFr' | 'nameAr' | 'nameEn'
+  | 'summaryFr' | 'summaryAr' | 'summaryEn' | 'sortOrder' | 'validFrom' | 'shown' | 'version'>;
 export type ManagedDestination = With<Catalog['schemas']['AdminDestinationResponse'], 'id' | 'slug' | 'nameFr' | 'nameAr' | 'nameEn'
   | 'summaryFr' | 'summaryAr' | 'summaryEn' | 'sortOrder' | 'validFrom' | 'publishedActivities' | 'version'>;
 export type Account = Omit<With<Identity['schemas']['AccountResponse'], 'id' | 'emailVerified' | 'roles' | 'staff' | 'blocked' | 'closed' | 'changing'>, 'provider'>

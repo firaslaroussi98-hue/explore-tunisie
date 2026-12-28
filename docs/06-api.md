@@ -45,9 +45,11 @@
 
 | Method | Path | Description |
 | --- | --- | --- |
-| GET | `/activities` | Search **published** activities. Query: `categoryId`, `destinationId`, `providerId`, `minPrice`, `maxPrice` (millimes), `minDuration`, `maxDuration` (minutes), `people`, `language`, `date` (a day in Tunisia with enough free places), `q` (at most 100 characters), `page`, `size`. With `q` the best match first, otherwise the newest. See [ADR-0019](adr/0019-search-and-free-dates.md). |
+| GET | `/activities` | Search **published** activities. Query: `categoryId`, `regionId`, `destinationId`, `providerId`, `minPrice`, `maxPrice` (millimes), `minDuration`, `maxDuration` (minutes), `people`, `language`, `date` (a day in Tunisia with enough free places), `q` (at most 100 characters), `page`, `size`. With `q` the best match first, otherwise the newest. With the header `X-Visitor-Position: 36.85,11.09` (two decimals at most) only what is within `withinKm` (50; at most 1000), the nearest first, with `distanceKm`. See [ADR-0019](adr/0019-search-and-free-dates.md) and [ADR-0029](adr/0029-all-of-tunisia.md). |
+| GET | `/activities/positions` | The same search for a map: `id`, `latitude`, `longitude`, and `ofPlace` when it is only the middle of the destination. At most 5000, no pages. |
 | GET | `/activities/{id}` | Published activity detail with its texts per language and photos. |
 | GET | `/categories` | Active categories (localized names). |
+| GET | `/regions`, `/regions/{slug}` | Regions with a public activity. An empty one is `404`. |
 | GET | `/destinations` | Active destinations with their photos, author and licence. |
 | GET | `/destinations/{slug}` | Destination by slug. |
 
@@ -80,16 +82,16 @@
 | POST | `/{id}/suspend` | `{ reason }`. Hides the activity. |
 | POST | `/{id}/reinstate` | End the suspension. |
 
-### Categories and destinations: `/api/v1/admin` (role `ADMIN`)
+### Categories, regions and destinations: `/api/v1/admin` (role `ADMIN`)
 
 | Method | Path | Description |
 | --- | --- | --- |
-| GET | `/categories`, `/destinations` | All that have not ended, also those that begin later, with the number of published activities. |
-| POST | `/categories`, `/destinations` | `{ code, content }` or `{ slug, content }`. `201`. `ADDRESS_TAKEN` when it exists. |
+| GET | `/categories`, `/regions`, `/destinations` | All that have not ended, also those that begin later, with the number of published activities; for a region, whether travelers see it (`shown`). |
+| POST | `/categories`, `/regions`, `/destinations` | `{ code, content }` or `{ slug, content }`. `201`. `ADDRESS_TAKEN` when it exists. |
 | GET, POST | `/destinations/{id}/photos` | The photos; announce one with `{ contentType, sizeBytes, content }`: `altFr`, `altAr`, `altEn`, `author`, `licence`, `licenceUrl`, `sourceUrl`, `sortOrder`. Returns an upload link. |
 | POST | `/destinations/{id}/photos/{photoId}/complete` | Check the uploaded photo and show it. |
 | PUT, DELETE | `/destinations/{id}/photos/{photoId}` | `{ version, content }`; take it off the site, into the archive. |
-| PUT | `/categories/{id}`, `/destinations/{id}` | `{ version, content }`: names, summaries, position, order, `validFrom` (empty: today), `validTo` (the first day on which it no longer counts; empty: no end). `RECORD_ENDED` once it is in the archive. |
+| PUT | `/categories/{id}`, `/regions/{id}`, `/destinations/{id}` | `{ version, content }`: names, summaries, `regionId` and position of a destination (`REGION_UNAVAILABLE` for one that has ended), order, `validFrom` (empty: today), `validTo` (the first day on which it no longer counts; empty: no end). `RECORD_ENDED` once it is in the archive. |
 
 ### Archive: `/api/v1/admin/archive` (role `SUPER_ADMIN`)
 
@@ -97,8 +99,8 @@ The same paths exist for what other services keep, see there. A reason is requir
 
 | Method | Path | Description |
 | --- | --- | --- |
-| GET | `/categories`, `/destinations` | What has ended, the latest first. |
-| POST | `/categories/{id}/restore`, `/destinations/{id}/restore` | `{ reason }`. `204`, or `NOT_ENDED`. |
+| GET | `/categories`, `/regions`, `/destinations` | What has ended, the latest first. |
+| POST | `/categories/{id}/restore`, `/regions/{id}/restore`, `/destinations/{id}/restore` | `{ reason }`. `204`, or `NOT_ENDED`. |
 
 ## Every service: `/api/v1/admin` (role `ADMIN`)
 

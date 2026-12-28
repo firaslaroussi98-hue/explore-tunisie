@@ -17,7 +17,7 @@ The milestones are defined in section 8 of [the brief](BRIEF.md). One at a time.
 | 10b | Accounts, archive and history, provider statistics, support list | Done, approved on 2026-12-27 |
 | 11a | Security and reliability | Done, approved on 2026-12-27 |
 | 11b | Remaining limits for users and staff | Done, approved on 2026-12-28 |
-| 12 | Ready for all of Tunisia: map, regions, trips of several days, pickup, prices in euros, partners | Being planned |
+| 12 | Ready for all of Tunisia: map, regions, trips of several days, pickup, prices in euros, partners | 12a (finding) built, waits for approval; 12b (selling) planned |
 | 13 | AI agent, our own and free for travelers | Not started, to be discussed |
 | 14 | Production | Not started |
 
@@ -39,6 +39,8 @@ answer, finance would return such an amount by hand. Transfers to providers are 
 
 **10. Back office.** No page for the commission and the cancellation rules: the owner decided to keep them in the configuration. The drawn
 chart of a new destination needs a developer. Erased personal details stay in backups until those expire (milestone 14). The history of changes is never cleaned, as the owner decided.
+
+**12. All of Tunisia.** A region shows the photo of its first destination that has one. The map is as old as its file (2026-12-27).
 
 **11. The site and the lawyer.** The owner has to give the address to write to, and the name, address and registration of the owner. The terms and the privacy
 text are drafts: the [questions for the lawyer](legal-questions.md) are open. Production does not start without either. The key of the bank details cannot be changed

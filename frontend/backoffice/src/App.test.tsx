@@ -376,7 +376,7 @@ it('shows a provider what happened, and counts it as read once opened', async ()
 
 const nobody = { items: [], page: 0, totalPages: 0, totalElements: 0 };
 
-it.each(['admin/users', 'admin/categories', 'admin/destinations', 'admin/failures', 'admin/audit'])('shows %s to administrators only', async (page) => {
+it.each(['admin/users', 'admin/categories', 'admin/regions', 'admin/destinations', 'admin/failures', 'admin/audit'])('shows %s to administrators only', async (page) => {
   open(`/en/${page}`, ['MODERATOR', 'FINANCE', 'SUPPORT']);
   expect(await screen.findByText('Your account has no access to this page.')).toBeVisible();
   expect(requests.filter((request) => request.includes('/admin/'))).toEqual([]);

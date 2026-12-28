@@ -88,8 +88,39 @@ test('an activity is written, approved, translated and changed without leaving t
   await visitor.goto(`/fr/activities?q=${encodeURIComponent(word)}&price=60&duration=short&people=8&language=FR`);
   await expect(visitor.getByRole('heading', { level: 2, name: title })).toBeVisible();
   await visitor.getByRole('link', { name: 'Afficher la carte' }).click();
-  await expect(visitor.getByRole('link', { name: `1. ${title}` })).toBeVisible();
+  // The only one, so it is in the middle of the map.
+  const map = visitor.getByRole('region', { name: 'Carte des activités' });
+  await expect(async () => {
+    await map.locator('canvas').click({ timeout: 2_000 });
+    await expect(map.getByRole('link', { name: title })).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 25_000 });
   await expectAccessible(visitor);
+
+  // Near the visitor: 24 km away. The position is rounded, asked for by a click, and in no address.
+  const sent: string[] = [];
+  visitor.on('request', (request) => { if (/36\.8|11\.0/.test(request.url())) sent.push(request.url()); });
+  await visitor.context().grantPermissions(['geolocation']);
+  await visitor.context().setGeolocation({ latitude: 36.847512, longitude: 11.093891 });
+  const asked = visitor.waitForRequest((request) => 'x-visitor-position' in request.headers());
+  await visitor.getByRole('button', { name: 'Près de moi' }).click();
+  expect((await asked).headers()['x-visitor-position']).toBe('36.85,11.09');
+  await expect(visitor.getByRole('main').getByText('À environ 23 km de vous').first()).toBeVisible();
+  await expectAccessible(visitor);
+  await visitor.getByLabel('Distance').selectOption('10');
+  await expect(visitor.getByText('Rien à cette distance. Essayez plus loin.')).toBeVisible();
+  await visitor.getByRole('button', { name: 'Ne plus utiliser ma position' }).click();
+  await expect(visitor.getByRole('heading', { level: 2, name: title })).toBeVisible();
+  expect(sent).toEqual([]);
+
+  // Its region is on the site now, in both directions of writing.
+  for (const [language, name] of [['fr', 'Cap Bon'], ['ar', 'الوطن القبلي']] as const) {
+    await visitor.goto(`/${language}/destinations/el-haouaria`);
+    await visitor.getByRole('main').getByRole('link', { name, exact: true }).click();
+    await expect(visitor.getByRole('heading', { level: 1, name })).toBeVisible();
+    await expect(visitor.getByRole('heading', { level: 3, name: language === 'fr' ? 'El Haouaria' : 'الهوارية', exact: true })).toBeVisible();
+    await expectAccessible(visitor);
+  }
+  await visitor.goto(`/fr/activities?q=${encodeURIComponent(word)}&region=cap-bon`);
   await visitor.getByLabel('Prix par personne').selectOption('30');
   await expect(visitor).toHaveURL(/price=30/);
   await expect(visitor.getByText('Aucune activité ne correspond.')).toBeVisible();

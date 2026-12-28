@@ -6,7 +6,7 @@ import { Hero, heroPhoto, heroSizes, overPhoto } from '@/components/Hero';
 import { PlacePhoto } from '@/components/PlacePhoto';
 import { pageMeta } from '@/lib/pageMeta';
 import { loadOrFail, loadOrNull } from '@shared/api/client';
-import type { ActivitySummary, Destination as DestinationData, Page } from '@shared/api/types';
+import type { ActivitySummary, Destination as DestinationData, Page, Region } from '@shared/api/types';
 import { Notice } from '@shared/components/Notice';
 import { defaultLanguage, isLanguage } from '@shared/languages';
 import { nameOf, summaryOf } from '@shared/names';
@@ -18,15 +18,17 @@ export const handle = overPhoto;
 
 export async function loader({ params }: Route.LoaderArgs) {
   const destination = await loadOrFail<DestinationData>(`/destinations/${encodeURIComponent(params.slug)}`);
-  const activities = await loadOrNull<Page<ActivitySummary>>(`/activities?destinationId=${destination.id}&size=12`);
-  return { destination, activities };
+  const [activities, regions] = await Promise.all([
+    loadOrNull<Page<ActivitySummary>>(`/activities?destinationId=${destination.id}&size=12`), loadOrNull<Region[]>('/regions'),
+  ]);
+  return { destination, activities, region: regions?.find(({ id }) => id === destination.regionId) };
 }
 
 export function meta({ loaderData, params, matches, location }: Route.MetaArgs) {
   if (!loaderData) return [];
   const language = isLanguage(params.lang) ? params.lang : defaultLanguage;
   const { destination } = loaderData;
-  const { latitude, longitude, countryCode, region } = destination;
+  const { latitude, longitude, countryCode, governorate } = destination;
   return pageMeta({
     title: nameOf(destination, language),
     description: summaryOf(destination, language),
@@ -35,7 +37,7 @@ export function meta({ loaderData, params, matches, location }: Route.MetaArgs) 
       '@type': 'TouristDestination',
       name: nameOf(destination, language),
       description: summaryOf(destination, language),
-      address: { '@type': 'PostalAddress', addressRegion: region, addressCountry: countryCode },
+      address: { '@type': 'PostalAddress', addressRegion: governorate, addressCountry: countryCode },
       ...(latitude != null && longitude != null && { geo: { '@type': 'GeoCoordinates', latitude, longitude } }),
     },
     pathname: location.pathname,
@@ -43,7 +45,7 @@ export function meta({ loaderData, params, matches, location }: Route.MetaArgs) 
   });
 }
 
-export default function Destination({ loaderData: { destination, activities } }: Route.ComponentProps) {
+export default function Destination({ loaderData: { destination, activities, region } }: Route.ComponentProps) {
   const { t } = useTranslation();
   const language = useLanguage();
   const { revalidate } = useRevalidator();
@@ -54,7 +56,12 @@ export default function Destination({ loaderData: { destination, activities } }:
       <Hero photo={cover && <PlacePhoto picture={cover} sizes={heroSizes(74)} className={heroPhoto} first />}>
         <h1 className="display text-[clamp(2.75rem,9vw,6.5rem)]">{nameOf(destination, language)}</h1>
         <p className="mt-5 max-w-xl text-lg">{summaryOf(destination, language)}</p>
-        {destination.region && <p className="mt-3 text-sm">{t('destination.region')} <bdi className="font-medium">{destination.region}</bdi></p>}
+        {region && (
+          <p className="mt-3 text-sm">
+            {t('destination.region')} <Link className="inline-flex min-h-11 items-center font-medium underline underline-offset-4" to={`/${language}/regions/${region.slug}`}>{nameOf(region, language)}</Link>
+          </p>
+        )}
+        {destination.governorate && <p className="mt-1 text-sm">{t('destination.governorate')} <bdi className="font-medium">{destination.governorate}</bdi></p>}
       </Hero>
       <section className="page py-14 sm:py-24">
         <h2 className="display mb-8 text-3xl sm:text-5xl">{t('destination.activities')}</h2>

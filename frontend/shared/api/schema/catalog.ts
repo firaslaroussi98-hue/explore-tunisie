@@ -18,6 +18,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/regions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change or order a region, and say from when until when it counts */
+        put: operations["update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/destinations/{id}": {
         parameters: {
             query?: never;
@@ -27,7 +44,7 @@ export interface paths {
         };
         get?: never;
         /** Change or order a destination, and say from when until when it counts */
-        put: operations["update"];
+        put: operations["update_1"];
         post?: never;
         delete?: never;
         options?: never;
@@ -62,7 +79,7 @@ export interface paths {
         };
         get?: never;
         /** Change or order a category, and say from when until when it counts */
-        put: operations["update_1"];
+        put: operations["update_2"];
         post?: never;
         delete?: never;
         options?: never;
@@ -190,6 +207,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/regions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** All regions that have not ended, also those that begin later */
+        get: operations["list_1"];
+        put?: never;
+        /** Add a region */
+        post: operations["create_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/failed-events/catalog-service/{id}/retry": {
         parameters: {
             query?: never;
@@ -232,10 +267,10 @@ export interface paths {
             cookie?: never;
         };
         /** All destinations that have not ended, also those that begin later */
-        get: operations["list_1"];
+        get: operations["list_2"];
         put?: never;
         /** Add a destination */
-        post: operations["create_1"];
+        post: operations["create_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -250,7 +285,7 @@ export interface paths {
             cookie?: never;
         };
         /** The photos of a destination, in their order; the first one is the cover */
-        get: operations["list_2"];
+        get: operations["list_3"];
         put?: never;
         /** Announce a photo; the answer says where the browser sends it */
         post: operations["announce_1"];
@@ -285,10 +320,27 @@ export interface paths {
             cookie?: never;
         };
         /** All categories that have not ended, also those that begin later */
-        get: operations["list_3"];
+        get: operations["list_4"];
         put?: never;
         /** Add a category */
-        post: operations["create_2"];
+        post: operations["create_3"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/archive/regions/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remove the end of a region: it counts again */
+        post: operations["restoreRegion"];
         delete?: never;
         options?: never;
         head?: never;
@@ -397,6 +449,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/regions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the regions with something to do, in their order */
+        get: operations["list_5"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/regions/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a region by slug; one without a public activity is not found */
+        get: operations["getBySlug"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/destinations": {
         parameters: {
             query?: never;
@@ -405,7 +491,7 @@ export interface paths {
             cookie?: never;
         };
         /** List active destinations */
-        get: operations["list_4"];
+        get: operations["list_6"];
         put?: never;
         post?: never;
         delete?: never;
@@ -422,7 +508,7 @@ export interface paths {
             cookie?: never;
         };
         /** Get a destination by slug */
-        get: operations["getBySlug"];
+        get: operations["getBySlug_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -439,7 +525,7 @@ export interface paths {
             cookie?: never;
         };
         /** List active activity categories */
-        get: operations["list_5"];
+        get: operations["list_7"];
         put?: never;
         post?: never;
         delete?: never;
@@ -499,6 +585,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/archive/regions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Regions that have ended, the latest first */
+        get: operations["regions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/archive/destinations": {
         parameters: {
             query?: never;
@@ -541,7 +644,7 @@ export interface paths {
             cookie?: never;
         };
         /** List activities; PENDING_REVIEW is the queue of new versions, oldest first */
-        get: operations["list_6"];
+        get: operations["list_8"];
         put?: never;
         post?: never;
         delete?: never;
@@ -574,7 +677,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Search published activities */
+        /** Search published activities. Around a position, the nearest first */
         get: operations["search"];
         put?: never;
         post?: never;
@@ -593,6 +696,23 @@ export interface paths {
         };
         /** Get a published activity by id */
         get: operations["getById"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/positions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The same search for a map: where each activity begins */
+        get: operations["positions"];
         put?: never;
         post?: never;
         delete?: never;
@@ -716,6 +836,51 @@ export interface components {
             medium?: string;
             large?: string;
         };
+        RegionContent: {
+            nameFr: string;
+            nameAr: string;
+            nameEn: string;
+            summaryFr: string;
+            summaryAr: string;
+            summaryEn: string;
+            /** Format: int32 */
+            sortOrder: number;
+            /**
+             * Format: date
+             * @description The first day; empty for today
+             */
+            validFrom?: string;
+            /**
+             * Format: date
+             * @description The first day on which it no longer counts; empty for no end
+             */
+            validTo?: string;
+        };
+        UpdateRegionRequest: {
+            /** Format: int64 */
+            version: number;
+            content: components["schemas"]["RegionContent"];
+        };
+        AdminRegionResponse: {
+            /** Format: uuid */
+            id?: string;
+            slug?: string;
+            nameFr?: string;
+            nameAr?: string;
+            nameEn?: string;
+            summaryFr?: string;
+            summaryAr?: string;
+            summaryEn?: string;
+            /** Format: int32 */
+            sortOrder?: number;
+            /** Format: date */
+            validFrom?: string;
+            /** Format: date */
+            validTo?: string;
+            shown?: boolean;
+            /** Format: int64 */
+            version?: number;
+        };
         DestinationContent: {
             nameFr: string;
             nameAr: string;
@@ -723,7 +888,9 @@ export interface components {
             summaryFr: string;
             summaryAr: string;
             summaryEn: string;
-            region?: string;
+            governorate?: string;
+            /** Format: uuid */
+            regionId: string;
             latitude?: number;
             longitude?: number;
             /** Format: int32 */
@@ -754,7 +921,9 @@ export interface components {
             summaryFr?: string;
             summaryAr?: string;
             summaryEn?: string;
-            region?: string;
+            governorate?: string;
+            /** Format: uuid */
+            regionId?: string;
             latitude?: number;
             longitude?: number;
             /** Format: int32 */
@@ -862,6 +1031,10 @@ export interface components {
             /** Format: date-time */
             expiresAt?: string;
         };
+        CreateRegionRequest: {
+            slug: string;
+            content: components["schemas"]["RegionContent"];
+        };
         GiveUpRequest: {
             reason: string;
         };
@@ -889,6 +1062,17 @@ export interface components {
             /** Format: int64 */
             version: number;
             reason: string;
+        };
+        RegionResponse: {
+            /** Format: uuid */
+            id?: string;
+            slug?: string;
+            nameEn?: string;
+            nameFr?: string;
+            nameAr?: string;
+            summaryEn?: string;
+            summaryFr?: string;
+            summaryAr?: string;
         };
         ActivityWorkSummary: {
             /** Format: uuid */
@@ -932,7 +1116,9 @@ export interface components {
             summaryFr?: string;
             summaryAr?: string;
             countryCode?: string;
-            region?: string;
+            governorate?: string;
+            /** Format: uuid */
+            regionId?: string;
             latitude?: number;
             longitude?: number;
             photos?: components["schemas"]["DestinationPhotoResponse"][];
@@ -1064,6 +1250,8 @@ export interface components {
             tags?: string[];
             photo?: components["schemas"]["PhotoResponse"];
             rating?: components["schemas"]["Rating"];
+            /** Format: int32 */
+            distanceKm?: number;
         };
         PageResponseActivitySummaryResponse: {
             items?: components["schemas"]["ActivitySummaryResponse"][];
@@ -1121,6 +1309,13 @@ export interface components {
             publishedAt?: string;
             photos?: components["schemas"]["PhotoResponse"][];
             rating?: components["schemas"]["Rating"];
+        };
+        ActivityPosition: {
+            /** Format: uuid */
+            id?: string;
+            latitude?: number;
+            longitude?: number;
+            ofPlace?: boolean;
         };
     };
     responses: never;
@@ -1180,6 +1375,32 @@ export interface operations {
         };
     };
     update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateRegionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminRegionResponse"];
+                };
+            };
+        };
+    };
+    update_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -1253,7 +1474,7 @@ export interface operations {
             };
         };
     };
-    update_1: {
+    update_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -1479,6 +1700,50 @@ export interface operations {
             };
         };
     };
+    list_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminRegionResponse"][];
+                };
+            };
+        };
+    };
+    create_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateRegionRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminRegionResponse"];
+                };
+            };
+        };
+    };
     tryAgain: {
         parameters: {
             query?: never;
@@ -1523,7 +1788,7 @@ export interface operations {
             };
         };
     };
-    list_1: {
+    list_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -1543,7 +1808,7 @@ export interface operations {
             };
         };
     };
-    create_1: {
+    create_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -1567,7 +1832,7 @@ export interface operations {
             };
         };
     };
-    list_2: {
+    list_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -1638,7 +1903,7 @@ export interface operations {
             };
         };
     };
-    list_3: {
+    list_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -1658,7 +1923,7 @@ export interface operations {
             };
         };
     };
-    create_2: {
+    create_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -1679,6 +1944,30 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["AdminCategoryResponse"];
                 };
+            };
+        };
+    };
+    restoreRegion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RestoreRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -1830,7 +2119,7 @@ export interface operations {
             };
         };
     };
-    list_4: {
+    list_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -1845,7 +2134,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["DestinationResponse"][];
+                    "*/*": components["schemas"]["RegionResponse"][];
                 };
             };
         };
@@ -1867,12 +2156,54 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    "*/*": components["schemas"]["RegionResponse"];
+                };
+            };
+        };
+    };
+    list_6: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DestinationResponse"][];
+                };
+            };
+        };
+    };
+    getBySlug_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
                     "*/*": components["schemas"]["DestinationResponse"];
                 };
             };
         };
     };
-    list_5: {
+    list_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -1973,6 +2304,26 @@ export interface operations {
             };
         };
     };
+    regions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ArchivedResponse"][];
+                };
+            };
+        };
+    };
     destinations: {
         parameters: {
             query?: never;
@@ -2013,7 +2364,7 @@ export interface operations {
             };
         };
     };
-    list_6: {
+    list_8: {
         parameters: {
             query?: {
                 status?: "DRAFT" | "PENDING_REVIEW" | "PUBLISHED" | "REJECTED" | "SUSPENDED" | "ARCHIVED";
@@ -2063,6 +2414,7 @@ export interface operations {
         parameters: {
             query?: {
                 categoryId?: string;
+                regionId?: string;
                 destinationId?: string;
                 providerId?: string;
                 minPrice?: number;
@@ -2074,10 +2426,14 @@ export interface operations {
                 /** @description A day in Tunisia with a free session */
                 date?: string;
                 q?: string;
+                /** @description Kilometres around the position in the header; 50 when it is missing */
+                withinKm?: number;
                 page?: number;
                 size?: number;
             };
-            header?: never;
+            header?: {
+                "X-Visitor-Position"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -2112,6 +2468,44 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ActivityDetailResponse"];
+                };
+            };
+        };
+    };
+    positions: {
+        parameters: {
+            query?: {
+                categoryId?: string;
+                regionId?: string;
+                destinationId?: string;
+                providerId?: string;
+                minPrice?: number;
+                maxPrice?: number;
+                minDuration?: number;
+                maxDuration?: number;
+                people?: number;
+                language?: "EN" | "FR" | "AR" | "DE" | "IT" | "ES";
+                /** @description A day in Tunisia with a free session */
+                date?: string;
+                q?: string;
+                /** @description Kilometres around the position in the header; 50 when it is missing */
+                withinKm?: number;
+            };
+            header?: {
+                "X-Visitor-Position"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ActivityPosition"][];
                 };
             };
         };

@@ -44,6 +44,7 @@ export function ActivityTile({ activity, shape, sizes, number, heading: Heading 
         <p className="mt-1 text-muted">
           {formatDuration(activity.durationMinutes, language)} · {formatMoney(activity.priceAmount, activity.priceCurrency, language)} {t('activity.perPerson')}
         </p>
+        {activity.distanceKm != null && <p className="mt-1">{activity.distanceKm === 0 ? t('near.close') : t('near.distance', { km: activity.distanceKm })}</p>}
         <RatingLine rating={activity.rating} className="mt-1" />
         {isOriginal && <p className="mt-1 text-sm text-muted">{t('common.original')} · <span lang={written}>{languageNames[written]}</span></p>}
       </div>

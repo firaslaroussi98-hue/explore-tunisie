@@ -1,11 +1,13 @@
-import type { Category, Destination } from '@shared/api/types';
+import type { Category, Destination, Region } from '@shared/api/types';
 import { expect, it } from 'vitest';
-import { isDay, isFiltered, readFilters, today, toQuery } from './searchFilters';
+import { isDay, isFiltered, readFilters, readNear, today, toQuery } from './searchFilters';
 
 const categories = [{ id: 'c1', code: 'hiking' }] as Category[];
-const destinations = [{ id: 'd1', slug: 'el-haouaria' }] as Destination[];
-const read = (search: string) => readFilters(new URLSearchParams(search), categories, destinations);
-const query = (search: string) => toQuery(read(search), categories, destinations).toString();
+const regions = [{ id: 'r1', slug: 'cap-bon' }, { id: 'r2', slug: 'sahel' }] as Region[];
+const destinations = [{ id: 'd1', slug: 'el-haouaria', regionId: 'r1' }] as Destination[];
+const choices = { categories, regions, destinations };
+const read = (search: string) => readFilters(new URLSearchParams(search), choices);
+const query = (search: string) => toQuery(read(search), choices).toString();
 
 it('translates the address into the words of the API', () => {
   expect(query('q=kayak+de+mer&category=hiking&destination=el-haouaria&date=2027-05-01&price=60&duration=half&people=4&language=FR'))
@@ -19,6 +21,16 @@ it('ignores values that nobody could choose', () => {
   expect(isFiltered(read(odd))).toBe(false);
   expect(isFiltered(read('q=mer'))).toBe(true);
   expect(read(`q=${'x'.repeat(500)}`).q).toHaveLength(100);
+});
+
+it('drops a destination outside the chosen region', () => {
+  expect(query('region=cap-bon&destination=el-haouaria')).toBe('regionId=r1&destinationId=d1');
+  expect(query('region=sahel&destination=el-haouaria')).toBe('regionId=r2');
+  expect(query('region=atlantis&destination=el-haouaria')).toBe('destinationId=d1');
+});
+
+it('offers a few distances only', () => {
+  expect(['near=50', 'near=51', 'near=', ''].map((search) => readNear(new URLSearchParams(search)))).toEqual(['50', '', '', '']);
 });
 
 it('knows real days, and today in Tunisia', () => {

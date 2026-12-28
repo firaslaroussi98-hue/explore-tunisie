@@ -14,7 +14,11 @@ k6 grafana/k6:2.4.0 run /load/booking-race.js    # 50 people, 20 places, one mom
 k6 grafana/k6:2.4.0 run /load/visit.js           # -e RATE=40 pages a second for a minute
 k6 grafana/k6:2.4.0 run /load/stress.js          # -e TOP=300 pages a second, then: does it recover alone?
 
-# 3. Stops each container in turn. Only for a Compose project of your own.
+# 3. 5000 invented activities all over the country, then the searches of a visitor among them.
+docker exec -i explore-tunisia-postgres-1 psql -v ON_ERROR_STOP=1 -U etx_admin -d catalog_db < load/many-activities.sql
+k6 grafana/k6:2.4.0 run /load/search.js          # -e RATE=30 searches a second for a minute
+
+# 4. Stops each container in turn. Only for a Compose project of your own.
 COMPOSE_PROJECT=explore-tunisia node load/failures.mjs
 ```
 

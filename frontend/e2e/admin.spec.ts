@@ -57,6 +57,20 @@ test('an administrator adds a category and a destination, ends them, and a super
   await expect(ended).toHaveCount(0);
   await expectOnSite(visitor, visitor.getByRole('link', { name: `صحراء ${number}` }));
 
+  // A region waits for its first activity before travelers see it.
+  await page.goto('/backoffice/fr/admin/regions');
+  await page.getByRole('button', { name: 'Ajouter une région' }).click();
+  await page.getByLabel('Adresse de la page').fill(`region-${number}`);
+  for (const [language, name] of [['Français', `Dunes ${number}`], ['العربية', `كثبان ${number}`], ['English', `Dunes ${number}`]] as const) {
+    await page.getByRole('group', { name: language }).getByLabel('Nom').fill(name);
+    await page.getByRole('group', { name: language }).getByLabel('Présentation').fill(`${name}.`);
+  }
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(page.getByRole('listitem').filter({ hasText: `region-${number}` })).toContainText('Pas encore visible');
+  await expectAccessible(page);
+  await expectGone(visitor, `/fr/regions/region-${number}`);
+
   // A destination without photos has a plain page, also when it comes first.
   await page.goto('/backoffice/fr/admin/destinations');
   await page.getByRole('button', { name: 'Ajouter une destination' }).click();
@@ -65,6 +79,8 @@ test('an administrator adds a category and a destination, ends them, and a super
     await page.getByRole('group', { name: language }).getByLabel('Nom').fill(name);
     await page.getByRole('group', { name: language }).getByLabel('Présentation').fill(`${name}.`);
   }
+  await page.getByLabel('Région').selectOption(`Dunes ${number}`);
+  await page.getByLabel(/^Gouvernorat/).fill('Tozeur');
   await page.getByLabel('Latitude').fill('33.9');
   await page.getByLabel(/^Ordre/).fill('90000');
   await expectAccessible(page);
@@ -111,6 +127,14 @@ test('an administrator adds a category and a destination, ends them, and a super
   await expect(page.getByText('تم الحفظ.')).toBeVisible();
   await expect(page.getByRole('listitem').filter({ hasText: `test-${number}` })).toHaveCount(0);
   await expectGone(visitor, `/fr/destinations/test-${number}`);
+
+  await page.goto('/backoffice/ar/admin/regions');
+  await expectAccessible(page);
+  await page.getByRole('button', { name: `تعديل كثبان ${number}` }).click();
+  await page.getByLabel(/^صالحة إلى/).fill(tunisianDay());
+  await page.getByRole('button', { name: 'حفظ' }).click();
+  await page.goto('/backoffice/fr/super/archive?kind=regions');
+  await expect(page.getByRole('listitem').filter({ hasText: `region-${number}` })).toBeVisible();
 });
 
 test('an administrator blocks an account, decides about a failed message and reads both in the log', async ({ page, browser }) => {

@@ -70,6 +70,11 @@ Uploads and downloads use short-lived signed links to a private storage. The siz
 the content is checked on a copy the applicant cannot change, and every opening by staff is in the audit
 log. ClamAV checks each file before anybody can open it; when it does not answer, the file is refused. See [ADR-0014](adr/0014-private-documents.md).
 
+## Where a visitor is
+
+Only after a click on "Near me". Rounded to about one kilometre on the device, sent in a header and never in an address, stored nowhere. The map comes from our own
+server. See [ADR-0029](adr/0029-all-of-tunisia.md).
+
 ## Photos
 
 The same upload rules, in a separate bucket. Visitors get signed, resized copies without the place, the camera

@@ -11,7 +11,7 @@ import { BookingsPage } from './pages/BookingsPage';
 import { EarningsPage } from './pages/EarningsPage';
 import { FailuresPage } from './pages/FailuresPage';
 import { HistoryPage } from './pages/HistoryPage';
-import { CategoriesPage, DestinationsPage } from './pages/ManagedPage';
+import { CategoriesPage, DestinationsPage, RegionsPage } from './pages/ManagedPage';
 import { DestinationPhotosPage } from './pages/DestinationPhotosPage';
 import { NamesPage } from './pages/NamesPage';
 import { NewSessionPage } from './pages/NewSessionPage';
@@ -104,6 +104,7 @@ export const routes: RouteObject[] = [
         children: [
           { path: 'users', element: <UsersPage /> },
           { path: 'categories', element: <CategoriesPage /> },
+          { path: 'regions', element: <RegionsPage /> },
           { path: 'destinations', element: <DestinationsPage /> },
           { path: 'destinations/:id/photos', element: <DestinationPhotosPage /> },
           { path: 'failures', element: <FailuresPage /> },

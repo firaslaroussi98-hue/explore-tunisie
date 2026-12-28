@@ -3,11 +3,12 @@ import { Form, Link, useRevalidator } from 'react-router';
 import { ActivityGrid, ActivityTile } from '@/components/ActivityTile';
 import { Hero, heroPhoto, heroSizes, overPhoto } from '@/components/Hero';
 import { PlacePhoto } from '@/components/PlacePhoto';
+import { PlaceGrid } from '@/components/PlaceTile';
 import { createI18n } from '@/i18n';
 import { absolute, pageMeta } from '@/lib/pageMeta';
 import { today } from '@/lib/searchFilters';
 import { loadOrFail, loadOrNull } from '@shared/api/client';
-import type { ActivitySummary, Category, Destination, Page } from '@shared/api/types';
+import type { ActivitySummary, Category, Destination, Page, Region } from '@shared/api/types';
 import { Notice } from '@shared/components/Notice';
 import { defaultLanguage, isLanguage } from '@shared/languages';
 import { nameOf, summaryOf } from '@shared/names';
@@ -18,11 +19,11 @@ import type { Route } from './+types/home';
 export const handle = overPhoto;
 
 export async function loader() {
-  const [destinations, categories, activities] = await Promise.all([
+  const [destinations, categories, activities, regions] = await Promise.all([
     loadOrFail<Destination[]>('/destinations'), loadOrNull<Category[]>('/categories'),
-    loadOrNull<Page<ActivitySummary>>('/activities?size=4'),
+    loadOrNull<Page<ActivitySummary>>('/activities?size=4'), loadOrNull<Region[]>('/regions'),
   ]);
-  return { destinations, categories, activities, today: today() };
+  return { destinations, categories, activities, regions: regions ?? [], today: today() };
 }
 
 export function meta({ loaderData, params, matches, location }: Route.MetaArgs) {
@@ -59,12 +60,15 @@ const layout = [
   { span: 'sm:col-span-7 sm:self-end', shape: 'aspect-4/5 sm:aspect-4/3', sizes: '(min-width: 80rem) 44rem, (min-width: 40rem) 58vw, 75vw' },
 ];
 
-export default function Home({ loaderData: { destinations, categories, activities, today } }: Route.ComponentProps) {
+export default function Home({ loaderData: { destinations, categories, activities, regions, today } }: Route.ComponentProps) {
   const { t } = useTranslation();
   const language = useLanguage();
   const { revalidate } = useRevalidator();
   const first = firstPicture(destinations);
   const items = activities?.items ?? [];
+  // A few places fill the screen one by one; many stand next to each other, by region.
+  const few = destinations.length <= 3;
+  const elsewhere = destinations.filter(({ regionId }) => !regions.some(({ id }) => id === regionId));
   return (
     <>
       <Hero tall photo={first && <PlacePhoto picture={first} sizes={heroSizes(92)} className={heroPhoto} first decorative />}>
@@ -99,7 +103,29 @@ export default function Home({ loaderData: { destinations, categories, activitie
       </section>
 
       {destinations.length === 0 && <section className="page pb-14"><Notice>{t('home.noDestinations')}</Notice></section>}
-      {destinations.map((destination) => {
+      {!few && (
+        <section className="page pb-14 sm:pb-24">
+          <h2 className="display mb-10 text-3xl sm:text-5xl">{t('home.regions')}</h2>
+          {regions.map((region) => {
+            const inside = destinations.filter(({ regionId }) => regionId === region.id);
+            return (
+              <section key={region.id} className="mb-16">
+                <h3 className="display text-2xl sm:text-4xl"><Link className="hover:underline" to={`/${language}/regions/${region.slug}`}>{nameOf(region, language)}</Link></h3>
+                <p className="mb-6 mt-3 max-w-prose text-muted">{summaryOf(region, language)}</p>
+                <PlaceGrid destinations={inside.slice(0, 3)} />
+                {inside.length > 3 && <p className="mt-6"><Link className="button-quiet" to={`/${language}/regions/${region.slug}`}>{t('home.discover', { name: nameOf(region, language) })}</Link></p>}
+              </section>
+            );
+          })}
+          {elsewhere.length > 0 && (
+            <section>
+              <h3 className="display mb-6 text-2xl sm:text-4xl">{t('home.elsewhere')}</h3>
+              <PlaceGrid destinations={elsewhere.slice(0, 6)} />
+            </section>
+          )}
+        </section>
+      )}
+      {few && destinations.map((destination) => {
         const { wide } = picturesOf(destination);
         return (
           <section key={destination.id} className="on-dark bg-sea text-white">

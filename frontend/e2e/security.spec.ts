@@ -12,12 +12,13 @@ async function watch(page: Page): Promise<string[]> {
 
 test('the pages of the public site work under strict browser rules', async ({ page }) => {
   const refused = await watch(page);
-  for (const path of ['/fr', '/ar', '/en/activities', '/fr/bookings', '/fr/account', '/fr/nothing-here']) {
+  for (const path of ['/fr', '/ar', '/en/activities', '/en/activities?map=1', '/fr/bookings', '/fr/account', '/fr/nothing-here']) {
     const response = (await page.goto(path))!;
     const policy = response.headers()['content-security-policy'] ?? '';
     expect(policy, path).toContain("default-src 'none'");
     expect(policy.match(/script-src [^;]*/)?.[0], path).toMatch(/^script-src 'self' 'nonce-[\w+/=-]{20,}'$/);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    if (path.endsWith('map=1')) await expect(page.locator('[data-map=ready]')).toBeVisible({ timeout: 20_000 });
     await page.waitForLoadState('networkidle');
   }
   expect(refused).toEqual([]);
@@ -60,6 +61,13 @@ test('no other site can show ours in a frame, and answers say nothing about the 
     expect(Object.keys(headers), path).not.toContain('x-powered-by');
     expect(headers.server ?? '', path).not.toMatch(/\d/);
   }
+});
+
+test('only the public site may ask where somebody is', async ({ request }) => {
+  const rule = async (path: string) => (await request.get(path)).headers()['permissions-policy'];
+  expect(await rule('/fr/activities')).toContain('geolocation=(self)');
+  expect(await rule('/fr/activities')).toContain('camera=()');
+  for (const path of ['/backoffice/fr', '/api/v1/destinations']) expect(await rule(path), path).toContain('geolocation=()');
 });
 
 test('a session that is gone asks the visitor to sign in again', async ({ page }) => {

@@ -25,6 +25,7 @@
     "reviews": "My reviews",
     "admin/users": "Accounts",
     "admin/categories": "Categories",
+    "admin/regions": "Regions",
     "admin/destinations": "Destinations",
     "admin/failures": "Failed messages",
     "admin/audit": "Audit log",
@@ -329,7 +330,8 @@
     "LOGIN_AGAIN": "More than five minutes have passed since you signed in. Sign in again.",
     "INVALID_ACCOUNT_HOLDER": "Write the name of the account holder as the bank knows it.",
     "INVALID_ACCOUNT_NUMBER": "This is not the number of a Tunisian account. Check every digit.",
-    "PAYOUT_ACCOUNT_CHANGED": "The provider changed the bank account. Open it again and check where the money went."
+    "PAYOUT_ACCOUNT_CHANGED": "The provider changed the bank account. Open it again and check where the money went.",
+    "REGION_UNAVAILABLE": "This region has ended. Choose another one."
   },
   "activity": {
     "new": "New activity",
@@ -672,10 +674,12 @@
   "managed": {
     "hint": {
       "categories": "Nothing is deleted: a category that is no longer needed gets an end date, then moves to the archive.",
+      "regions": "A part of the country with several destinations. Travelers see it once an activity is published there. Nothing is deleted: a region that is no longer needed gets an end date, then moves to the archive.",
       "destinations": "Nothing is deleted: a destination that is no longer needed gets an end date, then moves to the archive. Add its photos here; only the drawn chart of a new destination needs a developer."
     },
     "add": {
       "categories": "Add a category",
+      "regions": "Add a region",
       "destinations": "Add a destination"
     },
     "change": "Change",
@@ -684,7 +688,11 @@
     "addressHint": "Small letters without accents, digits and hyphens, for example cap-bon. It cannot be changed later.",
     "name": "Name",
     "summary": "Summary",
+    "governorate": "Governorate",
     "region": "Region",
+    "chooseRegion": "Choose a region",
+    "shown": "On the site",
+    "hidden": "Not on the site yet: no published activity",
     "order": "Order: the smallest number comes first",
     "begins": "From {{date}}",
     "ends": "Ends on {{date}}",
@@ -693,8 +701,10 @@
     "datesHint": "Without a first date it starts today. Without an end it stays on the site. On the day of the end it leaves the site at midnight; then only a super administrator can restore it.",
     "endedHint": {
       "categories": "A category that has ended can no longer be chosen. Its activities stay published.",
+      "regions": "A region that has ended has no page and can no longer be chosen. Its destinations and their activities stay on the site.",
       "destinations": "A destination that has ended has no page and can no longer be chosen. Its activities stay published."
-    }
+    },
+    "endedRegion": "Present region, ended"
   },
   "users": {
     "who": "Email or account number",
@@ -743,6 +753,7 @@
       "accounts": "Accounts",
       "reviews": "Reviews",
       "categories": "Categories",
+      "regions": "Regions",
       "destinations": "Destinations"
     },
     "empty": "Nothing in the archive.",
@@ -761,6 +772,7 @@
       "accounts": "The person can sign in again within about a minute, and the reviews archived with the account come back.",
       "reviews": "The review returns as it was. If it was published, everybody can read it again.",
       "categories": "The category is on the site again and can be chosen.",
+      "regions": "The region can be chosen again, and is on the site again if an activity is published there.",
       "destinations": "The destination is on the site again and can be chosen."
     },
     "history": "See its history"
@@ -784,6 +796,7 @@
       "provider_document": "Provider document",
       "account_block": "Account block",
       "category": "Category",
+      "region": "Region",
       "destination": "Destination",
       "activity": "Activity",
       "activity_revision": "Version of an activity",

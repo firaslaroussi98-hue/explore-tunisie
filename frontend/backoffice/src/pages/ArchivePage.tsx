@@ -14,7 +14,7 @@ import { List } from '../components/List';
 import { Loaded } from '../components/Loaded';
 import { useList } from '../lib/useList';
 
-const kinds = ['accounts', 'reviews', 'categories', 'destinations'] as const;
+const kinds = ['accounts', 'reviews', 'categories', 'regions', 'destinations'] as const;
 type Kind = (typeof kinds)[number];
 
 /** What has ended. A super administrator removes the end, with a reason, and it counts again. */
@@ -95,7 +95,7 @@ function Reviews() {
   );
 }
 
-function Choices({ kind }: { kind: 'categories' | 'destinations' }) {
+function Choices({ kind }: { kind: 'categories' | 'regions' | 'destinations' }) {
   const { t } = useTranslation();
   const language = useLanguage();
   const path = `/admin/archive/${kind}`;

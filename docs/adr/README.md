@@ -33,6 +33,7 @@ the decision, and its consequences.
 | [0026](0026-end-dates-instead-of-deletion.md) | Things end on a date instead of being deleted, can be restored for a year, and every change is kept | Accepted |
 | [0027](0027-security-and-reliability.md) | Several layers of protection, and the team hears of a problem first | Accepted |
 | [0028](0028-remaining-limits.md) | Nothing that a visitor, a provider or the team needs is left to a developer | Accepted |
+| [0029](0029-all-of-tunisia.md) | Regions, our own map of Tunisia, and a search near the visitor that stores no position | Accepted |
 
 ## Adding an ADR
 

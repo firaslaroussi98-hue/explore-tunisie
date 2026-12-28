@@ -88,13 +88,55 @@
         }
       }
     },
+    "/api/v1/admin/regions/{id}": {
+      "put": {
+        "tags": [
+          "Regions (admin)"
+        ],
+        "summary": "Change or order a region, and say from when until when it counts",
+        "operationId": "update",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateRegionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminRegionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/destinations/{id}": {
       "put": {
         "tags": [
           "Destinations (admin)"
         ],
         "summary": "Change or order a destination, and say from when until when it counts",
-        "operationId": "update",
+        "operationId": "update_1",
         "parameters": [
           {
             "name": "id",
@@ -219,7 +261,7 @@
           "Categories (admin)"
         ],
         "summary": "Change or order a category, and say from when until when it counts",
-        "operationId": "update_1",
+        "operationId": "update_2",
         "parameters": [
           {
             "name": "id",
@@ -578,6 +620,59 @@
         }
       }
     },
+    "/api/v1/admin/regions": {
+      "get": {
+        "tags": [
+          "Regions (admin)"
+        ],
+        "summary": "All regions that have not ended, also those that begin later",
+        "operationId": "list_1",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdminRegionResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Regions (admin)"
+        ],
+        "summary": "Add a region",
+        "operationId": "create_1",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRegionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminRegionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/failed-events/catalog-service/{id}/retry": {
       "post": {
         "tags": [
@@ -644,7 +739,7 @@
           "Destinations (admin)"
         ],
         "summary": "All destinations that have not ended, also those that begin later",
-        "operationId": "list_1",
+        "operationId": "list_2",
         "responses": {
           "200": {
             "description": "OK",
@@ -666,7 +761,7 @@
           "Destinations (admin)"
         ],
         "summary": "Add a destination",
-        "operationId": "create_1",
+        "operationId": "create_2",
         "requestBody": {
           "content": {
             "application/json": {
@@ -697,7 +792,7 @@
           "Destinations (admin)"
         ],
         "summary": "The photos of a destination, in their order; the first one is the cover",
-        "operationId": "list_2",
+        "operationId": "list_3",
         "parameters": [
           {
             "name": "destinationId",
@@ -813,7 +908,7 @@
           "Categories (admin)"
         ],
         "summary": "All categories that have not ended, also those that begin later",
-        "operationId": "list_3",
+        "operationId": "list_4",
         "responses": {
           "200": {
             "description": "OK",
@@ -835,7 +930,7 @@
           "Categories (admin)"
         ],
         "summary": "Add a category",
-        "operationId": "create_2",
+        "operationId": "create_3",
         "requestBody": {
           "content": {
             "application/json": {
@@ -856,6 +951,41 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/archive/regions/{id}/restore": {
+      "post": {
+        "tags": [
+          "Archive (super administrator)"
+        ],
+        "summary": "Remove the end of a region: it counts again",
+        "operationId": "restoreRegion",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RestoreRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
           }
         }
       }
@@ -1088,13 +1218,68 @@
         }
       }
     },
+    "/api/v1/regions": {
+      "get": {
+        "tags": [
+          "Regions"
+        ],
+        "summary": "List the regions with something to do, in their order",
+        "operationId": "list_5",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RegionResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/regions/{slug}": {
+      "get": {
+        "tags": [
+          "Regions"
+        ],
+        "summary": "Get a region by slug; one without a public activity is not found",
+        "operationId": "getBySlug",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/destinations": {
       "get": {
         "tags": [
           "Destinations"
         ],
         "summary": "List active destinations",
-        "operationId": "list_4",
+        "operationId": "list_6",
         "responses": {
           "200": {
             "description": "OK",
@@ -1118,7 +1303,7 @@
           "Destinations"
         ],
         "summary": "Get a destination by slug",
-        "operationId": "getBySlug",
+        "operationId": "getBySlug_1",
         "parameters": [
           {
             "name": "slug",
@@ -1149,7 +1334,7 @@
           "Categories"
         ],
         "summary": "List active activity categories",
-        "operationId": "list_5",
+        "operationId": "list_7",
         "responses": {
           "200": {
             "description": "OK",
@@ -1412,6 +1597,30 @@
         }
       }
     },
+    "/api/v1/admin/archive/regions": {
+      "get": {
+        "tags": [
+          "Archive (super administrator)"
+        ],
+        "summary": "Regions that have ended, the latest first",
+        "operationId": "regions",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ArchivedResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/archive/destinations": {
       "get": {
         "tags": [
@@ -1466,7 +1675,7 @@
           "Activities (staff)"
         ],
         "summary": "List activities; PENDING_REVIEW is the queue of new versions, oldest first",
-        "operationId": "list_6",
+        "operationId": "list_8",
         "parameters": [
           {
             "name": "status",
@@ -1557,11 +1766,20 @@
         "tags": [
           "Activities (public)"
         ],
-        "summary": "Search published activities",
+        "summary": "Search published activities. Around a position, the nearest first",
         "operationId": "search",
         "parameters": [
           {
             "name": "categoryId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "regionId",
             "in": "query",
             "required": false,
             "schema": {
@@ -1674,6 +1892,27 @@
             }
           },
           {
+            "name": "withinKm",
+            "in": "query",
+            "description": "Kilometres around the position in the header; 50 when it is missing",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "exclusiveMinimum": 0,
+              "maximum": 1000
+            }
+          },
+          {
+            "name": "X-Visitor-Position",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "36.85,11.09"
+            }
+          },
+          {
             "name": "page",
             "in": "query",
             "required": false,
@@ -1733,6 +1972,175 @@
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/ActivityDetailResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/activities/positions": {
+      "get": {
+        "tags": [
+          "Activities (public)"
+        ],
+        "summary": "The same search for a map: where each activity begins",
+        "operationId": "positions",
+        "parameters": [
+          {
+            "name": "categoryId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "regionId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "destinationId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "providerId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "minPrice",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "maxPrice",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "minDuration",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "maxDuration",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "people",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "exclusiveMinimum": 0
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "EN",
+                "FR",
+                "AR",
+                "DE",
+                "IT",
+                "ES"
+              ]
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "description": "A day in Tunisia with a free session",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "minLength": 0
+            }
+          },
+          {
+            "name": "withinKm",
+            "in": "query",
+            "description": "Kilometres around the position in the header; 50 when it is missing",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "exclusiveMinimum": 0,
+              "maximum": 1000
+            }
+          },
+          {
+            "name": "X-Visitor-Position",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "36.85,11.09"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ActivityPosition"
+                  }
                 }
               }
             }
@@ -2129,6 +2537,134 @@
           }
         }
       },
+      "RegionContent": {
+        "type": "object",
+        "properties": {
+          "nameFr": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 0,
+            "pattern": "[^\\r\\n]*"
+          },
+          "nameAr": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 0,
+            "pattern": "[^\\r\\n]*"
+          },
+          "nameEn": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 0,
+            "pattern": "[^\\r\\n]*"
+          },
+          "summaryFr": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 0
+          },
+          "summaryAr": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 0
+          },
+          "summaryEn": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 0
+          },
+          "sortOrder": {
+            "type": "integer",
+            "format": "int32",
+            "maximum": 100000,
+            "minimum": 0
+          },
+          "validFrom": {
+            "type": "string",
+            "format": "date",
+            "description": "The first day; empty for today"
+          },
+          "validTo": {
+            "type": "string",
+            "format": "date",
+            "description": "The first day on which it no longer counts; empty for no end"
+          }
+        },
+        "required": [
+          "nameAr",
+          "nameEn",
+          "nameFr",
+          "sortOrder",
+          "summaryAr",
+          "summaryEn",
+          "summaryFr"
+        ]
+      },
+      "UpdateRegionRequest": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "content": {
+            "$ref": "#/components/schemas/RegionContent"
+          }
+        },
+        "required": [
+          "content",
+          "version"
+        ]
+      },
+      "AdminRegionResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "nameFr": {
+            "type": "string"
+          },
+          "nameAr": {
+            "type": "string"
+          },
+          "nameEn": {
+            "type": "string"
+          },
+          "summaryFr": {
+            "type": "string"
+          },
+          "summaryAr": {
+            "type": "string"
+          },
+          "summaryEn": {
+            "type": "string"
+          },
+          "sortOrder": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "validFrom": {
+            "type": "string",
+            "format": "date"
+          },
+          "validTo": {
+            "type": "string",
+            "format": "date"
+          },
+          "shown": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
       "DestinationContent": {
         "type": "object",
         "properties": {
@@ -2165,11 +2701,15 @@
             "maxLength": 1000,
             "minLength": 0
           },
-          "region": {
+          "governorate": {
             "type": "string",
             "maxLength": 128,
             "minLength": 0,
             "pattern": "[^\\r\\n]*"
+          },
+          "regionId": {
+            "type": "string",
+            "format": "uuid"
           },
           "latitude": {
             "type": "number",
@@ -2202,6 +2742,7 @@
           "nameAr",
           "nameEn",
           "nameFr",
+          "regionId",
           "sortOrder",
           "summaryAr",
           "summaryEn",
@@ -2252,8 +2793,12 @@
           "summaryEn": {
             "type": "string"
           },
-          "region": {
+          "governorate": {
             "type": "string"
+          },
+          "regionId": {
+            "type": "string",
+            "format": "uuid"
           },
           "latitude": {
             "type": "number"
@@ -2561,6 +3106,24 @@
           }
         }
       },
+      "CreateRegionRequest": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string",
+            "maxLength": 96,
+            "minLength": 0,
+            "pattern": "[a-z0-9]+(-[a-z0-9]+)*"
+          },
+          "content": {
+            "$ref": "#/components/schemas/RegionContent"
+          }
+        },
+        "required": [
+          "content",
+          "slug"
+        ]
+      },
       "GiveUpRequest": {
         "type": "object",
         "properties": {
@@ -2674,6 +3237,36 @@
           "reason",
           "version"
         ]
+      },
+      "RegionResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "nameEn": {
+            "type": "string"
+          },
+          "nameFr": {
+            "type": "string"
+          },
+          "nameAr": {
+            "type": "string"
+          },
+          "summaryEn": {
+            "type": "string"
+          },
+          "summaryFr": {
+            "type": "string"
+          },
+          "summaryAr": {
+            "type": "string"
+          }
+        }
       },
       "ActivityWorkSummary": {
         "type": "object",
@@ -2792,8 +3385,12 @@
           "countryCode": {
             "type": "string"
           },
-          "region": {
+          "governorate": {
             "type": "string"
+          },
+          "regionId": {
+            "type": "string",
+            "format": "uuid"
           },
           "latitude": {
             "type": "number"
@@ -3135,6 +3732,10 @@
           },
           "rating": {
             "$ref": "#/components/schemas/Rating"
+          },
+          "distanceKm": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -3301,6 +3902,24 @@
           },
           "rating": {
             "$ref": "#/components/schemas/Rating"
+          }
+        }
+      },
+      "ActivityPosition": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "latitude": {
+            "type": "number"
+          },
+          "longitude": {
+            "type": "number"
+          },
+          "ofPlace": {
+            "type": "boolean"
           }
         }
       }
