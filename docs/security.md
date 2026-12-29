@@ -94,6 +94,8 @@ or the name of the photographer; the original stays private. See [ADR-0017](adr/
   opening is in the audit log. A change needs a fresh login and is told by email. See [ADR-0028](adr/0028-remaining-limits.md).
 - The documents of a refused application are deleted after 90 days, and those of one that was never sent after 90 days without a change.
 - A draft is visible to its provider and to staff. Public answers and events contain approved content only.
+- The address where a traveler is fetched is treated like the phone number: the provider sees it once the booking is paid, support never, and it is erased with it.
+  See [ADR-0030](adr/0030-trips-with-nights-and-pickup.md).
 - Tokens, personal data and payment payloads are never logged. Logs carry a correlation ID.
 - Passwords in the Compose file and the realm are for development only.
 

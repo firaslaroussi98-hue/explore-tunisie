@@ -42,6 +42,7 @@
   `StatementWriterTest`: no text of a stranger becomes a formula.
 - `DestinationPhotoIT`: who may add one, what is refused, and what travelers see. `provider.spec.ts`: a new name, and closing a provider account.
 - `BookingFiguresIT`: the figures of a provider and the suspended dates.
+- `BookingRulesIT`, `e2e/trips.spec.ts`: trips with nights, the licence, the last moment to book and pickup.
 - `ProviderApplicationIT`: a document of another size, another type or another person is refused.
 - `ActivityReviewIT`: an edit stays invisible until it is approved, and only the version that was read can be.
 - `ActivityPhotoIT`: a public copy has no place and no name, and an unsigned address is refused.

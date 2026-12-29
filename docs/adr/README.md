@@ -34,6 +34,7 @@ the decision, and its consequences.
 | [0027](0027-security-and-reliability.md) | Several layers of protection, and the team hears of a problem first | Accepted |
 | [0028](0028-remaining-limits.md) | Nothing that a visitor, a provider or the team needs is left to a developer | Accepted |
 | [0029](0029-all-of-tunisia.md) | Regions, our own map of Tunisia, and a search near the visitor that stores no position | Accepted |
+| [0030](0030-trips-with-nights-and-pickup.md) | Trips with nights need a checked licence; the last moment to book; pickup, whose address only the booked provider sees | Accepted |
 
 ## Adding an ADR
 

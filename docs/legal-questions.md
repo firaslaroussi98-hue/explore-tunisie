@@ -30,3 +30,9 @@ The words are in `frontend/traveler-web/src/legal/`.
 15. The email company and the payment company receive personal data. Which contracts are needed, and must the text name them?
 16. From which age may somebody book, and what about the data of children? Today only their number is kept.
 17. "Near me" uses a position rounded to about one kilometre, only after a click, and stores nothing. Is the text about it in the privacy page enough?
+
+## Trips with nights and partners (milestone 12b)
+
+18. Which licence must a provider have for a trip with nights that includes a place to sleep and meals, how long is it valid, and must the site hold one itself?
+19. A hotel receives a part of our commission when its link brings a booking. Is that allowed, which contract does it need, and what must the traveler be told?
+20. We want to remember for 7 days which hotel sent a visitor, in a cookie, only after the visitor agreed. Without an answer the link counts only during that visit. Is that right?

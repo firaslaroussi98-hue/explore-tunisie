@@ -45,7 +45,7 @@
 
 | Method | Path | Description |
 | --- | --- | --- |
-| GET | `/activities` | Search **published** activities. Query: `categoryId`, `regionId`, `destinationId`, `providerId`, `minPrice`, `maxPrice` (millimes), `minDuration`, `maxDuration` (minutes), `people`, `language`, `date` (a day in Tunisia with enough free places), `q` (at most 100 characters), `page`, `size`. With `q` the best match first, otherwise the newest. With the header `X-Visitor-Position: 36.85,11.09` (two decimals at most) only what is within `withinKm` (50; at most 1000), the nearest first, with `distanceKm`. See [ADR-0019](adr/0019-search-and-free-dates.md) and [ADR-0029](adr/0029-all-of-tunisia.md). |
+| GET | `/activities` | Search **published** activities. Query: `categoryId`, `regionId`, `destinationId`, `providerId`, `minPrice`, `maxPrice` (millimes), `minDuration`, `maxDuration` (minutes), `people`, `withNights`, `language`, `date` (a day in Tunisia with enough free places), `q` (at most 100 characters), `page`, `size`. With `q` the best match first, otherwise the newest. With the header `X-Visitor-Position: 36.85,11.09` (two decimals at most) only what is within `withinKm` (50; at most 1000), the nearest first, with `distanceKm`. See [ADR-0019](adr/0019-search-and-free-dates.md) and [ADR-0029](adr/0029-all-of-tunisia.md). |
 | GET | `/activities/positions` | The same search for a map: `id`, `latitude`, `longitude`, and `ofPlace` when it is only the middle of the destination. At most 5000, no pages. |
 | GET | `/activities/{id}` | Published activity detail with its texts per language and photos. |
 | GET | `/categories` | Active categories (localized names). |
@@ -140,6 +140,7 @@ The same paths exist for what other services keep, see there. A reason is requir
 | GET | `/bookings/{id}` | One of the caller's bookings. `refundIfCancelled` is what comes back now, until `refundFallsAt`. |
 | GET | `/me/bookings` | The caller's bookings. |
 | POST | `/bookings/{id}/cancellation-requests` | Cancel until the start. `{ "refundAmount": 45500 }` is the amount that was read; not needed for a booking that is not paid. |
+| PUT, DELETE | `/bookings/{id}/pickup` | Where I am fetched: `{ "place": "Douz", "minutesBefore": 30, "address": "..." }`, one of the places of the activity. Until booking closes (`pickupOpenUntil`); the booking lists the places (`pickupPlaces`). |
 
 `409` codes when booking: `PRICE_CHANGED` (with `totalAmount`, `totalCurrency`), `POLICY_CHANGED`, `SCHEDULE_SOLD_OUT` (with
 `remainingCapacity`), `SESSION_CLOSED`, `ACTIVITY_NOT_AVAILABLE`, `TOO_MANY_UNPAID_BOOKINGS`, `ACCOUNT_CLOSED`,
@@ -155,7 +156,7 @@ The same paths exist for what other services keep, see there. A reason is requir
 | POST | `/activities/{activityId}/schedules` | Open a session: `startAt` (time in Tunisia), `capacity`, optional lower `priceAmount`, `repeatWeeks` (0 to 51). All or none. `201`. |
 | GET | `/schedules?from=&to=` | Sessions of at most 62 days. |
 | GET | `/schedules/{id}` | One session. |
-| GET | `/schedules/{id}/bookings` | Its bookings. Name and phone only once confirmed. |
+| GET | `/schedules/{id}/bookings` | Its bookings. Name, phone and pickup only once confirmed. |
 | PUT | `/schedules/{id}/capacity` | `{ "capacity": 8 }`, not below the places taken. |
 | POST | `/schedules/{id}/closing`, `/reopening` | Stop or start taking bookings. |
 | POST | `/schedules/{id}/cancellation` | `{ "reason": "..." }`, which travelers read. Cancel the session until its end; everyone who paid gets everything back. |
@@ -171,7 +172,7 @@ The same paths exist for what other services keep, see there. A reason is requir
 | GET | `/bookings/{id}` | One booking by its number, without who made it, and how many paid bookings its session has. |
 | POST | `/bookings/{id}/cancellation` | `{ "refund": "BY_RULE", "refundAmount": 22750, "reason": "..." }`, or `FULL`. `refundAmount` is the amount that was shown. |
 | POST | `/schedules/{id}/cancellation` | `{ "reason": "..." }`. Everyone who paid gets everything back. `204`. |
-| GET | `/schedules/suspended` | Coming sessions that people paid for, whose activity or provider is suspended. |
+| GET | `/schedules/suspended` | Coming sessions that people paid for, whose activity or provider is suspended, or whose provider lost the licence for nights (`suspended`: `ACTIVITY`, `PROVIDER`, `LICENCE`). |
 
 `OWN_BOOKING` (409): somebody else of the team must decide.
 
@@ -198,6 +199,7 @@ The same paths exist for what other services keep, see there. A reason is requir
 | POST | `/api/v1/me/provider-application/documents/{id}/complete` | authenticated | Check the uploaded file. |
 | DELETE | `/api/v1/me/provider-application/documents/{id}` | authenticated | Remove a document from my draft. |
 | POST | `/api/v1/me/provider-application/submit` | authenticated | Send it to the staff. |
+| GET, PUT | `/api/v1/provider/stays-application` | PROVIDER | My request to sell trips with nights; `PUT` starts one. Documents and `/submit` work as above. |
 | GET | `/api/v1/admin/provider-applications?status=SUBMITTED` | MODERATOR, ADMIN | List, oldest first. |
 | GET | `/api/v1/admin/provider-applications/{id}` | MODERATOR, ADMIN | One application. |
 | POST | `/api/v1/admin/provider-applications/{id}/documents/{documentId}/link` | MODERATOR, ADMIN | Download link for one minute. Logged. |
@@ -206,6 +208,7 @@ The same paths exist for what other services keep, see there. A reason is requir
 | POST | `/api/v1/admin/provider-applications/{id}/request-changes` | MODERATOR, ADMIN | Send back, body `{ "version": 3, "reason": "..." }`. |
 | POST | `/api/v1/admin/providers/{id}/suspend` | MODERATOR, ADMIN | Suspend, body `{ "reason": "..." }`. |
 | POST | `/api/v1/admin/providers/{id}/reactivate` | MODERATOR, ADMIN | End a suspension. |
+| POST | `/api/v1/admin/providers/{id}/stays/withdraw` | MODERATOR, ADMIN | Take the permission for trips with nights back, body `{ "reason": "..." }`. |
 | POST | `/api/v1/admin/users/find` | ADMIN | `{ email }`, the whole address. Answers `{ id }`. |
 | GET | `/api/v1/admin/users/{id}` | ADMIN | Address, roles, whether it is blocked or closed, and its provider. |
 | POST | `/api/v1/admin/users/{id}/block`, `/unblock` | ADMIN | `{ reason }`. `changing` is true until Keycloak follows. |
