@@ -48,6 +48,7 @@ class PartnersClosedIT {
         var me = jwt().jwt(token -> token.subject(user.toString()).claim("email", user + "@example.test").claim("email_verified", true))
                 .authorities(new SimpleGrantedAuthority("ROLE_TRAVELER"));
         var staff = jwt().jwt(token -> token.subject(UUID.randomUUID().toString())).authorities(new SimpleGrantedAuthority("ROLE_MODERATOR"));
+        http.perform(get("/api/v1/me/partner-application").with(me)).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("PARTNERS_NOT_OPEN"));
         http.perform(put("/api/v1/me/partner-application").with(me).contentType(MediaType.APPLICATION_JSON).content("""
                 {"name": "Dar", "contactEmail": "d@example.test", "phone": "1", "address": "x", "registrationNumber": "B"}"""))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("PARTNERS_NOT_OPEN"));

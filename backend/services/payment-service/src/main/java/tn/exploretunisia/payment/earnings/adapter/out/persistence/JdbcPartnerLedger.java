@@ -99,14 +99,14 @@ class JdbcPartnerLedger implements PartnerLedger {
     }
 
     @Override
-    public List<Month> months(UUID partner, MonthRange range) {
+    public List<PartnerMonth> months(UUID partner, MonthRange range) {
         return jdbc.sql("""
                         SELECT to_char(activity_month, 'YYYY-MM') AS month, activity_id,
                                (array_agg(activity_title ORDER BY sequence DESC))[1] AS activity_title, sum(amount)::bigint AS earned
                           FROM partner_entry
                          WHERE partner_id = ? AND type = 'SHARE' AND activity_month BETWEEN ? AND ?
                          GROUP BY activity_month, activity_id ORDER BY activity_month, earned DESC, activity_id""")
-                .params(partner, range.from().atDay(1), range.to().atDay(1)).query(Month.class).list();
+                .params(partner, range.from().atDay(1), range.to().atDay(1)).query(PartnerMonth.class).list();
     }
 
     @Override

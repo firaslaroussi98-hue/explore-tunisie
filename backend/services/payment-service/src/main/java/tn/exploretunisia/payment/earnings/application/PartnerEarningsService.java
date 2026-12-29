@@ -117,7 +117,7 @@ public class PartnerEarningsService {
     }
 
     @Transactional(readOnly = true)
-    public List<PartnerLedger.Month> months(UUID partner, MonthRange range) {
+    public List<PartnerLedger.PartnerMonth> months(UUID partner, MonthRange range) {
         return ledger.months(partner, range);
     }
 

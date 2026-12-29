@@ -44,7 +44,7 @@ public class PartnerEarningsController {
     }
 
     /** @param currency of every amount */
-    public record PartnerMonthsResponse(String currency, List<PartnerLedger.Month> months) {
+    public record PartnerMonthsResponse(String currency, List<PartnerLedger.PartnerMonth> months) {
     }
 
     @GetMapping("/months")

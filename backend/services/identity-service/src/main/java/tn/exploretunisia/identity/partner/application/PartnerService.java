@@ -62,9 +62,13 @@ public class PartnerService {
         this.clock = clock;
     }
 
+    /** A newcomer hears at once that nobody can ask yet. Who already has an account still sees it. */
     @Transactional(readOnly = true)
     public PartnerProfile getOwn() {
-        return own();
+        return partners.findByUserProfileKeycloakUserId(currentPrincipal.userId()).orElseGet(() -> {
+            requireOpen();
+            return own();
+        });
     }
 
     /** The first request, a correction while it waits, or another one after a refusal. The profile of the person must exist already. */

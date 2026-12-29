@@ -7,5 +7,6 @@ export function Start() {
   if (roles.includes('MODERATOR') || roles.includes('ADMIN')) return <Navigate to="staff/applications" replace />;
   if (roles.includes('FINANCE')) return <Navigate to="finance/payments" replace />;
   if (roles.includes('SUPPORT')) return <Navigate to="support/bookings" replace />;
+  if (roles.includes('PARTNER')) return <Navigate to="partner" replace />;
   return <Navigate to={roles.includes('PROVIDER') ? 'overview' : 'application'} replace />;
 }

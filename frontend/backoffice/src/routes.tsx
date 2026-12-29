@@ -18,6 +18,8 @@ import { NewSessionPage } from './pages/NewSessionPage';
 import { NotificationsPage } from './pages/NotificationsPage';
 import { OverviewPage } from './pages/OverviewPage';
 import { EuroRatePage } from './pages/EuroRatePage';
+import { PartnerEarningsPage } from './pages/PartnerEarningsPage';
+import { PartnerPage } from './pages/PartnerPage';
 import { PaymentsPage } from './pages/PaymentsPage';
 import { PayoutPage } from './pages/PayoutPage';
 import { PayoutsPage } from './pages/PayoutsPage';
@@ -26,11 +28,13 @@ import { ProviderReviewsPage } from './pages/ProviderReviewsPage';
 import { RefundsPage } from './pages/RefundsPage';
 import { ReviewActivityPage } from './pages/ReviewActivityPage';
 import { ReviewApplicationPage } from './pages/ReviewApplicationPage';
+import { ReviewPartnerPage } from './pages/ReviewPartnerPage';
 import { ReviewsPage } from './pages/ReviewsPage';
 import { SessionPage } from './pages/SessionPage';
 import { SessionsPage } from './pages/SessionsPage';
 import { StaffActivitiesPage } from './pages/StaffActivitiesPage';
 import { StaffApplicationsPage } from './pages/StaffApplicationsPage';
+import { StaffPartnersPage } from './pages/StaffPartnersPage';
 import { SupportPage } from './pages/SupportPage';
 import { StaysPage } from './pages/StaysPage';
 import { SuspendedDatesPage } from './pages/SuspendedDatesPage';
@@ -38,6 +42,7 @@ import { UsersPage } from './pages/UsersPage';
 import { Allowed } from './components/Allowed';
 
 const PROVIDER = ['PROVIDER'];
+const PARTNER = ['PARTNER'];
 const MODERATION = ['MODERATOR', 'ADMIN'];
 const FINANCE = ['FINANCE', 'ADMIN'];
 const SUPPORT = ['SUPPORT', 'ADMIN'];
@@ -52,6 +57,8 @@ export const routes: RouteObject[] = [
     children: [
       { index: true, element: <Start /> },
       { path: 'application', element: <ApplicationPage /> },
+      // Also for a hotel that asks, waits or is suspended: none of them has a role.
+      { path: 'partner', element: <PartnerPage /> },
       // Also for applicants and suspended providers, who have no role.
       { path: 'notifications', element: <NotificationsPage /> },
       {
@@ -72,11 +79,17 @@ export const routes: RouteObject[] = [
         ],
       },
       {
+        element: <Allowed roles={PARTNER} />,
+        children: [{ path: 'partner/earnings', element: <PartnerEarningsPage /> }],
+      },
+      {
         path: 'staff',
         element: <Allowed roles={MODERATION} />,
         children: [
           { path: 'applications', element: <StaffApplicationsPage /> },
           { path: 'applications/:id', element: <ReviewApplicationPage /> },
+          { path: 'partners', element: <StaffPartnersPage /> },
+          { path: 'partners/:id', element: <ReviewPartnerPage /> },
           { path: 'activities', element: <StaffActivitiesPage /> },
           { path: 'activities/:id', element: <ReviewActivityPage /> },
           { path: 'reviews', element: <ReviewsPage /> },
@@ -90,8 +103,10 @@ export const routes: RouteObject[] = [
           { path: 'payments', element: <PaymentsPage /> },
           { path: 'euro', element: <EuroRatePage /> },
           { path: 'refunds', element: <RefundsPage /> },
-          { path: 'earnings', element: <PayoutsPage /> },
-          { path: 'earnings/:id', element: <PayoutPage /> },
+          { path: 'earnings', element: <PayoutsPage of="providers" /> },
+          { path: 'earnings/:id', element: <PayoutPage key="providers" of="providers" /> },
+          { path: 'partners', element: <PayoutsPage of="partners" /> },
+          { path: 'partners/:id', element: <PayoutPage key="partners" of="partners" /> },
         ],
       },
       {

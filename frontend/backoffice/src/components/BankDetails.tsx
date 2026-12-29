@@ -8,10 +8,12 @@ import { formatDateTime } from '@shared/format';
 import { useLanguage } from '@shared/useLanguage';
 import { Loaded } from './Loaded';
 
-const path = '/provider/payout-account';
-
-/** Where the earnings are sent. Only the last digits come back, and a change needs a fresh login: who has the account gets the money. */
-export function BankDetails() {
+/**
+ * Where the earnings of a provider or a hotel are sent. Only the last digits come back, and a change needs a fresh login: who has the account gets the money.
+ *
+ * @param page to come back to after that login
+ */
+export function BankDetails({ path, page }: { path: string; page: string }) {
   const { t } = useTranslation();
   const language = useLanguage();
   const query = useQuery({ queryKey: [path], queryFn: () => api<PayoutAccount>(path) });
@@ -48,7 +50,7 @@ export function BankDetails() {
             ) : (
               <>
                 <p>{t('bank.signInAgain')}</p>
-                <a className="button-quiet" href={`/login?action=login&returnTo=${encodeURIComponent(`/backoffice/${language}/earnings`)}`}>{t('bank.signIn')}</a>
+                <a className="button-quiet" href={`/login?action=login&returnTo=${encodeURIComponent(`/backoffice/${language}/${page}`)}`}>{t('bank.signIn')}</a>
               </>
             )}
             <Failure error={save.error} />

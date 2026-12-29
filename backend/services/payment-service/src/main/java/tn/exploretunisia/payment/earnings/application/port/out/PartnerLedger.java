@@ -42,11 +42,11 @@ public interface PartnerLedger {
     long countEntries(UUID partner);
 
     /** @param month such as 2027-05, of the outing and not of the transfer */
-    record Month(String month, UUID activityId, String activityTitle, long earned) {
+    record PartnerMonth(String month, UUID activityId, String activityTitle, long earned) {
     }
 
     /** One line for each activity of a month. */
-    List<Month> months(UUID partner, MonthRange range);
+    List<PartnerMonth> months(UUID partner, MonthRange range);
 
     /** Every hotel that ever earned something, the largest debt first. */
     List<Balance> balances(int limit, long offset);

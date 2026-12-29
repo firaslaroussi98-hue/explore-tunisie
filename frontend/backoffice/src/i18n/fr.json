@@ -35,7 +35,11 @@
     "super/archive": "Archives",
     "super/history": "Historique",
     "staff/names": "Nouveaux noms",
-    "finance/euro": "Taux de l’euro"
+    "finance/euro": "Taux de l’euro",
+    "partner": "Mon hôtel",
+    "partner/earnings": "Mes parts",
+    "staff/partners": "Hôtels partenaires",
+    "finance/partners": "Hôtels à payer"
   },
   "common": {
     "loading": "Chargement…",
@@ -61,7 +65,8 @@
     "address": "Adresse",
     "registrationNumber": "Numéro au registre national des entreprises",
     "description": "Présentation",
-    "descriptionHint": "Le nom et la présentation sont publics. Le reste ne l’est pas."
+    "descriptionHint": "Le nom et la présentation sont publics. Le reste ne l’est pas.",
+    "name": "Nom de l’hôtel"
   },
   "application": {
     "title": "Devenir prestataire",
@@ -241,6 +246,13 @@
     "account": {
       "ACTIVE": "Actif",
       "BLOCKED": "Bloqué",
+      "CLOSED": "Fermé"
+    },
+    "partner": {
+      "SUBMITTED": "À vérifier",
+      "ACTIVE": "Partenaire",
+      "SUSPENDED": "Suspendu",
+      "REFUSED": "Refusé",
       "CLOSED": "Fermé"
     }
   },
@@ -549,25 +561,32 @@
       "REFUND": "Remboursé au voyageur",
       "COMMISSION": "Commission du site : {{percent}} %",
       "PAYOUT": "Virement envoyé",
-      "PAYOUT_REVERSED": "Virement annulé"
+      "PAYOUT_REVERSED": "Virement annulé",
+      "SHARE": "Part de l’hôtel : {{percent}} % du prix"
     },
     "sentTo": "Vers le compte"
   },
   "payouts": {
-    "hint": "Ce que le site doit à chaque prestataire. Les virements se font à la main, en dehors de ce site ; notez-les ici.",
-    "empty": "Aucun prestataire n’a encore de revenus.",
     "owed": "À payer : {{amount}}",
     "noName": "Nom pas encore reçu",
     "record": "Noter un virement",
     "amount": "Montant envoyé, en dinars",
-    "note": "Référence du virement, visible par le prestataire",
+    "note": "Référence du virement, visible par le destinataire",
     "reverse": "Annuler ce virement",
-    "reverseNote": "Motif, visible par le prestataire : une erreur, ou un virement revenu.",
+    "reverseNote": "Motif, visible par le destinataire : une erreur, ou un virement revenu.",
     "account": "Compte bancaire :",
-    "noAccount": "Ce prestataire n’a pas encore donné de compte bancaire.",
+    "noAccount": "Aucun compte bancaire n’a encore été donné.",
     "open": "Ouvrir les coordonnées bancaires",
     "openHint": "Ouvrez-les juste avant le virement. L’ouverture est notée à votre nom.",
-    "financeOnly": "Seules les personnes des finances peuvent ouvrir le numéro complet."
+    "financeOnly": "Seules les personnes des finances peuvent ouvrir le numéro complet.",
+    "providers": {
+      "hint": "Ce que le site doit à chaque prestataire. Les virements se font à la main, en dehors de ce site ; notez-les ici.",
+      "empty": "Aucun prestataire n’a encore de revenus."
+    },
+    "partners": {
+      "hint": "Ce que le site doit à chaque hôtel partenaire, pris sur notre commission. Les virements se font à la main, en dehors de ce site ; notez-les ici.",
+      "empty": "Aucun hôtel n’a encore de part."
+    }
   },
   "support": {
     "hint": "Le voyageur trouve ce numéro sur la page de sa réservation.",
@@ -968,5 +987,50 @@
     "unusual": "C’est loin du dernier taux ({{amount}}). Vérifiez le nombre, puis confirmez.",
     "save": "Enregistrer ce taux",
     "confirm": "Le taux est juste, l’enregistrer"
+  },
+  "partner": {
+    "invite": "Vous avez un hôtel ? Devenez partenaire",
+    "title": "Hôtel partenaire",
+    "intro": "Donnez à vos clients le lien ou le QR code de votre hôtel. Quand ils réservent une activité, vous recevez une part de notre commission. Leur prix reste le même.",
+    "own": "Vos propres réservations ne comptent pas, et un même compte ne peut pas être à la fois prestataire et partenaire.",
+    "send": "Envoyer la demande",
+    "correct": "Corriger la demande",
+    "waiting": "Votre demande est envoyée. Notre équipe vérifie le numéro au registre et peut vous appeler. La réponse apparaîtra ici.",
+    "refused": "Votre demande a été refusée",
+    "again": "Corrigez ce qui manque, puis envoyez de nouveau.",
+    "suspended": "Votre compte partenaire est suspendu",
+    "suspendedHint": "Les nouvelles réservations ne vous rapportent rien. Les parts déjà gagnées vous seront payées. Écrivez à notre équipe pour en parler.",
+    "signInAgain": "Votre hôtel est accepté. Déconnectez-vous puis reconnectez-vous pour ouvrir votre espace.",
+    "link": "Votre lien",
+    "linkHint": "Mettez-le sur votre site ou envoyez-le à vos clients.",
+    "copy": "Copier le lien",
+    "copied": "Lien copié.",
+    "qr": "Votre QR code",
+    "qrAlt": "QR code qui ouvre {{link}}",
+    "qrHint": "Imprimez-le pour la réception ou les chambres.",
+    "download": "Télécharger l’image",
+    "contact": "Coordonnées",
+    "fixed": "Le nom et le numéro au registre ont été vérifiés. Pour les changer, écrivez à notre équipe.",
+    "stop": "Arrêter et fermer le compte",
+    "stopHint": "C’est possible quand aucune réservation faite avec votre lien n’est ouverte et que rien n’est dû.",
+    "stopOpen": "Voir ce qui se passe",
+    "earningsHint": "Une réservation faite avec votre lien compte ici une fois la sortie passée. Une réservation annulée ne compte pas. Notre équipe vous envoie l’argent par virement.",
+    "months": "Par mois et par activité",
+    "monthsHint": "Le mois est celui de la sortie. Nous ne montrons ni le nom des voyageurs ni la date exacte.",
+    "nothing": "Rien ce mois-ci.",
+    "total": "Total du mois : {{amount}}"
+  },
+  "staffPartner": {
+    "empty": "Aucun hôtel dans cet état.",
+    "back": "Tous les hôtels",
+    "check": "Avant d’accepter : cherchez le numéro au registre national des entreprises et appelez l’hôtel. Aucun document n’est demandé.",
+    "accept": "Accepter",
+    "refuse": "Refuser",
+    "suspend": "Suspendre l’hôtel",
+    "reactivate": "Lever la suspension",
+    "reason": "Motif, visible par l’hôtel",
+    "suspendWarning": "Son lien ne compte plus pour les nouvelles réservations. Les parts déjà gagnées restent dues.",
+    "code": "Lien de l’hôtel",
+    "decided": "Décision du {{date}}"
   }
 }

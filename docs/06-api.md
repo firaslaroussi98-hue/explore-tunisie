@@ -200,7 +200,7 @@ The same paths exist for what other services keep, see there. A reason is requir
 | DELETE | `/api/v1/me/provider-application/documents/{id}` | authenticated | Remove a document from my draft. |
 | POST | `/api/v1/me/provider-application/submit` | authenticated | Send it to the staff. |
 | GET, PUT | `/api/v1/provider/stays-application` | PROVIDER | My request to sell trips with nights; `PUT` starts one. Documents and `/submit` work as above. |
-| GET | `/api/v1/me/partner-application` | authenticated | My request to become a partner (a hotel), or my partner account with its `code`. |
+| GET | `/api/v1/me/partner-application` | authenticated | My request to become a partner (a hotel), or my partner account with its `code`. 409 `PARTNERS_NOT_OPEN` for a newcomer while partners are closed. |
 | PUT | `/api/v1/me/partner-application` | authenticated | Ask, correct a request that waits, or ask again after a refusal. |
 | PATCH | `/api/v1/partner/profile` | PARTNER | Change email, phone and address. The name and the number stay as they were checked. |
 | GET | `/api/v1/partners/{code}` | public | Only the name of the hotel behind a link. |

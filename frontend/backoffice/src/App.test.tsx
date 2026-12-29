@@ -656,3 +656,90 @@ it('asks for each day of a trip, and says that a licence is needed', async () =>
   await waitFor(() => expect(bodies).toHaveLength(1));
   expect(JSON.parse(String(bodies[0]))).toMatchObject({ nights: 1, meals: [['DINNER'], []], texts: { EN: { programme: ['', 'Home'] } } });
 });
+
+const hotel = {
+  id: 'h1', name: 'Dar Jasmin', contactEmail: 'dar@example.test', phone: '71', address: 'Rue 1', registrationNumber: 'B1', status: 'SUBMITTED',
+  submittedAt: '2026-12-25T10:00:00Z', version: 3,
+};
+const mine = 'GET /me/partner-application';
+
+it('lets a hotel ask, and a newcomer finds the way', async () => {
+  open('/en', [], { 'PUT /me/partner-application': hotel });
+  fireEvent.click(await screen.findByRole('link', { name: en.partner.invite }));
+  fireEvent.change(await screen.findByLabelText(en.business.name), { target: { value: ' Dar Jasmin ' } });
+  for (const field of ['registrationNumber', 'contactEmail', 'phone', 'address'] as const) {
+    fireEvent.change(screen.getByLabelText(en.business[field]), { target: { value: field === 'contactEmail' ? 'dar@example.test' : 'x' } });
+  }
+  fireEvent.click(screen.getByRole('button', { name: en.partner.send }));
+  await waitFor(() => expect(bodies).toHaveLength(1));
+  expect(JSON.parse(String(bodies[0]))).toEqual({ name: 'Dar Jasmin', registrationNumber: 'x', contactEmail: 'dar@example.test', phone: 'x', address: 'x' });
+});
+
+it('says that partners are not open instead of showing a form', async () => {
+  open('/en/partner', [], { [mine]: new Response(JSON.stringify({ code: 'PARTNERS_NOT_OPEN' }), { status: 409 }) });
+  expect(await screen.findByText(en.problem.PARTNERS_NOT_OPEN)).toBeVisible();
+  expect(screen.queryByLabelText(en.business.name)).toBeNull();
+});
+
+it('shows a refused hotel the reason and lets it ask again', async () => {
+  open('/en/partner', [], { [mine]: { ...hotel, status: 'REFUSED', reason: 'Wrong number' } });
+  expect(await screen.findByText('Wrong number')).toBeVisible();
+  expect(screen.getByLabelText(en.business.name)).toHaveValue('Dar Jasmin');
+});
+
+it('gives an accepted hotel its link and its code, after the next login', async () => {
+  const accepted = { ...hotel, status: 'ACTIVE', code: 'abcdefgh' };
+  open('/en/partner', [], { [mine]: accepted });
+  expect(await screen.findByText(en.partner.signInAgain)).toBeVisible();
+  cleanup();
+  const write = vi.fn(() => Promise.resolve());
+  vi.stubGlobal('navigator', Object.assign(Object.create(navigator) as Navigator, { clipboard: { writeText: write } }));
+  open('/en', ['PARTNER'], { [mine]: accepted });
+  const link = `${window.location.origin}/h/abcdefgh`;
+  expect(await screen.findByLabelText(en.partner.link)).toHaveValue(link);
+  expect(screen.getByRole('img', { name: `QR code that opens ${link}` })).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: en.partner.copy }));
+  expect(await screen.findByText(en.partner.copied)).toBeVisible();
+  expect(write).toHaveBeenCalledWith(link);
+});
+
+it('shows a hotel its shares by month and activity, never a date', async () => {
+  open('/en/partner/earnings?until=2027-06', ['PARTNER'], {
+    'GET /partner/earnings': { id: 'h1', balance: 7500, currency: 'TND' },
+    'GET /partner/earnings/months': { currency: 'TND', months: [
+      { month: '2027-06', activityId: 'a', activityTitle: 'Kayak', earned: 5000 }, { month: '2027-06', activityId: 'b', activityTitle: 'Hike', earned: 2500 }] },
+    'GET /partner/earnings/entries': { items: [{ id: 'l1', type: 'SHARE', amount: 5000, currency: 'TND', month: '2027-06', activityTitle: 'Kayak', percent: 5, reversed: false }], page: 0, totalPages: 1, totalElements: 1 },
+    'GET /partner/payout-account': { freshLogin: false },
+  });
+  expect(await screen.findByText('Share of the hotel: 5% of the price')).toBeVisible();
+  expect(await screen.findByText(/^Total of the month: .*7\.500/)).toBeVisible();
+  expect(await screen.findByRole('link', { name: en.bank.signIn })).toHaveAttribute('href', '/login?action=login&returnTo=%2Fbackoffice%2Fen%2Fpartner%2Fearnings');
+  expect(document.body.textContent).not.toMatch(/\d{1,2} June 2027/);
+});
+
+it('accepts exactly the request that was read, and gives a reason to refuse', async () => {
+  const path = '/admin/partners/h1';
+  open('/en/staff/partners/h1', ['MODERATOR'], { [`GET ${path}`]: hotel, [`POST ${path}/accept`]: {} });
+  expect(await screen.findByText(en.staffPartner.check)).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: en.staffPartner.accept }));
+  await waitFor(() => expect(bodies).toEqual(['{"version":3}']));
+});
+
+it('pays a hotel from its own book', async () => {
+  open('/en/finance/partners/h1', ['FINANCE'], {
+    'GET /admin/partner-earnings/h1': { id: 'h1', name: 'Dar Jasmin', balance: 5000, currency: 'TND' },
+    'GET /admin/partner-earnings/h1/entries': { items: [], page: 0, totalPages: 0, totalElements: 0 },
+    'POST /admin/partner-earnings/h1/payouts': {},
+  });
+  expect(await screen.findByRole('heading', { name: 'Dar Jasmin' })).toBeVisible();
+  fireEvent.change(screen.getByLabelText(en.payouts.amount), { target: { value: '5' } });
+  fireEvent.change(screen.getByLabelText(en.payouts.note), { target: { value: 'Transfer 3' } });
+  fireEvent.click(screen.getByRole('button', { name: en.payouts.record }));
+  await waitFor(() => expect(bodies).toEqual(['{"amount":5000,"note":"Transfer 3"}']));
+  expect(requests).toContain('POST /admin/partner-earnings/h1/payouts');
+});
+
+it.each(['/en/partner/earnings', '/en/staff/partners', '/en/finance/partners'])('keeps %s closed to a provider', async (path) => {
+  open(path, ['PROVIDER']);
+  expect(await screen.findByText(en.common.noAccess)).toBeVisible();
+});

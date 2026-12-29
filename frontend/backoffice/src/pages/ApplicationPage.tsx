@@ -33,7 +33,7 @@ function Application({ application }: { application: ProviderApplication | null 
   const isProvider = useSession().data?.roles.includes('PROVIDER');
 
   if (!application) {
-    return <><p className="mb-8 text-muted">{t('application.intro')}</p><Editor application={null} /></>;
+    return <><p className="mb-4 text-muted">{t('application.intro')}</p><p className="mb-8"><Link className="inline-flex min-h-11 items-center text-sea underline" to={`/${language}/partner`}>{t('partner.invite')}</Link></p><Editor application={null} /></>;
   }
   if (application.provider.status === 'SUSPENDED') return <Notice>{t('application.suspended')}</Notice>;
   switch (application.status) {

@@ -26,6 +26,7 @@
 ## Partners: the link of a hotel
 
 - `/h/{code}` leads to the home page with the code in the address. The site servers still never read a cookie, so a rendered page is the same for everybody; the hotel is known in the browser only.
+- The hotel's browser draws the QR code itself (`qrcode-generator`, no dependencies). No outside service learns the link.
 - We ask before we remember. After a yes, the cookie `__Host-hotel` holds the code, and nothing else, for seven days. After a no, or without an answer, the code counts for this visit and only travels in the address. The last link opened counts (owner).
 - The booking page names the hotel, says that it receives a part of our commission and that the price is the same. The traveler can stop it there. The code is sent only when that text was shown.
 - booking-service decides whether the hotel counts, from its own copy of the partners: only an active one, and never for its own booking (owner). A code that does not count is dropped without an error, because the traveler did not choose it.

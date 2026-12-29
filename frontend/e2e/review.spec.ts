@@ -1,17 +1,8 @@
-import { execFileSync } from 'node:child_process';
 import { expect, test, type Page } from '@playwright/test';
-import { expectAccessible, expectOnSite, mailTo, newPerson, newProvider, openSession, publishActivity, send, setUpSecondFactor, signIn } from './people';
+import { expectAccessible, expectOnSite, letTimePass, mailTo, newPerson, newProvider, openSession, publishActivity, send, setUpSecondFactor, signIn } from './people';
 
 test.use({ actionTimeout: 15_000 });
 const day = new Date(Date.now() + 9 * 86_400_000).toISOString().slice(0, 10);
-
-/** Nobody can book an outing that is over, so this one is moved two days back once it is paid. */
-function letTimePass(session: string) {
-  expect(session).toMatch(/^[0-9a-f-]{36}$/);
-  execFileSync('docker', ['exec', process.env.E2E_POSTGRES ?? 'explore-tunisia-postgres-1', 'psql', '-U', 'etx_admin', '-d', 'booking_db', '-v', 'ON_ERROR_STOP=1', '-c', `
-    UPDATE activity_schedule SET start_at = now() - interval '50 hours', end_at = now() - interval '48 hours', booking_closes_at = now() - interval '62 hours' WHERE id = '${session}';
-    UPDATE booking SET session_start_at = now() - interval '50 hours', session_end_at = now() - interval '48 hours' WHERE schedule_id = '${session}'`]);
-}
 
 const words = {
   fr: { early: /ne peut pas recevoir d’avis pour le moment/, signIn: 'Se connecter', pay: /^Payer/, paid: 'Votre réservation est payée', mail: 'Comment était votre sortie ?', told: 'Donnez votre avis', write: 'Mon avis', best: 'Très bien', comment: /^Votre commentaire/, send: 'Envoyer mon avis', waiting: /Notre équipe vérifie votre avis/, online: 'Votre avis est publié.', text: 'Une matinée magnifique, le guide connaît chaque grotte.' },

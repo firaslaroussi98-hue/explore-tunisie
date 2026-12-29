@@ -2,7 +2,8 @@ import type { InputHTMLAttributes } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ProviderProfile } from '@shared/api/types';
 
-function Field({ name, ...input }: { name: string } & InputHTMLAttributes<HTMLInputElement>) {
+/** One line of the form of a business, with its label. */
+export function Field({ name, ...input }: { name: string } & InputHTMLAttributes<HTMLInputElement>) {
   const { t } = useTranslation();
   return (
     <label className="block">

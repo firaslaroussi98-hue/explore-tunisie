@@ -35,7 +35,11 @@
     "super/archive": "Archive",
     "super/history": "History",
     "staff/names": "New names",
-    "finance/euro": "Euro rate"
+    "finance/euro": "Euro rate",
+    "partner": "My hotel",
+    "partner/earnings": "My shares",
+    "staff/partners": "Partner hotels",
+    "finance/partners": "Hotels to pay"
   },
   "common": {
     "loading": "Loading…",
@@ -61,7 +65,8 @@
     "address": "Address",
     "registrationNumber": "Business registration number",
     "description": "About the business",
-    "descriptionHint": "The name and this text are public. The rest is not."
+    "descriptionHint": "The name and this text are public. The rest is not.",
+    "name": "Name of the hotel"
   },
   "application": {
     "title": "Become a provider",
@@ -241,6 +246,13 @@
     "account": {
       "ACTIVE": "Active",
       "BLOCKED": "Blocked",
+      "CLOSED": "Closed"
+    },
+    "partner": {
+      "SUBMITTED": "To check",
+      "ACTIVE": "Partner",
+      "SUSPENDED": "Suspended",
+      "REFUSED": "Refused",
       "CLOSED": "Closed"
     }
   },
@@ -549,25 +561,32 @@
       "REFUND": "Returned to the traveler",
       "COMMISSION": "Commission of the site: {{percent}}%",
       "PAYOUT": "Transfer sent",
-      "PAYOUT_REVERSED": "Transfer taken back"
+      "PAYOUT_REVERSED": "Transfer taken back",
+      "SHARE": "Share of the hotel: {{percent}}% of the price"
     },
     "sentTo": "To the account"
   },
   "payouts": {
-    "hint": "What the site owes each provider. Transfers are made by hand, outside this site; write them down here.",
-    "empty": "No provider has earnings yet.",
     "owed": "To pay: {{amount}}",
     "noName": "Name not received yet",
     "record": "Record a transfer",
     "amount": "Amount sent, in dinars",
-    "note": "Reference of the transfer, shown to the provider",
+    "note": "Reference of the transfer, shown to the recipient",
     "reverse": "Take this transfer back",
-    "reverseNote": "Reason, shown to the provider: a mistake, or a transfer that came back.",
+    "reverseNote": "Reason, shown to the recipient: a mistake, or a transfer that came back.",
     "account": "Bank account:",
-    "noAccount": "This provider has not given a bank account yet.",
+    "noAccount": "No bank account has been given yet.",
     "open": "Open the bank details",
     "openHint": "Open them just before the transfer. The opening is recorded under your name.",
-    "financeOnly": "Only finance can open the whole number."
+    "financeOnly": "Only finance can open the whole number.",
+    "providers": {
+      "hint": "What the site owes each provider. Transfers are made by hand, outside this site; write them down here.",
+      "empty": "No provider has earnings yet."
+    },
+    "partners": {
+      "hint": "What the site owes each partner hotel, out of our commission. Transfers are made by hand, outside this site; write them down here.",
+      "empty": "No hotel has a share yet."
+    }
   },
   "support": {
     "hint": "The traveler finds this number on the page of the booking.",
@@ -968,5 +987,50 @@
     "unusual": "This is far from the last rate ({{amount}}). Check the number, then confirm it.",
     "save": "Save this rate",
     "confirm": "The rate is right, save it"
+  },
+  "partner": {
+    "invite": "You have a hotel? Become a partner",
+    "title": "Partner hotel",
+    "intro": "Give your guests the link or the QR code of your hotel. When they book an activity, you receive a part of our commission. Their price stays the same.",
+    "own": "Your own bookings do not count, and one account cannot be both a provider and a partner.",
+    "send": "Send the request",
+    "correct": "Correct the request",
+    "waiting": "Your request is sent. Our team checks the registration number and may call you. The answer will appear here.",
+    "refused": "Your request was refused",
+    "again": "Correct what is missing, then send it again.",
+    "suspended": "Your partner account is suspended",
+    "suspendedHint": "New bookings earn you nothing. The shares you already earned will be paid. Write to our team to talk about it.",
+    "signInAgain": "Your hotel is accepted. Sign out and sign in again to open your space.",
+    "link": "Your link",
+    "linkHint": "Put it on your website or send it to your guests.",
+    "copy": "Copy the link",
+    "copied": "Link copied.",
+    "qr": "Your QR code",
+    "qrAlt": "QR code that opens {{link}}",
+    "qrHint": "Print it for the reception or the rooms.",
+    "download": "Download the image",
+    "contact": "Contact details",
+    "fixed": "The name and the registration number were checked. To change them, write to our team.",
+    "stop": "Stop and close the account",
+    "stopHint": "This is possible when no booking made with your link is open and nothing is owed.",
+    "stopOpen": "See what happens",
+    "earningsHint": "A booking made with your link counts here once the outing is over. A cancelled booking does not count. Our team sends you the money by transfer.",
+    "months": "By month and activity",
+    "monthsHint": "The month is the one of the outing. We show neither the names of the travelers nor the exact date.",
+    "nothing": "Nothing this month.",
+    "total": "Total of the month: {{amount}}"
+  },
+  "staffPartner": {
+    "empty": "No hotel in this status.",
+    "back": "All hotels",
+    "check": "Before you accept: look the number up in the national business register and call the hotel. No document is asked for.",
+    "accept": "Accept",
+    "refuse": "Refuse",
+    "suspend": "Suspend the hotel",
+    "reactivate": "End the suspension",
+    "reason": "Reason, shown to the hotel",
+    "suspendWarning": "Its link no longer counts for new bookings. Shares already earned are still owed.",
+    "code": "Link of the hotel",
+    "decided": "Decided on {{date}}"
   }
 }

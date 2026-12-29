@@ -3,37 +3,40 @@ import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import { api, ApiError } from '@shared/api/client';
-import type { Earnings, OpenedPayoutAccount } from '@shared/api/types';
+import type { OpenedPayoutAccount, Owed } from '@shared/api/types';
 import { Failure } from '@shared/components/Failure';
 import { formatMoney, parseDinars } from '@shared/format';
 import { useLanguage } from '@shared/useLanguage';
 import { useSession } from '@shared/useSession';
 import { EarningsLines } from '../components/EarningsLines';
 import { Loaded } from '../components/Loaded';
+import { payees, type Payees } from '../lib/payees';
 import { ReasonDialog } from '@shared/components/ReasonDialog';
 
-export function PayoutPage() {
+/** What the site owes a provider or a hotel. */
+export function PayoutPage({ of }: { of: Payees }) {
   const { t } = useTranslation();
   const language = useLanguage();
   const queries = useQueryClient();
   const { id = '' } = useParams();
-  const path = `/admin/earnings/${encodeURIComponent(id)}`;
-  const query = useQuery({ queryKey: [path], queryFn: () => api<Earnings>(path) });
-  const refresh = () => Promise.all([path, `${path}/entries`, '/admin/earnings'].map((key) => queries.invalidateQueries({ queryKey: [key] })));
+  const { api: list, page } = payees[of];
+  const path = `${list}/${encodeURIComponent(id)}`;
+  const query = useQuery({ queryKey: [path], queryFn: () => api<Owed>(path) });
+  const refresh = () => Promise.all([path, `${path}/entries`, list].map((key) => queries.invalidateQueries({ queryKey: [key] })));
   const reverse = useMutation({
-    mutationFn: ({ entry, note }: { entry: string; note: string }) => api(`/admin/earnings/payouts/${entry}/reversal`, { method: 'POST', body: JSON.stringify({ note }) }),
+    mutationFn: ({ entry, note }: { entry: string; note: string }) => api(`${list}/payouts/${entry}/reversal`, { method: 'POST', body: JSON.stringify({ note }) }),
     onSettled: refresh,
   });
   return (
     <div className="max-w-3xl">
-      <p className="mb-4"><Link className="text-sea underline" to={`/${language}/finance/earnings`}>{t('nav.finance/earnings')}</Link></p>
+      <p className="mb-4"><Link className="text-sea underline" to={`/${language}/${page}`}>{t(`nav.${page}`)}</Link></p>
       <Loaded query={query}>
-        {(provider) => (
+        {(payee) => (
           <>
-            <h1 className="text-4xl"><bdi>{provider.businessName ?? t('payouts.noName')}</bdi></h1>
-            <p dir="ltr" className="mt-1 text-sm break-all text-muted rtl:text-right">{provider.id}</p>
-            <p className="mt-4 text-2xl tabular-nums">{t('payouts.owed', { amount: formatMoney(provider.balance, provider.currency, language) })}</p>
-            {provider.balance > 0 && <Payout path={path} accountDigits={provider.accountDigits} onDone={refresh} />}
+            <h1 className="text-4xl"><bdi>{payee.businessName ?? payee.name ?? t('payouts.noName')}</bdi></h1>
+            <p dir="ltr" className="mt-1 text-sm break-all text-muted rtl:text-right">{payee.id}</p>
+            <p className="mt-4 text-2xl tabular-nums">{t('payouts.owed', { amount: formatMoney(payee.balance, payee.currency, language) })}</p>
+            {payee.balance > 0 && <Payout path={path} accountDigits={payee.accountDigits} onDone={refresh} />}
           </>
         )}
       </Loaded>
