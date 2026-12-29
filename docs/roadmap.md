@@ -17,7 +17,7 @@ The milestones are defined in section 8 of [the brief](BRIEF.md). One at a time.
 | 10b | Accounts, archive and history, provider statistics, support list | Done, approved on 2026-12-27 |
 | 11a | Security and reliability | Done, approved on 2026-12-27 |
 | 11b | Remaining limits for users and staff | Done, approved on 2026-12-28 |
-| 12 | Ready for all of Tunisia: map, regions, trips of several days, pickup, prices in euros, partners | 12a (finding) built, waits for approval; 12b (selling) planned |
+| 12 | Ready for all of Tunisia: map, regions, trips of several days, pickup, prices in euros, partners | 12a (finding) done, approved on 2026-12-29; 12b (selling) planned |
 | 13 | AI agent, our own and free for travelers | Not started, to be discussed |
 | 14 | Production | Not started |
 
