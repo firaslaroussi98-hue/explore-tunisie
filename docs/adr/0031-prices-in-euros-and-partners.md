@@ -9,7 +9,7 @@
 - A rate that is more than 10% away from the last one needs a second look (owner). A rate outside 1 to 9.999 dinars is refused.
 - After 14 days without a new rate the euros disappear, and finance is reminded each morning from the tenth day (owner). Entering the same rate again counts.
 - Euros are rounded to whole ones and are never on a button that pays. After the payment the booking shows dinars only: a later rate would give another number.
-- The public site asks for the rate once a minute and waits half a second at most. Without an answer it shows dinars only.
+- The public site asks for the rate once a minute and waits half a second at most. Without an answer it keeps the last rate while that is valid. "No rate" is asked again after five seconds: each process of the site remembers its own answer, and one visitor meets several of them.
 
 ## Partners: the account of a hotel
 
