@@ -175,7 +175,8 @@ public class AccountClosing {
         providers.findByUserProfileKeycloakUserId(id).ifPresent(provider -> {
             if (provider.getStatus() == ProviderProfile.Status.SUSPENDED) {
                 obstacles.add(Obstacle.PROVIDER);
-            } else if (provider.getStatus() == ProviderProfile.Status.APPLICANT && applications.findFirstByProviderIdOrderByCreatedAtDesc(provider.getId()).map(ProviderApplication::getStatus)
+            } else if (provider.getStatus() == ProviderProfile.Status.APPLICANT && applications.findFirstByProviderIdAndPurposeOrderByCreatedAtDesc(provider.getId(),
+                    ProviderApplication.Purpose.BUSINESS).map(ProviderApplication::getStatus)
                     .filter(state -> state != ProviderApplication.Status.DRAFT && state != ProviderApplication.Status.REJECTED).isPresent()) {
                 obstacles.add(Obstacle.APPLICATION);
             }

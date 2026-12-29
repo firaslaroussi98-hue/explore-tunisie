@@ -32,4 +32,13 @@ class EndpointRulesTest extends EndpointRulesContract {
         assertThat(List.of("SUPPORT", "FINANCE", "PROVIDER", "TRAVELER"))
                 .noneMatch(role -> allowed(role, "POST", "/api/v1/admin/provider-applications/x/approve"));
     }
+
+    @Test
+    void aLicenceIsSentByAProviderAndWithdrawnByStaff() {
+        assertThat(allowed("PROVIDER", "POST", "/api/v1/provider/stays-application/submit")).isTrue();
+        assertThat(allowed("TRAVELER", "PUT", "/api/v1/provider/stays-application")).isFalse();
+        assertThat(allowed("MODERATOR", "POST", "/api/v1/admin/providers/x/stays/withdraw")).isTrue();
+        assertThat(List.of("SUPPORT", "FINANCE", "PROVIDER", "TRAVELER"))
+                .noneMatch(role -> allowed(role, "POST", "/api/v1/admin/providers/x/stays/withdraw"));
+    }
 }

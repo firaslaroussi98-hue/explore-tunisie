@@ -136,6 +136,11 @@ public class EventMessages {
             case "provider.name-accepted.v1" -> NotificationType.PROVIDER_NAME_ACCEPTED;
             case "provider.name-refused.v1" -> NotificationType.PROVIDER_NAME_REFUSED;
             case "provider.application.reminder.v1" -> NotificationType.PROVIDER_DOCUMENTS_REMINDER;
+            case "provider.stays-approved.v1" -> NotificationType.PROVIDER_STAYS_APPROVED;
+            case "provider.stays-rejected.v1" -> NotificationType.PROVIDER_STAYS_REJECTED;
+            case "provider.stays-changes-requested.v1" -> NotificationType.PROVIDER_STAYS_CHANGES_REQUESTED;
+            case "provider.stays-withdrawn.v1" -> NotificationType.PROVIDER_STAYS_WITHDRAWN;
+            case "provider.stays-reminder.v1" -> NotificationType.PROVIDER_STAYS_REMINDER;
             default -> null; // they changed it themselves
         };
         if (type != null) {

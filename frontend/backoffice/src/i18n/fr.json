@@ -572,6 +572,11 @@
       "PROVIDER_REVIEW_PUBLISHED": "Vous avez reçu un avis",
       "PROVIDER_NAME_ACCEPTED": "Votre nouveau nom est en ligne",
       "PROVIDER_NAME_REFUSED": "Votre nouveau nom est refusé",
+      "PROVIDER_STAYS_APPROVED": "Vous pouvez vendre des séjours avec nuits",
+      "PROVIDER_STAYS_REJECTED": "Votre licence est refusée",
+      "PROVIDER_STAYS_CHANGES_REQUESTED": "Votre licence demande des changements",
+      "PROVIDER_STAYS_WITHDRAWN": "Vous ne pouvez plus vendre de séjours avec nuits",
+      "PROVIDER_STAYS_REMINDER": "Votre licence n’est pas encore envoyée",
       "PROVIDER_DOCUMENTS_REMINDER": "Votre demande n’est pas envoyée : ses documents seront bientôt supprimés",
       "PROVIDER_BANK_DETAILS_CHANGED": "Votre compte bancaire a changé. Si ce n’est pas vous, écrivez-nous tout de suite."
     }
@@ -647,6 +652,10 @@
       "DESTINATION_RESTORED": "Destination rétablie",
       "REVIEW_RESTORED": "Avis rétabli",
       "PROVIDER_NAME_ACCEPTED": "Nouveau nom accepté",
+      "PROVIDER_STAYS_APPROVED": "Licence pour les nuits acceptée",
+      "PROVIDER_STAYS_REJECTED": "Licence pour les nuits refusée",
+      "PROVIDER_STAYS_CHANGES_REQUESTED": "Changements demandés pour une licence pour les nuits",
+      "PROVIDER_STAYS_WITHDRAWN": "Licence pour les nuits retirée",
       "PROVIDER_NAME_REFUSED": "Nouveau nom refusé",
       "DESTINATION_PHOTO_ADDED": "Photo de destination ajoutée",
       "DESTINATION_PHOTO_CHANGED": "Photo de destination modifiée",

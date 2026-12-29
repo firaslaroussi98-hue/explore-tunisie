@@ -20,7 +20,7 @@ public class ProviderEvents {
     static final String TOPIC = "identity.provider.v1";
     /** @param documentsUntil only of a reminder */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    record State(UUID providerId, UUID userId, String businessName, String status, Instant documentsUntil) {
+    record State(UUID providerId, UUID userId, String businessName, String status, boolean staysAllowed, Instant documentsUntil) {
     }
 
     private static final String AGGREGATE_TYPE = "Provider";
@@ -43,8 +43,8 @@ public class ProviderEvents {
     }
 
     /** Documents of a draft that nobody touches are deleted at that moment. */
-    void draftForgotten(ProviderProfile provider, Instant documentsUntil) {
-        publish("provider.application.reminder.v1", provider, documentsUntil);
+    void draftForgotten(ProviderProfile provider, boolean stays, Instant documentsUntil) {
+        publish(stays ? "provider.stays-reminder.v1" : "provider.application.reminder.v1", provider, documentsUntil);
     }
 
     /** No contact details: other services only need the name shown to travelers. */
@@ -58,6 +58,6 @@ public class ProviderEvents {
         String id = provider.getId().toString();
         outbox.record(TOPIC, AGGREGATE_TYPE, id, EventEnvelope.of(eventType, 1, id, provider.getVersion(),
                 MDC.get(CorrelationIdFilter.MDC_KEY), new State(provider.getId(), provider.getKeycloakUserId(),
-                        provider.getBusinessName(), provider.getStatus().name(), documentsUntil)));
+                        provider.getBusinessName(), provider.getStatus().name(), provider.isStaysAllowed(), documentsUntil)));
     }
 }

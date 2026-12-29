@@ -60,6 +60,35 @@ class ProviderApplicationTest {
                 .isInstanceOf(ProviderDomainException.class);
     }
 
+    @Test
+    void tripsWithNightsNeedOnlyTheLicenceAndTheBusinessNeverAsksForIt() {
+        ProviderApplication stays = ProviderApplication.forStays(UUID.randomUUID(), NOW);
+        assertThatThrownBy(() -> stays.submit(ON_LAND, NOW)).hasMessageContaining("TRAVEL_LICENCE");
+        stays.submit(EnumSet.of(DocumentType.TRAVEL_LICENCE), NOW);
+        assertThat(stays.getStatus()).isEqualTo(ProviderApplication.Status.SUBMITTED);
+
+        assertThat(draft(true).requiredDocuments())
+                .containsExactlyInAnyOrder(DocumentType.IDENTITY, DocumentType.BUSINESS_REGISTRATION, DocumentType.SEA_PERMIT);
+        assertThatThrownBy(() -> draft(false).requireAccepts(DocumentType.TRAVEL_LICENCE)).isInstanceOf(ProviderDomainException.class);
+        assertThatThrownBy(() -> stays.requireAccepts(DocumentType.IDENTITY)).isInstanceOf(ProviderDomainException.class);
+    }
+
+    @Test
+    void onlyAnApprovedLicenceIsWithdrawnAndTheProviderLearnsWhy() {
+        ProviderApplication stays = ProviderApplication.forStays(UUID.randomUUID(), NOW);
+        stays.submit(EnumSet.of(DocumentType.TRAVEL_LICENCE), NOW);
+        assertThatThrownBy(() -> stays.withdraw("Expired", NOW)).isInstanceOf(ProviderDomainException.class);
+        stays.approve(NOW);
+        assertThatThrownBy(() -> stays.withdraw(" ", NOW)).isInstanceOf(ProviderDomainException.class);
+        stays.withdraw("Expired", NOW);
+        assertThat(stays.getStatus()).isEqualTo(ProviderApplication.Status.REJECTED);
+        assertThat(stays.getDecisionReason()).isEqualTo("Expired");
+
+        ProviderApplication business = submitted();
+        business.approve(NOW);
+        assertThatThrownBy(() -> business.withdraw("No", NOW)).as("that is a suspension").isInstanceOf(ProviderDomainException.class);
+    }
+
     private static ProviderApplication draft(boolean atSea) {
         return ProviderApplication.draft(UUID.randomUUID(), atSea, NOW);
     }

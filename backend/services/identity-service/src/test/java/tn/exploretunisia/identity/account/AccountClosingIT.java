@@ -343,9 +343,9 @@ class AccountClosingIT {
                 SELECT ?, id, 'Amel Tours', 'amel@example.test', '20', 'Rue', 'R1', 'Words', ?, CASE WHEN ? THEN now() END, now(), now(), 0
                   FROM user_profile WHERE keycloak_user_id = ?""").params(provider, decided ? state : "APPLICANT", decided, user).update();
         jdbc.sql("""
-                INSERT INTO provider_application (id, provider_profile_id, status, offers_sea_activities, decided_at, decision_reason,
+                INSERT INTO provider_application (id, provider_profile_id, purpose, status, offers_sea_activities, decided_at, decision_reason,
                                                   created_at, updated_at, version)
-                VALUES (?, ?, ?, false, now(), 'Amel sent no paper', now(), now(), 0)""")
+                VALUES (?, ?, 'BUSINESS', ?, false, now(), 'Amel sent no paper', now(), now(), 0)""")
                 .params(UUID.randomUUID(), provider, decided ? "APPROVED" : state).update();
     }
 

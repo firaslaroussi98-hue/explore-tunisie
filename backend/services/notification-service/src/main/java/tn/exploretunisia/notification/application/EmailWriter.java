@@ -118,6 +118,8 @@ public class EmailWriter {
                     "/backoffice/" + language + "/activities/" + details.activityId();
             case PROVIDER_APPROVED, PROVIDER_REJECTED, PROVIDER_CHANGES_REQUESTED, PROVIDER_SUSPENDED,
                  PROVIDER_REACTIVATED, PROVIDER_DOCUMENTS_REMINDER -> "/backoffice/" + language + "/application";
+            case PROVIDER_STAYS_APPROVED, PROVIDER_STAYS_REJECTED, PROVIDER_STAYS_CHANGES_REQUESTED, PROVIDER_STAYS_WITHDRAWN,
+                 PROVIDER_STAYS_REMINDER -> "/backoffice/" + language + "/stays";
             case PROVIDER_NAME_ACCEPTED, PROVIDER_NAME_REFUSED -> "/backoffice/" + language + "/profile";
             case PROVIDER_BANK_DETAILS_CHANGED -> "/backoffice/" + language + "/earnings";
             case ACCOUNT_CLOSED -> "/" + language;

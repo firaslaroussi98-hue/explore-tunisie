@@ -20,10 +20,20 @@ public class ProviderApplication {
 
     public enum Status { DRAFT, SUBMITTED, CHANGES_REQUESTED, APPROVED, REJECTED }
 
+    public enum Purpose {
+        /** To become a provider. */
+        BUSINESS,
+        /** A provider asks to sell trips with nights as well. */
+        STAYS
+    }
+
     @Id
     private UUID id;
     @Column(name = "provider_profile_id", nullable = false, updatable = false)
     private UUID providerId;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, updatable = false)
+    private Purpose purpose;
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Status status;
@@ -52,11 +62,28 @@ public class ProviderApplication {
         ProviderApplication application = new ProviderApplication();
         application.id = UUID.randomUUID();
         application.providerId = providerId;
+        application.purpose = Purpose.BUSINESS;
         application.status = Status.DRAFT;
         application.offersSeaActivities = offersSeaActivities;
         application.createdAt = now;
         application.updatedAt = now;
         return application;
+    }
+
+    public static ProviderApplication forStays(UUID providerId, Instant now) {
+        ProviderApplication application = draft(providerId, false, now);
+        application.purpose = Purpose.STAYS;
+        return application;
+    }
+
+    public Set<DocumentType> requiredDocuments() {
+        return purpose == Purpose.STAYS ? EnumSet.of(DocumentType.TRAVEL_LICENCE) : DocumentType.required(offersSeaActivities);
+    }
+
+    public void requireAccepts(DocumentType type) {
+        if ((purpose == Purpose.STAYS) != (type == DocumentType.TRAVEL_LICENCE)) {
+            throw new ProviderDomainException("DOCUMENT_NOT_NEEDED", "This application does not need a " + type);
+        }
     }
 
     public void change(boolean offersSeaActivities, Instant now) {
@@ -67,7 +94,7 @@ public class ProviderApplication {
 
     public void submit(Set<DocumentType> ready, Instant now) {
         requireEditable();
-        Set<DocumentType> missing = EnumSet.copyOf(DocumentType.required(offersSeaActivities));
+        Set<DocumentType> missing = EnumSet.copyOf(requiredDocuments());
         missing.removeAll(ready);
         if (!missing.isEmpty()) {
             throw new ProviderDomainException("DOCUMENTS_MISSING", "Missing documents: " + missing);
@@ -87,6 +114,17 @@ public class ProviderApplication {
 
     public void requestChanges(String reason, Instant now) {
         decide(Status.CHANGES_REQUESTED, requireReason(reason), now);
+    }
+
+    /** Afterwards a new one can be sent, and the documents go like those of a rejected one. */
+    public void withdraw(String reason, Instant now) {
+        if (purpose != Purpose.STAYS || status != Status.APPROVED) {
+            throw new ProviderDomainException("LICENCE_NOT_APPROVED", "There is no approved licence to withdraw");
+        }
+        decisionReason = requireReason(reason);
+        status = Status.REJECTED;
+        decidedAt = now;
+        updatedAt = now;
     }
 
     public void requireEditable() {
@@ -133,6 +171,10 @@ public class ProviderApplication {
 
     public UUID getProviderId() {
         return providerId;
+    }
+
+    public Purpose getPurpose() {
+        return purpose;
     }
 
     public Status getStatus() {

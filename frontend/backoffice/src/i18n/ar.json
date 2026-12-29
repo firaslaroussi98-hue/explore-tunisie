@@ -572,6 +572,11 @@
       "PROVIDER_REVIEW_PUBLISHED": "تلقيت تقييما",
       "PROVIDER_NAME_ACCEPTED": "اسمك الجديد ظاهر على الموقع",
       "PROVIDER_NAME_REFUSED": "رُفض اسمك الجديد",
+      "PROVIDER_STAYS_APPROVED": "يمكنك بيع رحلات مع مبيت",
+      "PROVIDER_STAYS_REJECTED": "رفضت رخصتك",
+      "PROVIDER_STAYS_CHANGES_REQUESTED": "رخصتك تحتاج إلى تعديلات",
+      "PROVIDER_STAYS_WITHDRAWN": "لم يعد بإمكانك بيع رحلات مع مبيت",
+      "PROVIDER_STAYS_REMINDER": "لم ترسل رخصتك بعد",
       "PROVIDER_DOCUMENTS_REMINDER": "لم يُرسل طلبك: ستُحذف وثائقه قريبًا",
       "PROVIDER_BANK_DETAILS_CHANGED": "تغيّر حسابك البنكي. إذا لم تكن أنت، فاكتب إلينا فورًا."
     }
@@ -647,6 +652,10 @@
       "DESTINATION_RESTORED": "استعادة وجهة",
       "REVIEW_RESTORED": "استعادة تقييم",
       "PROVIDER_NAME_ACCEPTED": "قبول اسم جديد",
+      "PROVIDER_STAYS_APPROVED": "قبول رخصة المبيت",
+      "PROVIDER_STAYS_REJECTED": "رفض رخصة المبيت",
+      "PROVIDER_STAYS_CHANGES_REQUESTED": "طلب تعديلات على رخصة المبيت",
+      "PROVIDER_STAYS_WITHDRAWN": "سحب رخصة المبيت",
       "PROVIDER_NAME_REFUSED": "رفض اسم جديد",
       "DESTINATION_PHOTO_ADDED": "إضافة صورة لوجهة",
       "DESTINATION_PHOTO_CHANGED": "تعديل صورة لوجهة",

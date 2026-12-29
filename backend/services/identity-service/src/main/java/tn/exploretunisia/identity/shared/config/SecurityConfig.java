@@ -17,10 +17,11 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/v1/providers/*").permitAll()
                 .requestMatchers("/api/v1/me", "/api/v1/me/closure", "/api/v1/users/register",
                         "/api/v1/me/provider-application", "/api/v1/me/provider-application/**").authenticated()
-                .requestMatchers("/api/v1/provider/profile").hasRole("PROVIDER")
+                .requestMatchers("/api/v1/provider/profile", "/api/v1/provider/stays-application",
+                        "/api/v1/provider/stays-application/**").hasRole("PROVIDER")
                 .requestMatchers("/api/v1/admin/provider-applications",
                         "/api/v1/admin/provider-applications/**", "/api/v1/admin/providers/*/suspend",
-                        "/api/v1/admin/providers/*/reactivate", "/api/v1/admin/provider-names",
+                        "/api/v1/admin/providers/*/reactivate", "/api/v1/admin/providers/*/stays/withdraw", "/api/v1/admin/provider-names",
                         "/api/v1/admin/providers/*/name/accept", "/api/v1/admin/providers/*/name/refuse").hasAnyRole("MODERATOR", "ADMIN")
                 .requestMatchers(HttpMethod.POST, "/api/v1/admin/users/find", "/api/v1/admin/users/*/block",
                         "/api/v1/admin/users/*/unblock").hasRole("ADMIN")

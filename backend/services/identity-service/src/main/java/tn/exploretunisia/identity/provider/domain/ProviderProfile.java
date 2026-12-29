@@ -82,6 +82,10 @@ public class ProviderProfile {
     @Column(name = "access_pending", nullable = false)
     private boolean accessPending;
 
+    /** Staff have checked the licence for trips with nights. */
+    @Column(name = "stays_allowed", nullable = false)
+    private boolean staysAllowed;
+
     protected ProviderProfile() {
         // for JPA
     }
@@ -155,6 +159,23 @@ public class ProviderProfile {
 
     public long getVersion() {
         return version;
+    }
+
+    public void allowStays(Instant now) {
+        if (!isActive()) {
+            throw new ProviderDomainException("PROVIDER_STATE_CONFLICT", "Only an active provider gets this permission");
+        }
+        staysAllowed = true;
+        updatedAt = now;
+    }
+
+    public void forbidStays(Instant now) {
+        staysAllowed = false;
+        updatedAt = now;
+    }
+
+    public boolean isStaysAllowed() {
+        return staysAllowed;
     }
 
     public boolean isAccessPending() {

@@ -19,6 +19,7 @@ public record ProviderProfileResponse(
         String registrationNumber,
         String description,
         ProviderProfile.Status status,
+        @Schema(description = "May sell trips with nights") boolean staysAllowed,
         Instant createdAt,
         Instant updatedAt
 ) {
@@ -26,6 +27,6 @@ public record ProviderProfileResponse(
         return new ProviderProfileResponse(profile.getId(), profile.getBusinessName(), profile.getProposedName(),
                 profile.getNameRefusalReason(), profile.getContactEmail(),
                 profile.getPhone(), profile.getAddress(), profile.getRegistrationNumber(), profile.getDescription(),
-                profile.getStatus(), profile.getCreatedAt(), profile.getUpdatedAt());
+                profile.getStatus(), profile.isStaysAllowed(), profile.getCreatedAt(), profile.getUpdatedAt());
     }
 }

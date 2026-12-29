@@ -17,7 +17,8 @@ import java.util.UUID;
 
 public interface ProviderApplicationRepository extends JpaRepository<ProviderApplication, UUID> {
 
-    Optional<ProviderApplication> findFirstByProviderIdOrderByCreatedAtDesc(UUID providerId);
+    Optional<ProviderApplication> findFirstByProviderIdAndPurposeOrderByCreatedAtDesc(UUID providerId,
+            ProviderApplication.Purpose purpose);
 
     /** Serialises the applicant's changes with the submission and the decision. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)

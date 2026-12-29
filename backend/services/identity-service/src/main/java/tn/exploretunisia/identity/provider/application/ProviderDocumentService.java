@@ -84,10 +84,11 @@ public class ProviderDocumentService {
         this.tx = new TransactionTemplate(transactions);
     }
 
-    public AnnouncedUpload announce(DocumentType type, String contentType, long sizeBytes) {
+    public AnnouncedUpload announce(ProviderApplication.Purpose purpose, DocumentType type, String contentType, long sizeBytes) {
         Instant now = Instant.now(clock);
         ProviderDocument document = tx.execute(status -> {
-            ProviderApplication application = lockOwnEditable();
+            ProviderApplication application = lockOwnEditable(purpose);
+            application.requireAccepts(type);
             var all = documents.findByApplicationIdOrderByCreatedAt(application.getId());
             long kept = all.stream().filter(found -> found.getStatus() != ProviderDocument.Status.DELETING).count();
             if (kept >= MAX_DOCUMENTS || all.size() >= MAX_WITH_REMOVED) {
@@ -101,9 +102,9 @@ public class ProviderDocumentService {
                 now.plus(UPLOAD_VALIDITY));
     }
 
-    public ProviderDocument complete(UUID documentId) {
+    public ProviderDocument complete(ProviderApplication.Purpose purpose, UUID documentId) {
         ProviderDocument document = tx.execute(status -> {
-            ProviderDocument own = requireOwn(documentId);
+            ProviderDocument own = requireOwn(purpose, documentId);
             own.startCheck();
             return documents.save(own);
         });
@@ -121,7 +122,7 @@ public class ProviderDocumentService {
             throw new ProviderDomainException("INVALID_DOCUMENT", "The file is not the announced PDF, JPEG or PNG");
         }
         ProviderDocument ready = tx.execute(status -> {
-            ProviderDocument checked = requireOwn(documentId);
+            ProviderDocument checked = requireOwn(purpose, documentId);
             checked.accept();
             return documents.save(checked);
         });
@@ -154,9 +155,9 @@ public class ProviderDocumentService {
         }
     }
 
-    public void delete(UUID documentId) {
+    public void delete(ProviderApplication.Purpose purpose, UUID documentId) {
         ProviderDocument document = tx.execute(status -> {
-            ProviderDocument own = requireOwn(documentId);
+            ProviderDocument own = requireOwn(purpose, documentId);
             own.startDeletion();
             return own;
         });
@@ -260,17 +261,17 @@ public class ProviderDocumentService {
         }
     }
 
-    private ProviderDocument requireOwn(UUID documentId) {
-        ProviderApplication application = lockOwnEditable();
+    private ProviderDocument requireOwn(ProviderApplication.Purpose purpose, UUID documentId) {
+        ProviderApplication application = lockOwnEditable(purpose);
         return documents.findById(documentId)
                 .filter(document -> document.getApplicationId().equals(application.getId()))
                 .orElseThrow(() -> new ResourceNotFoundException("Document", documentId));
     }
 
-    private ProviderApplication lockOwnEditable() {
+    private ProviderApplication lockOwnEditable(ProviderApplication.Purpose purpose) {
         UUID user = currentPrincipal.userId();
         ProviderApplication application = providers.findByUserProfileKeycloakUserId(user)
-                .flatMap(provider -> applications.findFirstByProviderIdOrderByCreatedAtDesc(provider.getId()))
+                .flatMap(provider -> applications.findFirstByProviderIdAndPurposeOrderByCreatedAtDesc(provider.getId(), purpose))
                 .flatMap(latest -> applications.lock(latest.getId()))
                 .orElseThrow(() -> new ResourceNotFoundException("ProviderApplication", user));
         application.requireEditable();
