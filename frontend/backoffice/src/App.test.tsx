@@ -591,3 +591,47 @@ it('opens bank details for finance only, and names their version in the transfer
   fireEvent.click(screen.getByRole('button', { name: en.payouts.record }));
   await waitFor(() => expect(bodies).toEqual(['{"amount":40500,"note":"Transfer 12","accountVersion":3}']));
 });
+
+const stays: ProviderApplication = {
+  ...draft, id: 's1', purpose: 'STAYS', requiredDocuments: ['TRAVEL_LICENCE'], documents: [], provider: { ...draft.provider, status: 'ACTIVE' },
+};
+
+it('sends the licence for trips with nights to its own application', async () => {
+  open('/en/stays', ['PROVIDER'], {
+    'GET /provider/stays-application': stays,
+    'POST /provider/stays-application/documents': { document: { id: 'd9' }, url: 'https://storage.test/x', headers: {} },
+  });
+  expect(await screen.findByRole('button', { name: 'Send the application' })).toBeDisabled();
+  fireEvent.change(screen.getByLabelText('Choose a file Licence for trips with nights'), { target: { files: [new File(['%PDF-'], 'l.pdf', { type: 'application/pdf' })] } });
+  await waitFor(() => expect(requests).toContain('DELETE /provider/stays-application/documents/d9'));
+  expect(requests.filter((request) => request.includes('/me/provider-application'))).toEqual([]);
+});
+
+it('takes the permission for nights back only from who has it, with a reason', async () => {
+  const path = '/admin/provider-applications/s1';
+  const answers = (staysAllowed: boolean) => ({
+    [`GET ${path}`]: { ...stays, status: 'APPROVED', provider: { ...stays.provider, staysAllowed } }, 'POST /admin/providers/p1/stays/withdraw': {},
+  });
+  open('/en/staff/applications/s1', ['MODERATOR'], answers(false));
+  expect(await screen.findByText('Trips with nights')).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'Take the permission back' })).toBeNull();
+  cleanup();
+  open('/en/staff/applications/s1', ['MODERATOR'], answers(true));
+  expect((await screen.findAllByRole('button', { name: 'Take the permission back' }))[0]).toBeVisible();
+});
+
+it('asks for each day of a trip, and says that a licence is needed', async () => {
+  open('/en/activities/k1', ['PROVIDER'], {
+    ...choices, 'GET /provider/activities/k1': activity, 'GET /provider/profile': { ...stays.provider, staysAllowed: false }, 'PUT /provider/activities/k1': { ...activity, version: 5 },
+  });
+  expect(await screen.findByLabelText('Title')).toBeVisible();
+  expect(screen.queryByRole('radio', { name: /^Trip/ })).toBeNull();
+  fireEvent.change(screen.getByLabelText('Number of nights', { exact: false }), { target: { value: '1' } });
+  expect(await screen.findByText(/it can be sent only with an accepted licence/)).toBeVisible();
+  expect(screen.getByRole('radio', { name: /^Trip/ })).toBeVisible();
+  fireEvent.change(screen.getByLabelText('Day 2'), { target: { value: 'Home' } });
+  fireEvent.click(screen.getAllByLabelText('Dinner')[0]!);
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  await waitFor(() => expect(bodies).toHaveLength(1));
+  expect(JSON.parse(String(bodies[0]))).toMatchObject({ nights: 1, meals: [['DINNER'], []], texts: { EN: { programme: ['', 'Home'] } } });
+});

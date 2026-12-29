@@ -2,6 +2,7 @@ import { useMutation } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useRevalidator } from 'react-router';
+import { meetingPoint, PickupChoice } from '@/components/PickupChoice';
 import { PersonalPage } from '@/components/PersonalPage';
 import { createI18n } from '@/i18n';
 import { phoneDigits, requestKeys } from '@/lib/bookingForm';
@@ -12,7 +13,7 @@ import { cancellationText, type CancellationRules, type CancellationStep } from 
 import type { ActivityDetail, CreateBooking, MyBooking, Schedule } from '@shared/api/types';
 import { Failure } from '@shared/components/Failure';
 import { Notice } from '@shared/components/Notice';
-import { formatDateTime, formatDuration, formatMoney } from '@shared/format';
+import { formatDateTime, formatLength, formatMoney } from '@shared/format';
 import { defaultLanguage, isLanguage } from '@shared/languages';
 import { useLanguage } from '@shared/useLanguage';
 import type { Route } from './+types/book';
@@ -67,6 +68,8 @@ function BookingForm({ activity, session, steps, dates }: { activity: ActivityDe
   const [children, setChildren] = useState('0');
   const [contactName, setName] = useState('');
   const [contactPhone, setPhone] = useState('');
+  const [place, setPlace] = useState(meetingPoint);
+  const [address, setAddress] = useState('');
   const [keyFor] = useState(() => requestKeys());
   const book = useMutation({
     mutationFn: (body: string) => api<MyBooking>('/bookings', { method: 'POST', body, headers: { 'Idempotency-Key': keyFor(body) } }),
@@ -79,6 +82,7 @@ function BookingForm({ activity, session, steps, dates }: { activity: ActivityDe
   const total = people * session.priceAmount;
   const most = Math.min(session.remainingCapacity, activity.maxParticipants);
   const tooMany = people > most;
+  const fetched = activity.pickup.find((one) => one.place === place);
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
     if (tooMany || book.isPending) return;
@@ -86,6 +90,7 @@ function BookingForm({ activity, session, steps, dates }: { activity: ActivityDe
       scheduleId: session.id, adults: Number(adults), children: Number(children), contactName: contactName.trim(),
       contactPhone: phoneDigits(contactPhone).trim(), totalAmount: total,
       cancellationPolicy: activity.cancellationPolicy, cancellationSteps: steps, language,
+      ...(fetched && { pickup: { ...fetched, address: address.trim() } }),
     } satisfies CreateBooking));
   };
   const number = { type: 'number', inputMode: 'numeric', step: 1, required: true, dir: 'ltr' } as const;
@@ -95,7 +100,8 @@ function BookingForm({ activity, session, steps, dates }: { activity: ActivityDe
         <section>
           <h2 className="text-2xl"><bdi lang={written}>{text?.title ?? activity.title}</bdi></h2>
           <p className="mt-2 text-lg first-letter:uppercase">{formatDateTime(session.startAt, language)}</p>
-          <p className="text-muted">{formatDuration(minutesOf(session), language)}</p>
+          <p className="text-muted">{formatLength(minutesOf(session), activity.trip?.nights, language)}</p>
+          {activity.trip && <p className="text-muted">{t('book.back', { date: formatDateTime(session.endAt, language) })}</p>}
           <Link className="inline-flex min-h-11 items-center text-sea underline underline-offset-4" to={dates}>{t('book.otherDate')}</Link>
         </section>
         <fieldset className="space-y-3">
@@ -122,6 +128,12 @@ function BookingForm({ activity, session, steps, dates }: { activity: ActivityDe
           </label>
           <p className="text-sm text-muted">{t('book.privacy')}</p>
         </fieldset>
+        {(activity.pickup.length > 0 || place !== meetingPoint) && (
+          <fieldset>
+            <legend className="mb-3 text-xl font-medium">{t('pickup.title')}</legend>
+            <PickupChoice offered={activity.pickup} startAt={session.startAt} place={place} address={address} onPlace={setPlace} onAddress={setAddress} />
+          </fieldset>
+        )}
       </div>
       <aside className="self-start bg-surf p-7" aria-label={t('book.summary')}>
         <p>{t('book.sum', { people, price: formatMoney(session.priceAmount, session.priceCurrency, language) })}</p>

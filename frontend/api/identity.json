@@ -29,16 +29,60 @@
     {
       "name": "Users",
       "description": "Application profile management for the authenticated identity"
+    },
+    {
+      "name": "Trips with nights",
+      "description": "How a provider sends the licence for trips with nights"
     }
   ],
   "paths": {
+    "/api/v1/provider/stays-application": {
+      "get": {
+        "tags": [
+          "Trips with nights"
+        ],
+        "summary": "Get my latest request",
+        "operationId": "get",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Trips with nights"
+        ],
+        "summary": "Start a request, or get the open one",
+        "operationId": "start",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me/provider-application": {
       "get": {
         "tags": [
           "Provider application"
         ],
         "summary": "Get my latest application",
-        "operationId": "get",
+        "operationId": "get_1",
         "responses": {
           "200": {
             "description": "OK",
@@ -114,13 +158,97 @@
         }
       }
     },
+    "/api/v1/provider/stays-application/submit": {
+      "post": {
+        "tags": [
+          "Trips with nights"
+        ],
+        "summary": "Send my request to the staff",
+        "operationId": "submit",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/provider/stays-application/documents": {
+      "post": {
+        "tags": [
+          "Trips with nights"
+        ],
+        "summary": "Announce the licence and get an upload link valid for five minutes",
+        "operationId": "announce",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnnounceDocumentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/provider/stays-application/documents/{documentId}/complete": {
+      "post": {
+        "tags": [
+          "Trips with nights"
+        ],
+        "summary": "Check an uploaded document",
+        "operationId": "complete",
+        "parameters": [
+          {
+            "name": "documentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me/provider-application/submit": {
       "post": {
         "tags": [
           "Provider application"
         ],
         "summary": "Send my application to the staff",
-        "operationId": "submit",
+        "operationId": "submit_1",
         "responses": {
           "200": {
             "description": "OK",
@@ -141,7 +269,7 @@
           "Provider application"
         ],
         "summary": "Announce a document and get an upload link valid for five minutes",
-        "operationId": "announce",
+        "operationId": "announce_1",
         "requestBody": {
           "content": {
             "application/json": {
@@ -172,7 +300,7 @@
           "Provider application"
         ],
         "summary": "Check an uploaded document",
-        "operationId": "complete",
+        "operationId": "complete_1",
         "parameters": [
           {
             "name": "documentId",
@@ -398,6 +526,48 @@
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/ProviderProfileResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/providers/{id}/stays/withdraw": {
+      "post": {
+        "tags": [
+          "Provider review"
+        ],
+        "summary": "Take back the permission to sell trips with nights",
+        "operationId": "withdrawStays",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReasonRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationResponse"
                 }
               }
             }
@@ -938,7 +1108,7 @@
           "Users (admin)"
         ],
         "summary": "One account with its roles",
-        "operationId": "get_1",
+        "operationId": "get_2",
         "parameters": [
           {
             "name": "id",
@@ -1076,7 +1246,7 @@
           "Provider review"
         ],
         "summary": "Get one application",
-        "operationId": "get_2",
+        "operationId": "get_3",
         "parameters": [
           {
             "name": "id",
@@ -1394,13 +1564,38 @@
         }
       }
     },
+    "/api/v1/provider/stays-application/documents/{documentId}": {
+      "delete": {
+        "tags": [
+          "Trips with nights"
+        ],
+        "summary": "Remove a document from my draft",
+        "operationId": "delete",
+        "parameters": [
+          {
+            "name": "documentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/v1/me/provider-application/documents/{documentId}": {
       "delete": {
         "tags": [
           "Provider application"
         ],
         "summary": "Remove a document from my draft",
-        "operationId": "delete",
+        "operationId": "delete_1",
         "parameters": [
           {
             "name": "documentId",
@@ -1422,53 +1617,6 @@
   },
   "components": {
     "schemas": {
-      "SaveApplicationRequest": {
-        "type": "object",
-        "properties": {
-          "businessName": {
-            "type": "string",
-            "maxLength": 255,
-            "minLength": 0
-          },
-          "contactEmail": {
-            "type": "string",
-            "format": "email",
-            "maxLength": 255,
-            "minLength": 0
-          },
-          "phone": {
-            "type": "string",
-            "maxLength": 20,
-            "minLength": 0
-          },
-          "address": {
-            "type": "string",
-            "maxLength": 500,
-            "minLength": 0
-          },
-          "registrationNumber": {
-            "type": "string",
-            "maxLength": 40,
-            "minLength": 0
-          },
-          "description": {
-            "type": "string",
-            "maxLength": 4000,
-            "minLength": 0
-          },
-          "offersSeaActivities": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "address",
-          "businessName",
-          "contactEmail",
-          "offersSeaActivities",
-          "phone",
-          "registrationNumber"
-        ]
-      },
       "ApplicationResponse": {
         "type": "object",
         "properties": {
@@ -1479,6 +1627,13 @@
           "version": {
             "type": "integer",
             "format": "int64"
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "BUSINESS",
+              "STAYS"
+            ]
           },
           "status": {
             "type": "string",
@@ -1514,7 +1669,8 @@
               "enum": [
                 "IDENTITY",
                 "BUSINESS_REGISTRATION",
-                "SEA_PERMIT"
+                "SEA_PERMIT",
+                "TRAVEL_LICENCE"
               ]
             },
             "uniqueItems": true
@@ -1539,7 +1695,8 @@
             "enum": [
               "IDENTITY",
               "BUSINESS_REGISTRATION",
-              "SEA_PERMIT"
+              "SEA_PERMIT",
+              "TRAVEL_LICENCE"
             ]
           },
           "status": {
@@ -1606,6 +1763,10 @@
               "CLOSED"
             ]
           },
+          "staysAllowed": {
+            "type": "boolean",
+            "description": "May sell trips with nights"
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -1615,6 +1776,53 @@
             "format": "date-time"
           }
         }
+      },
+      "SaveApplicationRequest": {
+        "type": "object",
+        "properties": {
+          "businessName": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 0
+          },
+          "contactEmail": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 255,
+            "minLength": 0
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 0
+          },
+          "address": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 0
+          },
+          "registrationNumber": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 0
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 0
+          },
+          "offersSeaActivities": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "address",
+          "businessName",
+          "contactEmail",
+          "offersSeaActivities",
+          "phone",
+          "registrationNumber"
+        ]
       },
       "RegisterUserRequest": {
         "type": "object",
@@ -1674,7 +1882,8 @@
             "enum": [
               "IDENTITY",
               "BUSINESS_REGISTRATION",
-              "SEA_PERMIT"
+              "SEA_PERMIT",
+              "TRAVEL_LICENCE"
             ]
           },
           "contentType": {

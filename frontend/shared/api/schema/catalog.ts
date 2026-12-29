@@ -725,6 +725,11 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        Pickup: {
+            place: string;
+            /** Format: int32 */
+            minutesBefore: number;
+        };
         SaveActivityRequest: {
             /** Format: int64 */
             version?: number;
@@ -743,7 +748,7 @@ export interface components {
             latitude?: number;
             longitude?: number;
             /** @enum {string} */
-            cancellationPolicy?: "FLEXIBLE" | "MODERATE" | "STRICT";
+            cancellationPolicy?: "FLEXIBLE" | "MODERATE" | "STRICT" | "TRIP";
             languages?: ("EN" | "FR" | "AR" | "DE" | "IT" | "ES")[];
             tags?: string[];
             /** @enum {string} */
@@ -752,6 +757,19 @@ export interface components {
                 [key: string]: components["schemas"]["Text"];
             };
             photos?: string[];
+            /**
+             * Format: int32
+             * @description Empty for an activity that ends on its day
+             */
+            nights?: number;
+            /** @description Included on each day of a trip with nights */
+            meals?: ("BREAKFAST" | "LUNCH" | "DINNER")[][];
+            /**
+             * Format: int32
+             * @description Booking closes so many hours before the start; empty for the usual 12
+             */
+            bookingNoticeHours?: number;
+            pickup?: components["schemas"]["Pickup"][];
         };
         Text: {
             title?: string;
@@ -761,6 +779,8 @@ export interface components {
             included?: string;
             excluded?: string;
             requirements?: string;
+            lodging?: string;
+            programme?: string[];
         };
         ActivityContent: {
             /** Format: uuid */
@@ -778,7 +798,7 @@ export interface components {
             latitude?: number;
             longitude?: number;
             /** @enum {string} */
-            cancellationPolicy?: "FLEXIBLE" | "MODERATE" | "STRICT";
+            cancellationPolicy?: "FLEXIBLE" | "MODERATE" | "STRICT" | "TRIP";
             languages?: ("EN" | "FR" | "AR" | "DE" | "IT" | "ES")[];
             tags?: string[];
             /** @enum {string} */
@@ -787,6 +807,10 @@ export interface components {
                 [key: string]: components["schemas"]["ActivityText"];
             };
             photos?: string[];
+            trip?: components["schemas"]["Trip"];
+            /** Format: int32 */
+            bookingNoticeHours?: number;
+            pickup?: components["schemas"]["PickupPlace"][];
         };
         ActivityText: {
             title?: string;
@@ -796,6 +820,8 @@ export interface components {
             included?: string;
             excluded?: string;
             requirements?: string;
+            lodging?: string;
+            programme?: string[];
         };
         ActivityWorkResponse: {
             /** Format: uuid */
@@ -835,6 +861,16 @@ export interface components {
             small?: string;
             medium?: string;
             large?: string;
+        };
+        PickupPlace: {
+            place?: string;
+            /** Format: int32 */
+            minutesBefore?: number;
+        };
+        Trip: {
+            /** Format: int32 */
+            nights?: number;
+            meals?: ("BREAKFAST" | "LUNCH" | "DINNER")[][];
         };
         RegionContent: {
             nameFr: string;
@@ -1252,6 +1288,8 @@ export interface components {
             rating?: components["schemas"]["Rating"];
             /** Format: int32 */
             distanceKm?: number;
+            /** Format: int32 */
+            nights?: number;
         };
         PageResponseActivitySummaryResponse: {
             items?: components["schemas"]["ActivitySummaryResponse"][];
@@ -1302,13 +1340,17 @@ export interface components {
             latitude?: number;
             longitude?: number;
             /** @enum {string} */
-            cancellationPolicy?: "FLEXIBLE" | "MODERATE" | "STRICT";
+            cancellationPolicy?: "FLEXIBLE" | "MODERATE" | "STRICT" | "TRIP";
             languages?: ("EN" | "FR" | "AR" | "DE" | "IT" | "ES")[];
             tags?: string[];
             /** Format: date-time */
             publishedAt?: string;
             photos?: components["schemas"]["PhotoResponse"][];
             rating?: components["schemas"]["Rating"];
+            trip?: components["schemas"]["Trip"];
+            /** Format: int32 */
+            bookingNoticeHours?: number;
+            pickup?: components["schemas"]["PickupPlace"][];
         };
         ActivityPosition: {
             /** Format: uuid */
@@ -2428,6 +2470,8 @@ export interface operations {
                 q?: string;
                 /** @description Kilometres around the position in the header; 50 when it is missing */
                 withinKm?: number;
+                /** @description true: only trips with nights; false: only what ends on its day */
+                withNights?: boolean;
                 page?: number;
                 size?: number;
             };
@@ -2490,6 +2534,8 @@ export interface operations {
                 q?: string;
                 /** @description Kilometres around the position in the header; 50 when it is missing */
                 withinKm?: number;
+                /** @description true: only trips with nights; false: only what ends on its day */
+                withNights?: boolean;
             };
             header?: {
                 "X-Visitor-Position"?: string;

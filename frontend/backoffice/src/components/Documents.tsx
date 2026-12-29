@@ -9,7 +9,8 @@ import { acceptedTypes, uploadDocument } from '../lib/upload';
 import { Failure } from '@shared/components/Failure';
 import { Status } from './Status';
 
-export function Documents({ application }: { application: ProviderApplication }) {
+/** @param path the application they belong to */
+export function Documents({ application, path }: { application: ProviderApplication; path: string }) {
   const { t } = useTranslation();
   // A document stays visible even when it is no longer required, so it can be removed.
   const types = [...new Set([...application.requiredDocuments, ...application.documents.map((document) => document.type)])];
@@ -20,18 +21,18 @@ export function Documents({ application }: { application: ProviderApplication })
         <p className="mt-2 text-muted">{t('documents.privacy')}</p>
       </div>
       {types.map((type) => (
-        <DocumentType key={type} type={type} documents={application.documents.filter((document) => document.type === type)} />
+        <DocumentType key={type} path={path} type={type} documents={application.documents.filter((document) => document.type === type)} />
       ))}
     </section>
   );
 }
 
-function DocumentType({ type, documents }: { type: ProviderDocument['type']; documents: ProviderDocument[] }) {
+function DocumentType({ path, type, documents }: { path: string; type: ProviderDocument['type']; documents: ProviderDocument[] }) {
   const { t } = useTranslation();
   const language = useLanguage();
-  const upload = useMutation({ mutationFn: (file: File) => uploadDocument(type, file) });
+  const upload = useMutation({ mutationFn: (file: File) => uploadDocument(path, type, file) });
   const remove = useMutation({
-    mutationFn: (id: string) => api(`/me/provider-application/documents/${id}`, { method: 'DELETE' }),
+    mutationFn: (id: string) => api(`${path}/documents/${id}`, { method: 'DELETE' }),
   });
   const choose = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];

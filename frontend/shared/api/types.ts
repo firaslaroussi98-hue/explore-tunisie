@@ -24,14 +24,19 @@ export type Rating = Required<Catalog['schemas']['Rating']>;
 export type ActivitySummary = Omit<With<Catalog['schemas']['ActivitySummaryResponse'],
   'id' | 'originalLanguage' | 'durationMinutes' | 'priceAmount' | 'priceCurrency'>, 'texts' | 'photo' | 'rating'>
   & { texts: Partial<Record<TextLanguage, { title: string; summary: string }>>; photo?: Photo; rating?: Rating };
+/** Of a trip with nights: what is served on each day. */
+export type Trip = Required<Catalog['schemas']['Trip']>;
+export type Meal = Trip['meals'][number][number];
+export type PickupPlace = Required<Catalog['schemas']['PickupPlace']>;
 export type ActivityText = Catalog['schemas']['ActivityText'];
 export type ActivityDetail = Omit<With<Catalog['schemas']['ActivityDetailResponse'],
   'id' | 'title' | 'originalLanguage' | 'durationMinutes' | 'minParticipants' | 'maxParticipants' | 'priceAmount' | 'priceCurrency'>,
-  'texts' | 'photos' | 'rating'> & { texts: Partial<Record<TextLanguage, ActivityText>>; photos: Photo[]; rating?: Rating };
+  'texts' | 'photos' | 'rating' | 'trip' | 'pickup'>
+  & { texts: Partial<Record<TextLanguage, ActivityText>>; photos: Photo[]; rating?: Rating; trip?: Trip; pickup: PickupPlace[] };
 /** One version, as its provider writes it. In a draft anything else may still be missing. */
 export type ActivityContent = Omit<With<Catalog['schemas']['ActivityContent'],
-  'categoryId' | 'destinationId' | 'originalLanguage' | 'languages' | 'photos'>, 'texts'>
-  & { texts: Partial<Record<TextLanguage, ActivityText>> };
+  'categoryId' | 'destinationId' | 'originalLanguage' | 'languages' | 'photos'>, 'texts' | 'trip' | 'pickup'>
+  & { texts: Partial<Record<TextLanguage, ActivityText>>; trip?: Trip; pickup?: PickupPlace[] };
 export type SaveActivity = Catalog['schemas']['SaveActivityRequest'];
 export type ActivityWork = Omit<With<Catalog['schemas']['ActivityWorkResponse'], 'id' | 'providerId' | 'status' | 'version'>,
   'live' | 'open' | 'photos' | 'history'> & {
@@ -43,17 +48,19 @@ export type ActivityWork = Omit<With<Catalog['schemas']['ActivityWorkResponse'],
 export type ActivityLine = Omit<With<Catalog['schemas']['ActivityWorkSummary'], 'id' | 'status' | 'priceCurrency'>, 'photo'> & { photo?: Photo };
 export type PhotoUpload = Required<Catalog['schemas']['PhotoUploadResponse']>;
 export type Schedule = With<Booking['schemas']['ScheduleResponse'], 'id' | 'startAt' | 'endAt' | 'remainingCapacity' | 'priceAmount' | 'priceCurrency'>;
+/** The address is gone once the traveler is erased. */
+export type Pickup = With<Booking['schemas']['PickupResponse'], 'place' | 'at'>;
 export type MyBooking = Omit<With<Booking['schemas']['BookingResponse'],
-  'id' | 'activityId' | 'activityTitle' | 'status' | 'sessionStartAt' | 'adults' | 'children' | 'participantsCount' | 'totalAmount' | 'totalCurrency'>, 'cancellationSteps'>
-  & { cancellationSteps?: CancellationStep[] };
+  'id' | 'activityId' | 'activityTitle' | 'status' | 'sessionStartAt' | 'adults' | 'children' | 'participantsCount' | 'totalAmount' | 'totalCurrency'>, 'cancellationSteps' | 'pickup' | 'pickupPlaces'>
+  & { cancellationSteps?: CancellationStep[]; pickup?: Pickup; pickupPlaces?: PickupPlace[] };
 export type CreateBooking = Booking['schemas']['CreateBookingRequest'];
 export type ProviderSession = With<Booking['schemas']['ProviderScheduleResponse'],
   'id' | 'activityId' | 'activityTitle' | 'startAt' | 'endAt' | 'bookingClosesAt' | 'status' | 'capacity' | 'reserved' | 'priceAmount'
   | 'priceCurrency' | 'maxParticipants' | 'activityAvailable'>;
 export type CreateSession = Booking['schemas']['CreateScheduleRequest'];
-export type ProviderBooking = With<Booking['schemas']['ProviderBookingResponse'],
+export type ProviderBooking = Omit<With<Booking['schemas']['ProviderBookingResponse'],
   'id' | 'scheduleId' | 'activityTitle' | 'status' | 'sessionStartAt' | 'sessionEndAt' | 'adults' | 'children' | 'participantsCount'
-  | 'totalAmount' | 'totalCurrency' | 'createdAt'>;
+  | 'totalAmount' | 'totalCurrency' | 'createdAt'>, 'pickup'> & { pickup?: Pickup };
 /** What a provider sees first. */
 export type BookingsOverview = { next: ProviderSession[]; attendance: Required<Booking['schemas']['Unmarked']>[] };
 export type ReviewsOverview = With<Review['schemas']['ReviewOverviewResponse'], 'unanswered' | 'totalReviews'>;
@@ -61,7 +68,7 @@ export type ReviewsOverview = With<Review['schemas']['ReviewOverviewResponse'], 
 export type BookingMonth = Required<Booking['schemas']['Month']>;
 export type EarningsMonth = Required<Pay['schemas']['Month']>;
 export type ReviewMonth = Required<Review['schemas']['Month']>;
-/** Support only: people paid for a date whose activity or provider is suspended. */
+/** Support only: people paid for a date whose activity or provider is suspended, or that lost its licence. */
 export type SuspendedDate = Required<Booking['schemas']['Endangered']>;
 export type Payment = Omit<With<Pay['schemas']['PaymentResponse'], 'id' | 'amount' | 'currency' | 'status' | 'available'>, 'refunds'>
   & { refunds: With<Pay['schemas']['Returned'], 'amount' | 'currency' | 'reason' | 'requestedAt'>[] };

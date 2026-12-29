@@ -5,6 +5,7 @@ import { dayOf } from '@shared/format';
 export const prices = [30, 60, 100, 200];
 /** In minutes. */
 export const durations = { short: { max: 120 }, half: { min: 120, max: 240 }, long: { min: 240 } } as const;
+export const nights = { without: false, with: true } as const;
 export const groups = [1, 2, 3, 4, 5, 6, 8, 10, 15, 20];
 export const spokenLanguages = ['AR', 'FR', 'EN', 'IT', 'DE', 'ES'];
 
@@ -12,7 +13,7 @@ export const spokenLanguages = ['AR', 'FR', 'EN', 'IT', 'DE', 'ES'];
 export const distances = [10, 25, 50, 100, 200];
 export const usualDistance = 50;
 
-export const filterNames = ['q', 'date', 'category', 'region', 'destination', 'price', 'duration', 'people', 'language'] as const;
+export const filterNames = ['q', 'date', 'category', 'region', 'destination', 'price', 'duration', 'nights', 'people', 'language'] as const;
 export type FilterName = (typeof filterNames)[number];
 export type Filters = Record<FilterName, string>;
 
@@ -40,6 +41,7 @@ export function readFilters(search: URLSearchParams, { categories, regions, dest
     destination: (value) => destinations.some(({ slug, regionId }) => slug === value && (!region || regionId === region.id)),
     price: (value) => prices.map(String).includes(value),
     duration: (value) => Object.hasOwn(durations, value),
+    nights: (value) => Object.hasOwn(nights, value),
     people: (value) => groups.map(String).includes(value),
     language: (value) => spokenLanguages.includes(value),
   };
@@ -63,6 +65,7 @@ export function toQuery(filters: Filters, { categories, regions, destinations }:
     maxPrice: filters.price && Number(filters.price) * 1000,
     minDuration: duration.min,
     maxDuration: duration.max,
+    withNights: filters.nights && String(nights[filters.nights as keyof typeof nights]),
     people: filters.people,
     language: filters.language,
   };

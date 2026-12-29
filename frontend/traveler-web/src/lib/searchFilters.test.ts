@@ -13,6 +13,7 @@ it('translates the address into the words of the API', () => {
   expect(query('q=kayak+de+mer&category=hiking&destination=el-haouaria&date=2027-05-01&price=60&duration=half&people=4&language=FR'))
     .toBe('q=kayak+de+mer&date=2027-05-01&categoryId=c1&destinationId=d1&maxPrice=60000&minDuration=120&maxDuration=240&people=4&language=FR');
   expect(query('duration=long')).toBe('minDuration=240');
+  expect([query('nights=without'), query('nights=with'), query('nights=2')]).toEqual(['withNights=false', 'withNights=true', '']);
 });
 
 it('ignores values that nobody could choose', () => {

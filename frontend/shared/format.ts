@@ -94,3 +94,21 @@ export function formatSize(bytes: number, language: Language): string {
   const [value, unit] = bytes < 1_000_000 ? [Math.max(1, Math.round(bytes / 1000)), 'kilobyte'] : [bytes / 1_000_000, 'megabyte'];
   return numbers(locales[language], { style: 'unit', unit, maximumFractionDigits: 1 }).format(value);
 }
+
+/** Intl knows no unit for nights. */
+const nightWords: Record<Language, Partial<Record<Intl.LDMLPluralRule, string>> & { other: string }> = {
+  fr: { one: '# nuit', other: '# nuits' },
+  ar: { one: 'ليلة واحدة', two: 'ليلتان', few: '# ليالٍ', other: '# ليلة' },
+  en: { one: '# night', other: '# nights' },
+};
+
+export function formatNights(nights: number, language: Language): string {
+  const words = nightWords[language];
+  return (words[new Intl.PluralRules(language).select(nights)] ?? words.other).replace('#', String(nights));
+}
+
+/** "3 days · 2 nights" for a trip, hours and minutes for everything else. */
+export function formatLength(minutes: number, nights: number | null | undefined, language: Language): string {
+  if (!nights) return formatDuration(minutes, language);
+  return `${numbers(locales[language], { style: 'unit', unit: 'day', unitDisplay: 'long' }).format(nights + 1)} · ${formatNights(nights, language)}`;
+}

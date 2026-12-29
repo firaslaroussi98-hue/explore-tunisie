@@ -22,5 +22,5 @@ export function meta({ params, matches, location }: Route.MetaArgs) {
 export default function Terms({ loaderData: { owner, approved, rules } }: Route.ComponentProps) {
   const { t } = useTranslation();
   const language = useLanguage();
-  return <LegalPage title={t('legal.terms')} parts={terms[language]} owner={owner} approved={approved} rules={rules?.map(({ steps }) => cancellationText(steps, language))} />;
+  return <LegalPage title={t('legal.terms')} parts={terms[language]} owner={owner} approved={approved} rules={rules?.map(({ policy, steps }) => `${policy === 'TRIP' ? `${t('trip.rule')} ` : ''}${cancellationText(steps, language)}`)} />;
 }

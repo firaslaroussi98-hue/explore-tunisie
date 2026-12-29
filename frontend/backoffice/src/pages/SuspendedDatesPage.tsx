@@ -6,7 +6,7 @@ import { useLanguage } from '@shared/useLanguage';
 import { List } from '../components/List';
 import { useList } from '../lib/useList';
 
-/** People paid for these dates, but the activity or its provider is suspended. Nothing is cancelled by itself: support decides. */
+/** People paid for these dates, but the activity or its provider is suspended, or the licence for nights is gone. Nothing is cancelled by itself: support decides. */
 export function SuspendedDatesPage() {
   const { t } = useTranslation();
   const language = useLanguage();

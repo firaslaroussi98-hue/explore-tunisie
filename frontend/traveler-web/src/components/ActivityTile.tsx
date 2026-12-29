@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { photoWidths, textFor } from '@shared/activity';
 import { RatingLine } from '@/components/Reviews';
 import type { ActivitySummary } from '@shared/api/types';
-import { formatDuration, formatMoney } from '@shared/format';
+import { formatLength, formatMoney } from '@shared/format';
 import { languageNames } from '@shared/languages';
 import { useLanguage } from '@shared/useLanguage';
 
@@ -42,7 +42,7 @@ export function ActivityTile({ activity, shape, sizes, number, heading: Heading 
           </Link>
         </Heading>
         <p className="mt-1 text-muted">
-          {formatDuration(activity.durationMinutes, language)} · {formatMoney(activity.priceAmount, activity.priceCurrency, language)} {t('activity.perPerson')}
+          {formatLength(activity.durationMinutes, activity.nights, language)} · {formatMoney(activity.priceAmount, activity.priceCurrency, language)} {t('activity.perPerson')}
         </p>
         {activity.distanceKm != null && <p className="mt-1">{activity.distanceKm === 0 ? t('near.close') : t('near.distance', { km: activity.distanceKm })}</p>}
         <RatingLine rating={activity.rating} className="mt-1" />

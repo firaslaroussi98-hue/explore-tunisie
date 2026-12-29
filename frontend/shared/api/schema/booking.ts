@@ -17,6 +17,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/bookings/{id}/pickup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Choose or change where I am fetched, until booking closes */
+        put: operations["changePickup"];
+        post?: never;
+        /** Come to the meeting point instead, until booking closes */
+        delete: operations["removePickup"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/provider/schedules/{id}/reopening": {
         parameters: {
             query?: never;
@@ -547,92 +565,13 @@ export interface components {
             /** @description False while the activity is suspended or archived: nobody can book */
             activityAvailable?: boolean;
         };
-        SessionCancellationRequest: {
-            /** @description When the provider cancels, the travelers read it */
-            reason: string;
-        };
-        ProviderBookingResponse: {
-            /** Format: uuid */
-            id?: string;
-            /** Format: uuid */
-            scheduleId?: string;
-            /** Format: uuid */
-            activityId?: string;
-            activityTitle?: string;
-            /** @enum {string} */
-            status?: "PENDING_PAYMENT" | "CONFIRMED" | "EXPIRED" | "CANCELLED" | "COMPLETED" | "NO_SHOW";
-            /** Format: date-time */
-            sessionStartAt?: string;
-            /** Format: date-time */
-            sessionEndAt?: string;
+        /** @description One of the places of the activity, as the traveler saw it. Another one, or another time, answers 409 PICKUP_CHANGED. */
+        PickupRequest: {
+            place: string;
             /** Format: int32 */
-            adults?: number;
-            /** Format: int32 */
-            children?: number;
-            /** Format: int32 */
-            participantsCount?: number;
-            /** @description Only for a paid booking of an open account */
-            contactName?: string;
-            /** @description Only for a paid booking of an open account */
-            contactPhone?: string;
-            /** Format: int64 */
-            totalAmount?: number;
-            totalCurrency?: string;
-            /** Format: date-time */
-            createdAt?: string;
-        };
-        CreateScheduleRequest: {
-            /**
-             * Format: date-time
-             * @description Date and time in Tunisia. The end follows from the duration of the activity.
-             */
-            startAt: string;
-            /** Format: int32 */
-            capacity: number;
-            /**
-             * Format: int64
-             * @description In minor units, at most the approved price. Empty: the price of the activity.
-             */
-            priceAmount?: number;
-            /**
-             * Format: int32
-             * @description How many more times, at the same time of each following week
-             */
-            repeatWeeks?: number;
-        };
-        CancellationStep: {
-            /**
-             * Format: int64
-             * @description Until this many hours before the start
-             */
-            hours?: number;
-            /**
-             * Format: int32
-             * @description How much of the price comes back, in percent
-             */
-            percent?: number;
-        };
-        CreateBookingRequest: {
-            /** Format: uuid */
-            scheduleId: string;
-            /** Format: int32 */
-            adults: number;
-            /** Format: int32 */
-            children: number;
-            /** @description The person who books. The provider sees it once the booking is confirmed. */
-            contactName: string;
-            contactPhone: string;
-            /**
-             * Format: int64
-             * @description The total the traveler saw, in minor units. Another price answers 409 PRICE_CHANGED.
-             */
-            totalAmount: number;
-            /** @description The cancellation policy the traveler saw. Another one answers 409 POLICY_CHANGED. */
-            cancellationPolicy?: string;
-            /** @description The numbers of that policy as the traveler saw them. Others answer 409 POLICY_CHANGED. */
-            cancellationSteps?: components["schemas"]["CancellationStep"][];
-            /** @description The language the traveler reads the site in. Messages about the booking use it. */
-            language?: string;
+            minutesBefore: number;
+            /** @description The hotel or street. The provider sees it once the booking is confirmed. */
+            address: string;
         };
         BookingResponse: {
             /** Format: uuid */
@@ -662,6 +601,15 @@ export interface components {
             /** Format: int64 */
             totalAmount?: number;
             totalCurrency?: string;
+            /** @description Empty when the traveler comes to the meeting point */
+            pickup?: components["schemas"]["PickupResponse"];
+            /**
+             * Format: date-time
+             * @description Until when the pickup can be chosen or changed. Empty in a list and once it is over.
+             */
+            pickupOpenUntil?: string;
+            /** @description What the provider offers now, to choose from while it is open. Empty with pickupOpenUntil. */
+            pickupPlaces?: components["schemas"]["PickupPlace"][];
             cancellationPolicy?: string;
             /** @description The rule of this booking, the earliest step first */
             cancellationSteps?: components["schemas"]["CancellationStep"][];
@@ -688,6 +636,108 @@ export interface components {
             refundAmount?: number;
             /** @description Why the provider cancelled */
             cancellationReason?: string;
+        };
+        CancellationStep: {
+            /**
+             * Format: int64
+             * @description Until this many hours before the start
+             */
+            hours?: number;
+            /**
+             * Format: int32
+             * @description How much of the price comes back, in percent
+             */
+            percent?: number;
+        };
+        PickupPlace: {
+            place?: string;
+            /** Format: int32 */
+            minutesBefore?: number;
+        };
+        PickupResponse: {
+            place?: string;
+            address?: string;
+            /** Format: date-time */
+            at?: string;
+        };
+        SessionCancellationRequest: {
+            /** @description When the provider cancels, the travelers read it */
+            reason: string;
+        };
+        ProviderBookingResponse: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            scheduleId?: string;
+            /** Format: uuid */
+            activityId?: string;
+            activityTitle?: string;
+            /** @enum {string} */
+            status?: "PENDING_PAYMENT" | "CONFIRMED" | "EXPIRED" | "CANCELLED" | "COMPLETED" | "NO_SHOW";
+            /** Format: date-time */
+            sessionStartAt?: string;
+            /** Format: date-time */
+            sessionEndAt?: string;
+            /** Format: int32 */
+            adults?: number;
+            /** Format: int32 */
+            children?: number;
+            /** Format: int32 */
+            participantsCount?: number;
+            /** @description Only for a paid booking of an open account */
+            contactName?: string;
+            /** @description Only for a paid booking of an open account */
+            contactPhone?: string;
+            /** @description Only for a paid booking of an open account. Empty when they come to the meeting point */
+            pickup?: components["schemas"]["PickupResponse"];
+            /** Format: int64 */
+            totalAmount?: number;
+            totalCurrency?: string;
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        CreateScheduleRequest: {
+            /**
+             * Format: date-time
+             * @description Date and time in Tunisia. The end follows from the duration of the activity.
+             */
+            startAt: string;
+            /** Format: int32 */
+            capacity: number;
+            /**
+             * Format: int64
+             * @description In minor units, at most the approved price. Empty: the price of the activity.
+             */
+            priceAmount?: number;
+            /**
+             * Format: int32
+             * @description How many more times, at the same time of each following week
+             */
+            repeatWeeks?: number;
+        };
+        CreateBookingRequest: {
+            /** Format: uuid */
+            scheduleId: string;
+            /** Format: int32 */
+            adults: number;
+            /** Format: int32 */
+            children: number;
+            /** @description The person who books. The provider sees it once the booking is confirmed. */
+            contactName: string;
+            contactPhone: string;
+            /**
+             * Format: int64
+             * @description The total the traveler saw, in minor units. Another price answers 409 PRICE_CHANGED.
+             */
+            totalAmount: number;
+            /** @description The cancellation policy the traveler saw. Another one answers 409 POLICY_CHANGED. */
+            cancellationPolicy?: string;
+            /** @description The numbers of that policy as the traveler saw them. Others answer 409 POLICY_CHANGED. */
+            cancellationSteps?: components["schemas"]["CancellationStep"][];
+            /** @description The language the traveler reads the site in. Messages about the booking use it. */
+            language?: string;
+            /** @description Empty when the traveler comes to the meeting point */
+            pickup?: components["schemas"]["PickupRequest"];
         };
         CancellationRequest: {
             reason?: string;
@@ -964,6 +1014,54 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ProviderScheduleResponse"];
+                };
+            };
+        };
+    };
+    changePickup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PickupRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BookingResponse"];
+                };
+            };
+        };
+    };
+    removePickup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BookingResponse"];
                 };
             };
         };

@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams, useSearchParams } from 'react-router';
+import { BookingPickup } from '@/components/BookingPickup';
 import { Directions } from '@/components/Directions';
 import { PaymentStep, Refunds } from '@/components/PaymentStep';
 import { PersonalPage } from '@/components/PersonalPage';
@@ -42,13 +43,10 @@ export default function BookingPage() {
   );
 }
 
-/** From the public page of the activity. Nothing is shown when it is not public at the moment. */
-function MeetingPoint({ activityId }: { activityId: string }) {
+/** From the public page of the activity. */
+function MeetingPoint({ activity }: { activity: ActivityDetail }) {
   const { t } = useTranslation();
   const language = useLanguage();
-  const path = `/activities/${encodeURIComponent(activityId)}`;
-  const { data: activity } = useQuery({ queryKey: [path], queryFn: () => api<ActivityDetail>(path), retry: false });
-  if (!activity) return null;
   const { text, language: written } = textFor(activity.texts, activity.originalLanguage, language);
   const { latitude, longitude } = activity;
   return (
@@ -96,6 +94,10 @@ function Booking({ id }: { id: string }) {
     onError: () => void query.refetch(),
   });
   const booking = query.data;
+  const activityPath = `/activities/${encodeURIComponent(booking?.activityId ?? '')}`;
+  const alive = booking?.status === 'CONFIRMED' || booking?.status === 'PENDING_PAYMENT';
+  // Nothing of it is shown when it is not public at the moment.
+  const { data: activity } = useQuery({ queryKey: [activityPath], queryFn: () => api<ActivityDetail>(activityPath), enabled: alive, retry: false });
   const waiting = booking?.status === 'PENDING_PAYMENT';
   const now = useNow(waiting);
   if (query.isPending) return <Loading />;
@@ -140,7 +142,8 @@ function Booking({ id }: { id: string }) {
       {booking.status === 'EXPIRED' && <Notice>{t('booking.expired')}</Notice>}
       {!waiting && (step === 'late' || step === 'unclear') && <p role="status" className="bg-surf p-7">{t(`payment.${step}Ended`)}</p>}
       {booking.status === 'CONFIRMED' && <Notice>{t('booking.confirmed')}</Notice>}
-      {booking.status === 'CONFIRMED' && <MeetingPoint activityId={booking.activityId} />}
+      {alive && <BookingPickup booking={booking} path={path} onRefused={() => void query.refetch()} />}
+      {booking.status === 'CONFIRMED' && !booking.pickup && activity && <MeetingPoint activity={activity} />}
       {booking.status === 'COMPLETED' && (
         <section className="bg-surf p-7">
           <h3 className="text-xl">{t('review.invitation')}</h3>

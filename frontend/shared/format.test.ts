@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { byDay, formatDateTime, formatMoney, parseDinars, toDinars } from './format';
+import { byDay, formatDateTime, formatLength, formatMoney, parseDinars, toDinars } from './format';
 
 describe('money', () => {
   it('reads millimes, not dinars', () => {
@@ -23,4 +23,11 @@ it('reads an amount as whole millimes', () => {
   expect(['45', '45,5', '45.050', ' 0,001 '].map(parseDinars)).toEqual([45000, 45500, 45050, 1]);
   expect(['', '-1', '1,2345', '1 000', '1e3', 'abc'].map(parseDinars)).toEqual([null, null, null, null, null, null]);
   expect([45000, 45500, 45050, 1].map(toDinars)).toEqual(['45', '45.5', '45.05', '0.001']);
+});
+
+it('says how many days and nights a trip has, and hours for the rest', () => {
+  expect([1, 2].map((nights) => formatLength(nights * 1440, nights, 'fr').replace(/\s/g, ' '))).toEqual(['2 jours · 1 nuit', '3 jours · 2 nuits']);
+  expect(formatLength(3000, 2, 'en')).toBe('3 days · 2 nights');
+  expect([1, 2, 3, 12].map((nights) => formatLength(0, nights, 'ar').split(' · ')[1])).toEqual(['ليلة واحدة', 'ليلتان', '3 ليالٍ', '12 ليلة']);
+  expect(formatLength(150, undefined, 'en')).toBe('2 hours 30 minutes');
 });

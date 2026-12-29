@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useRevalidator } from 'react-router';
 import { ActivityDates } from '@/components/ActivityDates';
 import { Directions } from '@/components/Directions';
+import { TripProgramme } from '@/components/TripProgramme';
 import { Hero, heroPhoto, heroSizes, overPhoto } from '@/components/Hero';
 import { RatingLine, ReviewList } from '@/components/Reviews';
 import { absolute, pageMeta, shorten, stars } from '@/lib/pageMeta';
@@ -11,7 +12,7 @@ import { cancellationText, type CancellationRules } from '@shared/cancellation';
 import type { ActivityDetail, Destination, Page, PublicReview, Schedule } from '@shared/api/types';
 import { Notice } from '@shared/components/Notice';
 import { SeaChart } from '@shared/components/SeaChart';
-import { formatDuration, formatMoney, toDinars } from '@shared/format';
+import { formatLength, formatMoney, formatPeriod, toDinars } from '@shared/format';
 import { directionOf, isLanguage, languageNames } from '@shared/languages';
 import { nameOf } from '@shared/names';
 import { isOnChart, placeOf } from '@shared/places';
@@ -86,7 +87,7 @@ export default function Activity({ loaderData: { activity, destination, schedule
       )}>
         <h1 className="display max-w-4xl text-[clamp(2.25rem,7vw,5rem)]" {...inWritten}>{title}</h1>
         <p className="mt-4 text-lg">
-          {formatDuration(activity.durationMinutes, language)} · {t('activity.people', { min: activity.minParticipants, max: activity.maxParticipants })}
+          {formatLength(activity.durationMinutes, activity.trip?.nights, language)} · {t('activity.people', { min: activity.minParticipants, max: activity.maxParticipants })}
         </p>
         <RatingLine rating={activity.rating} className="mt-2 text-lg" />
       </Hero>
@@ -102,6 +103,7 @@ export default function Activity({ loaderData: { activity, destination, schedule
               {' · '}{t('activity.verified')}
             </p>
           )}
+          {activity.trip && <TripProgramme trip={activity.trip} text={text} written={written} />}
           {photos.length > 0 && (
             <ul className="mt-12 grid grid-cols-2 gap-3">
               {photos.map((photo, index) => (
@@ -121,12 +123,21 @@ export default function Activity({ loaderData: { activity, destination, schedule
             ))}
             <div><dt className="font-medium">{t('activity.languages')}</dt><dd className="mt-1">{activity.languages?.map((code) => spokenLanguage(code, language)).join(' · ')}</dd></div>
             {cancellation && <div><dt className="font-medium">{t('activity.cancellation')}</dt><dd className="mt-1">{cancellation}</dd></div>}
+            {activity.bookingNoticeHours != null && <div><dt className="font-medium">{t('activity.notice')}</dt><dd className="mt-1">{t('activity.beforeStart', { period: formatPeriod(activity.bookingNoticeHours, language) })}</dd></div>}
           </dl>
           <section className="mt-14">
             <h2 className="display text-3xl">{t('activity.meetingPoint')}</h2>
             <p className="mt-3 whitespace-pre-line text-lg" {...inWritten}>{text?.meetingPoint}</p>
             {position && <div className="mt-6"><SeaChart place={position.place} language={language} marks={[position.mark]} /></div>}
             {latitude != null && longitude != null && <div className="mt-4"><Directions latitude={latitude} longitude={longitude} /></div>}
+            {activity.pickup.length > 0 && (
+              <div className="mt-8">
+                <h3 className="text-xl">{t('pickup.offered')}</h3>
+                <ul className="mt-3 list-disc space-y-1 ps-6">
+                  {activity.pickup.map((one) => <li key={one.place}><bdi>{one.place}</bdi> — {t('pickup.before', { minutes: one.minutesBefore })}</li>)}
+                </ul>
+              </div>
+            )}
           </section>
           <section id="dates" className="mt-14 scroll-mt-4">
             <h2 className="display mb-4 text-3xl">{t('activity.dates')}</h2>

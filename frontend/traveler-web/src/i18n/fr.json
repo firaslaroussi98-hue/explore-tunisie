@@ -71,7 +71,8 @@
       "duration": "Durée",
       "people": "Participants",
       "language": "Langue parlée",
-      "region": "Région"
+      "region": "Région",
+      "nights": "Nuits"
     },
     "any": {
       "category": "Toutes",
@@ -80,12 +81,17 @@
       "duration": "Toutes",
       "people": "Peu importe",
       "language": "Toutes",
-      "region": "Toutes"
+      "region": "Toutes",
+      "nights": "Peu importe"
     },
     "duration": {
       "short": "2 h au plus",
       "half": "De 2 à 4 h",
       "long": "4 h et plus"
+    },
+    "nights": {
+      "without": "Sans nuit",
+      "with": "Avec nuits"
     }
   },
   "activity": {
@@ -111,7 +117,9 @@
     "full": "Complet",
     "moreDates": "Voir d’autres dates",
     "policyUnavailable": "Les règles d’annulation ne sont pas disponibles pour le moment. Vous les verrez avant de réserver.",
-    "directions": "Voir l’itinéraire sur :"
+    "directions": "Voir l’itinéraire sur :",
+    "notice": "Réserver au plus tard",
+    "beforeStart": "{{period}} avant le départ"
   },
   "provider": {
     "since": "Prestataire depuis {{date}}",
@@ -195,7 +203,8 @@
     "total": "Total",
     "submit": "Réserver ces places",
     "hold": "Vos places sont ensuite gardées pendant 15 minutes. Rien n’est débité à cette étape.",
-    "accept": "En réservant, vous acceptez :"
+    "accept": "En réservant, vous acceptez :",
+    "back": "Retour prévu : {{date}}"
   },
   "booking": {
     "title": "Votre réservation",
@@ -258,7 +267,9 @@
     "ACCOUNT_IN_USE": "Votre situation a changé : lisez la raison ci-dessus. Rien n’est fermé.",
     "ACCOUNT_CLOSED": "Ce compte est déjà fermé.",
     "CHECK_UNAVAILABLE": "Nous ne pouvons pas vérifier vos réservations et vos paiements pour le moment. Rien n’est fermé. Réessayez plus tard.",
-    "LOGIN_SERVER_UNAVAILABLE": "Le serveur de connexion ne répond pas. Rien n’a changé. Réessayez plus tard."
+    "LOGIN_SERVER_UNAVAILABLE": "Le serveur de connexion ne répond pas. Rien n’a changé. Réessayez plus tard.",
+    "PICKUP_CHANGED": "Les lieux de prise en charge ont changé entre-temps. Choisissez de nouveau.",
+    "PICKUP_CLOSED": "Il est trop tard pour changer la prise en charge."
   },
   "payment": {
     "preparing": "Le paiement se prépare…",
@@ -423,5 +434,34 @@
     "zoomOut": "Réduire",
     "more": "Et {{number}} autres : agrandissez la carte ou utilisez la liste.",
     "canvas": "Carte interactive"
+  },
+  "trip": {
+    "programme": "Programme",
+    "day": "Jour {{day}}",
+    "included": "Compris : {{meals}}",
+    "meal": {
+      "BREAKFAST": "petit-déjeuner",
+      "LUNCH": "déjeuner",
+      "DINNER": "dîner"
+    },
+    "lodging": "Où vous dormez",
+    "rule": "Certains voyages avec nuits :"
+  },
+  "pickup": {
+    "title": "Transport depuis votre hôtel",
+    "offered": "On peut venir vous chercher, c’est compris dans le prix",
+    "before": "{{minutes}} min avant le départ",
+    "where": "Où venir vous chercher ?",
+    "choose": "Choisissez",
+    "meetingPoint": "Je viens au point de rencontre",
+    "address": "Hôtel ou adresse",
+    "privacy": "Le prestataire ne voit cette adresse qu’une fois la réservation confirmée.",
+    "none": "Vous venez au point de rencontre.",
+    "until": "Vous pouvez changer cela jusqu’à cette date : {{date}}.",
+    "add": "Demander à être pris en charge",
+    "change": "Changer le lieu ou l’adresse",
+    "save": "Enregistrer",
+    "remove": "Venir au point de rencontre",
+    "removeHint": "Personne ne viendra vous chercher, et votre adresse sera effacée de la réservation."
   }
 }

@@ -7,7 +7,7 @@ export interface Part {
 }
 
 /** The day of the last change of the words. Change it with them. */
-export const legalTextsOf = '2026-12-27';
+export const legalTextsOf = '2026-12-29';
 
 export function fill(text: string, values: { site: string; owner: string }): string {
   return text.replaceAll('{site}', values.site).replaceAll('{owner}', values.owner);
