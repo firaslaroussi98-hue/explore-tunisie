@@ -26,7 +26,7 @@ enum Limit {
 
     private static final Pattern COSTLY_PATHS = Pattern.compile("/api/v1/("
             + "bookings|bookings/[^/]+/review|payments(/.*)?|me/closure|reviews(/.*)?"
-            + "|me/provider-application/(documents.*|submit)|provider/activities/[^/]+/(photos.*|submit-review))");
+            + "|(me/provider|provider/stays)-application/(documents.*|submit)|provider/activities/[^/]+/(photos.*|submit-review))");
 
     private final int perSecond;
     private final int atOnce;
