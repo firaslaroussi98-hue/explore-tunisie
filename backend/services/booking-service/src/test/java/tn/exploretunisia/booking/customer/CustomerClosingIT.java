@@ -9,6 +9,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import tn.exploretunisia.booking.BookingIntegrationTest;
 import tn.exploretunisia.booking.BookingSamples;
+import tn.exploretunisia.booking.booking.domain.Pickup;
 import tn.exploretunisia.booking.booking.application.BookingService;
 import tn.exploretunisia.booking.customer.application.CustomerClosing;
 import tn.exploretunisia.commons.error.DomainException;
@@ -117,6 +118,8 @@ class CustomerClosingIT extends BookingIntegrationTest {
     @Test
     void theEventsHideRestoreAndEraseThePerson() throws Exception {
         UUID session = samples.session(9), booking = held(session), given = held(session);
+        samples.offersPickup(session, 2, BookingSamples.DOUZ);
+        bookings.changePickup(booking, customer, new Pickup("Douz", 30, "Amel, 12 rue du Port"));
         bookings.paymentSucceeded(UUID.randomUUID(), booking, "paid");
         bookings.requestCancellation(given, customer, null, "I am ill");
         samples.sessionEnded(session, 1);
@@ -136,7 +139,7 @@ class CustomerClosingIT extends BookingIntegrationTest {
         await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> assertThat(jdbc.sql("""
                         SELECT count(*) FROM booking b LEFT JOIN booking_cancellation c ON c.booking_id = b.id
                           LEFT JOIN booking_status_history h ON h.booking_id = b.id AND h.changed_by = b.customer_id::text
-                         WHERE b.customer_id = ? AND coalesce(b.contact_name, b.contact_phone, c.reason, h.reason) IS NOT NULL""")
+                         WHERE b.customer_id = ? AND coalesce(b.contact_name, b.contact_phone, b.pickup_address, c.reason, h.reason) IS NOT NULL""")
                 .param(customer).query(Long.class).single()).isZero());
         assertThat(jdbc.sql("SELECT total_amount FROM booking WHERE id = ?").param(booking).query(Long.class).single()).isEqualTo(PRICE);
         assertThat(jdbc.sql("SELECT count(*) FROM record_history WHERE row_id = ? AND data::text LIKE '%Amel%'").param(booking.toString())

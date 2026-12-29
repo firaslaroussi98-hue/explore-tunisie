@@ -78,6 +78,16 @@ public class Booking {
     @Column(name = "contact_phone", length = 32)
     private String contactPhone;
 
+    /** Empty when the traveler comes to the meeting point. */
+    @Column(name = "pickup_place", length = 120)
+    private String pickupPlace;
+
+    @Column(name = "pickup_minutes_before")
+    private Integer pickupMinutesBefore;
+
+    @Column(name = "pickup_address", length = 300)
+    private String pickupAddress;
+
     @Column(name = "adults", nullable = false, updatable = false)
     private int adults;
 
@@ -142,6 +152,18 @@ public class Booking {
         booking.createdAt = now;
         booking.updatedAt = now;
         return booking;
+    }
+
+    /** @param pickup null when the traveler comes to the meeting point */
+    public void fetchAt(Pickup pickup, Instant now) {
+        pickupPlace = pickup == null ? null : pickup.place();
+        pickupMinutesBefore = pickup == null ? null : pickup.minutesBefore();
+        pickupAddress = pickup == null ? null : pickup.address();
+        updatedAt = now;
+    }
+
+    public Pickup getPickup() {
+        return pickupPlace == null ? null : new Pickup(pickupPlace, pickupMinutesBefore, pickupAddress);
     }
 
     public void confirm(Instant now) {

@@ -12,6 +12,7 @@ import org.springframework.transaction.support.TransactionOperations;
 import tn.exploretunisia.booking.activity.adapter.out.persistence.ActivityCopies;
 import tn.exploretunisia.booking.activity.domain.ActivityCopy;
 import tn.exploretunisia.booking.activity.domain.ActivityNotAvailableException;
+import tn.exploretunisia.booking.activity.domain.PickupPlace;
 import tn.exploretunisia.booking.booking.adapter.in.web.dto.BookingResponse;
 import tn.exploretunisia.booking.booking.adapter.in.web.dto.CreateBookingRequest;
 import tn.exploretunisia.booking.booking.adapter.in.web.dto.ProviderBookingResponse;
@@ -24,6 +25,7 @@ import tn.exploretunisia.booking.booking.domain.BookingCancellation;
 import tn.exploretunisia.booking.booking.domain.BookingDomainException;
 import tn.exploretunisia.booking.booking.domain.BookingStatus;
 import tn.exploretunisia.booking.booking.domain.CancelledBy;
+import tn.exploretunisia.booking.booking.domain.Pickup;
 import tn.exploretunisia.booking.booking.domain.BookingStatusHistory;
 import tn.exploretunisia.booking.customer.adapter.out.persistence.CustomerClosures;
 import tn.exploretunisia.booking.schedule.adapter.out.persistence.ActivityScheduleRepository;
@@ -40,6 +42,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -145,6 +148,7 @@ public class BookingService {
         Booking hold = Booking.createHold(customerId, session, activity,
                 policies.of(activity.cancellationPolicy()), request.travelers(), request.language(), now, now.plus(holdDuration),
                 idempotencyKey);
+        hold.fetchAt(offered(request.wantedPickup(), activity), now);
         if (hold.getTotalAmount() != request.totalAmount()) {
             throw BookingDomainException.priceChanged(hold.getTotalAmount(), hold.getTotalCurrency());
         }
@@ -163,6 +167,28 @@ public class BookingService {
         record(booking, null, customerId.toString(), "created");
         events.publish(BookingEvents.CREATED, booking, null);
         return BookingResponse.of(booking);
+    }
+
+    private static Pickup offered(Pickup wanted, ActivityCopy activity) {
+        if (wanted != null && !activity.pickup().contains(new PickupPlace(wanted.place(), wanted.minutesBefore()))) {
+            throw BookingDomainException.pickupChanged();
+        }
+        return wanted;
+    }
+
+    /** @param wanted null to come to the meeting point instead */
+    @Transactional
+    public BookingResponse changePickup(UUID bookingId, UUID customerId, Pickup wanted) {
+        Booking booking = lock(bookingId, one -> one.isOwnedBy(customerId));
+        Instant now = Instant.now(clock);
+        if (pickupOpenUntil(booking, now) == null) {
+            throw BookingDomainException.pickupClosed();
+        }
+        // Also while the activity is suspended: the booking still counts.
+        ActivityCopy activity = activities.find(booking.getActivityId())
+                .orElseThrow(() -> new ActivityNotAvailableException(booking.getActivityId()));
+        booking.fetchAt(offered(wanted, activity), now);
+        return view(bookings.saveAndFlush(booking));
     }
 
     @Transactional(readOnly = true)
@@ -424,7 +450,17 @@ public class BookingService {
     }
 
     private BookingResponse view(Booking booking) {
-        return BookingResponse.of(booking, cancellations.findByBookingId(booking.getId()).orElse(null), Instant.now(clock));
+        Instant now = Instant.now(clock);
+        return BookingResponse.of(booking, cancellations.findByBookingId(booking.getId()).orElse(null), pickupOpenUntil(booking, now), now);
+    }
+
+    /** Null once nothing about the pickup can change any more. */
+    private Instant pickupOpenUntil(Booking booking, Instant now) {
+        if (!ALIVE.contains(booking.getStatus())) {
+            return null;
+        }
+        Instant closes = schedules.findById(booking.getScheduleId()).orElseThrow().getBookingClosesAt();
+        return closes.isAfter(now) ? closes : null;
     }
 
     private ProviderBookingResponse forProvider(Booking booking) {
@@ -456,7 +492,7 @@ public class BookingService {
     private static void requireSameRequest(Booking existing, CreateBookingRequest request) {
         if (!existing.getScheduleId().equals(request.scheduleId()) || !existing.getTravelers().equals(request.travelers())
                 || existing.getTotalAmount() != request.totalAmount()
-                || !request.sawTheRuleOf(existing)) {
+                || !request.sawTheRuleOf(existing) || !Objects.equals(existing.getPickup(), request.wantedPickup())) {
             throw BookingDomainException.idempotencyKeyReused();
         }
     }

@@ -8,9 +8,11 @@ import jakarta.validation.constraints.Size;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -20,6 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 import tn.exploretunisia.booking.booking.adapter.in.web.dto.BookingResponse;
 import tn.exploretunisia.booking.booking.adapter.in.web.dto.CancellationRequest;
 import tn.exploretunisia.booking.booking.adapter.in.web.dto.CreateBookingRequest;
+import tn.exploretunisia.booking.booking.adapter.in.web.dto.PickupRequest;
 import tn.exploretunisia.booking.booking.application.BookingService;
 import tn.exploretunisia.commons.security.CurrentPrincipal;
 import tn.exploretunisia.commons.web.PageResponse;
@@ -62,6 +65,18 @@ public class BookingController {
                                                   @RequestParam(defaultValue = "20") int size) {
         Pageable pageable = PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), MAX_PAGE_SIZE));
         return bookingService.listMine(currentPrincipal.userId(), pageable);
+    }
+
+    @PutMapping("/bookings/{id}/pickup")
+    @Operation(summary = "Choose or change where I am fetched, until booking closes")
+    public BookingResponse changePickup(@PathVariable UUID id, @Valid @RequestBody PickupRequest request) {
+        return bookingService.changePickup(id, currentPrincipal.userId(), request.toPickup());
+    }
+
+    @DeleteMapping("/bookings/{id}/pickup")
+    @Operation(summary = "Come to the meeting point instead, until booking closes")
+    public BookingResponse removePickup(@PathVariable UUID id) {
+        return bookingService.changePickup(id, currentPrincipal.userId(), null);
     }
 
     @PostMapping("/bookings/{id}/cancellation-requests")

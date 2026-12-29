@@ -7,11 +7,15 @@ import org.springframework.kafka.core.KafkaTemplate;
 import tn.exploretunisia.booking.BookingIntegrationTest;
 import tn.exploretunisia.booking.BookingSamples;
 import tn.exploretunisia.booking.activity.application.ActivityDirectory;
+import tn.exploretunisia.booking.activity.domain.PickupPlace;
 import tn.exploretunisia.booking.booking.adapter.out.persistence.BookingRepository;
 import tn.exploretunisia.booking.booking.adapter.in.web.dto.CreateBookingRequest;
+import tn.exploretunisia.booking.booking.adapter.in.web.dto.PickupRequest;
 import tn.exploretunisia.booking.booking.adapter.in.web.dto.ProviderBookingResponse;
 import tn.exploretunisia.booking.booking.application.BookingService;
 import tn.exploretunisia.booking.booking.domain.BookingStatus;
+import tn.exploretunisia.booking.booking.domain.Pickup;
+import tn.exploretunisia.booking.schedule.adapter.in.web.dto.CreateScheduleRequest;
 import tn.exploretunisia.booking.schedule.application.ScheduleService;
 import tn.exploretunisia.commons.error.DomainException;
 
@@ -48,7 +52,7 @@ class BookingRulesIT extends BookingIntegrationTest {
     @Test
     void aBookingKeepsWhatTheTravelerAgreedTo() {
         UUID session = samples.session(5);
-        var made = bookings.create(customer, new CreateBookingRequest(session, 2, 1, " Amel Test ", "+216 20 000 000", 3 * PRICE, "FLEXIBLE", null, "ar"), key());
+        var made = bookings.create(customer, new CreateBookingRequest(session, 2, 1, " Amel Test ", "+216 20 000 000", 3 * PRICE, "FLEXIBLE", null, "ar", null), key());
         samples.activity(samples.activityOf(session), samples.providerOf(session), "PUBLISHED", 99_000, 2);
 
         var booking = bookings.getForCustomer(made.id(), customer);
@@ -87,7 +91,7 @@ class BookingRulesIT extends BookingIntegrationTest {
         samples.activity(activity, provider, "PUBLISHED", PRICE, 3);
         assertThat(sessions.listBookable(activity, null)).hasSize(1);
 
-        directory.providerChanged(UUID.randomUUID(), 5, provider, "SUSPENDED");
+        directory.providerChanged(UUID.randomUUID(), 5, provider, "SUSPENDED", false);
         assertThat(code(() -> bookings.create(customer, people(session, 1), key()))).isEqualTo("ACTIVITY_NOT_AVAILABLE");
         assertThat(sessions.listBookable(activity, null)).isEmpty();
     }
@@ -257,6 +261,67 @@ class BookingRulesIT extends BookingIntegrationTest {
         bookings.paymentSucceeded(UUID.randomUUID(), booking, "paid");
         assertThat(bookings.getForProvider(booking, provider).contactName()).isEqualTo("Amel Test");
         assertThat(bookings.listOfSession(session, provider).getFirst().contactPhone()).isEqualTo("+216 20 000 000");
+    }
+
+    @Test
+    void aTripIsBookedInTimeAndOnlyWhileItsProviderIsLicensed() {
+        UUID activity = UUID.randomUUID(), provider = UUID.randomUUID();
+        samples.trip(activity, provider, 1, false);
+        assertThat(code(() -> sessions.create(provider, activity, starting(20)))).isEqualTo("ACTIVITY_NOT_AVAILABLE");
+        samples.trip(activity, provider, 2, true);
+        assertThatThrownBy(() -> sessions.create(provider, activity, starting(9))).as("ten days to prepare").isInstanceOf(DomainException.class);
+        var session = sessions.create(provider, activity, starting(20)).getFirst();
+        assertThat(Duration.between(session.bookingClosesAt(), session.startAt())).isEqualTo(Duration.ofDays(10));
+        assertThat(Duration.between(session.startAt(), session.endAt())).isEqualTo(Duration.ofHours(57));
+
+        var request = new CreateBookingRequest(session.id(), 1, 0, "Amel Test", "+216 20 000 000", PRICE, "TRIP", null, "ar", null);
+        UUID booking = bookings.create(customer, request, key()).id();
+        bookings.paymentSucceeded(UUID.randomUUID(), booking, "paid");
+        assertThat(bookings.getForCustomer(booking, customer).refundIfCancelled()).as("twenty days before: a half").isEqualTo(PRICE / 2);
+        directory.providerChanged(UUID.randomUUID(), 3, provider, "ACTIVE", false);
+        assertThat(sessions.listBookable(activity, null)).isEmpty();
+        assertThat(code(() -> bookings.create(customer, request, key()))).isEqualTo("ACTIVITY_NOT_AVAILABLE");
+        assertThat(bookings.getForCustomer(booking, customer).status()).isEqualTo(BookingStatus.CONFIRMED);
+    }
+
+    @Test
+    void aTravelerIsFetchedWhereTheProviderOffersItAndOnlyTheProviderReadsTheAddressOncePaid() {
+        UUID session = samples.session(5), provider = samples.providerOf(session);
+        assertThat(code(() -> bookings.create(customer, fetched(session, "Douz", 30), key()))).as("not offered").isEqualTo("PICKUP_CHANGED");
+        samples.offersPickup(session, 2, BookingSamples.DOUZ, new PickupPlace("Tozeur", 150));
+        assertThat(code(() -> bookings.create(customer, fetched(session, "Douz", 45), key()))).as("another time").isEqualTo("PICKUP_CHANGED");
+        assertThat(samples.reserved(session)).isZero();
+
+        String key = key();
+        var made = bookings.create(customer, fetched(session, "Douz", 30), key);
+        assertThat(made.pickup().address()).isEqualTo("Hotel Amel 12");
+        assertThat(Duration.between(made.pickup().at(), made.sessionStartAt())).isEqualTo(Duration.ofMinutes(30));
+        assertThat(bookings.create(customer, fetched(session, "Douz", 30), key).id()).isEqualTo(made.id());
+        assertThat(code(() -> bookings.create(customer, people(session, 1), key))).isEqualTo("IDEMPOTENCY_KEY_REUSED");
+        assertThat(bookings.getForProvider(made.id(), provider).pickup()).as("not paid").isNull();
+        bookings.paymentSucceeded(UUID.randomUUID(), made.id(), "paid");
+        assertThat(bookings.getForProvider(made.id(), provider).pickup().address()).isEqualTo("Hotel Amel 12");
+
+        assertThat(code(() -> bookings.changePickup(made.id(), UUID.randomUUID(), null))).isEqualTo("BOOKING_NOT_FOUND");
+        assertThat(code(() -> bookings.changePickup(made.id(), customer, new Pickup("Gabes", 30, "x")))).isEqualTo("PICKUP_CHANGED");
+        assertThat(bookings.changePickup(made.id(), customer, new Pickup("Tozeur", 150, "Hotel Amel 13")).pickup().place()).isEqualTo("Tozeur");
+        assertThat(samples.events("booking.booking.v1", made.id()).toString()).doesNotContain("Hotel");
+        assertThat(jdbc.sql("SELECT count(*) FROM record_history WHERE data::text LIKE '%Hotel Amel%'").query(Long.class).single()).isZero();
+
+        assertThat(bookings.getForCustomer(made.id(), customer).pickupOpenUntil()).isBefore(made.sessionStartAt());
+        jdbc.sql("UPDATE activity_schedule SET booking_closes_at = now() - interval '1 second' WHERE id = ?").param(session).update();
+        assertThat(code(() -> bookings.changePickup(made.id(), customer, null))).isEqualTo("PICKUP_CLOSED");
+        assertThat(bookings.getForCustomer(made.id(), customer).pickupOpenUntil()).isNull();
+        assertThat(bookings.getForCustomer(made.id(), customer).pickup().place()).isEqualTo("Tozeur");
+    }
+
+    private static CreateBookingRequest fetched(UUID session, String place, int minutesBefore) {
+        return new CreateBookingRequest(session, 1, 0, "Amel Test", "+216 20 000 000", PRICE, "FLEXIBLE", null, "ar",
+                new PickupRequest(place, minutesBefore, " Hotel Amel 12 "));
+    }
+
+    private static CreateScheduleRequest starting(int days) {
+        return new CreateScheduleRequest(BookingSamples.inDays(days), 5, null, 0);
     }
 
     @Test

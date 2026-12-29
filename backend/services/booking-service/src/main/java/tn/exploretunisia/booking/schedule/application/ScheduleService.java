@@ -68,7 +68,7 @@ public class ScheduleService {
                 throw ScheduleDomainException.exists(startAt);
             }
             ActivitySchedule session = schedules.saveAndFlush(ActivitySchedule.open(activity, startAt,
-                    startAt.minus(closesBefore), request.capacity(), request.priceAmount(), now));
+                    startAt.minus(activity.closesBefore(closesBefore)), request.capacity(), request.priceAmount(), now));
             events.changed(session.getId());
             created.add(ProviderScheduleResponse.of(session, activity));
         }

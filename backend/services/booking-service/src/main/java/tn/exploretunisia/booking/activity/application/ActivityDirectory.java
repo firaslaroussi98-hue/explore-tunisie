@@ -38,12 +38,12 @@ public class ActivityDirectory {
     }
 
     @Transactional
-    public void providerChanged(UUID eventId, long version, UUID providerId, String status) {
+    public void providerChanged(UUID eventId, long version, UUID providerId, String status, boolean staysAllowed) {
         if (!processed.isNew(eventId)) {
             return;
         }
         String before = copies.statusOfProvider(providerId).orElse(null);
-        if (copies.saveProviderUnlessOlder(providerId, status, version) && changesDoubt(before, status, "ACTIVE")) {
+        if (copies.saveProviderUnlessOlder(providerId, status, staysAllowed, version) && changesDoubt(before, status, "ACTIVE")) {
             listener.providerChanged(providerId, SUSPENDED.equals(status));
         }
     }

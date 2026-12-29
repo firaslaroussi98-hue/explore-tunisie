@@ -222,7 +222,7 @@ class CancellationIT extends BookingIntegrationTest implements AuditLogContract,
     }
 
     private UUID held(UUID session, String policy) {
-        return bookings.create(customer, new CreateBookingRequest(session, 1, 0, "Amel Test", "+216 20 000 000", PRICE, policy, null, "ar"), key()).id();
+        return bookings.create(customer, new CreateBookingRequest(session, 1, 0, "Amel Test", "+216 20 000 000", PRICE, policy, null, "ar", null), key()).id();
     }
 
     private UUID paid(UUID session, String policy) {

@@ -27,5 +27,6 @@ etx:
       flexible: "24h:100"
       moderate: "72h:100 24h:50"
       strict: "168h:50"
+      trip: "720h:100 336h:50" # only for trips with nights
     jobs:
       expiry-interval-ms: ${BOOKING_EXPIRY_INTERVAL_MS:20000}

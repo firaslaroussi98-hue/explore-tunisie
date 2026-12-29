@@ -1,6 +1,7 @@
 package tn.exploretunisia.booking.booking.adapter.in.web.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -9,6 +10,7 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import tn.exploretunisia.booking.booking.domain.Booking;
+import tn.exploretunisia.booking.booking.domain.Pickup;
 import tn.exploretunisia.booking.booking.domain.Travelers;
 
 import java.util.List;
@@ -29,11 +31,16 @@ public record CreateBookingRequest(
         @Schema(description = "The numbers of that policy as the traveler saw them. Others answer 409 POLICY_CHANGED.")
         @Size(max = 20) List<@NotNull CancellationStep> cancellationSteps,
         @Schema(description = "The language the traveler reads the site in. Messages about the booking use it.")
-        @Pattern(regexp = "fr|ar|en") String language
+        @Pattern(regexp = "fr|ar|en") String language,
+        @Schema(description = "Empty when the traveler comes to the meeting point") @Valid PickupRequest pickup
 ) {
 
     public Travelers travelers() {
         return new Travelers(contactName.strip(), contactPhone.strip(), adults, children);
+    }
+
+    public Pickup wantedPickup() {
+        return pickup == null ? null : pickup.toPickup();
     }
 
     public boolean sawTheRuleOf(Booking booking) {

@@ -19,15 +19,17 @@ public class CancellationPolicies {
 
     CancellationPolicies(@Value("${etx.booking.cancellation.flexible}") String flexible,
                          @Value("${etx.booking.cancellation.moderate}") String moderate,
-                         @Value("${etx.booking.cancellation.strict}") String strict) {
+                         @Value("${etx.booking.cancellation.strict}") String strict,
+                         @Value("${etx.booking.cancellation.trip}") String trip) {
         Map<String, CancellationTerms> byName = new LinkedHashMap<>();
         byName.put("FLEXIBLE", CancellationTerms.parse(flexible));
         byName.put("MODERATE", CancellationTerms.parse(moderate));
         byName.put("STRICT", CancellationTerms.parse(strict));
+        byName.put("TRIP", CancellationTerms.parse(trip));
         terms = Collections.unmodifiableMap(byName);
     }
 
-    /** The mildest first. */
+    /** The mildest first, then the one that is only for trips with nights. */
     public Map<String, CancellationTerms> all() {
         return terms;
     }
