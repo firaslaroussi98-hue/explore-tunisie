@@ -49,7 +49,7 @@ public class RouteConfig {
                 "/api/v1/admin/payments/**", "/api/v1/admin/refunds", "/api/v1/admin/refunds/**",
                 "/api/v1/provider/earnings", "/api/v1/provider/earnings/entries", "/api/v1/provider/earnings/months",
                 "/api/v1/provider/earnings/statement", "/api/v1/provider/payout-account", "/api/v1/admin/earnings",
-                "/api/v1/admin/earnings/**");
+                "/api/v1/admin/earnings/**", "/api/v1/euro-rate", "/api/v1/admin/euro-rates");
         api.route(routes, "review", to.review(), "/api/v1/activities/*/reviews",
                 "/api/v1/activities/*/reviews/summary", "/api/v1/reviews", "/api/v1/reviews/**",
                 "/api/v1/me/reviews", "/api/v1/bookings/*/review", "/api/v1/providers/*/reviews",

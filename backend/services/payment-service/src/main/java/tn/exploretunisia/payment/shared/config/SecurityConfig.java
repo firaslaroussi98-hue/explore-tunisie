@@ -17,6 +17,9 @@ public class SecurityConfig {
         return requests -> requests
                 .requestMatchers(HttpMethod.POST, "/api/v1/webhooks/payments/*").permitAll()
                 .requestMatchers("/api/v1/payments/**").authenticated()
+                .requestMatchers(HttpMethod.GET, "/api/v1/euro-rate").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/v1/admin/euro-rates").hasAnyRole("FINANCE", "ADMIN")
+                .requestMatchers(HttpMethod.POST, "/api/v1/admin/euro-rates").hasRole("FINANCE")
                 // Not for administrators: they need no bank details.
                 .requestMatchers("/api/v1/admin/earnings/*/payout-account/**").hasRole("FINANCE")
                 .requestMatchers("/api/v1/admin/payments/**", "/api/v1/admin/refunds",

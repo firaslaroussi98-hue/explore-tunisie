@@ -12,6 +12,7 @@ public enum StaffWork {
     DATES_IN_DOUBT("dates-in-doubt", "SUPPORT"),
     REFUNDS("refunds", "FINANCE"),
     PAYMENTS("payments", "FINANCE"),
+    EURO_RATE("euro-rate", "FINANCE"),
     FAILED_EVENTS("failed-events", "ADMIN"),
     FAILED_EMAILS("failed-emails", "ADMIN");
 

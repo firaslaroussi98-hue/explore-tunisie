@@ -170,6 +170,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/euro-rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The rates that were entered, the newest first. */
+        get: operations["list"];
+        put?: never;
+        /** Enter a new rate, also the same one again: it counts for two weeks. */
+        post: operations["enter"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/earnings/{providerId}/payouts": {
         parameters: {
             query?: never;
@@ -298,6 +316,23 @@ export interface paths {
         };
         /** The payment of my booking. It exists a moment after the booking: until then the answer is 404. */
         get: operations["getByBooking"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/euro-rate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** To show about how many euros a price is. Empty when the last rate is older than two weeks. */
+        get: operations["current"];
         put?: never;
         post?: never;
         delete?: never;
@@ -498,6 +533,26 @@ export interface components {
         GiveUpRequest: {
             reason: string;
         };
+        EuroRateRequest: {
+            /**
+             * Format: int32
+             * @description 3380 is 3.380 dinars for a euro
+             */
+            millimesPerEuro: number;
+            /** @description True after 409 EURO_RATE_UNUSUAL, when the rate is right nevertheless */
+            confirmed?: boolean;
+        };
+        EuroRateResponse: {
+            /**
+             * Format: int32
+             * @description What a euro costs: 3380 is 3.380 dinars. Empty when there is no rate of the last two weeks.
+             */
+            millimesPerEuro?: number;
+            /** Format: date-time */
+            enteredAt?: string;
+            /** Format: date-time */
+            validUntil?: string;
+        };
         PayoutRequest: {
             /** Format: int64 */
             amount: number;
@@ -690,6 +745,18 @@ export interface components {
         };
         PageResponseFailedEvent: {
             items?: components["schemas"]["FailedEvent"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
+            hasNext?: boolean;
+        };
+        PageResponseEuroRateResponse: {
+            items?: components["schemas"]["EuroRateResponse"][];
             /** Format: int32 */
             page?: number;
             /** Format: int32 */
@@ -989,6 +1056,53 @@ export interface operations {
             };
         };
     };
+    list: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseEuroRateResponse"];
+                };
+            };
+        };
+    };
+    enter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EuroRateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EuroRateResponse"];
+                };
+            };
+        };
+    };
     payOut: {
         parameters: {
             query?: never;
@@ -1169,6 +1283,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PaymentResponse"];
+                };
+            };
+        };
+    };
+    current: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EuroRateResponse"];
                 };
             };
         };

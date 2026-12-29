@@ -76,7 +76,7 @@ public class SecurityConfig {
                                 "/api/v1/session",
                                 "/api/v1/activities", "/api/v1/activities/**",
                                 "/api/v1/categories",
-                                "/api/v1/regions", "/api/v1/regions/*",
+                                "/api/v1/regions", "/api/v1/regions/*", "/api/v1/euro-rate",
                                 "/api/v1/destinations", "/api/v1/destinations/*",
                                 "/api/v1/providers/*", "/api/v1/providers/*/reviews",
                                 "/api/v1/providers/*/reviews/summary", "/api/v1/cancellation-policies").permitAll()

@@ -337,6 +337,82 @@
         }
       }
     },
+    "/api/v1/admin/euro-rates": {
+      "get": {
+        "tags": [
+          "euro-rate-controller"
+        ],
+        "summary": "The rates that were entered, the newest first.",
+        "operationId": "list",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0,
+              "maximum": 100000,
+              "minimum": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageResponseEuroRateResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "euro-rate-controller"
+        ],
+        "summary": "Enter a new rate, also the same one again: it counts for two weeks.",
+        "operationId": "enter",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EuroRateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/EuroRateResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/earnings/{providerId}/payouts": {
       "post": {
         "tags": [
@@ -630,6 +706,27 @@
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/PaymentResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/euro-rate": {
+      "get": {
+        "tags": [
+          "euro-rate-controller"
+        ],
+        "summary": "To show about how many euros a price is. Empty when the last rate is older than two weeks.",
+        "operationId": "current",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/EuroRateResponse"
                 }
               }
             }
@@ -1291,6 +1388,43 @@
           "reason"
         ]
       },
+      "EuroRateRequest": {
+        "type": "object",
+        "properties": {
+          "millimesPerEuro": {
+            "type": "integer",
+            "format": "int32",
+            "description": "3380 is 3.380 dinars for a euro",
+            "maximum": 9999,
+            "minimum": 1000
+          },
+          "confirmed": {
+            "type": "boolean",
+            "description": "True after 409 EURO_RATE_UNUSUAL, when the rate is right nevertheless"
+          }
+        },
+        "required": [
+          "millimesPerEuro"
+        ]
+      },
+      "EuroRateResponse": {
+        "type": "object",
+        "properties": {
+          "millimesPerEuro": {
+            "type": "integer",
+            "format": "int32",
+            "description": "What a euro costs: 3380 is 3.380 dinars. Empty when there is no rate of the last two weeks."
+          },
+          "enteredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "validUntil": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "PayoutRequest": {
         "type": "object",
         "properties": {
@@ -1740,6 +1874,36 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/FailedEvent"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hasNext": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PageResponseEuroRateResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EuroRateResponse"
             }
           },
           "page": {
