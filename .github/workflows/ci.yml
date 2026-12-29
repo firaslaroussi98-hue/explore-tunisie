@@ -79,6 +79,11 @@ jobs:
         if: ${{ matrix.part == 'pages' }}
         run: npm run e2e
         working-directory: frontend
+      # The report is a file to download. A failure that comes only sometimes has to be understood from the log.
+      - name: What a failed test saw
+        if: ${{ failure() && matrix.part == 'pages' }}
+        run: find test-results -name error-context.md -exec tail -n +1 {} + | head -c 60000
+        working-directory: frontend
       # See load/README.md. Slower than a real server, so fewer pages a second than the test normally asks for.
       - name: Many people at once
         if: ${{ matrix.part == 'load' }}
