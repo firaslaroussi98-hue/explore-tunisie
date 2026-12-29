@@ -152,7 +152,7 @@ public class ActivitySearch {
         List<String> conditions = new ArrayList<>(List.of("a.status = 'PUBLISHED'", """
                 NOT EXISTS (SELECT 1 FROM provider_copy p
                              WHERE p.provider_id = a.provider_id AND p.status <> 'ACTIVE')""",
-                "(a.nights = 0 OR EXISTS (SELECT 1 FROM provider_copy p WHERE p.provider_id = a.provider_id AND p.stays_allowed))"));
+                "(a.nights = 0 AND a.duration_minutes < 1440 OR EXISTS (SELECT 1 FROM provider_copy p WHERE p.provider_id = a.provider_id AND p.stays_allowed))"));
         Map<String, Object> values = new HashMap<>();
         add(conditions, values, "a.category_id = :category", "category", filter.categoryId());
         add(conditions, values, "place.region_id = :region", "region", filter.regionId());

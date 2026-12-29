@@ -8,6 +8,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import tn.exploretunisia.booking.BookingIntegrationTest;
 import tn.exploretunisia.booking.BookingSamples;
+import tn.exploretunisia.booking.booking.adapter.in.web.dto.CreateBookingRequest;
 import tn.exploretunisia.booking.booking.application.BookingService;
 
 import java.time.Duration;
@@ -97,6 +98,14 @@ class BookingFiguresIT extends BookingIntegrationTest {
         assertThat(endangered(other)).isNull();
         jdbc.sql("INSERT INTO provider_copy (provider_id, status, version) VALUES (?, 'SUSPENDED', 1)").param(samples.providerOf(other)).update();
         assertThat(endangered(other)).contains("\"suspended\":\"PROVIDER\"");
+        UUID trip = UUID.randomUUID(), guide = UUID.randomUUID();
+        samples.trip(trip, guide, 1, true);
+        UUID nights = samples.session(trip, guide, 5, 20);
+        UUID onTrip = bookings.create(UUID.randomUUID(), new CreateBookingRequest(nights, 1, 0, "Amel Test", "+216 20 000 000", PRICE, "TRIP", null, "ar", null), key()).id();
+        bookings.paymentSucceeded(UUID.randomUUID(), onTrip, "paid");
+        assertThat(endangered(nights)).isNull();
+        samples.trip(trip, guide, 2, false);
+        assertThat(endangered(nights)).contains("\"suspended\":\"LICENCE\"");
         samples.sessionEnded(session, 1);
         assertThat(endangered(session)).as("it is over").isNull();
         for (String role : List.of("TRAVELER", "PROVIDER", "MODERATOR", "FINANCE")) {

@@ -140,6 +140,8 @@ public class AccountClosing {
             user.close(now);
             providers.findByUserProfileKeycloakUserId(id).filter(ProviderProfile::isActive).ifPresent(provider -> {
                 provider.close(now);
+                applications.findFirstByProviderIdAndPurposeOrderByCreatedAtDesc(provider.getId(), ProviderApplication.Purpose.STAYS)
+                        .filter(licence -> licence.getStatus() == ProviderApplication.Status.SUBMITTED).ifPresent(licence -> licence.takeBack(now));
                 providerEvents.publish("provider.closed.v1", provider);
             });
             blocks.close(id, true);

@@ -20,8 +20,15 @@ public record ActivityCopy(UUID activityId, UUID providerId, String status, Stri
         pickup = pickup == null ? List.of() : List.copyOf(pickup);
     }
 
-    public boolean isBookable() {
-        return "PUBLISHED".equals(status) && !providerAway;
+    /** @param length of the date: one that was opened before the nights changed is no longer what the page describes */
+    public boolean isBookable(Duration length) {
+        return "PUBLISHED".equals(status) && !providerAway && fits(length);
+    }
+
+    /** The same rule as in catalog-service: the nights and less than a day more or less. */
+    private boolean fits(Duration length) {
+        Duration rest = length.minusDays(nights);
+        return (nights == 0 ? rest : rest.abs()).compareTo(Duration.ofDays(1)) < 0;
     }
 
     /** A provider may ask for more time than usual, never for less. */

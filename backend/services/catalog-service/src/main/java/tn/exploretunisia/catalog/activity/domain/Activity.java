@@ -326,6 +326,11 @@ public class Activity {
         return durationMinutes;
     }
 
+    /** Also for what lasts a day or longer and was published before trips had nights. */
+    public boolean needsLicence() {
+        return nights > 0 || durationMinutes >= ActivityContent.DAY;
+    }
+
     public int getNights() {
         return nights;
     }

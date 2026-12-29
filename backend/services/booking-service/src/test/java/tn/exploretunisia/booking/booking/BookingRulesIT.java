@@ -285,6 +285,31 @@ class BookingRulesIT extends BookingIntegrationTest {
     }
 
     @Test
+    void aDateWhoseLengthNoLongerFitsTheNightsIsNotSold() {
+        UUID activity = UUID.randomUUID(), provider = UUID.randomUUID();
+        samples.trip(activity, provider, 1, true);
+        UUID session = samples.session(activity, provider, 5, 20);
+        var request = new CreateBookingRequest(session, 1, 0, "Amel Test", "+216 20 000 000", PRICE, "TRIP", null, "ar", null);
+        UUID late = bookings.create(customer, request, key()).id();
+        samples.holdEnded(late);
+        bookings.expireDueHolds();
+        assertThat(sessions.get(provider, session).activityAvailable()).isTrue();
+
+        samples.activity(activity, provider, "PUBLISHED", PRICE, 2, 10, "TRIP");
+        assertThat(sessions.listBookable(activity, null)).as("57 hours, sold as an outing of one day").isEmpty();
+        assertThat(code(() -> sessions.getBookable(activity, session))).isEqualTo("SCHEDULE_NOT_FOUND");
+        assertThat(code(() -> bookings.create(customer, request, key()))).isEqualTo("ACTIVITY_NOT_AVAILABLE");
+        assertThat(sessions.get(provider, session).activityAvailable()).isFalse();
+        bookings.paymentSucceeded(UUID.randomUUID(), late, "paid");
+        assertThat(samples.reserved(session)).as("paid too late for a date that nobody can book").isZero();
+
+        UUID oneDay = samples.session(activity, provider, 5);
+        samples.trip(activity, provider, 3, true);
+        assertThat(sessions.listBookable(activity, null)).extracting(one -> one.id()).as("two hours, sold with two nights").containsExactly(session);
+        assertThat(sessions.get(provider, oneDay).activityAvailable()).isFalse();
+    }
+
+    @Test
     void aTravelerIsFetchedWhereTheProviderOffersItAndOnlyTheProviderReadsTheAddressOncePaid() {
         UUID session = samples.session(5), provider = samples.providerOf(session);
         assertThat(code(() -> bookings.create(customer, fetched(session, "Douz", 30), key()))).as("not offered").isEqualTo("PICKUP_CHANGED");
@@ -309,6 +334,8 @@ class BookingRulesIT extends BookingIntegrationTest {
         assertThat(jdbc.sql("SELECT count(*) FROM record_history WHERE data::text LIKE '%Hotel Amel%'").query(Long.class).single()).isZero();
 
         assertThat(bookings.getForCustomer(made.id(), customer).pickupOpenUntil()).isBefore(made.sessionStartAt());
+        assertThat(bookings.getForCustomer(made.id(), customer).pickupPlaces()).as("also once the activity left the site")
+                .containsExactly(BookingSamples.DOUZ, new PickupPlace("Tozeur", 150));
         jdbc.sql("UPDATE activity_schedule SET booking_closes_at = now() - interval '1 second' WHERE id = ?").param(session).update();
         assertThat(code(() -> bookings.changePickup(made.id(), customer, null))).isEqualTo("PICKUP_CLOSED");
         assertThat(bookings.getForCustomer(made.id(), customer).pickupOpenUntil()).isNull();

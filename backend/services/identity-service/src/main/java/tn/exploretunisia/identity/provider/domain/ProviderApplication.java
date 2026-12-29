@@ -127,6 +127,14 @@ public class ProviderApplication {
         updatedAt = now;
     }
 
+    /** The provider closed the account: nobody needs to check it. After a restore it can be sent again. */
+    public void takeBack(Instant now) {
+        requireWaiting();
+        status = Status.DRAFT;
+        submittedAt = null;
+        updatedAt = now;
+    }
+
     public void requireEditable() {
         if (status != Status.DRAFT && status != Status.CHANGES_REQUESTED) {
             throw new ProviderDomainException("APPLICATION_NOT_EDITABLE",

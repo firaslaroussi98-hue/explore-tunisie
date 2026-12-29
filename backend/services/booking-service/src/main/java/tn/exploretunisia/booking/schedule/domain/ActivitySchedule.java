@@ -10,6 +10,7 @@ import jakarta.persistence.Version;
 
 import tn.exploretunisia.booking.activity.domain.ActivityCopy;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
@@ -179,6 +180,10 @@ public class ActivitySchedule {
 
     public Instant getStartAt() {
         return startAt;
+    }
+
+    public Duration length() {
+        return Duration.between(startAt, endAt);
     }
 
     public Instant getEndAt() {

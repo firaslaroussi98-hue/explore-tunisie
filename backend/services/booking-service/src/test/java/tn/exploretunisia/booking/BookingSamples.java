@@ -58,7 +58,11 @@ public class BookingSamples {
     }
 
     public UUID session(UUID activity, UUID provider, int places) {
-        return sessions.create(provider, activity, new CreateScheduleRequest(inDays(3), places, null, 0)).getFirst().id();
+        return session(activity, provider, places, 3);
+    }
+
+    public UUID session(UUID activity, UUID provider, int places, int inDays) {
+        return sessions.create(provider, activity, new CreateScheduleRequest(inDays(inDays), places, null, 0)).getFirst().id();
     }
 
     /** A new published activity with one session in three days. */

@@ -1,6 +1,7 @@
 package tn.exploretunisia.booking.booking.adapter.in.web.dto;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import tn.exploretunisia.booking.activity.domain.PickupPlace;
 import tn.exploretunisia.booking.booking.domain.Booking;
 import io.swagger.v3.oas.annotations.media.Schema;
 import tn.exploretunisia.booking.booking.domain.BookingCancellation;
@@ -32,6 +33,7 @@ public record BookingResponse(
         String totalCurrency,
         @Schema(description = "Empty when the traveler comes to the meeting point") PickupResponse pickup,
         @Schema(description = "Until when the pickup can be chosen or changed. Empty in a list and once it is over.") Instant pickupOpenUntil,
+        @Schema(description = "What the provider offers now, to choose from while it is open. Empty with pickupOpenUntil.") List<PickupPlace> pickupPlaces,
         String cancellationPolicy,
         @Schema(description = "The rule of this booking, the earliest step first") List<CancellationStep> cancellationSteps,
         Instant holdExpiresAt,
@@ -45,20 +47,21 @@ public record BookingResponse(
 
     /** For a list: without what depends on the moment. */
     public static BookingResponse of(Booking b) {
-        return of(b, null, null, null, null);
+        return of(b, null, null, null, null, null);
     }
 
-    public static BookingResponse of(Booking b, BookingCancellation cancelled, Instant pickupOpenUntil, Instant now) {
+    public static BookingResponse of(Booking b, BookingCancellation cancelled, Instant pickupOpenUntil, List<PickupPlace> pickupPlaces, Instant now) {
         boolean canCancel = b.getStatus() == BookingStatus.CONFIRMED && b.getSessionStartAt().isAfter(now);
-        return of(b, cancelled, pickupOpenUntil, canCancel ? b.refundAt(now) : null, canCancel ? b.refundFalls(now) : null);
+        return of(b, cancelled, pickupOpenUntil, pickupPlaces, canCancel ? b.refundAt(now) : null, canCancel ? b.refundFalls(now) : null);
     }
 
-    private static BookingResponse of(Booking b, BookingCancellation cancelled, Instant pickupOpenUntil, Long refundIfCancelled, Instant refundFallsAt) {
+    private static BookingResponse of(Booking b, BookingCancellation cancelled, Instant pickupOpenUntil, List<PickupPlace> pickupPlaces,
+                                      Long refundIfCancelled, Instant refundFallsAt) {
         return new BookingResponse(b.getId(), b.getActivityId(), b.getProviderId(), b.getActivityTitle(), b.getStatus(),
                 b.getSessionStartAt(), b.getSessionEndAt(), b.getTravelers().adults(), b.getTravelers().children(),
                 b.getParticipantsCount(), b.getTravelers().contactName(), b.getTravelers().contactPhone(),
                 b.getUnitPriceAmount(), b.getUnitPriceCurrency(), b.getTotalAmount(), b.getTotalCurrency(),
-                PickupResponse.of(b), pickupOpenUntil, b.getCancellationPolicy(), CancellationStep.of(b.getCancellationTerms()),
+                PickupResponse.of(b), pickupOpenUntil, pickupPlaces, b.getCancellationPolicy(), CancellationStep.of(b.getCancellationTerms()),
                 b.getHoldExpiresAt(), b.getCreatedAt(), refundIfCancelled, refundFallsAt,
                 cancelled == null ? null : cancelled.getCancelledBy(), cancelled == null ? null : cancelled.getRefundAmount(),
                 cancelled == null || cancelled.getCancelledBy() != CancelledBy.PROVIDER ? null : cancelled.getReason());

@@ -58,7 +58,7 @@ class ActivityWork {
     }
 
     boolean mayHaveItsNights(Activity activity) {
-        return activity.getNights() == 0 || staysAllowed(activity);
+        return !activity.needsLicence() || staysAllowed(activity);
     }
 
     private boolean staysAllowed(Activity activity) {

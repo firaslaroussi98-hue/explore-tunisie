@@ -143,7 +143,7 @@ public class BookingService {
         ActivitySchedule session = schedules.findById(request.scheduleId())
                 .orElseThrow(() -> new ResourceNotFoundException("Schedule", request.scheduleId()));
         providers.share(session.getProviderId());
-        ActivityCopy activity = activities.find(session.getActivityId()).filter(ActivityCopy::isBookable)
+        ActivityCopy activity = activities.find(session.getActivityId()).filter(one -> one.isBookable(session.length()))
                 .orElseThrow(() -> new ActivityNotAvailableException(session.getActivityId()));
         Booking hold = Booking.createHold(customerId, session, activity,
                 policies.of(activity.cancellationPolicy()), request.travelers(), request.language(), now, now.plus(holdDuration),
@@ -423,7 +423,8 @@ public class BookingService {
 
     /** A late payment: only if the same places could still be booked by anybody. */
     private boolean takePlacesAgain(Booking booking, Instant now) {
-        Optional<ActivityCopy> activity = activities.find(booking.getActivityId()).filter(ActivityCopy::isBookable);
+        Optional<ActivityCopy> activity = activities.find(booking.getActivityId())
+                .filter(one -> one.isBookable(Duration.between(booking.getSessionStartAt(), booking.getSessionEndAt())));
         if (activity.isEmpty() || schedules.reserveCapacity(booking.getScheduleId(), booking.getParticipantsCount(),
                 activity.get().maxParticipants(), now) == 0) {
             return false;
@@ -451,7 +452,10 @@ public class BookingService {
 
     private BookingResponse view(Booking booking) {
         Instant now = Instant.now(clock);
-        return BookingResponse.of(booking, cancellations.findByBookingId(booking.getId()).orElse(null), pickupOpenUntil(booking, now), now);
+        Instant pickupOpenUntil = pickupOpenUntil(booking, now);
+        // The public page is gone while the activity or its provider is suspended, but somebody who booked can still choose.
+        List<PickupPlace> places = pickupOpenUntil == null ? null : activities.find(booking.getActivityId()).map(ActivityCopy::pickup).orElse(List.of());
+        return BookingResponse.of(booking, cancellations.findByBookingId(booking.getId()).orElse(null), pickupOpenUntil, places, now);
     }
 
     /** Null once nothing about the pickup can change any more. */

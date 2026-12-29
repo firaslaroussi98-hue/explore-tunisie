@@ -139,6 +139,18 @@ class ProviderEventsIT {
         assertThat(visible()).as("the outings of one day stay").isTrue();
     }
 
+    @Test
+    void anActivityOfADayOrMoreFromBeforeTripsNeedsTheLicenceToo() throws Exception {
+        consumer.onProviderChanged(licensed(1, false));
+        assertThat(visible()).isTrue();
+        jdbc.sql("UPDATE activity SET duration_minutes = 1440 WHERE id = ?").param(activity).update();
+        assertThat(visible()).isFalse();
+        assertThat(inSearch("false")).isEmpty();
+        assertThatThrownBy(() -> activities.getPublic(activity)).isInstanceOf(ResourceNotFoundException.class);
+        consumer.onProviderChanged(licensed(2, true));
+        assertThat(visible()).isTrue();
+    }
+
     private List<UUID> inSearch(String withNights) throws Exception {
         String body = http.perform(get("/api/v1/activities").param("providerId", provider.toString()).param("withNights", withNights))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
