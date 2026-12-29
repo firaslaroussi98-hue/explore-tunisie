@@ -28,6 +28,7 @@ import tn.exploretunisia.commons.error.ResourceNotFoundException;
 import tn.exploretunisia.testsupport.TestInfrastructure;
 
 import java.time.Duration;
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -105,6 +106,48 @@ class ProviderEventsIT {
         consumer.onProviderChanged(event(UUID.randomUUID(), 4, "CLOSED", "Djerba Kayak"));
         assertThat(visible()).isFalse();
         assertThatThrownBy(() -> activities.getPublic(activity)).isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    void aTripWithNightsNeedsACheckedLicenceAndDisappearsWithoutIt() throws Exception {
+        consumer.onProviderChanged(event(UUID.randomUUID(), 1, "ACTIVE", "Douz Trips"));
+        var draft = editor.create(ActivitySamples.emptyDraft());
+        UUID trip = draft.id();
+        var ready = editor.save(trip, draft.version(), ActivitySamples.trip("Trois jours au Sahara", ActivitySamples.photo(jdbc, trip)));
+        assertThatThrownBy(() -> editor.submit(trip, ready.version())).hasMessageContaining("licence");
+
+        consumer.onProviderChanged(licensed(2, true));
+        var sent = editor.submit(trip, ready.version());
+        consumer.onProviderChanged(licensed(3, false));
+        ActivitySamples.signIn(UUID.randomUUID(), null);
+        assertThatThrownBy(() -> moderation.approve(trip, sent.version())).as("withdrawn meanwhile").hasMessageContaining("licence");
+        consumer.onProviderChanged(licensed(4, true));
+        moderation.approve(trip, sent.version());
+
+        assertThat(activities.getPublic(trip).trip().nights()).isEqualTo(2);
+        assertThat(inSearch("true")).containsExactly(trip);
+        assertThat(inSearch("false")).containsExactly(activity);
+        assertThat(jdbc.sql("""
+                SELECT (payload::json->'payload'->>'nights') || ' ' || (payload::json->'payload'->>'bookingNoticeHours') || ' '
+                       || (payload::json->'payload'->'pickup'->0->>'place') || ' ' || (payload::json->'payload'->'pickup'->0->>'minutesBefore')
+                  FROM outbox_event WHERE aggregate_id = ? AND event_type = 'activity.published.v1'""")
+                .param(trip.toString()).query(String.class).single()).isEqualTo("2 240 Douz 30");
+
+        consumer.onProviderChanged(licensed(5, false));
+        assertThatThrownBy(() -> activities.getPublic(trip)).isInstanceOf(ResourceNotFoundException.class);
+        assertThat(inSearch("true")).isEmpty();
+        assertThat(visible()).as("the outings of one day stay").isTrue();
+    }
+
+    private List<UUID> inSearch(String withNights) throws Exception {
+        String body = http.perform(get("/api/v1/activities").param("providerId", provider.toString()).param("withNights", withNights))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        List<String> ids = com.jayway.jsonpath.JsonPath.read(body, "$.items[*].id");
+        return ids.stream().map(UUID::fromString).toList();
+    }
+
+    private String licensed(long version, boolean allowed) {
+        return event(UUID.randomUUID(), version, "ACTIVE", "Douz Trips").replace("\"status\":", "\"staysAllowed\":" + allowed + ",\"status\":");
     }
 
     @Test

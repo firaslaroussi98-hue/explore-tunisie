@@ -53,13 +53,15 @@ public class ActivityService {
         Activity a = activities.findById(activityId)
                 .filter(found -> found.getStatus().isPubliclyVisible())
                 .filter(found -> providers.findById(found.getProviderId()).filter(ProviderCopy::isAway).isEmpty())
+                .filter(work::mayHaveItsNights)
                 .orElseThrow(() -> new ResourceNotFoundException("Activity", activityId));
         ActivityContent live = revisions.findById(a.getLiveRevisionId()).orElseThrow().getContent();
         return new ActivityDetailResponse(a.getId(), a.getProviderId(), work.providerName(a), a.getSlug(), a.getTitle(),
                 a.getStatus(), live.originalLanguage(), live.texts(), a.getCategoryId(), a.getDestinationId(),
                 a.getDurationMinutes(), a.getMinParticipants(), a.getMaxParticipants(), a.getPriceAmount(),
                 a.getPriceCurrency(), a.getLatitude(), a.getLongitude(), live.cancellationPolicy(), live.languages(),
-                live.tags(), a.getPublishedAt(), work.photosOf(live), ratings.of(List.of(activityId)).get(activityId));
+                live.tags(), a.getPublishedAt(), work.photosOf(live), ratings.of(List.of(activityId)).get(activityId),
+                live.trip(), live.bookingNoticeHours(), live.pickup());
     }
 
     @Transactional(readOnly = true)
@@ -93,6 +95,6 @@ public class ActivityService {
         return new ActivitySummaryResponse(a.getId(), a.getProviderId(), a.getSlug(), live.originalLanguage(), texts,
                 a.getCategoryId(), a.getDestinationId(), a.getDurationMinutes(), a.getMinParticipants(),
                 a.getMaxParticipants(), a.getPriceAmount(), a.getPriceCurrency(), a.getLatitude(), a.getLongitude(),
-                live.languages(), live.tags(), cover, rating, distance);
+                live.languages(), live.tags(), cover, rating, distance, a.getNights());
     }
 }

@@ -28,7 +28,8 @@ public record ActivitySearchRequest(
         LanguageCode language,
         @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) @Parameter(description = "A day in Tunisia with a free session") LocalDate date,
         @Size(max = 100) String q,
-        @Positive @Max(1000) @Parameter(description = "Kilometres around the position in the header; 50 when it is missing") Integer withinKm
+        @Positive @Max(1000) @Parameter(description = "Kilometres around the position in the header; 50 when it is missing") Integer withinKm,
+        @Parameter(description = "true: only trips with nights; false: only what ends on its day") Boolean withNights
 ) {
     private static final int USUAL_DISTANCE = 50;
 
@@ -42,6 +43,6 @@ public record ActivitySearchRequest(
         Near near = position == null ? null : new Near(position.latitude().doubleValue(), position.longitude().doubleValue(),
                 withinKm == null ? USUAL_DISTANCE : withinKm);
         return new ActivitySearchFilter(categoryId, regionId, destinationId, providerId, minPrice, maxPrice, minDuration, maxDuration,
-                people, language, date, q, near);
+                people, language, date, q, near, withNights);
     }
 }

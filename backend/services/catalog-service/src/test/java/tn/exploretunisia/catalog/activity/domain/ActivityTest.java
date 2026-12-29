@@ -6,6 +6,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -13,6 +14,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static tn.exploretunisia.catalog.activity.ActivitySamples.content;
 import static tn.exploretunisia.catalog.activity.ActivitySamples.emptyDraft;
 import static tn.exploretunisia.catalog.activity.ActivitySamples.text;
+import static tn.exploretunisia.catalog.activity.ActivitySamples.trip;
+import static tn.exploretunisia.catalog.activity.ActivitySamples.tripText;
 
 class ActivityTest {
 
@@ -90,7 +93,7 @@ class ActivityTest {
     @Test
     void onlyNewContentIsCheckedAndOldContentStaysReadable() {
         ActivityContent half = new ActivityContent(UUID.randomUUID(), UUID.randomUUID(), null, 5, 2, null,
-                BigDecimal.TEN, null, null, null, null, TextLanguage.FR, null, null);
+                BigDecimal.TEN, null, null, null, null, TextLanguage.FR, null, null, null, null, null);
         assertThatThrownBy(() -> ActivityRevision.start(activity.getId(), half, NOW))
                 .isInstanceOf(ActivityDomainException.class);
         ActivityRevision draft = ActivityRevision.start(activity.getId(), emptyDraft(), NOW);
@@ -99,16 +102,60 @@ class ActivityTest {
 
     @Test
     void aTranslationIsWholeOrAbsent() {
-        ActivityText original = new ActivityText("Titre", "Résumé", "Description", "Le port", "Repas", null, null);
+        ActivityText original = new ActivityText("Titre", "Résumé", "Description", "Le port", "Repas", null, null, null, null);
         ActivityText partial = text("Title");
         assertThatThrownBy(() -> ActivityRevision.start(activity.getId(),
                 content(Map.of(TextLanguage.FR, original, TextLanguage.EN, partial), 1000, PHOTO), NOW).submit(NOW))
                 .isInstanceOfSatisfying(ActivityDomainException.class,
                         ex -> assertThat(ex.errorCode()).isEqualTo("TRANSLATION_INCOMPLETE"));
-        var blank = new ActivityText(" ", "", null, null, null, null, null);
+        var blank = new ActivityText(" ", "", null, null, null, null, null, null, List.of(" "));
         ActivityContent content = content(Map.of(TextLanguage.FR, original, TextLanguage.AR, blank), 1000, PHOTO);
         assertThat(content.texts()).containsOnlyKeys(TextLanguage.FR);
         ActivityRevision.start(activity.getId(), content, NOW).submit(NOW);
+    }
+
+    @Test
+    void aTripSaysWherePeopleSleepAndWhatHappensOnEachDay() {
+        ActivityRevision.start(activity.getId(), trip("Sahara", PHOTO), NOW).submit(NOW);
+        assertThat(trip("Sahara", PHOTO).trip().meals()).as("one entry for each day").hasSize(3).last().isEqualTo(Set.of());
+
+        refused("TRIP_INCOMPLETE", trip(Map.of(TextLanguage.FR, text("Sahara")), 57 * 60, PHOTO));
+        ActivityText twoDays = new ActivityText("Sahara", "S", "D", "Douz", null, null, null, "A tent", List.of("Go", "", "Back"));
+        refused("TRIP_INCOMPLETE", trip(Map.of(TextLanguage.FR, twoDays), 57 * 60, PHOTO));
+        refused("TRANSLATION_INCOMPLETE", trip(Map.of(TextLanguage.FR, tripText("Sahara"), TextLanguage.EN, twoDays), 57 * 60, PHOTO));
+    }
+
+    @Test
+    void theNightsFitTheDuration() {
+        for (int hours : List.of(25, 36, 48, 71)) {
+            ActivityRevision.start(activity.getId(), trip(Map.of(TextLanguage.FR, tripText("Sahara")), hours * 60, PHOTO), NOW).submit(NOW);
+        }
+        refused("NIGHTS_DO_NOT_FIT", trip(Map.of(TextLanguage.FR, tripText("Sahara")), 24 * 60, PHOTO));
+        refused("NIGHTS_DO_NOT_FIT", trip(Map.of(TextLanguage.FR, tripText("Sahara")), 72 * 60, PHOTO));
+        refused("NIGHTS_MISSING", dayLasting(24 * 60, CancellationPolicy.FLEXIBLE));
+        refused("POLICY_ONLY_FOR_TRIPS", dayLasting(120, CancellationPolicy.TRIP));
+    }
+
+    @Test
+    void aPickupPlaceIsNamedOnce() {
+        ActivityContent sample = content("Kayak", PHOTO);
+        ActivityContent twice = new ActivityContent(sample.categoryId(), sample.destinationId(), 120, 1, 8, 1000L, null, null,
+                CancellationPolicy.FLEXIBLE, sample.languages(), null, TextLanguage.FR, sample.texts(), sample.photos(), null, null,
+                List.of(new PickupPlace("Nabeul", 30), new PickupPlace(" nabeul ", 60)));
+        assertThatThrownBy(() -> ActivityRevision.start(activity.getId(), twice, NOW)).isInstanceOfSatisfying(ActivityDomainException.class,
+                ex -> assertThat(ex.errorCode()).isEqualTo("PICKUP_REPEATED"));
+    }
+
+    private static ActivityContent dayLasting(int minutes, CancellationPolicy policy) {
+        ActivityContent sample = content("Kayak", PHOTO);
+        return new ActivityContent(sample.categoryId(), sample.destinationId(), minutes, 1, 8, 1000L, null, null, policy,
+                sample.languages(), null, TextLanguage.FR, sample.texts(), sample.photos(), null, null, null);
+    }
+
+    private void refused(String code, ActivityContent content) {
+        ActivityRevision draft = ActivityRevision.start(activity.getId(), content, NOW);
+        assertThatThrownBy(() -> draft.submit(NOW)).isInstanceOfSatisfying(ActivityDomainException.class,
+                ex -> assertThat(ex.errorCode()).isEqualTo(code));
     }
 
     @Test

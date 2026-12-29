@@ -80,6 +80,7 @@ public class ActivityModeration {
         ActivityEditor.requireVersion(activity, version);
         ActivityStatus before = activity.getStatus();
         ActivityRevision open = requireWaiting(id);
+        work.requireMayOffer(activity, open.getContent());
         open.approve(now);
         activity.publish(open, placesOf(open.getContent()), now);
         decided(activity, ActivityAction.APPROVED, before, null, now, open.getId().toString());

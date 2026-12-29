@@ -5,7 +5,9 @@ import tn.exploretunisia.catalog.activity.domain.ActivityStatus;
 import tn.exploretunisia.catalog.activity.domain.ActivityText;
 import tn.exploretunisia.catalog.activity.domain.CancellationPolicy;
 import tn.exploretunisia.catalog.activity.domain.LanguageCode;
+import tn.exploretunisia.catalog.activity.domain.PickupPlace;
 import tn.exploretunisia.catalog.activity.domain.TextLanguage;
+import tn.exploretunisia.catalog.activity.domain.Trip;
 import tn.exploretunisia.catalog.rating.domain.Rating;
 
 import java.math.BigDecimal;
@@ -20,6 +22,7 @@ import java.util.UUID;
  *
  * @param title in the original language; booking-service keeps it with a session
  * @param texts only the languages the provider wrote; the page falls back to the original
+ * @param trip only when it has nights
  * @param rating of published reviews; empty without any
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -46,6 +49,9 @@ public record ActivityDetailResponse(
         Set<String> tags,
         Instant publishedAt,
         List<PhotoResponse> photos,
-        Rating rating
+        Rating rating,
+        Trip trip,
+        Integer bookingNoticeHours,
+        List<PickupPlace> pickup
 ) {
 }

@@ -281,7 +281,7 @@ class ManagedPlacesIT {
         ActivityContent sample = ActivitySamples.emptyDraft();
         assertThatThrownBy(() -> editor.save(draft.id(), draft.version(), new ActivityContent(category, sample.destinationId(),
                 null, null, null, null, null, null, null, sample.languages(), sample.tags(), sample.originalLanguage(), sample.texts(),
-                sample.photos()))).hasMessageContaining("category");
+                sample.photos(), null, null, null))).hasMessageContaining("category");
         SecurityContextHolder.clearContext();
     }
 
@@ -291,7 +291,7 @@ class ManagedPlacesIT {
         ActivityContent sample = ActivitySamples.content("Outing", ActivitySamples.photo(jdbc, draft.id()));
         var ready = editor.save(draft.id(), draft.version(), new ActivityContent(category, destination, sample.durationMinutes(),
                 sample.minParticipants(), sample.maxParticipants(), sample.priceAmount(), null, null, sample.cancellationPolicy(),
-                sample.languages(), sample.tags(), sample.originalLanguage(), sample.texts(), sample.photos()));
+                sample.languages(), sample.tags(), sample.originalLanguage(), sample.texts(), sample.photos(), null, null, null));
         var sent = editor.submit(draft.id(), ready.version());
         ActivitySamples.signIn(UUID.randomUUID(), null);
         moderation.approve(draft.id(), sent.version());

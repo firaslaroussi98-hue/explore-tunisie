@@ -37,7 +37,8 @@ public record ActivitySummaryResponse(
         Set<String> tags,
         PhotoResponse photo,
         Rating rating,
-        Integer distanceKm
+        Integer distanceKm,
+        int nights
 ) {
 
     public record Text(String title, String summary) {

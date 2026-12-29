@@ -21,7 +21,8 @@ public interface RegionRepository extends JpaRepository<Region, UUID> {
     @Query(value = """
             SELECT DISTINCT d.region_id FROM destination d JOIN activity a ON a.destination_id = d.id
              WHERE d.region_id IS NOT NULL AND a.status = 'PUBLISHED'
-               AND NOT EXISTS (SELECT 1 FROM provider_copy p WHERE p.provider_id = a.provider_id AND p.status <> 'ACTIVE')""",
+               AND NOT EXISTS (SELECT 1 FROM provider_copy p WHERE p.provider_id = a.provider_id AND p.status <> 'ACTIVE')
+               AND (a.nights = 0 OR EXISTS (SELECT 1 FROM provider_copy p WHERE p.provider_id = a.provider_id AND p.stays_allowed))""",
             nativeQuery = true)
     Set<UUID> findWithActivities();
 

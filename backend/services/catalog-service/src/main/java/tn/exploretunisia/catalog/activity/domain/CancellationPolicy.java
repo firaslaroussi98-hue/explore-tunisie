@@ -7,5 +7,7 @@ public enum CancellationPolicy {
     /** All until 72 hours before, then half until 24 hours. */
     MODERATE,
     /** Half until 7 days before. */
-    STRICT
+    STRICT,
+    /** Only for trips with nights, where beds are reserved: all until 30 days before, then half until 14 days. */
+    TRIP
 }
