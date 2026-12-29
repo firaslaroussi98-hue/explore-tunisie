@@ -45,3 +45,6 @@ One search at a time was fast, but `load/search.js` with 30 a second among 5000 
 - A value that is computed from the words or the position stands in a `SELECT` of its own. Otherwise PostgreSQL computes it again for every activity, once it reuses a plan.
 - Words that are only spelled alike are looked for in separate searches, not in conditions joined by `OR`, which cannot use the index.
 - The number of results comes with the page, in one query.
+
+Now 30 searches a second, a tenth of them all the points of the map, are all answered: 95 of 100 within 0.4 seconds, the slowest in 0.9 (2026-12-29, one laptop
+running everything). Opening the map costs the most: 15 a second were fine, but some 30 at the same moment make everybody wait a few seconds.

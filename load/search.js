@@ -1,5 +1,6 @@
 // Searches among thousands of activities, after many-activities.sql: words, regions, a position, and all points of the map. See README.md.
 import http from 'k6/http';
+import exec from 'k6/execution';
 import { check } from 'k6';
 import { site, visitor } from './common.js';
 
@@ -24,11 +25,13 @@ export function setup() {
 }
 
 export default function (regions) {
-  const number = __VU * 100000 + __ITER;
+  // One count for all visitors. With a count each, they would all open the map in the same second.
+  const number = exec.scenario.iterationInTest;
+  const turn = Math.floor(number / 3);
   const position = `${(33 + (number % 400) / 100).toFixed(2)},${(8 + (number % 250) / 100).toFixed(2)}`;
   const kinds = [
-    ['words', `?q=${encodeURIComponent(words[number % words.length])}&maxPrice=${100000 + number % 1000}`],
-    ['region', `?regionId=${regions[number % regions.length]}&page=${number % 5}`],
+    ['words', `?q=${encodeURIComponent(words[turn % words.length])}&maxPrice=${100000 + number % 1000}`],
+    ['region', `?regionId=${regions[turn % regions.length]}&page=${number % 5}`],
     ['near', `?withinKm=${10 + number % 190}`, { 'X-Visitor-Position': position }],
     ['points', `/positions?maxPrice=${200000 + number % 1000}`],
   ];
