@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api, ApiError } from '@shared/api/client';
+import { api } from '@shared/api/client';
 import type { Partner, SavePartner } from '@shared/api/types';
 import { Failure } from '@shared/components/Failure';
 import { Notice } from '@shared/components/Notice';
@@ -11,24 +11,13 @@ import { useSession } from '@shared/useSession';
 import { ApplicationReason } from '../components/ApplicationReason';
 import { Field } from '../components/BusinessFields';
 import { Loaded } from '../components/Loaded';
+import { loadPartner, partnerPath as path } from '../lib/partner';
 import { downloadQr, qrPath } from '../lib/qr';
-
-const path = '/me/partner-application';
-
-/** Null when this person never asked. */
-async function load(): Promise<Partner | null> {
-  try {
-    return await api<Partner>(path);
-  } catch (error) {
-    if (error instanceof ApiError && error.status === 404) return null;
-    throw error;
-  }
-}
 
 /** The whole life of a hotel that sends travelers: it asks, waits, gets its link, and may be refused or suspended. */
 export function PartnerPage() {
   const { t } = useTranslation();
-  const query = useQuery({ queryKey: [path], queryFn: load });
+  const query = useQuery({ queryKey: [path], queryFn: loadPartner });
   return (
     <div className="max-w-2xl">
       <h1 className="mb-4 text-4xl">{t('partner.title')}</h1>

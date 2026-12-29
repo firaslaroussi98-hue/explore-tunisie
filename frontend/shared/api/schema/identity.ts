@@ -977,6 +977,13 @@ export interface components {
             closed?: boolean;
             changing?: boolean;
             provider?: components["schemas"]["Provider"];
+            partner?: components["schemas"]["Hotel"];
+        };
+        Hotel: {
+            /** Format: uuid */
+            id?: string;
+            name?: string;
+            status?: string;
         };
         Provider: {
             /** Format: uuid */

@@ -675,6 +675,13 @@ it('lets a hotel ask, and a newcomer finds the way', async () => {
   expect(JSON.parse(String(bodies[0]))).toEqual({ name: 'Dar Jasmin', registrationNumber: 'x', contactEmail: 'dar@example.test', phone: 'x', address: 'x' });
 });
 
+it('does not invite hotels while partners are not open', async () => {
+  open('/en', [], { [mine]: new Response(JSON.stringify({ code: 'PARTNERS_NOT_OPEN' }), { status: 409 }) });
+  expect(await screen.findByLabelText(en.business.registrationNumber)).toBeVisible();
+  await waitFor(() => expect(requests).toContain(mine));
+  expect(screen.queryByRole('link', { name: en.partner.invite })).toBeNull();
+});
+
 it('says that partners are not open instead of showing a form', async () => {
   open('/en/partner', [], { [mine]: new Response(JSON.stringify({ code: 'PARTNERS_NOT_OPEN' }), { status: 409 }) });
   expect(await screen.findByText(en.problem.PARTNERS_NOT_OPEN)).toBeVisible();
@@ -737,6 +744,15 @@ it('pays a hotel from its own book', async () => {
   fireEvent.click(screen.getByRole('button', { name: en.payouts.record }));
   await waitFor(() => expect(bodies).toEqual(['{"amount":5000,"note":"Transfer 3"}']));
   expect(requests).toContain('POST /admin/partner-earnings/h1/payouts');
+});
+
+it('shows an administrator that an account belongs to a hotel', async () => {
+  open('/en/admin/users?id=u7', ['ADMIN'], { 'GET /admin/users/u7': {
+    id: 'u7', email: 'dar@example.test', emailVerified: true, roles: ['PARTNER', 'TRAVELER'], staff: false, blocked: false, closed: false, changing: false,
+    partner: { id: 'h1', name: 'Dar Jasmin', status: 'ACTIVE' },
+  } });
+  expect(await screen.findByRole('link', { name: 'Dar Jasmin' })).toHaveAttribute('href', '/en/staff/partners/h1');
+  expect(screen.getByText(`${en.users.role.PARTNER}, ${en.users.role.TRAVELER}`)).toBeVisible();
 });
 
 it.each(['/en/partner/earnings', '/en/staff/partners', '/en/finance/partners'])('keeps %s closed to a provider', async (path) => {

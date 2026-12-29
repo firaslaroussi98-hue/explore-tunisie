@@ -138,8 +138,8 @@ export type ManagedRegion = With<Catalog['schemas']['AdminRegionResponse'], 'id'
   | 'summaryFr' | 'summaryAr' | 'summaryEn' | 'sortOrder' | 'validFrom' | 'shown' | 'version'>;
 export type ManagedDestination = With<Catalog['schemas']['AdminDestinationResponse'], 'id' | 'slug' | 'nameFr' | 'nameAr' | 'nameEn'
   | 'summaryFr' | 'summaryAr' | 'summaryEn' | 'sortOrder' | 'validFrom' | 'publishedActivities' | 'version'>;
-export type Account = Omit<With<Identity['schemas']['AccountResponse'], 'id' | 'emailVerified' | 'roles' | 'staff' | 'blocked' | 'closed' | 'changing'>, 'provider'>
-  & { provider?: Required<Identity['schemas']['Provider']> };
+export type Account = Omit<With<Identity['schemas']['AccountResponse'], 'id' | 'emailVerified' | 'roles' | 'staff' | 'blocked' | 'closed' | 'changing'>, 'provider' | 'partner'>
+  & { provider?: Required<Identity['schemas']['Provider']>; partner?: Required<Identity['schemas']['Hotel']> };
 
 /** Super administrators only: what has ended, and every earlier version of a record. */
 export type ArchivedAccount = With<Identity['schemas']['ArchivedAccountResponse'], 'id' | 'validTo' | 'restorableUntil'>;

@@ -218,7 +218,7 @@ The same paths exist for what other services keep, see there. A reason is requir
 | POST | `/api/v1/admin/providers/{id}/reactivate` | MODERATOR, ADMIN | End a suspension. |
 | POST | `/api/v1/admin/providers/{id}/stays/withdraw` | MODERATOR, ADMIN | Take the permission for trips with nights back, body `{ "reason": "..." }`. |
 | POST | `/api/v1/admin/users/find` | ADMIN | `{ email }`, the whole address. Answers `{ id }`. |
-| GET | `/api/v1/admin/users/{id}` | ADMIN | Address, roles, whether it is blocked or closed, and its provider. |
+| GET | `/api/v1/admin/users/{id}` | ADMIN | Address, roles, whether it is blocked or closed, and its provider or partner hotel. |
 | POST | `/api/v1/admin/users/{id}/block`, `/unblock` | ADMIN | `{ reason }`. `changing` is true until Keycloak follows. |
 
 Codes: `STAFF_ACCOUNT` (also for oneself), `ACCOUNT_STATE_CONFLICT`, `ACCOUNT_CLOSED`, `LOGIN_SERVER_UNAVAILABLE` (503).

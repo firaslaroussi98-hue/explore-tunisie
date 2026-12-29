@@ -96,6 +96,24 @@ class AccountsIT {
     }
 
     @Test
+    void theHotelOfAnAccountIsShown() throws Exception {
+        String email = UUID.randomUUID() + "@example.test";
+        UUID id = register(email);
+        UUID partner = UUID.randomUUID();
+        http.perform(post("/api/v1/users/register").contentType(MediaType.APPLICATION_JSON).content("{}")
+                .with(jwt().jwt(token -> token.subject(id.toString()).claim("email", email).claim("email_verified", true).claim("given_name", "Amel").claim("family_name", "Test"))
+                        .authorities(new SimpleGrantedAuthority("ROLE_TRAVELER")))).andExpect(status().isCreated());
+        assertThat(jdbc.sql("""
+                INSERT INTO partner_profile (id, user_profile_id, name, contact_email, phone, address, registration_number, status, code,
+                                             submitted_at, created_at, updated_at, version)
+                SELECT ?, id, 'Dar Amel', 'dar@example.test', '71', 'Rue 1', 'B1', 'ACTIVE', 'hhhh2222', now(), now(), now(), 0
+                  FROM user_profile WHERE keycloak_user_id = ?""").params(partner, id).update()).isEqualTo(1);
+        http.perform(get(USERS + "/" + id).with(admin)).andExpect(jsonPath("$.partner.id").value(partner.toString()))
+                .andExpect(jsonPath("$.partner.name").value("Dar Amel")).andExpect(jsonPath("$.partner.status").value("ACTIVE"));
+        send("/" + id + "/block", "{\"reason\": \"Fraud\"}", admin).andExpect(jsonPath("$.partner.status").value("ACTIVE"));
+    }
+
+    @Test
     void aBlockedAccountCannotSignInUntilItIsUnblocked() throws Exception {
         UUID id = register(UUID.randomUUID() + "@example.test");
         send("/" + id + "/block", "{\"reason\": \" \"}", admin).andExpect(status().isBadRequest());

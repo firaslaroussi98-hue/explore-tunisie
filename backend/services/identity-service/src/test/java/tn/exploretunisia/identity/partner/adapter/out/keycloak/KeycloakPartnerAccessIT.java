@@ -7,6 +7,7 @@ import org.springframework.http.MediaType;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.web.client.RestClient;
 import tn.exploretunisia.identity.provider.adapter.out.keycloak.KeycloakProperties;
+import tn.exploretunisia.identity.shared.keycloak.KeycloakRole;
 import tn.exploretunisia.testsupport.TestInfrastructure;
 
 import java.util.List;
@@ -14,6 +15,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /** Against a real Keycloak with our realm: the restricted account can do its work, and not more. */
 @Tag("integration")
@@ -70,6 +72,14 @@ class KeycloakPartnerAccessIT {
         assertThat(found.get("enabled")).isEqualTo(false);
         assertThat(found.get("requiredActions")).isEqualTo(List.of("CONFIGURE_TOTP"));
         assertThat(found.get("email")).isNotNull();
+    }
+
+    @Test
+    void aRealmWithoutTheRoleOrTheAttributeIsAnError() {
+        assertThatThrownBy(() -> new KeycloakRole(properties, "NOT_THERE", "partner_id").grant(user, UUID.randomUUID()))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("NOT_THERE");
+        assertThatThrownBy(() -> new KeycloakRole(properties, "PARTNER", "not_there").grant(user, UUID.randomUUID()))
+                .isInstanceOf(RuntimeException.class);
     }
 
     @Test

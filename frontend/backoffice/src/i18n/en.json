@@ -798,6 +798,7 @@
     "role": {
       "TRAVELER": "Traveler",
       "PROVIDER": "Provider",
+      "PARTNER": "Partner hotel",
       "MODERATOR": "Moderation",
       "SUPPORT": "Support",
       "FINANCE": "Finance",
@@ -813,7 +814,7 @@
     "block": "Block the account",
     "unblock": "Unblock the account",
     "reason": "Reason, without personal data. Kept in the internal log.",
-    "blockWarning": "The person is signed out within five minutes and cannot sign in. Their bookings stay. A provider is not suspended: do that separately.",
+    "blockWarning": "The person is signed out within five minutes and cannot sign in. Their bookings stay. A provider or a partner hotel is not suspended, and the link of the hotel still counts: do that separately.",
     "changing": "The login server is applying the decision…",
     "decisions": "Decisions about this account",
     "closed": "This person closed their account. It is in the archive; only a super administrator can restore it."

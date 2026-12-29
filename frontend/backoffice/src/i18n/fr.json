@@ -798,6 +798,7 @@
     "role": {
       "TRAVELER": "Voyageur",
       "PROVIDER": "Prestataire",
+      "PARTNER": "Hôtel partenaire",
       "MODERATOR": "Modération",
       "SUPPORT": "Assistance",
       "FINANCE": "Finances",
@@ -813,7 +814,7 @@
     "block": "Bloquer le compte",
     "unblock": "Débloquer le compte",
     "reason": "Raison, sans donnée personnelle. Gardée dans le journal interne.",
-    "blockWarning": "La personne est déconnectée en cinq minutes au plus et ne peut plus se connecter. Ses réservations restent. Un prestataire n’est pas suspendu : faites-le à part.",
+    "blockWarning": "La personne est déconnectée en cinq minutes au plus et ne peut plus se connecter. Ses réservations restent. Un prestataire ou un hôtel partenaire n’est pas suspendu, et le lien de l’hôtel compte toujours : faites-le à part.",
     "changing": "Le serveur de connexion applique la décision…",
     "decisions": "Décisions sur ce compte",
     "closed": "Cette personne a fermé son compte. Il est dans les archives ; seul un super administrateur peut le rétablir."

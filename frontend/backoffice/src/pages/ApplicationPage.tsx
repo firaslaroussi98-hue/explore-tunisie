@@ -13,6 +13,7 @@ import { BusinessFields } from '../components/BusinessFields';
 import { Documents } from '../components/Documents';
 import { Failure } from '@shared/components/Failure';
 import { Loaded } from '../components/Loaded';
+import { loadPartner, partnerPath } from '../lib/partner';
 import { businessPath as path, loadApplication, missingDocuments } from '../lib/application';
 
 export function ApplicationPage() {
@@ -26,6 +27,14 @@ export function ApplicationPage() {
   );
 }
 
+/** Only when the site takes partners: the service refuses the question while it does not. */
+function PartnerInvitation() {
+  const { t } = useTranslation();
+  const language = useLanguage();
+  const open = useQuery({ queryKey: [partnerPath], queryFn: loadPartner }).isSuccess;
+  return open && <p className="mb-8"><Link className="inline-flex min-h-11 items-center text-sea underline" to={`/${language}/partner`}>{t('partner.invite')}</Link></p>;
+}
+
 function Application({ application }: { application: ProviderApplication | null }) {
   const { t } = useTranslation();
   const language = useLanguage();
@@ -33,7 +42,7 @@ function Application({ application }: { application: ProviderApplication | null 
   const isProvider = useSession().data?.roles.includes('PROVIDER');
 
   if (!application) {
-    return <><p className="mb-4 text-muted">{t('application.intro')}</p><p className="mb-8"><Link className="inline-flex min-h-11 items-center text-sea underline" to={`/${language}/partner`}>{t('partner.invite')}</Link></p><Editor application={null} /></>;
+    return <><p className="mb-4 text-muted">{t('application.intro')}</p><PartnerInvitation /><Editor application={null} /></>;
   }
   if (application.provider.status === 'SUSPENDED') return <Notice>{t('application.suspended')}</Notice>;
   switch (application.status) {

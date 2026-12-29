@@ -43,6 +43,7 @@
 - `DestinationPhotoIT`: who may add one, what is refused, and what travelers see. `provider.spec.ts`: a new name, and closing a provider account.
 - `EuroRateIT`, `e2e/euros.spec.ts`: who may enter the euro rate, an unusual one, and when it is too old.
 - `ReferralIT`, `PartnersClosedTest`, `e2e/hotel-link.spec.ts`: which hotel a booking counts for, the question before the cookie, and nothing at all while partners are closed.
+  The browser tests of hotels need `PARTNERS_ENABLED=true`.
 - `partner.spec.ts`: a hotel asks, is refused, accepted, earns its share and is paid; every page of that path is checked for accessibility.
 - `PartnerEarningsIT`: when a hotel earns its share, what it may see, payouts, and its bank details.
 - `BookingFiguresIT`: the figures of a provider and the suspended dates.

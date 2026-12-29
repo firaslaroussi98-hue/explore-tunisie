@@ -66,6 +66,12 @@ public class KeycloakRole {
             admin.post().uri("/role-mappings/realm").contentType(MediaType.APPLICATION_JSON).body(missing)
                     .retrieve().toBodilessEntity();
         }
+        // An older realm may lack the role or drop the attribute without a word. The caller then tries again and logs it.
+        Map<String, Object> saved = user(admin, user);
+        if (saved != null && (ours(admin, "/role-mappings/realm").isEmpty()
+                || !(saved.get("attributes") instanceof Map<?, ?> kept) || !attributes.get(attribute).equals(kept.get(attribute)))) {
+            throw new IllegalStateException("The realm lacks the role " + role + " or the attribute " + attribute);
+        }
     }
 
     /** Also ends the open sessions of the person. */

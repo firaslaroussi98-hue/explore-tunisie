@@ -87,7 +87,7 @@ or the name of the photographer; the original stays private. See [ADR-0017](adr/
 - Reviews show no name: only the month of the outing. Neither the provider nor the staff see who wrote or reported one, and its author never sees
   the notes of the staff. A review that its author takes back leaves the site at once, and its words are erased after a year.
 - A traveler or a provider can close the account, after signing in again. The login stops at once. The personal details stay in the archive for a year, then a
-  job erases them; bookings, payments and logs stay with only the number of the account. Backups keep erased data until they expire.
+  job erases them, unless a provider or a hotel is still owed money: finance settles it first. Bookings, payments and logs stay with only the number of the account. Backups keep erased data until they expire.
 - The site never sees a password: Keycloak's own pages change the password and the email, and a new email counts once its link is opened.
 - The email of a profile is the one Keycloak verified. It cannot be sent in a request.
 - Only notification-service may ask for the address of someone or for the members of the team (`/internal/contacts`, `/internal/staff`, role `CONTACT_READER`), and the gateway

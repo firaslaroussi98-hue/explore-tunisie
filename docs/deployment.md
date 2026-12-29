@@ -53,7 +53,9 @@ With the profile `prod` no program starts with a value from development, an empt
 off. It lists everything that is wrong at once.
 
 For a realm that already exists, add by hand what is new in `infra/keycloak/realm-export.json`: with milestone 11 the role `view-realm` of `realm-management` for the
-account of `etx-identity`, the numbers for wrong passwords, the longer password, and the events.
+account of `etx-identity`, the numbers for wrong passwords, the longer password, and the events;
+with milestone 12b the role `PARTNER`, the attribute `partner_id` of the user profile, and in the client scopes the claim `partner_id` and the role. Without them a hotel is
+accepted but gets no access: identity-service tries again and logs an error.
 
 Also needed: a production realm without the demo users, Keycloak in production mode, HTTPS, and only the
 proxy's ports open.

@@ -20,7 +20,7 @@
 - An accepted hotel gets a code of eight letters and digits for its link. It is not a secret and opens nothing. It never changes, because it is printed.
 - The login server gives the role `PARTNER` and the number of the partner, like for providers ([ADR-0015](0015-provider-access-in-keycloak.md)).
 - The reason of a refusal or a suspension stays with the partner and is erased with the account. The audit log has the decision without it.
-- A hotel can close its account once its bookings are over and it is paid. A suspended one must talk to the team first.
+- A hotel can close its account once its bookings are over and it is paid. A suspended one must talk to the team first. An account that is owed money again, because a transfer came back, is not erased until finance has settled it; the same for providers.
 - `PARTNERS_ENABLED` is off unless somebody sets it, so partners stay closed in production until the lawyer has answered questions 19 and 20 (owner).
 
 ## Partners: the link of a hotel

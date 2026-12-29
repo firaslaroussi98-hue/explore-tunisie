@@ -257,6 +257,13 @@ class AccountClosingIT {
         close(me).andExpect(status().isOk());
 
         jdbc.sql("UPDATE user_profile SET valid_from = now() - interval '2 years', valid_to = now() - interval '1 year 1 hour' WHERE keycloak_user_id = ?").param(id).update();
+        for (String due : new String[]{"{\"balance\": 85000, \"settledBookings\": 3}", null}) {
+            owed = due;
+            erasure.run();
+            assertThat(jdbc.sql("SELECT erased_at IS NULL FROM user_profile WHERE keycloak_user_id = ?").param(id).query(Boolean.class).single())
+                    .as("a transfer came back, or nobody knows").isTrue();
+        }
+        owed = "{\"balance\": 0, \"settledBookings\": 3}";
         erasure.run();
         assertThat(jdbc.sql("""
                 SELECT concat_ws('|', p.status, p.business_name, p.contact_email, p.phone, p.address, p.registration_number, p.description)
@@ -300,6 +307,10 @@ class AccountClosingIT {
 
         jdbc.sql("UPDATE outbox_event SET published_at = now() WHERE aggregate_id = ?").param(partner.toString()).update();
         jdbc.sql("UPDATE user_profile SET valid_from = now() - interval '2 years', valid_to = now() - interval '1 year 1 hour' WHERE keycloak_user_id = ?").param(id).update();
+        owed = "{\"balance\": 6000, \"settledBookings\": 1}";
+        erasure.run();
+        assertThat(jdbc.sql("SELECT name FROM partner_profile WHERE id = ?").param(partner).query(String.class).single()).isEqualTo("Dar Amel");
+        owed = "{\"balance\": 0, \"settledBookings\": 1}";
         erasure.run();
         assertThat(jdbc.sql("SELECT concat_ws('|', status, name, contact_email, phone, address, registration_number, reason) FROM partner_profile WHERE id = ?")
                 .param(partner).query(String.class).single()).isEqualTo("CLOSED|-");
