@@ -104,7 +104,7 @@ test('an administrator adds a category and a destination, ends them, and a super
   await page.getByLabel(/^Fichier/).setInputFiles(await photo(page, 'green'));
   await expectAccessible(page);
   await page.getByRole('button', { name: 'Enregistrer' }).click();
-  await expect(page.getByText('En haut de la page')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText('En haut de la page', { exact: true })).toBeVisible({ timeout: 20_000 });
   await expectAccessible(page);
   await page.goto(page.url().replace('/fr/', '/ar/'));
   await expect(page.getByRole('img', { name: `نخيل ${number}` })).toBeVisible();
