@@ -72,6 +72,7 @@ export type ReviewMonth = Required<Review['schemas']['Month']>;
 export type SuspendedDate = Required<Booking['schemas']['Endangered']>;
 export type Payment = Omit<With<Pay['schemas']['PaymentResponse'], 'id' | 'amount' | 'currency' | 'status' | 'available'>, 'refunds'>
   & { refunds: With<Pay['schemas']['Returned'], 'amount' | 'currency' | 'reason' | 'requestedAt'>[] };
+export type EuroRate = Pay['schemas']['EuroRateResponse'];
 /** Finance only. Neither says who paid. */
 export type PaymentToCheck = With<Pay['schemas']['AttemptResponse'], 'id' | 'bookingId' | 'amount' | 'currency' | 'provider' | 'createdAt'>;
 export type Refund = With<Pay['schemas']['RefundResponse'],

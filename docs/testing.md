@@ -41,6 +41,7 @@
 - `PayoutAccountIT`, `BankAccountTest`: nothing readable in the database, only finance opens, a wrong digit is refused, a changed account stops a transfer.
   `StatementWriterTest`: no text of a stranger becomes a formula.
 - `DestinationPhotoIT`: who may add one, what is refused, and what travelers see. `provider.spec.ts`: a new name, and closing a provider account.
+- `EuroRateIT`, `e2e/euros.spec.ts`: who may enter the euro rate, an unusual one, and when it is too old.
 - `BookingFiguresIT`: the figures of a provider and the suspended dates.
 - `BookingRulesIT`, `e2e/trips.spec.ts`: trips with nights, the licence, the last moment to book and pickup.
 - `ProviderApplicationIT`: a document of another size, another type or another person is refused.

@@ -34,7 +34,8 @@
     "support/suspended": "Dates suspendues",
     "super/archive": "Archives",
     "super/history": "Historique",
-    "staff/names": "Nouveaux noms"
+    "staff/names": "Nouveaux noms",
+    "finance/euro": "Taux de l’euro"
   },
   "common": {
     "loading": "Chargement…",
@@ -699,7 +700,8 @@
       "DESTINATION_PHOTO_REMOVED": "Photo de destination retirée",
       "PAYOUT_ACCOUNT_OPENED": "Coordonnées bancaires ouvertes",
       "REVIEW_PUBLISHED_LATER": "Avis refusé puis publié",
-      "REVIEW_REPLY_PUBLISHED_LATER": "Réponse refusée puis publiée"
+      "REVIEW_REPLY_PUBLISHED_LATER": "Réponse refusée puis publiée",
+      "EURO_RATE_CHANGED": "Taux de l’euro saisi"
     },
     "older": "Afficher plus ancien",
     "missing": "Ces parties du site ne répondent pas, leurs décisions manquent ici : {{areas}}"
@@ -938,5 +940,20 @@
     "rejected": "Vous ne pouvez pas vendre de voyages avec nuits",
     "withdraw": "Retirer l’autorisation",
     "withdrawWarning": "Ses voyages avec nuits quittent tout de suite le site. Les réservations déjà faites restent."
+  },
+  "euro": {
+    "hint": "Les voyageurs voient « environ 30 € » à côté du prix en dinars. Le paiement, les remboursements et les comptes restent en dinars. Un taux sert pendant 14 jours : ensuite, seuls les dinars sont affichés. Vous pouvez saisir de nouveau le même.",
+    "financeOnly": "Seule l’équipe finance saisit le taux.",
+    "entered": "Taux saisis",
+    "none": "Aucun taux pour l’instant : seuls les dinars sont affichés.",
+    "costs": "1 € = {{amount}}",
+    "since": "Saisi le {{date}}",
+    "until": "valable jusqu’au {{date}}",
+    "price": "Prix d’un euro, en dinars",
+    "format": "Un nombre de 1 à 9,999, par exemple 3,380",
+    "example": "{{dinars}} seront affichés comme environ {{euros}}.",
+    "unusual": "C’est loin du dernier taux ({{amount}}). Vérifiez le nombre, puis confirmez.",
+    "save": "Enregistrer ce taux",
+    "confirm": "Le taux est juste, l’enregistrer"
   }
 }

@@ -463,5 +463,9 @@
     "save": "Save",
     "remove": "Come to the meeting point instead",
     "removeHint": "Nobody will pick you up, and your address is removed from the booking."
+  },
+  "euros": {
+    "about": "(about {{amount}})",
+    "note": "About {{amount}}. You pay in dinars; your bank sets the exact amount in euros."
   }
 }

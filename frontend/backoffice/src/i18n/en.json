@@ -34,7 +34,8 @@
     "support/suspended": "Suspended dates",
     "super/archive": "Archive",
     "super/history": "History",
-    "staff/names": "New names"
+    "staff/names": "New names",
+    "finance/euro": "Euro rate"
   },
   "common": {
     "loading": "Loading…",
@@ -699,7 +700,8 @@
       "DESTINATION_PHOTO_REMOVED": "Photo of a destination removed",
       "PAYOUT_ACCOUNT_OPENED": "Bank details opened",
       "REVIEW_PUBLISHED_LATER": "Refused review published later",
-      "REVIEW_REPLY_PUBLISHED_LATER": "Refused answer published later"
+      "REVIEW_REPLY_PUBLISHED_LATER": "Refused answer published later",
+      "EURO_RATE_CHANGED": "Euro rate entered"
     },
     "older": "Show older",
     "missing": "These parts of the site do not answer, so their decisions are missing here: {{areas}}"
@@ -938,5 +940,20 @@
     "rejected": "You cannot sell trips with nights",
     "withdraw": "Take the permission back",
     "withdrawWarning": "Its trips with nights leave the site at once. Existing bookings stay."
+  },
+  "euro": {
+    "hint": "Travelers see “about €30” beside the price in dinars. Payment, refunds and accounts stay in dinars. A rate is used for 14 days; after that, only dinars are shown. You can enter the same one again.",
+    "financeOnly": "Only the finance team enters the rate.",
+    "entered": "Rates entered",
+    "none": "No rate yet: only dinars are shown.",
+    "costs": "€1 = {{amount}}",
+    "since": "Entered on {{date}}",
+    "until": "valid until {{date}}",
+    "price": "Price of one euro, in dinars",
+    "format": "A number from 1 to 9.999, for example 3.380",
+    "example": "{{dinars}} will be shown as about {{euros}}.",
+    "unusual": "This is far from the last rate ({{amount}}). Check the number, then confirm it.",
+    "save": "Save this rate",
+    "confirm": "The rate is right, save it"
   }
 }

@@ -463,5 +463,9 @@
     "save": "Enregistrer",
     "remove": "Venir au point de rencontre",
     "removeHint": "Personne ne viendra vous chercher, et votre adresse sera effacée de la réservation."
+  },
+  "euros": {
+    "about": "(environ {{amount}})",
+    "note": "Environ {{amount}}. Vous payez en dinars ; votre banque fixe le montant exact en euros."
   }
 }

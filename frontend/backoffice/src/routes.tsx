@@ -17,6 +17,7 @@ import { NamesPage } from './pages/NamesPage';
 import { NewSessionPage } from './pages/NewSessionPage';
 import { NotificationsPage } from './pages/NotificationsPage';
 import { OverviewPage } from './pages/OverviewPage';
+import { EuroRatePage } from './pages/EuroRatePage';
 import { PaymentsPage } from './pages/PaymentsPage';
 import { PayoutPage } from './pages/PayoutPage';
 import { PayoutsPage } from './pages/PayoutsPage';
@@ -87,6 +88,7 @@ export const routes: RouteObject[] = [
         element: <Allowed roles={FINANCE} />,
         children: [
           { path: 'payments', element: <PaymentsPage /> },
+          { path: 'euro', element: <EuroRatePage /> },
           { path: 'refunds', element: <RefundsPage /> },
           { path: 'earnings', element: <PayoutsPage /> },
           { path: 'earnings/:id', element: <PayoutPage /> },

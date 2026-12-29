@@ -24,6 +24,8 @@ function open(path: string, roles: string[], answers: Record<string, unknown> = 
     requests.push(request);
     if (init.body) bodies.push(init.body);
     const all: Record<string, unknown> = { 'GET /session': { authenticated: true, name: 'Amel', roles }, ...answers };
+    // A refusal is given as a whole answer.
+    if (all[request] instanceof Response) return Promise.resolve(all[request].clone());
     return Promise.resolve(request in all
       ? new Response(JSON.stringify(all[request]), { status: 200 })
       : new Response(JSON.stringify({ code: 'NOT_FOUND' }), { status: 404 }));
@@ -247,6 +249,25 @@ it('lets finance clear a payment and a refund, with a note', async () => {
   fireEvent.change(note, { target: { value: 'Bank transfer' } });
   fireEvent.submit(note.closest('form')!);
   await waitFor(() => expect(bodies).toEqual(['{"note":"Bank transfer"}']));
+});
+
+it('lets finance enter the euro rate, and look again at an unusual one', async () => {
+  const rates = { items: [{ millimesPerEuro: 3380, enteredAt: '2026-12-20T10:00:00Z', validUntil: '2027-01-03T10:00:00Z' }], page: 0, totalPages: 1, totalElements: 1 };
+  open('/en/finance/euro', ['ADMIN'], { 'GET /admin/euro-rates': rates });
+  expect(await screen.findByText(/€1 = TND.3\.380/)).toBeVisible();
+  expect(screen.queryByLabelText('Price of one euro, in dinars')).toBeNull();
+  cleanup();
+  open('/en/finance/euro', ['FINANCE'], { 'GET /admin/euro-rates': rates, 'POST /admin/euro-rates': new Response(JSON.stringify({ code: 'EURO_RATE_UNUSUAL', previous: 3380 }), { status: 409 }) });
+  const price = await screen.findByLabelText('Price of one euro, in dinars');
+  fireEvent.change(price, { target: { value: '8,380' } });
+  expect(screen.getByText(/shown as about €12/)).toBeVisible();
+  fireEvent.submit(price.closest('form')!);
+  expect(await screen.findByRole('alert')).toHaveTextContent(/far from the last rate/);
+  fireEvent.click(screen.getByRole('button', { name: 'The rate is right, save it' }));
+  await waitFor(() => expect(bodies).toEqual(['{"millimesPerEuro":8380,"confirmed":false}', '{"millimesPerEuro":8380,"confirmed":true}']));
+  fireEvent.change(price, { target: { value: '3,4' } });
+  expect(screen.queryByRole('alert')).toBeNull();
+  expect(screen.getByRole('button', { name: 'Save this rate' })).toBeVisible();
 });
 
 it('returns a part by hand when the payment partner cannot', async () => {

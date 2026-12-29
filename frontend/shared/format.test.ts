@@ -1,10 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { byDay, formatDateTime, formatLength, formatMoney, parseDinars, toDinars } from './format';
+import { byDay, formatDateTime, formatEuros, formatLength, formatMoney, parseDinars, toDinars } from './format';
 
 describe('money', () => {
   it('reads millimes, not dinars', () => {
     expect(formatMoney(90_500, 'TND', 'fr')).toMatch(/^90,500\s/);
     expect(formatMoney(90_500, 'EUR', 'en')).toBe('€905.00');
+  });
+
+  it('says about how many whole euros it is', () => {
+    expect([100_000, 101_400, 1].map((price) => formatEuros(price, 3380, 'en'))).toEqual(['€30', '€30', '€1']);
+    expect(formatEuros(100_000, 3380, 'fr')).toMatch(/^30\s€$/);
+    expect(formatEuros(100_000, 3380, 'ar')).toContain('30');
   });
 });
 

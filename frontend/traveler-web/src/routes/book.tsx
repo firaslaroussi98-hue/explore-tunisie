@@ -2,6 +2,7 @@ import { useMutation } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useRevalidator } from 'react-router';
+import { Euros } from '@/components/Euros';
 import { meetingPoint, PickupChoice } from '@/components/PickupChoice';
 import { PersonalPage } from '@/components/PersonalPage';
 import { createI18n } from '@/i18n';
@@ -139,6 +140,7 @@ function BookingForm({ activity, session, steps, dates }: { activity: ActivityDe
         <p>{t('book.sum', { people, price: formatMoney(session.priceAmount, session.priceCurrency, language) })}</p>
         <p className="mt-2 text-sm">{t('book.total')}</p>
         <p className="text-3xl font-semibold" aria-live="polite">{formatMoney(total, session.priceCurrency, language)}</p>
+        <Euros of={total} note className="mt-1 block text-sm" />
         {steps && (
           <p className="mt-4 text-sm"><span className="font-medium">{t('activity.cancellation')}</span><br />{cancellationText(steps, language)}</p>
         )}

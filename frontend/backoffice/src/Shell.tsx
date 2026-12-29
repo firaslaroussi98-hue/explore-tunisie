@@ -42,7 +42,7 @@ function Frame() {
   const helps = roles.includes('SUPPORT') || roles.includes('ADMIN');
   const pages = [
     ...(moderates ? ['staff/applications', 'staff/activities', 'staff/reviews', 'staff/names'] : []),
-    ...(handlesMoney ? ['finance/payments', 'finance/refunds', 'finance/earnings'] : []),
+    ...(handlesMoney ? ['finance/payments', 'finance/refunds', 'finance/earnings', 'finance/euro'] : []),
     ...(helps ? ['support/bookings', 'support/suspended'] : []),
     ...(roles.includes('ADMIN') ? ['admin/users', 'admin/categories', 'admin/regions', 'admin/destinations', 'admin/failures', 'admin/audit'] : []),
     ...(roles.includes('SUPER_ADMIN') ? ['super/archive', 'super/history'] : []),

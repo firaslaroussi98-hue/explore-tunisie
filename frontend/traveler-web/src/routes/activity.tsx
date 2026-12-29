@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Link, useRevalidator } from 'react-router';
+import { Euros } from '@/components/Euros';
 import { ActivityDates } from '@/components/ActivityDates';
 import { Directions } from '@/components/Directions';
 import { TripProgramme } from '@/components/TripProgramme';
@@ -156,14 +157,14 @@ export default function Activity({ loaderData: { activity, destination, schedule
         </article>
         <aside className="hidden lg:block" aria-label={t('activity.price')}>
           <div className="sticky top-8 bg-surf p-7">
-            <p><strong className="text-3xl font-semibold">{price}</strong> {t('activity.perPerson')}</p>
+            <p><strong className="text-3xl font-semibold">{price}</strong> {t('activity.perPerson')}<Euros of={activity.priceAmount} className="block" /></p>
             <a href="#dates" className="button mt-6 min-h-12 w-full">{t('activity.seeDates')}</a>
             {cancellation && <p className="mt-3 text-sm">{cancellation}</p>}
           </div>
         </aside>
       </div>
       <div className="on-dark sticky bottom-0 z-10 flex items-center gap-4 bg-deep px-5 py-3 text-white lg:hidden">
-        <p className="me-auto leading-tight"><strong className="text-xl font-semibold">{price}</strong><span className="block text-xs">{t('activity.perPerson')}</span></p>
+        <p className="me-auto leading-tight"><strong className="text-xl font-semibold">{price}</strong><span className="block text-xs">{t('activity.perPerson')} <Euros of={activity.priceAmount} /></span></p>
         <a href="#dates" className="inline-flex min-h-12 items-center rounded-sm bg-sun px-5 font-medium text-deep">{t('activity.seeDates')}</a>
       </div>
     </>

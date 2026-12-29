@@ -5,15 +5,16 @@ import { isRouteErrorResponse, Link, Outlet, useMatches, useRouteLoaderData } fr
 import { ErrorPage } from '@/components/ErrorPage';
 import { I18n } from '@/components/I18n';
 import { SiteHeader } from '@/components/SiteHeader';
+import { euroRate } from '@/lib/euroRate.server';
 import { isLanguage } from '@shared/languages';
 import { useLanguage } from '@shared/useLanguage';
 import type { loader as rootLoader } from '@/root';
 import type { ReactNode } from 'react';
 import type { Route } from './+types/language-layout';
 
-export function loader({ params }: Route.LoaderArgs) {
+export async function loader({ params }: Route.LoaderArgs) {
   if (!isLanguage(params.lang)) throw new Response(null, { status: 404 });
-  return null;
+  return { euroRate: await euroRate() };
 }
 
 function Frame({ children, overPhoto = false }: { children: ReactNode; overPhoto?: boolean }) {

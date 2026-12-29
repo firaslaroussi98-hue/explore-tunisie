@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
+import { Euros } from '@/components/Euros';
 import { positionHeader } from '@/lib/position';
 import { textFor } from '@shared/activity';
 import { api } from '@shared/api/client';
@@ -107,7 +108,7 @@ function Chosen({ activities, onClose }: { activities: string[]; onClose: () => 
               return (
                 <li key={id} className="py-3">
                   <Link className="font-medium text-sea underline underline-offset-4" to={`/${language}/activities/${id}`}><bdi lang={written}>{text?.title}</bdi></Link>
-                  <p className="text-muted">{formatLength(durationMinutes, trip?.nights, language)} · {formatMoney(priceAmount, priceCurrency, language)} {t('activity.perPerson')}</p>
+                  <p className="text-muted">{formatLength(durationMinutes, trip?.nights, language)} · {formatMoney(priceAmount, priceCurrency, language)} <Euros of={priceAmount} /> {t('activity.perPerson')}</p>
                 </li>
               );
             })}

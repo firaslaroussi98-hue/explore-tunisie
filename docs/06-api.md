@@ -231,6 +231,9 @@ Codes: `STAFF_ACCOUNT` (also for oneself), `ACCOUNT_STATE_CONFLICT`, `ACCOUNT_CL
 | GET | `/api/v1/admin/refunds?status=TO_HANDLE` | FINANCE, ADMIN | `TO_HANDLE`, `ON_THE_WAY` or `COMPLETED`. |
 | POST | `/api/v1/admin/refunds/{refundId}/send-again` | FINANCE, ADMIN | The money was not sent. |
 | POST | `/api/v1/admin/refunds/{refundId}/complete` | FINANCE, ADMIN | `{"note": "..."}`: the money went back. |
+| GET | `/api/v1/euro-rate` | public | `{ millimesPerEuro, enteredAt, validUntil }`, or `{}` without a rate of the last 14 days. Only to show about how many euros a price is. |
+| GET | `/api/v1/admin/euro-rates` | FINANCE, ADMIN | The rates that were entered, the newest first. |
+| POST | `/api/v1/admin/euro-rates` | FINANCE | `{"millimesPerEuro": 3380, "confirmed": false}`. `409 EURO_RATE_UNUSUAL` (with `previous`) when it is more than 10% away from the last one: send it again with `confirmed`. |
 | GET | `/api/v1/provider/earnings`, `/entries` | PROVIDER | What the site owes me, and how it came about. |
 | GET | `/api/v1/provider/earnings/months?from=&to=` | PROVIDER | Sales, commission and what is earned, by the month of the outing. |
 | GET | `/api/v1/provider/earnings/statement?from=&to=&language=` | PROVIDER | Every line of at most 24 months, as CSV. |
