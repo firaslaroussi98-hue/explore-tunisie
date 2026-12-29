@@ -15,7 +15,7 @@ class BookingTest {
     private static final Instant NOW = Instant.parse("2026-01-01T10:00:00Z");
 
     private final ActivityCopy activity = new ActivityCopy(UUID.randomUUID(), UUID.randomUUID(), "PUBLISHED", "Boat trip",
-            120, 1, 10, 50_000, "TND", "FLEXIBLE", false);
+            120, 1, 10, 50_000, "TND", "FLEXIBLE", false, 0, null, null);
 
     private Booking hold(int adults) {
         ActivitySchedule session = ActivitySchedule.open(activity, NOW.plusSeconds(7200), NOW.plusSeconds(3600), 10, null, NOW);

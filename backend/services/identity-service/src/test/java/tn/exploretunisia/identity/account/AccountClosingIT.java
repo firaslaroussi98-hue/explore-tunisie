@@ -244,7 +244,12 @@ class AccountClosingIT {
         assertThat(providerOf(id)).isEqualTo("ACTIVE");
 
         owed = "{\"balance\": 0, \"settledBookings\": 3}";
+        jdbc.sql("""
+                INSERT INTO provider_application (id, provider_profile_id, purpose, status, offers_sea_activities, submitted_at, created_at, updated_at, version)
+                SELECT gen_random_uuid(), p.id, 'STAYS', 'SUBMITTED', false, now(), now(), now(), 0
+                  FROM provider_profile p JOIN user_profile u ON u.id = p.user_profile_id WHERE u.keycloak_user_id = ?""").param(id).update();
         close(me).andExpect(status().isOk());
+        assertThat(staysRequestOf(id)).as("nobody checks the licence of somebody who left").isEqualTo("DRAFT");
         assertThat(ASKED).filteredOn(question -> question.startsWith("POST")).hasSize(2).first().asString().contains("/internal/providers/");
         assertThat(providerOf(id)).isEqualTo("CLOSED");
         restore(id, "Asked by phone", superAdmin).andExpect(status().isNoContent());
@@ -334,6 +339,12 @@ class AccountClosingIT {
                 .param(user).query(String.class).single();
     }
 
+    private String staysRequestOf(UUID user) {
+        return jdbc.sql("""
+                SELECT a.status FROM provider_application a JOIN provider_profile p ON p.id = a.provider_profile_id JOIN user_profile u ON u.id = p.user_profile_id
+                 WHERE u.keycloak_user_id = ? AND a.purpose = 'STAYS'""").param(user).query(String.class).single();
+    }
+
     private void applicant(UUID user, String state) {
         UUID provider = UUID.randomUUID();
         boolean decided = state.equals("ACTIVE") || state.equals("SUSPENDED");
@@ -343,9 +354,9 @@ class AccountClosingIT {
                 SELECT ?, id, 'Amel Tours', 'amel@example.test', '20', 'Rue', 'R1', 'Words', ?, CASE WHEN ? THEN now() END, now(), now(), 0
                   FROM user_profile WHERE keycloak_user_id = ?""").params(provider, decided ? state : "APPLICANT", decided, user).update();
         jdbc.sql("""
-                INSERT INTO provider_application (id, provider_profile_id, status, offers_sea_activities, decided_at, decision_reason,
+                INSERT INTO provider_application (id, provider_profile_id, purpose, status, offers_sea_activities, decided_at, decision_reason,
                                                   created_at, updated_at, version)
-                VALUES (?, ?, ?, false, now(), 'Amel sent no paper', now(), now(), 0)""")
+                VALUES (?, ?, 'BUSINESS', ?, false, now(), 'Amel sent no paper', now(), now(), 0)""")
                 .params(UUID.randomUUID(), provider, decided ? "APPROVED" : state).update();
     }
 

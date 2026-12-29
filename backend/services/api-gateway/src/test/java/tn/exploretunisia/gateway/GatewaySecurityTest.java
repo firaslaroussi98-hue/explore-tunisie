@@ -228,7 +228,8 @@ class GatewaySecurityTest {
     void theArchiveAndTheClosingNeedASession() {
         for (String path : List.of("/api/v1/me/closure", "/api/v1/admin/archive/accounts", "/api/v1/admin/archive/reviews/x/restore",
                 "/api/v1/admin/archive/categories", "/api/v1/admin/regions", "/api/v1/admin/regions/x", "/api/v1/admin/archive/regions/x/restore", "/api/v1/admin/archive/destinations/x/restore", "/api/v1/provider/earnings/months",
-                "/api/v1/provider/reviews/months", "/api/v1/provider/bookings/overview", "/api/v1/admin/schedules/suspended")) {
+                "/api/v1/provider/reviews/months", "/api/v1/provider/bookings/overview", "/api/v1/admin/schedules/suspended", "/api/v1/provider/stays-application",
+                "/api/v1/provider/stays-application/submit", "/api/v1/admin/providers/x/stays/withdraw")) {
             client.get().uri(path).exchange().expectStatus().isUnauthorized();
             client.mutateWith(mockOidcLogin()).get().uri(path).exchange().expectStatus().isOk();
         }

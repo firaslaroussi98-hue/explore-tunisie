@@ -28,6 +28,6 @@ public record ProviderScheduleResponse(
         return new ProviderScheduleResponse(s.getId(), s.getActivityId(), activity.title(), s.getStartAt(), s.getEndAt(),
                 s.getBookingClosesAt(), s.getStatus(), s.getCapacity(), s.getReserved(),
                 activity.priceOf(s.getOwnPriceAmount()), activity.priceCurrency(), activity.maxParticipants(),
-                activity.isBookable());
+                activity.isBookable(s.length()));
     }
 }

@@ -7,7 +7,7 @@ import { textFor } from '@shared/activity';
 import { api } from '@shared/api/client';
 import type { ActivityDetail, ActivityPosition } from '@shared/api/types';
 import { Notice } from '@shared/components/Notice';
-import { formatDuration, formatMoney } from '@shared/format';
+import { formatLength, formatMoney } from '@shared/format';
 import { useLanguage } from '@shared/useLanguage';
 
 /** More at one point would hide the list below. */
@@ -102,12 +102,12 @@ function Chosen({ activities, onClose }: { activities: string[]; onClose: () => 
             <button type="button" className="button-quiet" onClick={onClose}>{t('map.close')}</button>
           </div>
           <ul className="divide-y divide-line">
-            {data.map(({ id, texts, originalLanguage, durationMinutes, priceAmount, priceCurrency }) => {
+            {data.map(({ id, texts, originalLanguage, durationMinutes, trip, priceAmount, priceCurrency }) => {
               const { text, language: written } = textFor(texts, originalLanguage, language);
               return (
                 <li key={id} className="py-3">
                   <Link className="font-medium text-sea underline underline-offset-4" to={`/${language}/activities/${id}`}><bdi lang={written}>{text?.title}</bdi></Link>
-                  <p className="text-muted">{formatDuration(durationMinutes, language)} · {formatMoney(priceAmount, priceCurrency, language)} {t('activity.perPerson')}</p>
+                  <p className="text-muted">{formatLength(durationMinutes, trip?.nights, language)} · {formatMoney(priceAmount, priceCurrency, language)} {t('activity.perPerson')}</p>
                 </li>
               );
             })}

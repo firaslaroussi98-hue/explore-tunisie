@@ -28,6 +28,7 @@ export function StaffApplicationsPage() {
               <h2 className="text-lg">
                 <Link className="after:absolute after:inset-0 hover:text-sea" to={application.id}><bdi>{application.provider.businessName}</bdi></Link>
               </h2>
+              {application.purpose === 'STAYS' && <p className="font-medium">{t('stays.title')}</p>}
               {application.submittedAt && <p className="text-muted">{t('staff.submitted', { date: formatDateTime(application.submittedAt, language) })}</p>}
             </div>
             {application.provider.status === 'SUSPENDED'

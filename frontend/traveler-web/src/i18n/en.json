@@ -71,7 +71,8 @@
       "duration": "Duration",
       "people": "Participants",
       "language": "Spoken language",
-      "region": "Region"
+      "region": "Region",
+      "nights": "Nights"
     },
     "any": {
       "category": "All",
@@ -80,12 +81,17 @@
       "duration": "Any",
       "people": "Any",
       "language": "Any",
-      "region": "All"
+      "region": "All",
+      "nights": "Any"
     },
     "duration": {
       "short": "2 h or less",
       "half": "2 to 4 h",
       "long": "4 h or more"
+    },
+    "nights": {
+      "without": "Without a night",
+      "with": "With nights"
     }
   },
   "activity": {
@@ -111,7 +117,9 @@
     "full": "Full",
     "moreDates": "Show more dates",
     "policyUnavailable": "The cancellation rules are not available right now. You will see them before you book.",
-    "directions": "Get directions on:"
+    "directions": "Get directions on:",
+    "notice": "Book at the latest",
+    "beforeStart": "{{period}} before departure"
   },
   "provider": {
     "since": "Provider since {{date}}",
@@ -195,7 +203,8 @@
     "total": "Total",
     "submit": "Book these places",
     "hold": "Your places are then held for 15 minutes. Nothing is charged at this step.",
-    "accept": "When you book, you accept:"
+    "accept": "When you book, you accept:",
+    "back": "Expected return: {{date}}"
   },
   "booking": {
     "title": "Your booking",
@@ -258,7 +267,9 @@
     "ACCOUNT_IN_USE": "Something has changed: read the reason above. Nothing was closed.",
     "ACCOUNT_CLOSED": "This account is already closed.",
     "CHECK_UNAVAILABLE": "We cannot check your bookings and payments at the moment. Nothing was closed. Try again later.",
-    "LOGIN_SERVER_UNAVAILABLE": "The login server does not answer. Nothing has changed. Try again later."
+    "LOGIN_SERVER_UNAVAILABLE": "The login server does not answer. Nothing has changed. Try again later.",
+    "PICKUP_CHANGED": "The pickup places have changed in the meantime. Please choose again.",
+    "PICKUP_CLOSED": "It is too late to change the pickup."
   },
   "payment": {
     "preparing": "Preparing the payment…",
@@ -423,5 +434,34 @@
     "zoomOut": "Zoom out",
     "more": "And {{number}} more: zoom in or use the list.",
     "canvas": "Interactive map"
+  },
+  "trip": {
+    "programme": "Programme",
+    "day": "Day {{day}}",
+    "included": "Included: {{meals}}",
+    "meal": {
+      "BREAKFAST": "breakfast",
+      "LUNCH": "lunch",
+      "DINNER": "dinner"
+    },
+    "lodging": "Where you sleep",
+    "rule": "Some trips with nights:"
+  },
+  "pickup": {
+    "title": "Pickup",
+    "offered": "You can be picked up, included in the price",
+    "before": "{{minutes}} min before departure",
+    "where": "Where should you be picked up?",
+    "choose": "Please choose",
+    "meetingPoint": "I come to the meeting point",
+    "address": "Hotel or address",
+    "privacy": "The provider sees this address only once the booking is confirmed.",
+    "none": "You come to the meeting point.",
+    "until": "You can change this until {{date}}.",
+    "add": "Ask to be picked up",
+    "change": "Change the place or address",
+    "save": "Save",
+    "remove": "Come to the meeting point instead",
+    "removeHint": "Nobody will pick you up, and your address is removed from the booking."
   }
 }

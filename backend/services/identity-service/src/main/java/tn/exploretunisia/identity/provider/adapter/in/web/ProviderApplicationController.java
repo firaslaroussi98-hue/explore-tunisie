@@ -20,6 +20,7 @@ import tn.exploretunisia.identity.provider.adapter.in.web.dto.SaveApplicationReq
 import tn.exploretunisia.identity.provider.adapter.in.web.dto.UploadResponse;
 import tn.exploretunisia.identity.provider.application.ProviderApplicationService;
 import tn.exploretunisia.identity.provider.application.ProviderDocumentService;
+import tn.exploretunisia.identity.provider.domain.ProviderApplication;
 import tn.exploretunisia.identity.user.application.UserService;
 
 import java.util.UUID;
@@ -58,20 +59,20 @@ public class ProviderApplicationController {
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Announce a document and get an upload link valid for five minutes")
     public UploadResponse announce(@Valid @RequestBody AnnounceDocumentRequest request) {
-        return UploadResponse.from(documents.announce(request.type(), request.contentType(), request.sizeBytes()));
+        return UploadResponse.from(documents.announce(ProviderApplication.Purpose.BUSINESS, request.type(), request.contentType(), request.sizeBytes()));
     }
 
     @PostMapping("/documents/{documentId}/complete")
     @Operation(summary = "Check an uploaded document")
     public DocumentResponse complete(@PathVariable UUID documentId) {
-        return DocumentResponse.from(documents.complete(documentId));
+        return DocumentResponse.from(documents.complete(ProviderApplication.Purpose.BUSINESS, documentId));
     }
 
     @DeleteMapping("/documents/{documentId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Remove a document from my draft")
     public void delete(@PathVariable UUID documentId) {
-        documents.delete(documentId);
+        documents.delete(ProviderApplication.Purpose.BUSINESS, documentId);
     }
 
     @PostMapping("/submit")

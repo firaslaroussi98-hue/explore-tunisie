@@ -32,9 +32,10 @@ public class ProviderEventConsumer {
             throw new IllegalArgumentException("Incomplete provider event " + event.eventId());
         }
         directory.providerChanged(event.eventId(), provider.providerId(), event.aggregateVersion(),
-                provider.businessName(), provider.status());
+                provider.businessName(), provider.status(), Boolean.TRUE.equals(provider.staysAllowed()));
     }
 
-    private record Payload(UUID providerId, String businessName, String status) {
+    /** @param staysAllowed missing in events from before trips with nights */
+    private record Payload(UUID providerId, String businessName, String status, Boolean staysAllowed) {
     }
 }

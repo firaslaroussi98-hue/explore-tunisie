@@ -140,6 +140,8 @@ public class AccountClosing {
             user.close(now);
             providers.findByUserProfileKeycloakUserId(id).filter(ProviderProfile::isActive).ifPresent(provider -> {
                 provider.close(now);
+                applications.findFirstByProviderIdAndPurposeOrderByCreatedAtDesc(provider.getId(), ProviderApplication.Purpose.STAYS)
+                        .filter(licence -> licence.getStatus() == ProviderApplication.Status.SUBMITTED).ifPresent(licence -> licence.takeBack(now));
                 providerEvents.publish("provider.closed.v1", provider);
             });
             blocks.close(id, true);
@@ -175,7 +177,8 @@ public class AccountClosing {
         providers.findByUserProfileKeycloakUserId(id).ifPresent(provider -> {
             if (provider.getStatus() == ProviderProfile.Status.SUSPENDED) {
                 obstacles.add(Obstacle.PROVIDER);
-            } else if (provider.getStatus() == ProviderProfile.Status.APPLICANT && applications.findFirstByProviderIdOrderByCreatedAtDesc(provider.getId()).map(ProviderApplication::getStatus)
+            } else if (provider.getStatus() == ProviderProfile.Status.APPLICANT && applications.findFirstByProviderIdAndPurposeOrderByCreatedAtDesc(provider.getId(),
+                    ProviderApplication.Purpose.BUSINESS).map(ProviderApplication::getStatus)
                     .filter(state -> state != ProviderApplication.Status.DRAFT && state != ProviderApplication.Status.REJECTED).isPresent()) {
                 obstacles.add(Obstacle.APPLICATION);
             }

@@ -52,6 +52,78 @@
         }
       }
     },
+    "/api/v1/bookings/{id}/pickup": {
+      "put": {
+        "tags": [
+          "Bookings (customer)"
+        ],
+        "summary": "Choose or change where I am fetched, until booking closes",
+        "operationId": "changePickup",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PickupRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Bookings (customer)"
+        ],
+        "summary": "Come to the meeting point instead, until booking closes",
+        "operationId": "removePickup",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/provider/schedules/{id}/reopening": {
       "post": {
         "tags": [
@@ -1319,201 +1391,32 @@
           }
         }
       },
-      "SessionCancellationRequest": {
+      "PickupRequest": {
         "type": "object",
+        "description": "One of the places of the activity, as the traveler saw it. Another one, or another time, answers 409 PICKUP_CHANGED.",
         "properties": {
-          "reason": {
+          "place": {
             "type": "string",
-            "description": "When the provider cancels, the travelers read it",
-            "maxLength": 500,
-            "minLength": 0
-          }
-        },
-        "required": [
-          "reason"
-        ]
-      },
-      "ProviderBookingResponse": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "scheduleId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "activityId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "activityTitle": {
-            "type": "string"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "PENDING_PAYMENT",
-              "CONFIRMED",
-              "EXPIRED",
-              "CANCELLED",
-              "COMPLETED",
-              "NO_SHOW"
-            ]
-          },
-          "sessionStartAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "sessionEndAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "adults": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "children": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "participantsCount": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "contactName": {
-            "type": "string",
-            "description": "Only for a paid booking of an open account"
-          },
-          "contactPhone": {
-            "type": "string",
-            "description": "Only for a paid booking of an open account"
-          },
-          "totalAmount": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "totalCurrency": {
-            "type": "string"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          }
-        }
-      },
-      "CreateScheduleRequest": {
-        "type": "object",
-        "properties": {
-          "startAt": {
-            "type": "string",
-            "format": "date-time",
-            "description": "Date and time in Tunisia. The end follows from the duration of the activity."
-          },
-          "capacity": {
-            "type": "integer",
-            "format": "int32",
-            "exclusiveMinimum": 0
-          },
-          "priceAmount": {
-            "type": "integer",
-            "format": "int64",
-            "description": "In minor units, at most the approved price. Empty: the price of the activity.",
-            "exclusiveMinimum": 0
-          },
-          "repeatWeeks": {
-            "type": "integer",
-            "format": "int32",
-            "description": "How many more times, at the same time of each following week",
-            "maximum": 51,
-            "minimum": 0
-          }
-        },
-        "required": [
-          "capacity",
-          "startAt"
-        ]
-      },
-      "CancellationStep": {
-        "type": "object",
-        "properties": {
-          "hours": {
-            "type": "integer",
-            "format": "int64",
-            "description": "Until this many hours before the start"
-          },
-          "percent": {
-            "type": "integer",
-            "format": "int32",
-            "description": "How much of the price comes back, in percent"
-          }
-        }
-      },
-      "CreateBookingRequest": {
-        "type": "object",
-        "properties": {
-          "scheduleId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "adults": {
-            "type": "integer",
-            "format": "int32",
-            "maximum": 100,
-            "minimum": 1
-          },
-          "children": {
-            "type": "integer",
-            "format": "int32",
-            "maximum": 100,
-            "minimum": 0
-          },
-          "contactName": {
-            "type": "string",
-            "description": "The person who books. The provider sees it once the booking is confirmed.",
             "maxLength": 120,
             "minLength": 0
           },
-          "contactPhone": {
-            "type": "string",
-            "minLength": 1,
-            "pattern": "\\+?[0-9][0-9 ().-]{6,28}[0-9]"
-          },
-          "totalAmount": {
+          "minutesBefore": {
             "type": "integer",
-            "format": "int64",
-            "description": "The total the traveler saw, in minor units. Another price answers 409 PRICE_CHANGED.",
-            "exclusiveMinimum": 0
+            "format": "int32",
+            "maximum": 720,
+            "minimum": 0
           },
-          "cancellationPolicy": {
+          "address": {
             "type": "string",
-            "description": "The cancellation policy the traveler saw. Another one answers 409 POLICY_CHANGED.",
-            "maxLength": 16,
+            "description": "The hotel or street. The provider sees it once the booking is confirmed.",
+            "maxLength": 300,
             "minLength": 0
-          },
-          "cancellationSteps": {
-            "type": "array",
-            "description": "The numbers of that policy as the traveler saw them. Others answer 409 POLICY_CHANGED.",
-            "items": {
-              "$ref": "#/components/schemas/CancellationStep"
-            },
-            "maxItems": 20,
-            "minItems": 0
-          },
-          "language": {
-            "type": "string",
-            "description": "The language the traveler reads the site in. Messages about the booking use it.",
-            "pattern": "fr|ar|en"
           }
         },
         "required": [
-          "adults",
-          "children",
-          "contactName",
-          "contactPhone",
-          "scheduleId",
-          "totalAmount"
+          "address",
+          "minutesBefore",
+          "place"
         ]
       },
       "BookingResponse": {
@@ -1585,6 +1488,22 @@
           "totalCurrency": {
             "type": "string"
           },
+          "pickup": {
+            "$ref": "#/components/schemas/PickupResponse",
+            "description": "Empty when the traveler comes to the meeting point"
+          },
+          "pickupOpenUntil": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Until when the pickup can be chosen or changed. Empty in a list and once it is over."
+          },
+          "pickupPlaces": {
+            "type": "array",
+            "description": "What the provider offers now, to choose from while it is open. Empty with pickupOpenUntil.",
+            "items": {
+              "$ref": "#/components/schemas/PickupPlace"
+            }
+          },
           "cancellationPolicy": {
             "type": "string"
           },
@@ -1631,6 +1550,238 @@
             "description": "Why the provider cancelled"
           }
         }
+      },
+      "CancellationStep": {
+        "type": "object",
+        "properties": {
+          "hours": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Until this many hours before the start"
+          },
+          "percent": {
+            "type": "integer",
+            "format": "int32",
+            "description": "How much of the price comes back, in percent"
+          }
+        }
+      },
+      "PickupPlace": {
+        "type": "object",
+        "properties": {
+          "place": {
+            "type": "string"
+          },
+          "minutesBefore": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "PickupResponse": {
+        "type": "object",
+        "properties": {
+          "place": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "SessionCancellationRequest": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "description": "When the provider cancels, the travelers read it",
+            "maxLength": 500,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "ProviderBookingResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "scheduleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "activityId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "activityTitle": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING_PAYMENT",
+              "CONFIRMED",
+              "EXPIRED",
+              "CANCELLED",
+              "COMPLETED",
+              "NO_SHOW"
+            ]
+          },
+          "sessionStartAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "sessionEndAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "adults": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "children": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "participantsCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "contactName": {
+            "type": "string",
+            "description": "Only for a paid booking of an open account"
+          },
+          "contactPhone": {
+            "type": "string",
+            "description": "Only for a paid booking of an open account"
+          },
+          "pickup": {
+            "$ref": "#/components/schemas/PickupResponse",
+            "description": "Only for a paid booking of an open account. Empty when they come to the meeting point"
+          },
+          "totalAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalCurrency": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CreateScheduleRequest": {
+        "type": "object",
+        "properties": {
+          "startAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Date and time in Tunisia. The end follows from the duration of the activity."
+          },
+          "capacity": {
+            "type": "integer",
+            "format": "int32",
+            "exclusiveMinimum": 0
+          },
+          "priceAmount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "In minor units, at most the approved price. Empty: the price of the activity.",
+            "exclusiveMinimum": 0
+          },
+          "repeatWeeks": {
+            "type": "integer",
+            "format": "int32",
+            "description": "How many more times, at the same time of each following week",
+            "maximum": 51,
+            "minimum": 0
+          }
+        },
+        "required": [
+          "capacity",
+          "startAt"
+        ]
+      },
+      "CreateBookingRequest": {
+        "type": "object",
+        "properties": {
+          "scheduleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "adults": {
+            "type": "integer",
+            "format": "int32",
+            "maximum": 100,
+            "minimum": 1
+          },
+          "children": {
+            "type": "integer",
+            "format": "int32",
+            "maximum": 100,
+            "minimum": 0
+          },
+          "contactName": {
+            "type": "string",
+            "description": "The person who books. The provider sees it once the booking is confirmed.",
+            "maxLength": 120,
+            "minLength": 0
+          },
+          "contactPhone": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\+?[0-9][0-9 ().-]{6,28}[0-9]"
+          },
+          "totalAmount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The total the traveler saw, in minor units. Another price answers 409 PRICE_CHANGED.",
+            "exclusiveMinimum": 0
+          },
+          "cancellationPolicy": {
+            "type": "string",
+            "description": "The cancellation policy the traveler saw. Another one answers 409 POLICY_CHANGED.",
+            "maxLength": 16,
+            "minLength": 0
+          },
+          "cancellationSteps": {
+            "type": "array",
+            "description": "The numbers of that policy as the traveler saw them. Others answer 409 POLICY_CHANGED.",
+            "items": {
+              "$ref": "#/components/schemas/CancellationStep"
+            },
+            "maxItems": 20,
+            "minItems": 0
+          },
+          "language": {
+            "type": "string",
+            "description": "The language the traveler reads the site in. Messages about the booking use it.",
+            "pattern": "fr|ar|en"
+          },
+          "pickup": {
+            "$ref": "#/components/schemas/PickupRequest",
+            "description": "Empty when the traveler comes to the meeting point"
+          }
+        },
+        "required": [
+          "adults",
+          "children",
+          "contactName",
+          "contactPhone",
+          "scheduleId",
+          "totalAmount"
+        ]
       },
       "CancellationRequest": {
         "type": "object",

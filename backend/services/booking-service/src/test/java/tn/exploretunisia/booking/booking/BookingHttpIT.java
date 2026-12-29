@@ -18,6 +18,7 @@ import java.time.LocalDate;
 import java.util.UUID;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -60,7 +61,25 @@ class BookingHttpIT extends BookingIntegrationTest {
         http.perform(get("/api/v1/cancellation-policies")).andExpect(status().isOk()).andExpect(content().json("""
                 [{"policy": "FLEXIBLE", "steps": [{"hours": 24, "percent": 100}]},
                  {"policy": "MODERATE", "steps": [{"hours": 72, "percent": 100}, {"hours": 24, "percent": 50}]},
-                 {"policy": "STRICT", "steps": [{"hours": 168, "percent": 50}]}]""", JsonCompareMode.STRICT));
+                 {"policy": "STRICT", "steps": [{"hours": 168, "percent": 50}]},
+                 {"policy": "TRIP", "steps": [{"hours": 720, "percent": 100}, {"hours": 336, "percent": 50}]}]""", JsonCompareMode.STRICT));
+    }
+
+    @Test
+    void onlyTheTravelerChoosesWhereToBeFetched() throws Exception {
+        UUID session = samples.session(5);
+        samples.offersPickup(session, 2, BookingSamples.DOUZ);
+        String path = "/api/v1/bookings/" + bookings.create(customer, people(session, 1), key()).id() + "/pickup";
+        String body = """
+                {"place": "Douz", "minutesBefore": 30, "address": "Hotel Amel 12"}""";
+        http.perform(put(path).contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isUnauthorized());
+        http.perform(put(path).contentType(MediaType.APPLICATION_JSON).content(body).with(traveler(UUID.randomUUID()))).andExpect(status().isNotFound());
+        http.perform(put(path).contentType(MediaType.APPLICATION_JSON).content(body.replace("Hotel Amel 12", " ")).with(traveler(customer)))
+                .andExpect(status().isBadRequest());
+        http.perform(put(path).contentType(MediaType.APPLICATION_JSON).content(body).with(traveler(customer)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.pickup.address").value("Hotel Amel 12"));
+        http.perform(delete(path).with(traveler(UUID.randomUUID()))).andExpect(status().isNotFound());
+        http.perform(delete(path).with(traveler(customer))).andExpect(status().isOk()).andExpect(jsonPath("$.pickup").doesNotExist());
     }
 
     @Test

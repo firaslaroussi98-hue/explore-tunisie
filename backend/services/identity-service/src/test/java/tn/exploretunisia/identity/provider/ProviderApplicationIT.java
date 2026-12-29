@@ -41,6 +41,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.UUID;
 
+import static tn.exploretunisia.identity.provider.domain.ProviderApplication.Purpose.BUSINESS;
+import static tn.exploretunisia.identity.provider.domain.ProviderApplication.Purpose.STAYS;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -214,6 +216,63 @@ class ProviderApplicationIT {
     }
 
     @Test
+    void aProviderMaySellTripsWithNightsOnceTheLicenceIsChecked() throws Exception {
+        assertThatThrownBy(applications::startStays).as("not a provider").isInstanceOf(ResourceNotFoundException.class);
+        UUID business = submitted();
+        assertThatThrownBy(applications::startStays).as("not approved yet").isInstanceOf(ProviderDomainException.class);
+        signIn(moderator);
+        UUID provider = applications.approve(business, version(business)).provider().getId();
+
+        signIn(applicant);
+        UUID stays = applications.startStays().application().getId();
+        assertThat(applications.startStays().application().getId()).as("the same draft").isEqualTo(stays);
+        assertThatThrownBy(() -> documents.announce(STAYS, DocumentType.IDENTITY, "application/pdf", 5)).isInstanceOf(ProviderDomainException.class);
+        assertThatThrownBy(applications::submitStays).hasMessageContaining("TRAVEL_LICENCE");
+        upload(STAYS, DocumentType.TRAVEL_LICENCE);
+        applications.submitStays();
+        assertThatThrownBy(() -> applications.approve(stays, version(stays))).as("not by themselves").isInstanceOf(ProviderDomainException.class);
+        assertThat(applications.getOwn().application().getId()).as("the business stays its own application").isEqualTo(business);
+
+        signIn(moderator);
+        assertThat(applications.list(ProviderApplication.Status.SUBMITTED, PageRequest.of(0, 50)).getContent())
+                .extracting(found -> found.application().getId()).contains(stays);
+        assertThat(applications.approve(stays, version(stays)).provider().isStaysAllowed()).isTrue();
+        assertThat(auditedBy(moderator, "PROVIDER_STAYS_APPROVED", stays)).isOne();
+        assertThat(events("provider.approved.v1", provider)).as("only of the business").isOne();
+        assertThat(staysIn("provider.stays-approved.v1", provider)).isEqualTo("true");
+
+        applications.withdrawStays(provider, "The licence has expired");
+        assertThat(applications.get(stays).provider().isStaysAllowed()).isFalse();
+        assertThat(auditedBy(moderator, "PROVIDER_STAYS_WITHDRAWN", stays)).isOne();
+        assertThat(staysIn("provider.stays-withdrawn.v1", provider)).isEqualTo("false");
+        assertThatThrownBy(() -> applications.withdrawStays(provider, "Again")).isInstanceOf(ProviderDomainException.class);
+
+        signIn(applicant);
+        assertThat(applications.getStays().application().getDecisionReason()).isEqualTo("The licence has expired");
+        assertThat(applications.startStays().application().getId()).as("a new one may be sent").isNotEqualTo(stays);
+    }
+
+    @Test
+    void nobodyGetsALicenceWhileTheyAreSuspended() throws Exception {
+        UUID business = submitted();
+        signIn(moderator);
+        UUID provider = applications.approve(business, version(business)).provider().getId();
+        signIn(applicant);
+        UUID stays = applications.startStays().application().getId();
+        upload(STAYS, DocumentType.TRAVEL_LICENCE);
+        applications.submitStays();
+        signIn(moderator);
+        applications.suspend(provider, "Several complaints");
+        assertThatThrownBy(() -> applications.approve(stays, version(stays))).isInstanceOf(ProviderDomainException.class);
+        assertThat(applications.get(stays).application().getStatus()).isEqualTo(ProviderApplication.Status.SUBMITTED);
+    }
+
+    private String staysIn(String event, UUID provider) {
+        return jdbc.sql("SELECT payload::json->'payload'->>'staysAllowed' FROM outbox_event WHERE event_type = ? AND aggregate_id = ?")
+                .params(event, provider.toString()).query(String.class).single();
+    }
+
+    @Test
     void anApplicantHasNoPublicPageAndCannotDecideAlone() throws Exception {
         UUID application = submitted();
         UUID provider = applications.getOwn().provider().getId();
@@ -268,26 +327,26 @@ class ProviderApplicationIT {
     @Test
     void theStorageRefusesAnotherSizeAnotherTypeAndStrangers() throws Exception {
         save(false);
-        AnnouncedUpload upload = documents.announce(DocumentType.IDENTITY, "application/pdf", PDF.length);
+        AnnouncedUpload upload = documents.announce(BUSINESS, DocumentType.IDENTITY, "application/pdf", PDF.length);
 
         assertThat(put(upload, new byte[PDF.length + 1], "application/pdf")).isEqualTo(403);
         assertThat(put(upload, PDF, "text/html")).isEqualTo(403);
         URI unsigned = URI.create(upload.upload().url().toString().replaceAll("\\?.*", ""));
         assertThat(http.send(HttpRequest.newBuilder(unsigned).build(), HttpResponse.BodyHandlers.discarding())
                 .statusCode()).isEqualTo(403);
-        assertThatThrownBy(() -> documents.complete(upload.document().getId())).hasMessageContaining("not arrived");
+        assertThatThrownBy(() -> documents.complete(BUSINESS, upload.document().getId())).hasMessageContaining("not arrived");
         assertThat(put(upload, PDF, "application/pdf")).as("a retry still works").isEqualTo(200);
-        assertThat(documents.complete(upload.document().getId()).isReady()).isTrue();
+        assertThat(documents.complete(BUSINESS, upload.document().getId()).isReady()).isTrue();
     }
 
     @Test
     void aFileThatIsNotWhatItClaimsIsRemoved() throws Exception {
         save(false);
         byte[] page = "<script>alert(1)</script>".getBytes(StandardCharsets.US_ASCII);
-        AnnouncedUpload upload = documents.announce(DocumentType.IDENTITY, "application/pdf", page.length);
+        AnnouncedUpload upload = documents.announce(BUSINESS, DocumentType.IDENTITY, "application/pdf", page.length);
         assertThat(put(upload, page, "application/pdf")).isEqualTo(200);
 
-        assertThatThrownBy(() -> documents.complete(upload.document().getId())).hasMessageContaining("not the announced");
+        assertThatThrownBy(() -> documents.complete(BUSINESS, upload.document().getId())).hasMessageContaining("not the announced");
         assertThat(storage.size(upload.document().getUploadKey())).isEmpty();
         assertThat(storage.size(upload.document().getObjectKey())).isEmpty();
         assertThat(applications.getOwn().documents()).isEmpty();
@@ -300,10 +359,10 @@ class ProviderApplicationIT {
         String virus = "X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-" + "ANTIVIRUS-TEST-FILE!$H+H*";
         byte[] file = ("%PDF-1.4\n1 0 obj\n<< /Type /EmbeddedFile /Length " + virus.length() + " >>\nstream\n" + virus
                 + "\nendstream\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n").getBytes(StandardCharsets.US_ASCII);
-        AnnouncedUpload upload = documents.announce(DocumentType.IDENTITY, "application/pdf", file.length);
+        AnnouncedUpload upload = documents.announce(BUSINESS, DocumentType.IDENTITY, "application/pdf", file.length);
         assertThat(put(upload, file, "application/pdf")).isEqualTo(200);
 
-        assertThatThrownBy(() -> documents.complete(upload.document().getId())).isInstanceOf(ProviderDomainException.class);
+        assertThatThrownBy(() -> documents.complete(BUSINESS, upload.document().getId())).isInstanceOf(ProviderDomainException.class);
         assertThat(storage.size(upload.document().getUploadKey())).isEmpty();
         assertThat(storage.size(upload.document().getObjectKey())).isEmpty();
     }
@@ -311,9 +370,9 @@ class ProviderApplicationIT {
     @Test
     void writingAgainAfterTheCheckDoesNotChangeTheDocument() throws Exception {
         UUID application = save(false).application().getId();
-        AnnouncedUpload upload = documents.announce(DocumentType.IDENTITY, "application/pdf", PDF.length);
+        AnnouncedUpload upload = documents.announce(BUSINESS, DocumentType.IDENTITY, "application/pdf", PDF.length);
         put(upload, PDF, "application/pdf");
-        ProviderDocument checked = documents.complete(upload.document().getId());
+        ProviderDocument checked = documents.complete(BUSINESS, upload.document().getId());
 
         byte[] other = "<script>".repeat(4).substring(0, PDF.length).getBytes(StandardCharsets.US_ASCII);
         assertThat(put(upload, other, "application/pdf")).as("the link itself is still valid").isEqualTo(200);
@@ -327,8 +386,8 @@ class ProviderApplicationIT {
     @Test
     void aFileThatArrivesAfterItsDocumentWasRemovedIsRemovedToo() throws Exception {
         save(false);
-        AnnouncedUpload upload = documents.announce(DocumentType.IDENTITY, "application/pdf", PDF.length);
-        documents.delete(upload.document().getId());
+        AnnouncedUpload upload = documents.announce(BUSINESS, DocumentType.IDENTITY, "application/pdf", PDF.length);
+        documents.delete(BUSINESS, upload.document().getId());
         assertThat(applications.getOwn().documents()).isEmpty();
         assertThat(put(upload, PDF, "application/pdf")).as("the link itself is still valid").isEqualTo(200);
 
@@ -341,9 +400,9 @@ class ProviderApplicationIT {
     @Test
     void aFileThatArrivesAfterTheCheckIsRemovedAndTheDocumentStays() throws Exception {
         save(false);
-        AnnouncedUpload upload = documents.announce(DocumentType.IDENTITY, "application/pdf", PDF.length);
+        AnnouncedUpload upload = documents.announce(BUSINESS, DocumentType.IDENTITY, "application/pdf", PDF.length);
         put(upload, PDF, "application/pdf");
-        documents.complete(upload.document().getId());
+        documents.complete(BUSINESS, upload.document().getId());
         put(upload, PDF, "application/pdf");
 
         makeOld(upload);
@@ -358,7 +417,7 @@ class ProviderApplicationIT {
         save(false);
         assertThatThrownBy(() -> {
             for (int i = 0; i < 100; i++) {
-                documents.delete(documents.announce(DocumentType.IDENTITY, "application/pdf", 5).document().getId());
+                documents.delete(BUSINESS, documents.announce(BUSINESS, DocumentType.IDENTITY, "application/pdf", 5).document().getId());
             }
         }).isInstanceOf(ProviderDomainException.class).hasMessageContaining("At most");
     }
@@ -370,8 +429,8 @@ class ProviderApplicationIT {
         signIn(UUID.randomUUID());
         save(false);
 
-        assertThatThrownBy(() -> documents.delete(document)).isInstanceOf(ResourceNotFoundException.class);
-        assertThatThrownBy(() -> documents.complete(document)).isInstanceOf(ResourceNotFoundException.class);
+        assertThatThrownBy(() -> documents.delete(BUSINESS, document)).isInstanceOf(ResourceNotFoundException.class);
+        assertThatThrownBy(() -> documents.complete(BUSINESS, document)).isInstanceOf(ResourceNotFoundException.class);
     }
 
     @Test
@@ -400,16 +459,16 @@ class ProviderApplicationIT {
         applications.submitOwn();
 
         UUID document = applications.getOwn().documents().getFirst().getId();
-        assertThatThrownBy(() -> documents.delete(document)).isInstanceOf(ProviderDomainException.class);
+        assertThatThrownBy(() -> documents.delete(BUSINESS, document)).isInstanceOf(ProviderDomainException.class);
         assertThatThrownBy(() -> save(false)).isInstanceOf(ProviderDomainException.class);
-        assertThatThrownBy(() -> documents.announce(DocumentType.IDENTITY, "application/pdf", 5))
+        assertThatThrownBy(() -> documents.announce(BUSINESS, DocumentType.IDENTITY, "application/pdf", 5))
                 .isInstanceOf(ProviderDomainException.class);
     }
 
     @Test
     void unfinishedUploadsAreRemovedAfterAnHour() throws Exception {
         save(false);
-        AnnouncedUpload upload = documents.announce(DocumentType.IDENTITY, "application/pdf", PDF.length);
+        AnnouncedUpload upload = documents.announce(BUSINESS, DocumentType.IDENTITY, "application/pdf", PDF.length);
         put(upload, PDF, "application/pdf");
         documents.cleanUp();
         assertThat(storage.size(upload.document().getUploadKey())).as("too early").isPresent();
@@ -445,9 +504,13 @@ class ProviderApplicationIT {
     }
 
     private void upload(DocumentType type) throws Exception {
-        AnnouncedUpload upload = documents.announce(type, "application/pdf", PDF.length);
+        upload(BUSINESS, type);
+    }
+
+    private void upload(ProviderApplication.Purpose purpose, DocumentType type) throws Exception {
+        AnnouncedUpload upload = documents.announce(purpose, type, "application/pdf", PDF.length);
         assertThat(put(upload, PDF, "application/pdf")).isEqualTo(200);
-        documents.complete(upload.document().getId());
+        documents.complete(purpose, upload.document().getId());
     }
 
     private int put(AnnouncedUpload upload, byte[] content, String contentType) throws Exception {

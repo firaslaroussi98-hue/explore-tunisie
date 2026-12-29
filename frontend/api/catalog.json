@@ -1904,6 +1904,15 @@
             }
           },
           {
+            "name": "withNights",
+            "in": "query",
+            "description": "true: only trips with nights; false: only what ends on its day",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
             "name": "X-Visitor-Position",
             "in": "header",
             "required": false,
@@ -2122,6 +2131,15 @@
             }
           },
           {
+            "name": "withNights",
+            "in": "query",
+            "description": "true: only trips with nights; false: only what ends on its day",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
             "name": "X-Visitor-Position",
             "in": "header",
             "required": false,
@@ -2151,6 +2169,26 @@
   },
   "components": {
     "schemas": {
+      "Pickup": {
+        "type": "object",
+        "properties": {
+          "place": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 0
+          },
+          "minutesBefore": {
+            "type": "integer",
+            "format": "int32",
+            "maximum": 720,
+            "minimum": 0
+          }
+        },
+        "required": [
+          "minutesBefore",
+          "place"
+        ]
+      },
       "SaveActivityRequest": {
         "type": "object",
         "properties": {
@@ -2205,7 +2243,8 @@
             "enum": [
               "FLEXIBLE",
               "MODERATE",
-              "STRICT"
+              "STRICT",
+              "TRIP"
             ]
           },
           "languages": {
@@ -2256,6 +2295,46 @@
             },
             "maxItems": 10,
             "minItems": 0
+          },
+          "nights": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Empty for an activity that ends on its day",
+            "maximum": 29,
+            "minimum": 1
+          },
+          "meals": {
+            "type": "array",
+            "description": "Included on each day of a trip with nights",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "BREAKFAST",
+                  "LUNCH",
+                  "DINNER"
+                ]
+              },
+              "uniqueItems": true
+            },
+            "maxItems": 30,
+            "minItems": 0
+          },
+          "bookingNoticeHours": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Booking closes so many hours before the start; empty for the usual 12",
+            "maximum": 336,
+            "minimum": 12
+          },
+          "pickup": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Pickup"
+            },
+            "maxItems": 20,
+            "minItems": 0
           }
         },
         "required": [
@@ -2301,6 +2380,21 @@
             "type": "string",
             "maxLength": 2000,
             "minLength": 0
+          },
+          "lodging": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 0
+          },
+          "programme": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 2000,
+              "minLength": 0
+            },
+            "maxItems": 30,
+            "minItems": 0
           }
         }
       },
@@ -2342,7 +2436,8 @@
             "enum": [
               "FLEXIBLE",
               "MODERATE",
-              "STRICT"
+              "STRICT",
+              "TRIP"
             ]
           },
           "languages": {
@@ -2387,6 +2482,19 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          "trip": {
+            "$ref": "#/components/schemas/Trip"
+          },
+          "bookingNoticeHours": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pickup": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PickupPlace"
+            }
           }
         }
       },
@@ -2413,6 +2521,15 @@
           },
           "requirements": {
             "type": "string"
+          },
+          "lodging": {
+            "type": "string"
+          },
+          "programme": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -2534,6 +2651,42 @@
           },
           "large": {
             "type": "string"
+          }
+        }
+      },
+      "PickupPlace": {
+        "type": "object",
+        "properties": {
+          "place": {
+            "type": "string"
+          },
+          "minutesBefore": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "Trip": {
+        "type": "object",
+        "properties": {
+          "nights": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "meals": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "BREAKFAST",
+                  "LUNCH",
+                  "DINNER"
+                ]
+              },
+              "uniqueItems": true
+            }
           }
         }
       },
@@ -3736,6 +3889,10 @@
           "distanceKm": {
             "type": "integer",
             "format": "int32"
+          },
+          "nights": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -3865,7 +4022,8 @@
             "enum": [
               "FLEXIBLE",
               "MODERATE",
-              "STRICT"
+              "STRICT",
+              "TRIP"
             ]
           },
           "languages": {
@@ -3902,6 +4060,19 @@
           },
           "rating": {
             "$ref": "#/components/schemas/Rating"
+          },
+          "trip": {
+            "$ref": "#/components/schemas/Trip"
+          },
+          "bookingNoticeHours": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pickup": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PickupPlace"
+            }
           }
         }
       },

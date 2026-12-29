@@ -555,6 +555,15 @@ class NotificationServiceIT implements AuditLogContract, FailedEventsContract {
         assertThat(sent).hasSize(4).anySatisfy(one -> assertThat(one.email().text()).contains("décembre 2027"));
     }
 
+    @Test
+    void aProviderHearsAboutTheLicenceForTripsWithNights() {
+        identity("provider.stays-changes-requested.v1", 2);
+        identity("provider.stays-approved.v1", 3);
+        identity("provider.stays-withdrawn.v1", 4);
+        awaitMessages(providerUser, Audience.PROVIDER, NotificationType.PROVIDER_STAYS_CHANGES_REQUESTED, NotificationType.PROVIDER_STAYS_APPROVED,
+                NotificationType.PROVIDER_STAYS_WITHDRAWN);
+    }
+
     private void awaitProblem(String problem, int count) {
         await().atMost(Duration.ofSeconds(30)).until(() -> waiting(problem) == count);
     }

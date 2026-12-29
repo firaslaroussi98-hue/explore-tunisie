@@ -13,6 +13,7 @@ import java.util.UUID;
 public record ApplicationResponse(
         UUID id,
         long version,
+        ProviderApplication.Purpose purpose,
         ProviderApplication.Status status,
         boolean offersSeaActivities,
         Instant submittedAt,
@@ -24,10 +25,10 @@ public record ApplicationResponse(
 ) {
     public static ApplicationResponse from(Details details) {
         ProviderApplication application = details.application();
-        return new ApplicationResponse(application.getId(), application.getVersion(), application.getStatus(),
+        return new ApplicationResponse(application.getId(), application.getVersion(), application.getPurpose(), application.getStatus(),
                 application.isOffersSeaActivities(), application.getSubmittedAt(), application.getDecidedAt(),
                 application.getDecisionReason(), ProviderProfileResponse.from(details.provider()),
-                DocumentType.required(application.isOffersSeaActivities()),
+                application.requiredDocuments(),
                 details.documents().stream().map(DocumentResponse::from).toList());
     }
 }

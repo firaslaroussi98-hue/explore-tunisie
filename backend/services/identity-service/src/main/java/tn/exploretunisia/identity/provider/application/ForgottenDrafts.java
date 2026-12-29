@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionOperations;
 import tn.exploretunisia.identity.provider.adapter.out.persistence.ProviderApplicationRepository;
 import tn.exploretunisia.identity.provider.adapter.out.persistence.ProviderProfileRepository;
+import tn.exploretunisia.identity.provider.domain.ProviderApplication;
 import tn.exploretunisia.identity.provider.domain.ProviderProfile;
 
 import java.time.Clock;
@@ -64,7 +65,7 @@ public class ForgottenDrafts {
                     application.reminded(now);
                     ProviderProfile provider = providers.findById(application.getProviderId()).orElseThrow();
                     provider.touch(now);
-                    events.draftForgotten(provider, now.plus(NOTICE));
+                    events.draftForgotten(provider, application.getPurpose() == ProviderApplication.Purpose.STAYS, now.plus(NOTICE));
                 }));
     }
 

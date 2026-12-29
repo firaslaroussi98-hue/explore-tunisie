@@ -13,6 +13,7 @@ import tn.exploretunisia.identity.provider.adapter.out.persistence.ProviderDocum
 import tn.exploretunisia.identity.provider.adapter.out.persistence.ProviderProfileRepository;
 import tn.exploretunisia.identity.provider.domain.DocumentType;
 import tn.exploretunisia.identity.provider.domain.ProviderApplication;
+import tn.exploretunisia.identity.provider.domain.ProviderApplication.Purpose;
 import tn.exploretunisia.identity.provider.domain.ProviderDocument;
 import tn.exploretunisia.identity.provider.domain.ProviderDomainException;
 import tn.exploretunisia.identity.provider.domain.ProviderProfile;
@@ -68,7 +69,7 @@ public class ProviderApplicationService {
 
     @Transactional(readOnly = true)
     public Details getOwn() {
-        return details(own());
+        return details(own(Purpose.BUSINESS));
     }
 
     /** Creates the draft the first time, and a new one after a rejection. The profile of the person must exist already. */
@@ -81,7 +82,7 @@ public class ProviderApplicationService {
             provider = ProviderProfile.create(user, business.name(), business.contactEmail(), business.phone(),
                     business.address(), business.registrationNumber(), now);
         }
-        Optional<ProviderApplication> latest = applications.findFirstByProviderIdOrderByCreatedAtDesc(provider.getId())
+        Optional<ProviderApplication> latest = applications.findFirstByProviderIdAndPurposeOrderByCreatedAtDesc(provider.getId(), Purpose.BUSINESS)
                 .flatMap(found -> applications.lock(found.getId()));
         ProviderApplication application;
         if (latest.isEmpty() || latest.get().getStatus() == ProviderApplication.Status.REJECTED) {
@@ -96,9 +97,36 @@ public class ProviderApplicationService {
         return details(applications.saveAndFlush(application));
     }
 
+    @Transactional(readOnly = true)
+    public Details getStays() {
+        return details(own(Purpose.STAYS));
+    }
+
+    /** The draft that is open, or a new one after a refusal or a withdrawal. */
+    public Details startStays() {
+        UUID user = currentPrincipal.userId();
+        users.holdOpen(user);
+        ProviderProfile provider = providers.findByUserProfileKeycloakUserId(user)
+                .orElseThrow(() -> new ResourceNotFoundException("Provider", user));
+        if (!provider.isActive()) {
+            throw new ProviderDomainException("PROVIDER_STATE_CONFLICT", "Only an active provider can ask for this");
+        }
+        return details(applications.findFirstByProviderIdAndPurposeOrderByCreatedAtDesc(provider.getId(), Purpose.STAYS)
+                .filter(latest -> latest.getStatus() != ProviderApplication.Status.REJECTED)
+                .orElseGet(() -> applications.saveAndFlush(ProviderApplication.forStays(provider.getId(), Instant.now(clock)))));
+    }
+
     public Details submitOwn() {
+        return submit(Purpose.BUSINESS);
+    }
+
+    public Details submitStays() {
+        return submit(Purpose.STAYS);
+    }
+
+    private Details submit(Purpose purpose) {
         users.holdOpen(currentPrincipal.userId());
-        ProviderApplication application = lock(own().getId());
+        ProviderApplication application = lock(own(purpose).getId());
         Set<DocumentType> ready = documents.findByApplicationIdOrderByCreatedAt(application.getId()).stream()
                 .filter(ProviderDocument::isReady).map(ProviderDocument::getType)
                 .collect(Collectors.toCollection(() -> EnumSet.noneOf(DocumentType.class)));
@@ -119,20 +147,40 @@ public class ProviderApplicationService {
 
     public Details approve(UUID applicationId, long version) {
         Instant now = Instant.now(clock);
-        return decide(applicationId, version, "APPROVED", "provider.approved.v1", application -> {
+        return decide(applicationId, version, "APPROVED", "approved", application -> {
             application.approve(now);
-            provider(application.getProviderId()).activate(now);
+            ProviderProfile provider = provider(application.getProviderId());
+            if (application.getPurpose() == Purpose.STAYS) {
+                provider.allowStays(now);
+            } else {
+                provider.activate(now);
+            }
         });
     }
 
     public Details reject(UUID applicationId, long version, String reason) {
-        return decide(applicationId, version, "REJECTED", "provider.application.rejected.v1",
+        return decide(applicationId, version, "REJECTED", "rejected",
                 application -> application.reject(reason, Instant.now(clock)));
     }
 
     public Details requestChanges(UUID applicationId, long version, String reason) {
-        return decide(applicationId, version, "CHANGES_REQUESTED", "provider.application.changes-requested.v1",
+        return decide(applicationId, version, "CHANGES_REQUESTED", "changes-requested",
                 application -> application.requestChanges(reason, Instant.now(clock)));
+    }
+
+    /** Its trips with nights disappear and cannot be booked. What is booked stays, as after a suspension. */
+    public Details withdrawStays(UUID providerId, String reason) {
+        ProviderProfile provider = provider(providerId);
+        requireOtherPerson(provider);
+        ProviderApplication application = applications.findFirstByProviderIdAndPurposeOrderByCreatedAtDesc(providerId, Purpose.STAYS)
+                .flatMap(latest -> applications.lock(latest.getId()))
+                .orElseThrow(() -> new ResourceNotFoundException("ProviderApplication", providerId));
+        Instant now = Instant.now(clock);
+        application.withdraw(reason, now);
+        provider.forbidStays(now);
+        audit.record("PROVIDER_STAYS_WITHDRAWN", "ProviderApplication", application.getId(), null);
+        events.publish("provider.stays-withdrawn.v1", provider);
+        return details(applications.saveAndFlush(application));
     }
 
     public ProviderProfile suspend(UUID providerId, String reason) {
@@ -156,7 +204,7 @@ public class ProviderApplicationService {
         return provider;
     }
 
-    private Details decide(UUID applicationId, long version, String action, String eventType,
+    private Details decide(UUID applicationId, long version, String action, String event,
                            Consumer<ProviderApplication> decision) {
         ProviderApplication application = lock(applicationId);
         requireOtherPerson(provider(application.getProviderId()));
@@ -167,9 +215,17 @@ public class ProviderApplicationService {
         }
         decision.accept(application);
         // Without the reason: it is about a person, stays with the application and is erased with the account. A log entry never could be.
-        audit.record("PROVIDER_APPLICATION_" + action, "ProviderApplication", applicationId, null);
-        events.publish(eventType, provider(application.getProviderId()));
+        boolean stays = application.getPurpose() == Purpose.STAYS;
+        audit.record((stays ? "PROVIDER_STAYS_" : "PROVIDER_APPLICATION_") + action, "ProviderApplication", applicationId, null);
+        events.publish(eventType(stays, event), provider(application.getProviderId()));
         return details(applications.saveAndFlush(application));
+    }
+
+    private static String eventType(boolean stays, String event) {
+        if (stays) {
+            return "provider.stays-" + event + ".v1";
+        }
+        return "approved".equals(event) ? "provider.approved.v1" : "provider.application." + event + ".v1";
     }
 
     private void requireOtherPerson(ProviderProfile provider) {
@@ -178,10 +234,10 @@ public class ProviderApplicationService {
         }
     }
 
-    private ProviderApplication own() {
+    private ProviderApplication own(Purpose purpose) {
         UUID user = currentPrincipal.userId();
         return providers.findByUserProfileKeycloakUserId(user)
-                .flatMap(provider -> applications.findFirstByProviderIdOrderByCreatedAtDesc(provider.getId()))
+                .flatMap(provider -> applications.findFirstByProviderIdAndPurposeOrderByCreatedAtDesc(provider.getId(), purpose))
                 .orElseThrow(() -> new ResourceNotFoundException("ProviderApplication", user));
     }
 

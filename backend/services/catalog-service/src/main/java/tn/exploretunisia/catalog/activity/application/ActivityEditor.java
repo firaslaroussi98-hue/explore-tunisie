@@ -99,6 +99,7 @@ public class ActivityEditor {
         ActivityRevision open = requireRevision(id);
         // A category may have been closed since the draft was saved.
         requireUsable(open.getContent(), activity);
+        work.requireMayOffer(activity, open.getContent());
         open.submit(now);
         activity.submitted(now);
         remember(activity, ActivityAction.SUBMITTED, before, now);

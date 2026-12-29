@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { pageLanguage, spokenLanguage, textLanguages } from '@shared/activity';
-import type { ActivityContent, Photo } from '@shared/api/types';
-import { formatDuration, formatMoney } from '@shared/format';
+import type { ActivityContent, ActivityText, Photo } from '@shared/api/types';
+import { formatDuration, formatLength, formatMoney, formatPeriod } from '@shared/format';
 import { directionOf, languageNames } from '@shared/languages';
 import { nameOf } from '@shared/names';
 import { useLanguage } from '@shared/useLanguage';
-import { textFields } from '../lib/activityForm';
+import { textFields, tripFields } from '../lib/activityForm';
 import { useCancellation } from '../lib/useCancellation';
 import { useChoices } from './ActivityFacts';
 
@@ -25,6 +25,7 @@ export function ActivityVersion({ content, photos, before }: Props) {
   const cancellation = useCancellation();
   /** The lists only have what can still be chosen. */
   const hidden = (loaded: unknown, id: string | undefined) => (loaded && id ? t('activity.hiddenChoice') : undefined);
+  const byDay = (days: readonly string[] | null | undefined) => days?.map((text, index) => `${t('activity.day', { day: index + 1 })}: ${text}`).join('\n');
   const facts: [string, (version: ActivityContent) => string | undefined][] = [
     ['categoryId', (version) => {
       const category = categories.data?.find((one) => one.id === version.categoryId);
@@ -35,6 +36,8 @@ export function ActivityVersion({ content, photos, before }: Props) {
       return destination ? nameOf(destination, language) : hidden(destinations.data, version.destinationId);
     }],
     ['duration', (version) => version.durationMinutes && formatDuration(version.durationMinutes, language) || undefined],
+    ['nights', (version) => version.trip ? formatLength(0, version.trip.nights, language) : undefined],
+    ['meals', (version) => version.trip ? byDay(version.trip.meals?.map((served) => [...served].map((meal) => t(`activity.meal.${meal}`)).join(', ') || '—')) : undefined],
     ['group', (version) => version.minParticipants && version.maxParticipants
       ? t('activity.people', { min: version.minParticipants, max: version.maxParticipants }) : undefined],
     ['price', (version) => version.priceAmount ? formatMoney(version.priceAmount, 'TND', language) : undefined],
@@ -44,7 +47,10 @@ export function ActivityVersion({ content, photos, before }: Props) {
     ['position', (version) => version.latitude == null ? undefined : `${version.latitude}, ${version.longitude}`],
     ['originalLanguage', (version) => languageNames[pageLanguage(version.originalLanguage)]],
     ['cancellationPolicy', (version) => version.cancellationPolicy && cancellation(version.cancellationPolicy)],
+    ['notice', (version) => version.bookingNoticeHours ? t('activity.beforeStart', { period: formatPeriod(version.bookingNoticeHours, language) }) : undefined],
+    ['pickup', (version) => version.pickup?.map(({ place, minutesBefore }) => t('activity.pickupLine', { place, minutes: minutesBefore })).join('\n') || undefined],
   ];
+  const read = (text: ActivityText | undefined, name: keyof ActivityText) => (name === 'programme' ? byDay(text?.programme) : text?.[name]);
   const gallery = (version: ActivityContent) => version.photos.length === 0 ? undefined : (
     <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
       {version.photos.map((id, index) => {
@@ -76,8 +82,8 @@ export function ActivityVersion({ content, photos, before }: Props) {
               {one === content.originalLanguage && <span className="text-base font-light text-muted"> · {t('activity.translation.original')}</span>}
             </h2>
             <dl className="space-y-4">
-              {textFields.map(({ name }) => (
-                <Field key={name} label={t(`activity.text.${name}`)} value={content.texts[one]?.[name]} before={before?.texts[one]?.[name]}
+              {[...textFields, ...tripFields].map(({ name }) => (
+                <Field key={name} label={t(`activity.text.${name}`)} value={read(content.texts[one], name)} before={read(before?.texts[one], name)}
                        compare={!!before} lang={written} />
               ))}
             </dl>

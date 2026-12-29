@@ -21,6 +21,9 @@ public class ProviderCopy {
     private String businessName;
     @Column(nullable = false)
     private String status;
+    /** May sell trips with nights. */
+    @Column(name = "stays_allowed", nullable = false)
+    private boolean staysAllowed;
     /** The version of the provider in identity-service, not of this row. */
     @Column(name = "version", nullable = false)
     private long sourceVersion;
@@ -32,6 +35,10 @@ public class ProviderCopy {
     /** Suspended, or the account is closed: nothing of this provider is shown. */
     public boolean isAway() {
         return !ACTIVE.equals(status);
+    }
+
+    public boolean isStaysAllowed() {
+        return staysAllowed;
     }
 
     public String getBusinessName() {

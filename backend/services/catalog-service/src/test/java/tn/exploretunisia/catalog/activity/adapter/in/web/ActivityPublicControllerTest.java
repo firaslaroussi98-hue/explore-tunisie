@@ -38,7 +38,7 @@ class ActivityPublicControllerTest {
     private ActivityDetailResponse detail(UUID id, String title) {
         return new ActivityDetailResponse(id, UUID.randomUUID(), "Provider", "slug", title, ActivityStatus.PUBLISHED,
                 TextLanguage.FR, Map.of(), UUID.randomUUID(), UUID.randomUUID(), 60, 1, 10, 1000, "TND", null, null,
-                null, Set.of(), Set.of(), null, List.of(), null);
+                null, Set.of(), Set.of(), null, List.of(), null, null, null, List.of());
     }
 
     @Test

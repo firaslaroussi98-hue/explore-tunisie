@@ -15,12 +15,12 @@ async function put(url: string, headers: Record<string, string>, file: File) {
 }
 
 /** The file goes straight to the private storage; the service then checks what really arrived. */
-export async function uploadDocument(type: ProviderDocument['type'], file: File): Promise<void> {
+export async function uploadDocument(path: string, type: ProviderDocument['type'], file: File): Promise<void> {
   requireFile(file, acceptedTypes, 10 * megabyte, 'INVALID_DOCUMENT');
-  const { document, url, headers } = await api<DocumentUpload>('/me/provider-application/documents', {
+  const { document, url, headers } = await api<DocumentUpload>(`${path}/documents`, {
     method: 'POST', body: JSON.stringify({ type, contentType: file.type, sizeBytes: file.size }),
   });
-  const documentPath = `/me/provider-application/documents/${document.id}`;
+  const documentPath = `${path}/documents/${document.id}`;
   try {
     await put(url, headers, file);
   } catch (error) {

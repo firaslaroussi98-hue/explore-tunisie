@@ -151,7 +151,8 @@ public class ActivitySearch {
     private Found look(ActivitySearchFilter filter, List<String> words, boolean tolerant) {
         List<String> conditions = new ArrayList<>(List.of("a.status = 'PUBLISHED'", """
                 NOT EXISTS (SELECT 1 FROM provider_copy p
-                             WHERE p.provider_id = a.provider_id AND p.status <> 'ACTIVE')"""));
+                             WHERE p.provider_id = a.provider_id AND p.status <> 'ACTIVE')""",
+                "(a.nights = 0 AND a.duration_minutes < 1440 OR EXISTS (SELECT 1 FROM provider_copy p WHERE p.provider_id = a.provider_id AND p.stays_allowed))"));
         Map<String, Object> values = new HashMap<>();
         add(conditions, values, "a.category_id = :category", "category", filter.categoryId());
         add(conditions, values, "place.region_id = :region", "region", filter.regionId());
@@ -165,6 +166,9 @@ public class ActivitySearch {
         add(conditions, values, """
                 EXISTS (SELECT 1 FROM activity_language l WHERE l.activity_id = a.id AND l.language = :language)""",
                 "language", filter.language() == null ? null : filter.language().name());
+        if (filter.withNights() != null) {
+            conditions.add(filter.withNights() ? "a.nights > 0" : "a.nights = 0");
+        }
         if (filter.date() != null) {
             Instant dayStart = filter.date().atStartOfDay(TUNISIA).toInstant();
             Instant now = clock.instant();

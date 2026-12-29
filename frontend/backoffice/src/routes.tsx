@@ -31,6 +31,7 @@ import { SessionsPage } from './pages/SessionsPage';
 import { StaffActivitiesPage } from './pages/StaffActivitiesPage';
 import { StaffApplicationsPage } from './pages/StaffApplicationsPage';
 import { SupportPage } from './pages/SupportPage';
+import { StaysPage } from './pages/StaysPage';
 import { SuspendedDatesPage } from './pages/SuspendedDatesPage';
 import { UsersPage } from './pages/UsersPage';
 import { Allowed } from './components/Allowed';
@@ -66,6 +67,7 @@ export const routes: RouteObject[] = [
           { path: 'reviews', element: <ProviderReviewsPage /> },
           { path: 'earnings', element: <EarningsPage /> },
           { path: 'profile', element: <ProfilePage /> },
+          { path: 'stays', element: <StaysPage /> },
         ],
       },
       {

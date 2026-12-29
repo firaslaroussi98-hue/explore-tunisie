@@ -23,6 +23,7 @@ public record ProviderBookingResponse(
         int participantsCount,
         @Schema(description = "Only for a paid booking of an open account") String contactName,
         @Schema(description = "Only for a paid booking of an open account") String contactPhone,
+        @Schema(description = "Only for a paid booking of an open account. Empty when they come to the meeting point") PickupResponse pickup,
         long totalAmount,
         String totalCurrency,
         Instant createdAt
@@ -33,6 +34,6 @@ public record ProviderBookingResponse(
         return new ProviderBookingResponse(b.getId(), b.getScheduleId(), b.getActivityId(), b.getActivityTitle(),
                 b.getStatus(), b.getSessionStartAt(), b.getSessionEndAt(), b.getTravelers().adults(),
                 b.getTravelers().children(), b.getParticipantsCount(), named ? b.getTravelers().contactName() : null,
-                named ? b.getTravelers().contactPhone() : null, b.getTotalAmount(), b.getTotalCurrency(), b.getCreatedAt());
+                named ? b.getTravelers().contactPhone() : null, named ? PickupResponse.of(b) : null, b.getTotalAmount(), b.getTotalCurrency(), b.getCreatedAt());
     }
 }

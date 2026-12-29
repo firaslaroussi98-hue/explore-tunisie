@@ -131,7 +131,7 @@ class SessionRulesIT extends BookingIntegrationTest {
     }
 
     private static CreateBookingRequest saw(UUID session, CancellationStep step) {
-        return new CreateBookingRequest(session, 1, 0, "Amel Test", "+216 20 000 000", PRICE, "FLEXIBLE", List.of(step), "ar");
+        return new CreateBookingRequest(session, 1, 0, "Amel Test", "+216 20 000 000", PRICE, "FLEXIBLE", List.of(step), "ar", null);
     }
 
     @Test

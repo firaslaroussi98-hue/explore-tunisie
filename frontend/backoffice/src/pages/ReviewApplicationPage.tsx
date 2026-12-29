@@ -34,6 +34,7 @@ function Review({ path, application }: { path: string; application: ProviderAppl
   });
   // The server refuses a decision about anything else than what is shown here.
   const { version } = application;
+  const isStays = application.purpose === 'STAYS';
   const staffPath = `/admin/providers/${provider.id}`;
   const facts = [
     ['contactEmail', provider.contactEmail, 'ltr'], ['phone', provider.phone, 'ltr'], ['address', provider.address, 'auto'],
@@ -43,6 +44,7 @@ function Review({ path, application }: { path: string; application: ProviderAppl
     <div className="max-w-3xl space-y-10">
       <div>
         <h1 className="text-4xl"><bdi>{provider.businessName}</bdi></h1>
+        {isStays && <p className="mt-2 text-lg font-medium">{t('stays.title')}</p>}
         <p className="mt-3 flex flex-wrap items-center gap-3">
           <Status of="application" value={application.status} />
           {provider.status === 'SUSPENDED' && <Status of="provider" value="SUSPENDED" />}
@@ -57,7 +59,7 @@ function Review({ path, application }: { path: string; application: ProviderAppl
             <dd className="whitespace-pre-line break-words"><bdi dir={direction}>{value}</bdi></dd>
           </div>
         ))}
-        <div><dt className="text-sm text-muted">{t('application.sea')}</dt><dd>{t(application.offersSeaActivities ? 'common.yes' : 'common.no')}</dd></div>
+        {!isStays && <div><dt className="text-sm text-muted">{t('application.sea')}</dt><dd>{t(application.offersSeaActivities ? 'common.yes' : 'common.no')}</dd></div>}
       </dl>
       <section>
         <h2 className="text-2xl">{t('documents.title')}</h2>
@@ -77,6 +79,10 @@ function Review({ path, application }: { path: string; application: ProviderAppl
               <ReasonDialog action={t('staff.reject')} hint={t('staff.reasonShown')} disabled={act.isPending}
                             onConfirm={(reason) => act.mutate({ action: `${path}/reject`, reason, version })} />
             </>
+          )}
+          {isStays && application.status === 'APPROVED' && provider.staysAllowed && (
+            <ReasonDialog action={t('stays.withdraw')} hint={t('staff.reasonShown')} warning={t('stays.withdrawWarning')} disabled={act.isPending}
+                          onConfirm={(reason) => act.mutate({ action: `${staffPath}/stays/withdraw`, reason })} />
           )}
           {provider.status === 'ACTIVE' && (
             <ReasonDialog action={t('staff.suspend')} hint={t('staff.reasonLogged')} disabled={act.isPending}

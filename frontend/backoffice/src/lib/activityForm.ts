@@ -1,5 +1,5 @@
 import { textLanguage, textLanguages, type TextLanguage } from '@shared/activity';
-import type { ActivityContent, ActivityText, SaveActivity } from '@shared/api/types';
+import type { ActivityContent, ActivityText, Meal, SaveActivity } from '@shared/api/types';
 import { parseDinars, toDinars } from '@shared/format';
 import type { Language } from '@shared/languages';
 
@@ -13,7 +13,19 @@ export const textFields = [
   { name: 'excluded', required: false, rows: 3, max: 2000 },
   { name: 'requirements', required: false, rows: 3, max: 2000 },
 ] as const;
-export const policies = ['FLEXIBLE', 'MODERATE', 'STRICT'] as const;
+/** Only for a trip with nights. The programme has one text for each day. */
+export const tripFields = [
+  { name: 'lodging', required: true, rows: 2, max: 2000 },
+  { name: 'programme', required: true, rows: 3, max: 2000 },
+] as const;
+type TextName = (typeof textFields | typeof tripFields)[number]['name'];
+export const policies = ['FLEXIBLE', 'MODERATE', 'STRICT', 'TRIP'] as const;
+export const meals = ['BREAKFAST', 'LUNCH', 'DINNER'] as const;
+/** Hours before the start. The first is the usual one. */
+export const notices = [12, 24, 48, 72, 120, 168, 336] as const;
+export const maxNights = 29;
+export const maxPickupPlaces = 20;
+const day = 24 * 60;
 export const spokenLanguages = ['AR', 'FR', 'EN', 'IT', 'DE', 'ES'] as const;
 export const maxPhotos = 10;
 
@@ -23,6 +35,11 @@ export interface ActivityForm {
   destinationId: string;
   hours: string;
   minutes: string;
+  nights: string;
+  /** What is included on each day. It may have more days than the trip, after nights were taken away. */
+  meals: Meal[][];
+  notice: string;
+  pickup: { place: string; minutesBefore: string }[];
   minParticipants: string;
   maxParticipants: string;
   price: string;
@@ -35,6 +52,11 @@ export interface ActivityForm {
   photos: string[];
 }
 
+export const nightsOf = (form: Pick<ActivityForm, 'nights'>) => Math.min(maxNights, Math.max(0, Math.trunc(Number(form.nights)) || 0));
+/** One entry for each day of the trip. */
+export const perDay = <T>(form: Pick<ActivityForm, 'nights'>, values: readonly T[] | null | undefined, empty: T): T[] =>
+  nightsOf(form) === 0 ? [] : Array.from({ length: nightsOf(form) + 1 }, (_, index) => values?.[index] ?? empty);
+
 /** The service may also say null for what is missing. */
 const number = (value: number | null | undefined) => (value == null ? '' : String(value));
 
@@ -45,6 +67,10 @@ export function toForm(content: ActivityContent | undefined, language: Language)
     destinationId: content?.destinationId ?? '',
     hours: minutes == null ? '' : String(Math.floor(minutes / 60)),
     minutes: minutes == null ? '' : String(minutes % 60),
+    nights: number(content?.trip?.nights),
+    meals: content?.trip?.meals ?? [],
+    notice: number(content?.bookingNoticeHours),
+    pickup: content?.pickup?.map(({ place, minutesBefore }) => ({ place, minutesBefore: String(minutesBefore) })) ?? [],
     minParticipants: number(content?.minParticipants),
     maxParticipants: number(content?.maxParticipants),
     price: content?.priceAmount == null ? '' : toDinars(content.priceAmount),
@@ -64,6 +90,11 @@ export function toRequest(form: ActivityForm, before: ActivityContent | undefine
   // Six decimals are ten centimetres, and all that the service accepts.
   const degrees = (value: string) => (value.trim() ? Number(Number(value).toFixed(6)) : undefined);
   const duration = (typed(form.hours) ?? 0) * 60 + (typed(form.minutes) ?? 0);
+  const nights = nightsOf(form);
+  const ofThisTrip = ({ lodging, programme, ...text }: ActivityText): ActivityText =>
+    nights === 0 ? text : { ...text, lodging, programme: programme && perDay(form, programme, '') };
+  const pickup = form.pickup.filter(({ place }) => place.trim())
+    .map(({ place, minutesBefore }) => ({ place, minutesBefore: Number(minutesBefore) }));
   return {
     version,
     categoryId: form.categoryId,
@@ -75,31 +106,51 @@ export function toRequest(form: ActivityForm, before: ActivityContent | undefine
     latitude: degrees(form.latitude),
     longitude: degrees(form.longitude),
     tags: before?.tags,
-    cancellationPolicy: (form.cancellationPolicy || undefined) as SaveActivity['cancellationPolicy'],
+    cancellationPolicy: (nights === 0 && form.cancellationPolicy === 'TRIP' ? undefined : form.cancellationPolicy || undefined) as SaveActivity['cancellationPolicy'],
     languages: form.languages as SaveActivity['languages'],
     originalLanguage: form.originalLanguage,
-    texts: form.texts,
+    texts: { FR: ofThisTrip(form.texts.FR), AR: ofThisTrip(form.texts.AR), EN: ofThisTrip(form.texts.EN) },
     photos: form.photos,
+    nights: nights || undefined,
+    meals: nights === 0 ? undefined : perDay(form, form.meals, []),
+    bookingNoticeHours: typed(form.notice),
+    pickup: pickup.length > 0 ? pickup : undefined,
   };
 }
 
-const filled = (text: ActivityText, name: keyof ActivityText) => !!text[name]?.trim();
+const filled = (text: ActivityText, name: Exclude<TextName, 'programme'>) => !!text[name]?.trim();
+/** Whether something is written, also when it is not complete. */
+export const started = (form: ActivityForm, language: TextLanguage) => {
+  const text = form.texts[language];
+  return textFields.some(({ name }) => filled(text, name))
+    || (nightsOf(form) > 0 && (filled(text, 'lodging') || perDay(form, text.programme, '').some((written) => written.trim())));
+};
 
 /** Fields that a language still needs. A translation needs what the original has; an empty one needs nothing. */
-export function missingTexts(form: ActivityForm, language: TextLanguage): (typeof textFields)[number]['name'][] {
+export function missingTexts(form: ActivityForm, language: TextLanguage): TextName[] {
   const text = form.texts[language];
   const isOriginal = language === form.originalLanguage;
-  if (!isOriginal && !textFields.some(({ name }) => filled(text, name))) return [];
-  return textFields
+  if (!isOriginal && !started(form, language)) return [];
+  const missing: TextName[] = textFields
     .filter(({ name, required }) => (required || (!isOriginal && filled(form.texts[form.originalLanguage], name))) && !filled(text, name))
     .map(({ name }) => name);
+  if (nightsOf(form) > 0) {
+    if (!filled(text, 'lodging')) missing.push('lodging');
+    if (perDay(form, text.programme, '').some((written) => !written.trim())) missing.push('programme');
+  }
+  return missing;
 }
+
+/** Friday evening to Saturday morning is one night, and so is Friday morning to Saturday evening. */
+const fits = (minutes: number, nights: number) => Math.abs(minutes - nights * day) < day;
 
 /** Facts that staff need before they can look at it. */
 export function missingFacts(form: ActivityForm): string[] {
   const request = toRequest(form, undefined, undefined);
+  const { durationMinutes: minutes, nights = 0 } = request;
   return [
-    !request.durationMinutes && 'duration',
+    !minutes && 'duration',
+    !!minutes && !fits(minutes, nights) && (nights === 0 ? 'nights' : 'nightsFit'),
     !(request.minParticipants && request.maxParticipants) && 'group',
     !request.priceAmount && 'price',
     !request.cancellationPolicy && 'cancellationPolicy',

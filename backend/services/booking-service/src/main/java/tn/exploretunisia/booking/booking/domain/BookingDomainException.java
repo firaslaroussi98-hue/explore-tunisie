@@ -35,6 +35,16 @@ public class BookingDomainException extends DomainException {
                 Map.of());
     }
 
+    /** The provider no longer fetches people there, or at another time. */
+    public static BookingDomainException pickupChanged() {
+        return new BookingDomainException("PICKUP_CHANGED", "The pickup is no longer the one the traveler saw", Map.of());
+    }
+
+    /** From then on the provider plans the tour. */
+    public static BookingDomainException pickupClosed() {
+        return new BookingDomainException("PICKUP_CLOSED", "The pickup can no longer be changed", Map.of());
+    }
+
     public static BookingDomainException closed() {
         return new BookingDomainException("SESSION_CLOSED", "This session takes no more bookings", Map.of());
     }

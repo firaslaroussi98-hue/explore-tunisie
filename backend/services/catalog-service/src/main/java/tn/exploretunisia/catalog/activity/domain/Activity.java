@@ -71,6 +71,10 @@ public class Activity {
     @Column(name = "duration_minutes", nullable = false)
     private int durationMinutes;
 
+    /** Zero for an activity that ends on its day. */
+    @Column(name = "nights", nullable = false)
+    private int nights;
+
     @Column(name = "min_participants", nullable = false)
     private int minParticipants;
 
@@ -203,6 +207,7 @@ public class Activity {
         this.categoryId = content.categoryId();
         this.destinationId = content.destinationId();
         this.durationMinutes = content.durationMinutes();
+        this.nights = content.nights();
         this.minParticipants = content.minParticipants();
         this.maxParticipants = content.maxParticipants();
         this.priceAmount = content.priceAmount();
@@ -319,6 +324,15 @@ public class Activity {
 
     public int getDurationMinutes() {
         return durationMinutes;
+    }
+
+    /** Also for what lasts a day or longer and was published before trips had nights. */
+    public boolean needsLicence() {
+        return nights > 0 || durationMinutes >= ActivityContent.DAY;
+    }
+
+    public int getNights() {
+        return nights;
     }
 
     public int getMinParticipants() {

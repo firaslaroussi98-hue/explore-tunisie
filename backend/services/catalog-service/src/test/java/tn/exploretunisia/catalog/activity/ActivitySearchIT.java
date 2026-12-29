@@ -180,7 +180,7 @@ class ActivitySearchIT {
         assertThat(matching(filter(null, null, null, null, null, 8, null, null))).containsExactly(walk, kayak);
         assertThat(matching(filter(null, null, null, null, null, null, LanguageCode.AR, null))).containsExactly(kayak);
         assertThat(matching(new ActivitySearchFilter(null, null, UUID.randomUUID(), provider, null, null, null, null,
-                null, null, null, null, null))).isEmpty();
+                null, null, null, null, null, null))).isEmpty();
     }
 
     @Test
@@ -348,7 +348,7 @@ class ActivitySearchIT {
         var draft = editor.create(ActivitySamples.emptyDraft());
         var content = new ActivityContent(category, HAOUARIA, minutes, 1, people, price, null, null,
                 CancellationPolicy.FLEXIBLE, spoken, Set.of(), TextLanguage.FR, texts,
-                List.of(ActivitySamples.photo(jdbc, draft.id())));
+                List.of(ActivitySamples.photo(jdbc, draft.id())), null, null, null);
         var sent = editor.submit(draft.id(), editor.save(draft.id(), draft.version(), content).version());
         ActivitySamples.signIn(UUID.randomUUID(), null);
         moderation.approve(draft.id(), sent.version());
@@ -356,7 +356,7 @@ class ActivitySearchIT {
     }
 
     private static ActivityText text(String title, String summary, String description) {
-        return new ActivityText(title, summary, description, "Le port", null, null, null);
+        return new ActivityText(title, summary, description, "Le port", null, null, null, null, null);
     }
 
     private UUID named(String name) {
@@ -366,7 +366,7 @@ class ActivitySearchIT {
     private ActivitySearchFilter filter(UUID category, Long minPrice, Long maxPrice, Integer minDuration,
                                         Integer maxDuration, Integer people, LanguageCode language, String text) {
         return new ActivitySearchFilter(category, null, HAOUARIA, provider, minPrice, maxPrice, minDuration, maxDuration,
-                people, language, null, text, null);
+                people, language, null, text, null, null);
     }
 
     private List<UUID> found(String words) {
@@ -374,7 +374,7 @@ class ActivitySearchIT {
     }
 
     private List<UUID> onDay(LocalDate day, Integer people) {
-        return matching(new ActivitySearchFilter(null, null, null, provider, null, null, null, null, people, null, day, null, null));
+        return matching(new ActivitySearchFilter(null, null, null, provider, null, null, null, null, people, null, day, null, null, null));
     }
 
     private List<UUID> matching(ActivitySearchFilter filter) {

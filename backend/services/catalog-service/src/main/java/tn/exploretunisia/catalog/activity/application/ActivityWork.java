@@ -12,6 +12,7 @@ import tn.exploretunisia.catalog.activity.adapter.out.persistence.ActivityStatus
 import tn.exploretunisia.catalog.activity.domain.Activity;
 import tn.exploretunisia.catalog.activity.domain.ActivityAction;
 import tn.exploretunisia.catalog.activity.domain.ActivityContent;
+import tn.exploretunisia.catalog.activity.domain.ActivityDomainException;
 import tn.exploretunisia.catalog.activity.domain.ActivityPhoto;
 import tn.exploretunisia.catalog.activity.domain.ActivityRevision;
 import tn.exploretunisia.catalog.activity.domain.ActivityStatus;
@@ -47,6 +48,21 @@ class ActivityWork {
         this.history = history;
         this.providers = providers;
         this.copies = copies;
+    }
+
+    /** Trips with nights are only for providers whose licence staff have checked. */
+    void requireMayOffer(Activity activity, ActivityContent content) {
+        if (content.nights() > 0 && !staysAllowed(activity)) {
+            throw new ActivityDomainException("STAYS_NOT_ALLOWED", "The team has not checked a licence for trips with nights");
+        }
+    }
+
+    boolean mayHaveItsNights(Activity activity) {
+        return !activity.needsLicence() || staysAllowed(activity);
+    }
+
+    private boolean staysAllowed(Activity activity) {
+        return providers.findById(activity.getProviderId()).filter(ProviderCopy::isStaysAllowed).isPresent();
     }
 
     void remember(Activity activity, ActivityAction action, ActivityStatus before, String actor, String reason,

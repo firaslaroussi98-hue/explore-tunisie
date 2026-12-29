@@ -67,8 +67,8 @@ public class CustomerClosures {
     /** The bookings stay, for the provider and the accounts. Who made them, and what they wrote, does not. */
     public void erase(UUID customer) {
         jdbc.sql("""
-                        UPDATE booking SET contact_name = NULL, contact_phone = NULL, updated_at = now(), version = version + 1
-                         WHERE customer_id = ? AND (contact_name IS NOT NULL OR contact_phone IS NOT NULL)""").param(customer).update();
+                        UPDATE booking SET contact_name = NULL, contact_phone = NULL, pickup_address = NULL, updated_at = now(), version = version + 1
+                         WHERE customer_id = ? AND (contact_name IS NOT NULL OR contact_phone IS NOT NULL OR pickup_address IS NOT NULL)""").param(customer).update();
         jdbc.sql("UPDATE booking_cancellation SET reason = NULL WHERE requested_by = ? AND reason IS NOT NULL")
                 .param(customer.toString()).update();
         jdbc.sql("UPDATE booking_status_history SET reason = NULL WHERE changed_by = ? AND reason IS NOT NULL")

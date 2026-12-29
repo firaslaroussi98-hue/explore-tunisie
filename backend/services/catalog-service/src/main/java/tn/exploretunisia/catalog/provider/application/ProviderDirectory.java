@@ -19,9 +19,9 @@ public class ProviderDirectory {
     }
 
     @Transactional
-    public void providerChanged(UUID eventId, UUID providerId, long version, String businessName, String status) {
+    public void providerChanged(UUID eventId, UUID providerId, long version, String businessName, String status, boolean staysAllowed) {
         if (processed.isNew(eventId)) {
-            providers.saveUnlessOlder(providerId, businessName, status, version);
+            providers.saveUnlessOlder(providerId, businessName, status, staysAllowed, version);
         }
     }
 }

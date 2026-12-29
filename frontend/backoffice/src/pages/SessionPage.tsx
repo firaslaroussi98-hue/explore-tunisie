@@ -121,6 +121,13 @@ function Booking({ booking, sessionPath }: { booking: ProviderBooking; sessionPa
         </p>
       </div>
       <Status of="booking" value={booking.status} />
+      {booking.pickup && (
+        <p className="w-full border-s-4 border-line ps-4">
+          <span className="font-medium">{t('bookings.pickup')}</span><br />
+          <span className="inline-block first-letter:uppercase">{formatDateTime(booking.pickup.at, language)}</span> · <bdi>{booking.pickup.place}</bdi><br />
+          {booking.pickup.address && <bdi>{booking.pickup.address}</bdi>}
+        </p>
+      )}
       {booking.status === 'CONFIRMED' && ended && (
         <div className="flex w-full flex-wrap gap-3">
           <button type="button" className="button-quiet" disabled={act.isPending} onClick={() => act.mutate('completion')}>{t('bookings.came')}</button>

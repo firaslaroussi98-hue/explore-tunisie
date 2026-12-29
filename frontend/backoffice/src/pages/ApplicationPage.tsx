@@ -2,32 +2,22 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import { api, ApiError } from '@shared/api/client';
+import { api } from '@shared/api/client';
 import type { ProviderApplication, SaveApplication } from '@shared/api/types';
 import { Notice } from '@shared/components/Notice';
 import { SignOut } from '@shared/components/SignOut';
 import { useLanguage } from '@shared/useLanguage';
 import { useSession } from '@shared/useSession';
+import { ApplicationReason } from '../components/ApplicationReason';
 import { BusinessFields } from '../components/BusinessFields';
 import { Documents } from '../components/Documents';
 import { Failure } from '@shared/components/Failure';
 import { Loaded } from '../components/Loaded';
-
-const path = '/me/provider-application';
-
-/** Null when this person never applied. */
-async function load(): Promise<ProviderApplication | null> {
-  try {
-    return await api<ProviderApplication>(path);
-  } catch (error) {
-    if (error instanceof ApiError && error.status === 404) return null;
-    throw error;
-  }
-}
+import { businessPath as path, loadApplication, missingDocuments } from '../lib/application';
 
 export function ApplicationPage() {
   const { t } = useTranslation();
-  const query = useQuery({ queryKey: [path], queryFn: load });
+  const query = useQuery({ queryKey: [path], queryFn: () => loadApplication(path) });
   return (
     <div className="max-w-2xl">
       <h1 className="mb-4 text-4xl">{t('application.title')}</h1>
@@ -56,27 +46,18 @@ function Application({ application }: { application: ProviderApplication | null 
     case 'REJECTED':
       return again ? <Editor application={application} startsAgain /> : (
         <>
-          <Reason title={t('application.rejected')} reason={application.decisionReason} />
+          <ApplicationReason title={t('application.rejected')} reason={application.decisionReason} />
           <button type="button" className="button mt-6" onClick={() => setAgain(true)}>{t('application.again')}</button>
         </>
       );
     default:
       return (
         <>
-          {application.status === 'CHANGES_REQUESTED' && <Reason title={t('application.changesRequested')} reason={application.decisionReason} />}
+          {application.status === 'CHANGES_REQUESTED' && <ApplicationReason title={t('application.changesRequested')} reason={application.decisionReason} />}
           <Editor application={application} />
         </>
       );
   }
-}
-
-function Reason({ title, reason }: { title: string; reason: string | undefined }) {
-  return (
-    <section className="mb-8 border-s-4 border-sun py-2 ps-5">
-      <h2 className="text-xl">{title}</h2>
-      <p className="mt-2 whitespace-pre-line" dir="auto">{reason}</p>
-    </section>
-  );
 }
 
 function read(form: HTMLFormElement): SaveApplication {
@@ -103,8 +84,7 @@ function Editor({ application, startsAgain = false }: { application: ProviderApp
     },
   });
   const draft = startsAgain ? null : application;
-  const missing = draft?.requiredDocuments.filter(
-    (type) => !draft.documents.some((document) => document.type === type && document.status === 'READY')) ?? [];
+  const missing = draft ? missingDocuments(draft) : [];
   const busy = save.isPending || send.isPending;
 
   const onSave = (event: FormEvent<HTMLFormElement>) => {
@@ -141,7 +121,7 @@ function Editor({ application, startsAgain = false }: { application: ProviderApp
       </form>
       {draft && (
         <>
-          <Documents application={draft} />
+          <Documents application={draft} path={path} />
           <section className="space-y-4 border-t border-line pt-8">
             <h2 className="text-2xl">{t('application.send')}</h2>
             {missing.length > 0

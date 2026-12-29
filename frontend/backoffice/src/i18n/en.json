@@ -88,7 +88,8 @@
     "formats": "PDF, JPEG or PNG, up to 10 MB",
     "add": "Choose a file",
     "remove": "Remove",
-    "uploading": "Sending and checking the file…"
+    "uploading": "Sending and checking the file…",
+    "TRAVEL_LICENCE": "Licence for trips with nights"
   },
   "activities": {
     "empty": "You have no activities yet."
@@ -102,7 +103,8 @@
     "notPaid": "Not paid",
     "came": "Came",
     "noShow": "Did not come",
-    "noShowHint": "This booking will be marked as a no-show. This cannot be undone."
+    "noShowHint": "This booking will be marked as a no-show. This cannot be undone.",
+    "pickup": "To pick up"
   },
   "profile": {
     "public": "View my public page",
@@ -285,7 +287,7 @@
     "TOO_MANY_PHOTOS": "An activity has at most 10 photos.",
     "TOO_MANY_UPLOADS": "Too many photos were sent. Try again tomorrow.",
     "OWN_ACTIVITY": "Another member of the team must decide about your own activity.",
-    "SESSION_TOO_SOON": "Choose a departure more than 12 hours from now.",
+    "SESSION_TOO_SOON": "Choose a later departure: bookings would already be closed.",
     "SESSION_PRICE_TOO_HIGH": "The price cannot be higher than that of the approved activity.",
     "SESSION_TOO_LARGE": "There are more places than the activity’s maximum.",
     "SESSION_PLACES_TAKEN": "Some places are already taken: you cannot go below that number.",
@@ -331,7 +333,15 @@
     "INVALID_ACCOUNT_HOLDER": "Write the name of the account holder as the bank knows it.",
     "INVALID_ACCOUNT_NUMBER": "This is not the number of a Tunisian account. Check every digit.",
     "PAYOUT_ACCOUNT_CHANGED": "The provider changed the bank account. Open it again and check where the money went.",
-    "REGION_UNAVAILABLE": "This region has ended. Choose another one."
+    "REGION_UNAVAILABLE": "This region has ended. Choose another one.",
+    "STAYS_NOT_ALLOWED": "A trip with nights needs an accepted licence. See “Trips with nights” on the page of the business.",
+    "NIGHTS_MISSING": "An activity of a day or longer needs a number of nights.",
+    "NIGHTS_DO_NOT_FIT": "The number of nights does not fit the duration.",
+    "TRIP_INCOMPLETE": "Describe each day and where people sleep, in each language.",
+    "POLICY_ONLY_FOR_TRIPS": "This cancellation rule is only for trips with nights.",
+    "PICKUP_REPEATED": "Each pickup place can be listed only once.",
+    "DOCUMENT_NOT_NEEDED": "This document is not asked for here.",
+    "LICENCE_NOT_APPROVED": "This provider has no permission left to take back."
   },
   "activity": {
     "new": "New activity",
@@ -369,7 +379,9 @@
       "meetingPoint": "Meeting point",
       "included": "Included in the price",
       "excluded": "Not included",
-      "requirements": "Good to know before coming"
+      "requirements": "Good to know before coming",
+      "lodging": "Where travelers sleep",
+      "programme": "Programme, day by day"
     },
     "hint": {
       "title": "What people do, and where.",
@@ -378,7 +390,9 @@
       "meetingPoint": "A place that is easy to find, without a phone number.",
       "included": "For example: equipment, guide, meal.",
       "excluded": "For example: transport to the meeting point.",
-      "requirements": "Minimum age, being able to swim, clothes to bring."
+      "requirements": "Minimum age, being able to swim, clothes to bring.",
+      "lodging": "The kind of place, where it is, and how many people share a room or tent.",
+      "programme": "What people do on each day."
     },
     "facts": "Practical information",
     "fact": {
@@ -397,13 +411,19 @@
       "position": "Position on the map",
       "originalLanguage": "Language of the original text",
       "latitude": "Latitude",
-      "longitude": "Longitude"
+      "longitude": "Longitude",
+      "nights": "Number of nights",
+      "nightsFit": "A duration that fits the number of nights",
+      "meals": "Meals included",
+      "notice": "Last moment to book",
+      "pickup": "Places where you pick travelers up"
     },
     "priceFormat": "An amount such as 45 or 45.500",
     "policy": {
       "FLEXIBLE": "Flexible",
       "MODERATE": "Moderate",
-      "STRICT": "Strict"
+      "STRICT": "Strict",
+      "TRIP": "Trip"
     },
     "people": "{{min}} to {{max}} people",
     "photos": "Photos",
@@ -433,7 +453,24 @@
     "positionOutside": "This position is outside the chart of the destination.",
     "positionRemove": "Remove the position",
     "hiddenChoice": "Current choice, withdrawn by the administration",
-    "policyUnavailable": "the rule is not available right now"
+    "policyUnavailable": "the rule is not available right now",
+    "day": "Day {{day}}",
+    "meal": {
+      "BREAKFAST": "Breakfast",
+      "LUNCH": "Lunch",
+      "DINNER": "Dinner"
+    },
+    "nightsHint": "Leave empty when people return on the same day.",
+    "nightsNeedLicence": "You can prepare this trip, but it can be sent only with an accepted licence.",
+    "returns": "With this duration, a departure at 08:00 ends on day {{day}} at {{time}}.",
+    "beforeStart": "{{period}} before departure",
+    "noticeHint": "Dates that are already open keep their limit.",
+    "pickupHint": "It is included in the price. The traveler chooses a place and gives a hotel or address.",
+    "pickupPlace": "Town or area",
+    "pickupMinutes": "Minutes before departure",
+    "pickupAdd": "Add a place",
+    "pickupRemove": "Remove",
+    "pickupLine": "{{place}} — {{minutes}} min before departure"
   },
   "sessions": {
     "new": "Open dates",
@@ -446,7 +483,7 @@
     "activity": "Activity",
     "day": "Day",
     "time": "Departure time, in Tunisia",
-    "closes": "Bookings close 12 hours before departure.",
+    "closes": "Bookings close 12 hours before departure, or earlier if the activity asks for it.",
     "capacity": "Number of places",
     "price": "Reduced price per person, in dinars",
     "priceHint": "Leave empty for the usual price: {{price}}. It cannot be higher.",
@@ -456,7 +493,7 @@
     "until": "{{times}} dates, until {{day}}.",
     "create": "Open",
     "noBookings": "No bookings for this date.",
-    "unavailable": "The activity is not published at the moment: nobody can book.",
+    "unavailable": "Nobody can book this date: the activity is not published at the moment, or its number of nights has changed since. If it changed, open a new date.",
     "places": "Places",
     "closesAt": "Bookings close",
     "close": "Close for bookings",
@@ -572,6 +609,11 @@
       "PROVIDER_REVIEW_PUBLISHED": "You received a review",
       "PROVIDER_NAME_ACCEPTED": "Your new name is online",
       "PROVIDER_NAME_REFUSED": "Your new name is refused",
+      "PROVIDER_STAYS_APPROVED": "You can sell trips with nights",
+      "PROVIDER_STAYS_REJECTED": "Your licence is refused",
+      "PROVIDER_STAYS_CHANGES_REQUESTED": "Your licence needs changes",
+      "PROVIDER_STAYS_WITHDRAWN": "You can no longer sell trips with nights",
+      "PROVIDER_STAYS_REMINDER": "Your licence is not sent yet",
       "PROVIDER_DOCUMENTS_REMINDER": "Your application is not sent: its documents will be deleted soon",
       "PROVIDER_BANK_DETAILS_CHANGED": "Your bank account changed. If this was not you, write to us at once."
     }
@@ -647,6 +689,10 @@
       "DESTINATION_RESTORED": "Destination restored",
       "REVIEW_RESTORED": "Review restored",
       "PROVIDER_NAME_ACCEPTED": "New name accepted",
+      "PROVIDER_STAYS_APPROVED": "Licence for nights accepted",
+      "PROVIDER_STAYS_REJECTED": "Licence for nights refused",
+      "PROVIDER_STAYS_CHANGES_REQUESTED": "Changes requested for a licence for nights",
+      "PROVIDER_STAYS_WITHDRAWN": "Licence for nights withdrawn",
       "PROVIDER_NAME_REFUSED": "New name refused",
       "DESTINATION_PHOTO_ADDED": "Photo of a destination added",
       "DESTINATION_PHOTO_CHANGED": "Photo of a destination changed",
@@ -739,10 +785,11 @@
     "closed": "This person closed their account. It is in the archive; only a super administrator can restore it."
   },
   "suspended": {
-    "hint": "Travelers paid for these dates, but the activity or its provider is suspended. Nothing is cancelled by itself: open the date, then cancel it or wait for the suspension to end.",
+    "hint": "Travelers paid for these dates, but the activity or its provider is suspended, or the provider no longer has a licence for trips with nights. Nothing is cancelled by itself: open the date, then cancel it or wait until this is settled.",
     "empty": "No paid date is affected.",
     "ACTIVITY": "Activity suspended",
     "PROVIDER": "Provider suspended",
+    "LICENCE": "No licence for nights",
     "paid": "Paid: {{amount}}",
     "open": "Open a booking of this date"
   },
@@ -881,5 +928,15 @@
     "licenceUrl": "Link to the licence",
     "sourceUrl": "Link to the original",
     "linkFormat": "An address that starts with https://"
+  },
+  "stays": {
+    "title": "Trips with nights",
+    "intro": "To sell a trip with one night or more, send your licence first. Our team checks it. You can already prepare the trip while you wait.",
+    "open": "See my licence",
+    "start": "Send my licence",
+    "approved": "Your licence is accepted: you can sell trips with nights.",
+    "rejected": "You cannot sell trips with nights",
+    "withdraw": "Take the permission back",
+    "withdrawWarning": "Its trips with nights leave the site at once. Existing bookings stay."
   }
 }

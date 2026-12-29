@@ -6,9 +6,10 @@ import { api } from '@shared/api/client';
 import type { Category, Destination } from '@shared/api/types';
 import { nameOf } from '@shared/names';
 import { useLanguage } from '@shared/useLanguage';
+import { ActivityNights, ActivityNotice, ActivityPickup } from './ActivityTrip';
 import { ActivityPosition } from './ActivityPosition';
 import { useCancellation } from '../lib/useCancellation';
-import { policies, spokenLanguages, type ActivityForm } from '../lib/activityForm';
+import { nightsOf, policies, spokenLanguages, type ActivityForm } from '../lib/activityForm';
 
 interface Props {
   form: ActivityForm;
@@ -58,6 +59,7 @@ export function ActivityFacts({ form, onChange }: Props) {
         {field('hours', { ...whole, min: 0, max: 719 })}
         {field('minutes', { ...whole, min: 0, max: 59 })}
       </div>
+      <ActivityNights form={form} onChange={onChange} />
       <div className="flex flex-wrap gap-4">
         {field('minParticipants', { ...whole, min: 1, max: 500 })}
         {field('maxParticipants', { ...whole, min: Number(form.minParticipants) || 1, max: 500 })}
@@ -79,7 +81,7 @@ export function ActivityFacts({ form, onChange }: Props) {
       </fieldset>
       <fieldset>
         <legend className="mb-1">{t('activity.fact.cancellationPolicy')}</legend>
-        {policies.map((policy) => (
+        {policies.filter((policy) => policy !== 'TRIP' || nightsOf(form) > 0).map((policy) => (
           <label key={policy} className="flex min-h-11 items-start gap-3 py-2">
             <input type="radio" name="cancellationPolicy" value={policy} className="mt-0.5 size-5 shrink-0 accent-sea"
                    checked={form.cancellationPolicy === policy} onChange={() => onChange({ cancellationPolicy: policy })} />
@@ -87,6 +89,8 @@ export function ActivityFacts({ form, onChange }: Props) {
           </label>
         ))}
       </fieldset>
+      <ActivityNotice form={form} onChange={onChange} />
+      <ActivityPickup form={form} onChange={onChange} />
     </section>
   );
 }

@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import type { FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 import { api } from '@shared/api/client';
 import type { ProviderProfile } from '@shared/api/types';
 import { useLanguage } from '@shared/useLanguage';
@@ -44,6 +45,11 @@ export function ProfilePage() {
           </form>
         )}
       </Loaded>
+      <section className="mt-12 space-y-4 border-t border-line pt-8">
+        <h2 className="text-2xl">{t('stays.title')}</h2>
+        <p>{t(query.data?.staysAllowed ? 'stays.approved' : 'stays.intro')}</p>
+        <Link className="button-quiet" to={`/${language}/stays`}>{t('stays.open')}</Link>
+      </section>
       <section className="mt-12 space-y-4 border-t border-line pt-8">
         <h2 className="text-2xl">{t('profile.stop')}</h2>
         <p>{t('profile.stopHint')}</p>

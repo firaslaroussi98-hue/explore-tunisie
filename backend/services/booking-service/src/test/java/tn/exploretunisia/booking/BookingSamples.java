@@ -4,6 +4,7 @@ import org.springframework.boot.test.context.TestComponent;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import tn.exploretunisia.booking.activity.application.ActivityDirectory;
 import tn.exploretunisia.booking.activity.domain.ActivityCopy;
+import tn.exploretunisia.booking.activity.domain.PickupPlace;
 import tn.exploretunisia.booking.booking.adapter.in.web.dto.CreateBookingRequest;
 import tn.exploretunisia.booking.schedule.adapter.in.web.dto.CreateScheduleRequest;
 import tn.exploretunisia.booking.schedule.application.ScheduleService;
@@ -21,6 +22,7 @@ import java.util.UUID;
 public class BookingSamples {
 
     public static final long PRICE = 50_000;
+    public static final PickupPlace DOUZ = new PickupPlace("Douz", 30);
 
     private final ActivityDirectory directory;
     private final ScheduleService sessions;
@@ -40,11 +42,27 @@ public class BookingSamples {
 
     public void activity(UUID activity, UUID provider, String status, long price, long version, int largestGroup, String policy) {
         directory.activityChanged(UUID.randomUUID(), version, new ActivityCopy(activity, provider, status, "Kayak", 120, 1,
-                largestGroup, price, "TND", policy, false));
+                largestGroup, price, "TND", policy, false, 0, null, List.of()));
+    }
+
+    /** Two nights in the desert, to be booked ten days before, with pickup in Douz. */
+    public void trip(UUID activity, UUID provider, long version, boolean licensed) {
+        directory.providerChanged(UUID.randomUUID(), version, provider, "ACTIVE", licensed);
+        directory.activityChanged(UUID.randomUUID(), version, new ActivityCopy(activity, provider, "PUBLISHED", "Sahara", 57 * 60, 1, 10,
+                PRICE, "TND", "TRIP", false, 2, 240, List.of(DOUZ)));
+    }
+
+    public void offersPickup(UUID session, long version, PickupPlace... places) {
+        directory.activityChanged(UUID.randomUUID(), version, new ActivityCopy(activityOf(session), providerOf(session), "PUBLISHED", "Kayak",
+                120, 1, 10, PRICE, "TND", "FLEXIBLE", false, 0, null, List.of(places)));
     }
 
     public UUID session(UUID activity, UUID provider, int places) {
-        return sessions.create(provider, activity, new CreateScheduleRequest(inDays(3), places, null, 0)).getFirst().id();
+        return session(activity, provider, places, 3);
+    }
+
+    public UUID session(UUID activity, UUID provider, int places, int inDays) {
+        return sessions.create(provider, activity, new CreateScheduleRequest(inDays(inDays), places, null, 0)).getFirst().id();
     }
 
     /** A new published activity with one session in three days. */
@@ -59,7 +77,7 @@ public class BookingSamples {
     }
 
     public static CreateBookingRequest people(UUID session, int people) {
-        return new CreateBookingRequest(session, people, 0, "Amel Test", "+216 20 000 000", people * PRICE, "FLEXIBLE", null, "ar");
+        return new CreateBookingRequest(session, people, 0, "Amel Test", "+216 20 000 000", people * PRICE, "FLEXIBLE", null, "ar", null);
     }
 
     public static String key() {

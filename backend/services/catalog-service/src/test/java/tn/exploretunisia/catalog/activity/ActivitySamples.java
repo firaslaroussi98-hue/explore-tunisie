@@ -8,7 +8,10 @@ import tn.exploretunisia.catalog.activity.domain.ActivityContent;
 import tn.exploretunisia.catalog.activity.domain.ActivityText;
 import tn.exploretunisia.catalog.activity.domain.CancellationPolicy;
 import tn.exploretunisia.catalog.activity.domain.LanguageCode;
+import tn.exploretunisia.catalog.activity.domain.Meal;
+import tn.exploretunisia.catalog.activity.domain.PickupPlace;
 import tn.exploretunisia.catalog.activity.domain.TextLanguage;
+import tn.exploretunisia.catalog.activity.domain.Trip;
 
 import java.util.List;
 import java.util.Map;
@@ -25,21 +28,38 @@ public final class ActivitySamples {
     }
 
     public static ActivityText text(String title) {
-        return new ActivityText(title, "Summary", "Description", "The port", null, null, null);
+        return new ActivityText(title, "Summary", "Description", "The port", null, null, null, null, null);
     }
 
     public static ActivityContent content(Map<TextLanguage, ActivityText> texts, long price, UUID... photos) {
         return new ActivityContent(CATEGORY, DESTINATION, 120, 1, 8, price, null, null, CancellationPolicy.FLEXIBLE,
-                Set.of(LanguageCode.FR), Set.of(), TextLanguage.FR, texts, List.of(photos));
+                Set.of(LanguageCode.FR), Set.of(), TextLanguage.FR, texts, List.of(photos), null, null, null);
     }
 
     public static ActivityContent content(String title, UUID... photos) {
         return content(Map.of(TextLanguage.FR, text(title)), 45_000, photos);
     }
 
+    /** Two nights, three days. */
+    public static ActivityText tripText(String title) {
+        return new ActivityText(title, "Summary", "Description", "The port", null, null, null, "A tent in the dunes",
+                List.of("To the camp", "By camel", "Back home"));
+    }
+
+    public static ActivityContent trip(Map<TextLanguage, ActivityText> texts, int minutes, UUID... photos) {
+        return new ActivityContent(CATEGORY, DESTINATION, minutes, 1, 8, 900_000L, null, null, CancellationPolicy.TRIP,
+                Set.of(LanguageCode.FR), Set.of(), TextLanguage.FR, texts, List.of(photos),
+                new Trip(2, List.of(Set.of(Meal.DINNER), Set.of(Meal.BREAKFAST, Meal.LUNCH, Meal.DINNER))), 240,
+                List.of(new PickupPlace("Douz", 30), new PickupPlace("Tozeur", 150)));
+    }
+
+    public static ActivityContent trip(String title, UUID... photos) {
+        return trip(Map.of(TextLanguage.FR, tripText(title)), 57 * 60, photos);
+    }
+
     public static ActivityContent emptyDraft() {
         return new ActivityContent(CATEGORY, DESTINATION, null, null, null, null, null, null, null, null, null,
-                TextLanguage.FR, null, null);
+                TextLanguage.FR, null, null, null, null, null);
     }
 
     /** As if it had been uploaded and checked. */

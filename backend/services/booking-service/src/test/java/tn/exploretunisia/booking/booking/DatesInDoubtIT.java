@@ -86,7 +86,7 @@ class DatesInDoubtIT extends BookingIntegrationTest {
     }
 
     private void provider(String status, long version) {
-        directory.providerChanged(UUID.randomUUID(), version, provider, status);
+        directory.providerChanged(UUID.randomUUID(), version, provider, status, false);
     }
 
     private UUID session() {

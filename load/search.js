@@ -1,4 +1,4 @@
-// Searches among thousands of activities, after many-activities.sql: words, regions, a position, and all points of the map. See README.md.
+// Searches among thousands of activities, after many-activities.sql: words, regions, a position, trips with nights, and all points of the map. See README.md.
 import http from 'k6/http';
 import exec from 'k6/execution';
 import { check } from 'k6';
@@ -33,10 +33,11 @@ export default function (regions) {
     ['words', `?q=${encodeURIComponent(words[turn % words.length])}&maxPrice=${100000 + number % 1000}`],
     ['region', `?regionId=${regions[turn % regions.length]}&page=${number % 5}`],
     ['near', `?withinKm=${10 + number % 190}`, { 'X-Visitor-Position': position }],
+    ['nights', `?withNights=true&maxPrice=${150000 + number % 1000}`],
     ['points', `/positions?maxPrice=${200000 + number % 1000}`],
   ];
-  // The map is opened less often than the list.
-  const [name, query, headers] = kinds[number % 10 === 0 ? 3 : number % 3];
+  // The map and the trips with nights are opened less often than the list.
+  const [name, query, headers] = kinds[number % 10 === 0 ? 4 : number % 10 === 5 ? 3 : number % 3];
   const answer = http.get(`${site}/api/v1/activities${query}`, { headers: { ...visitor(number), 'Accept-Encoding': 'gzip', ...headers }, tags: { name } });
   check(answer, { 'answered 200': (r) => r.status === 200 });
 }

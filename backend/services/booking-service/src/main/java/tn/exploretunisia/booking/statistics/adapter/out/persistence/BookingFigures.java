@@ -38,7 +38,9 @@ public class BookingFigures {
              FROM booking b
              LEFT JOIN activity_copy a ON a.activity_id = b.activity_id
              LEFT JOIN provider_copy p ON p.provider_id = b.provider_id
-            WHERE b.status = 'CONFIRMED' AND b.session_end_at > now() AND (a.status = 'SUSPENDED' OR p.status = 'SUSPENDED')""";
+            WHERE b.status = 'CONFIRMED' AND b.session_end_at > now() AND (a.status = 'SUSPENDED' OR p.status = 'SUSPENDED'
+                  -- A trip with nights whose provider lost the licence.
+                  OR (a.nights > 0 AND NOT coalesce(p.stays_allowed, false)))""";
 
     private final JdbcClient jdbc;
 
@@ -81,7 +83,7 @@ public class BookingFigures {
         return jdbc.sql("""
                         SELECT b.schedule_id, min(b.id::text)::uuid AS booking_id, min(b.activity_title) AS activity_title,
                                min(b.session_start_at) AS start_at,
-                               CASE WHEN bool_or(p.status = 'SUSPENDED') THEN 'PROVIDER' ELSE 'ACTIVITY' END AS suspended,
+                               CASE WHEN bool_or(p.status = 'SUSPENDED') THEN 'PROVIDER' WHEN bool_or(a.status = 'SUSPENDED') THEN 'ACTIVITY' ELSE 'LICENCE' END AS suspended,
                                count(*) AS paid_bookings, sum(b.participants_count) AS participants,
                                sum(b.total_amount)::bigint AS total_amount, min(b.total_currency) AS currency"""
                         + ENDANGERED + " GROUP BY b.schedule_id ORDER BY start_at, b.schedule_id LIMIT ? OFFSET ?")

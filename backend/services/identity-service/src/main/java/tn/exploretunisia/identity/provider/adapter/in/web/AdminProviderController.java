@@ -86,6 +86,12 @@ public class AdminProviderController {
         return ProviderProfileResponse.from(applications.suspend(id, request.reason()));
     }
 
+    @PostMapping("/providers/{id}/stays/withdraw")
+    @Operation(summary = "Take back the permission to sell trips with nights")
+    public ApplicationResponse withdrawStays(@PathVariable UUID id, @Valid @RequestBody ReasonRequest request) {
+        return ApplicationResponse.from(applications.withdrawStays(id, request.reason()));
+    }
+
     @PostMapping("/providers/{id}/reactivate")
     @Operation(summary = "End a suspension")
     public ProviderProfileResponse reactivate(@PathVariable UUID id) {

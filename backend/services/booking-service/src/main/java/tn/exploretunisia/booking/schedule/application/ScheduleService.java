@@ -56,7 +56,7 @@ public class ScheduleService {
     public List<ProviderScheduleResponse> create(UUID providerId, UUID activityId, CreateScheduleRequest request) {
         ActivityCopy activity = activities.find(activityId).filter(one -> one.providerId().equals(providerId))
                 .orElseThrow(() -> new ResourceNotFoundException("Activity", activityId));
-        if (!activity.isBookable()) {
+        if (!activity.isBookable(Duration.ofMinutes(activity.durationMinutes()))) {
             throw new ActivityNotAvailableException(activityId);
         }
         schedules.lockActivity(activityId);
@@ -68,7 +68,7 @@ public class ScheduleService {
                 throw ScheduleDomainException.exists(startAt);
             }
             ActivitySchedule session = schedules.saveAndFlush(ActivitySchedule.open(activity, startAt,
-                    startAt.minus(closesBefore), request.capacity(), request.priceAmount(), now));
+                    startAt.minus(activity.closesBefore(closesBefore)), request.capacity(), request.priceAmount(), now));
             events.changed(session.getId());
             created.add(ProviderScheduleResponse.of(session, activity));
         }
@@ -77,17 +77,19 @@ public class ScheduleService {
 
     @Transactional(readOnly = true)
     public List<ScheduleResponse> listBookable(UUID activityId, LocalDate from) {
-        Optional<ActivityCopy> activity = activities.find(activityId).filter(ActivityCopy::isBookable);
+        Optional<ActivityCopy> activity = activities.find(activityId);
         return activity.isEmpty() ? List.of() : schedules.findBookable(activityId,
                 from == null ? Instant.EPOCH : from.atStartOfDay(TUNISIA).toInstant(), Instant.now(clock)).stream()
+                .filter(session -> activity.get().isBookable(session.length()))
                 .map(session -> ScheduleResponse.of(session, activity.get())).toList();
     }
 
     @Transactional(readOnly = true)
     public ScheduleResponse getBookable(UUID activityId, UUID scheduleId) {
-        return activities.find(activityId).filter(ActivityCopy::isBookable)
+        return activities.find(activityId)
                 .flatMap(activity -> schedules.findById(scheduleId)
-                        .filter(session -> session.getActivityId().equals(activityId) && session.acceptsBookings(Instant.now(clock)))
+                        .filter(session -> session.getActivityId().equals(activityId) && session.acceptsBookings(Instant.now(clock))
+                                && activity.isBookable(session.length()))
                         .map(session -> ScheduleResponse.of(session, activity)))
                 .orElseThrow(() -> new ResourceNotFoundException("Schedule", scheduleId));
     }

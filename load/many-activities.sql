@@ -28,7 +28,7 @@ SELECT md5('place' || p.slug)::uuid, p.slug, p.fr, p.ar, p.fr, 'Destination inve
     ON CONFLICT DO NOTHING;
 
 CREATE TEMP TABLE invented ON COMMIT DROP AS
-SELECT md5('activity' || i)::uuid AS id, md5('revision' || i)::uuid AS revision, md5('provider' || i % 200)::uuid AS provider,
+SELECT i, md5('activity' || i)::uuid AS id, md5('revision' || i)::uuid AS revision, md5('provider' || i % 200)::uuid AS provider,
        c.id AS category, md5('place' || p.slug)::uuid AS destination, k.fr || ' à ' || p.fr || ' n° ' || i AS title_fr, k.ar || ' في ' || p.ar || ' ' || i AS title_ar,
        -- Every tenth gives no meeting point.
        CASE WHEN i % 10 > 0 THEN round((p.latitude + (random() - 0.5) * 0.3)::numeric, 6) END AS latitude,
@@ -56,5 +56,11 @@ SELECT revision, id, 'APPROVED', jsonb_build_object('categoryId', category, 'des
 
 UPDATE activity a SET live_revision_id = i.revision, status = 'PUBLISHED', published_at = i.published FROM invented i WHERE a.id = i.id AND a.status = 'DRAFT';
 INSERT INTO activity_language (activity_id, language) SELECT i.id, l FROM invented i CROSS JOIN (VALUES ('FR'), ('AR')) x (l) ON CONFLICT DO NOTHING;
+-- Every twentieth is a trip with two nights, and half of their providers have a checked licence: the others must not be found.
+UPDATE activity a SET nights = 2, duration_minutes = 3360 FROM invented i WHERE a.id = i.id AND i.i % 20 = 0;
+UPDATE activity_revision r SET content = r.content || '{"durationMinutes": 3360, "trip": {"nights": 2, "meals": [["DINNER"], ["BREAKFAST", "DINNER"], ["BREAKFAST"]]}}'
+  FROM invented i WHERE r.id = i.revision AND i.i % 20 = 0;
+INSERT INTO provider_copy (provider_id, business_name, status, version, stays_allowed)
+SELECT DISTINCT provider, 'Prestataire inventé', 'ACTIVE', 0, true FROM invented WHERE i % 40 = 0 ON CONFLICT DO NOTHING;
 COMMIT;
 ANALYZE;
