@@ -59,7 +59,7 @@ class PaymentStartupIT implements AuditLogContract, FailedEventsContract, Histor
 
     @Override
     public HistoryTools historyTools() {
-        return new HistoryTools(historyLog, jdbc, transactions, Set.of("provider_copy", "ledger_entry", "payment_webhook_event"));
+        return new HistoryTools(historyLog, jdbc, transactions, Set.of("provider_copy", "ledger_entry", "euro_rate", "payment_webhook_event"));
     }
 
     @Override
