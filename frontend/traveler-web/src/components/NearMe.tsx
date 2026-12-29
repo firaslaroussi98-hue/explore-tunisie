@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate, useSearchParams } from 'react-router';
+import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { distances, usualDistance } from '@/lib/searchFilters';
 import { findPosition, forgetPosition } from '@/lib/position';
 
@@ -11,6 +11,7 @@ import { findPosition, forgetPosition } from '@/lib/position';
 export function NearMe({ near, active }: { near: string; active: boolean }) {
   const { t } = useTranslation();
   const [search] = useSearchParams();
+  const { pathname } = useLocation();
   const navigate = useNavigate();
   const [state, setState] = useState<'idle' | 'finding' | 'denied'>('idle');
   // The answer may take a while. Until then the visitor may change the search, or leave.
@@ -30,7 +31,8 @@ export function NearMe({ near, active }: { near: string; active: boolean }) {
     try {
       await findPosition();
       setState('idle');
-      if (latest.current) go(latest.current.get('near') || String(usualDistance), latest.current);
+      // For a moment the address is already that of the next page while this one is still here.
+      if (latest.current && window.location.pathname === pathname) go(latest.current.get('near') || String(usualDistance), latest.current);
     } catch {
       setState('denied');
     }

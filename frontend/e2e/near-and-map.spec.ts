@@ -34,6 +34,22 @@ test('a position that comes after the visitor left changes nothing', async ({ pa
   await expect(page).toHaveURL('/fr/contact');
 });
 
+test('a position that comes in the moment the visitor leaves changes nothing', async ({ page }) => {
+  await slowPosition(page);
+  await page.goto('/fr/activities');
+  await page.waitForLoadState('networkidle');
+  // The address is already the new one, and the button of the old page is still there.
+  await page.evaluate(() => {
+    const push = history.pushState.bind(history);
+    history.pushState = (...change) => { push(...change); dispatchEvent(new Event('test-position')); };
+  });
+  await page.getByRole('button', { name: 'Près de moi' }).click();
+  await page.getByRole('contentinfo').getByRole('link', { name: 'Contact' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Contact' })).toBeVisible();
+  await page.waitForTimeout(500);
+  await expect(page).toHaveURL('/fr/contact');
+});
+
 test('a map that could not be loaded can be tried again', async ({ page }) => {
   let broken = true;
   await page.route('**/activities/positions?*', (route) => broken ? route.abort() : route.continue());
