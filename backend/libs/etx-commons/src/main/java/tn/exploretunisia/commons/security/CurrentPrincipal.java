@@ -20,16 +20,26 @@ public class CurrentPrincipal {
 
     /** The provider the caller acts for. Keycloak gets it when staff approve the application. */
     public UUID providerId() {
-        String claim = token().getClaimAsString("provider_id");
+        return business("provider_id");
+    }
+
+    /** The hotel the caller acts for. Keycloak gets it when staff accept the partner. */
+    public UUID partnerId() {
+        return business("partner_id");
+    }
+
+    private static UUID business(String name) {
+        String claim = token().getClaimAsString(name);
         if (claim == null) {
-            throw new AccessDeniedException("The token names no provider");
+            throw new AccessDeniedException("The token has no " + name);
         }
         return UUID.fromString(claim);
     }
 
-    /** Staff may also be a provider; they must not decide about themselves. */
-    public boolean actsFor(UUID providerId) {
-        return providerId.toString().equals(token().getClaimAsString("provider_id"));
+    /** Staff may also be a provider or have a hotel; they must not decide about themselves. */
+    public boolean actsFor(UUID business) {
+        return business.toString().equals(token().getClaimAsString("provider_id"))
+                || business.toString().equals(token().getClaimAsString("partner_id"));
     }
 
     /** The caller's address, only when Keycloak verified it. */

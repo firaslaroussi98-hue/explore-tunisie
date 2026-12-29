@@ -14,6 +14,7 @@ import tn.exploretunisia.payment.earnings.application.port.out.PayoutAccounts;
 import tn.exploretunisia.payment.earnings.domain.EarningsException;
 import tn.exploretunisia.payment.earnings.domain.LedgerEntry;
 import tn.exploretunisia.payment.earnings.domain.LedgerEntry.Type;
+import tn.exploretunisia.payment.earnings.domain.Payee;
 import tn.exploretunisia.payment.earnings.domain.Sale;
 import tn.exploretunisia.payment.payment.domain.Payment;
 
@@ -84,7 +85,7 @@ public class EarningsService {
     public void providerErased(UUID eventId, long version, UUID provider, String businessName) {
         if (processed.isNew(eventId)) {
             ledger.saveNameUnlessOlder(provider, businessName, version);
-            payoutAccounts.erase(provider);
+            payoutAccounts.erase(Payee.provider(provider));
         }
     }
 
@@ -100,7 +101,7 @@ public class EarningsService {
     @Transactional(readOnly = true)
     public Account account(UUID provider) {
         return new Account(provider, ledger.nameOf(provider).orElse(null), ledger.balance(provider), Ledger.CURRENCY,
-                payoutAccounts.summary(provider).map(PayoutAccounts.Summary::lastDigits).orElse(null));
+                payoutAccounts.summary(Payee.provider(provider)).map(PayoutAccounts.Summary::lastDigits).orElse(null));
     }
 
     /** @param settledBookings how many bookings are in the balance */
@@ -162,7 +163,7 @@ public class EarningsService {
         }
         String digits = null;
         if (accountVersion != null) {
-            digits = payoutAccounts.summary(provider).filter(account -> account.version() == accountVersion)
+            digits = payoutAccounts.summary(Payee.provider(provider)).filter(account -> account.version() == accountVersion)
                     .orElseThrow(EarningsException::accountChanged).lastDigits();
         }
         ledger.addPayout(provider, amount, note, digits, key, Instant.now(clock));

@@ -232,6 +232,8 @@ class GatewaySecurityTest {
                 "/api/v1/admin/archive/categories", "/api/v1/admin/regions", "/api/v1/admin/regions/x", "/api/v1/admin/archive/regions/x/restore", "/api/v1/admin/archive/destinations/x/restore", "/api/v1/provider/earnings/months",
                 "/api/v1/provider/reviews/months", "/api/v1/provider/bookings/overview", "/api/v1/admin/schedules/suspended", "/api/v1/provider/stays-application",
                 "/api/v1/provider/stays-application/submit", "/api/v1/admin/providers/x/stays/withdraw", "/api/v1/admin/euro-rates",
+                "/api/v1/partner/earnings", "/api/v1/partner/earnings/entries", "/api/v1/partner/earnings/months", "/api/v1/partner/payout-account",
+                "/api/v1/admin/partner-earnings", "/api/v1/admin/partner-earnings/x/payouts",
                 "/api/v1/me/partner-application", "/api/v1/partner/profile", "/api/v1/admin/partners", "/api/v1/admin/partners/x", "/api/v1/admin/partners/x/accept")) {
             client.get().uri(path).exchange().expectStatus().isUnauthorized();
             client.mutateWith(mockOidcLogin()).get().uri(path).exchange().expectStatus().isOk();

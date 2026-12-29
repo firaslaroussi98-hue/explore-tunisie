@@ -36,6 +36,7 @@ tested backups and a tested rollback. This page lists what is already known.
 | `NOTIFICATION_DIGEST_AFTER` | notification | Time in Tunisia from which the team gets the email about waiting work, `07:00` |
 | `PAYMENT_PROVIDER` | payment | `none` until a real payment company is connected: the site then says that nothing can be paid |
 | `COMMISSION_PERCENT` | payment | Part of the site in what is kept, 15. A change counts for new bookings |
+| `PARTNER_PERCENT` | payment | What a hotel gets of the price out of that commission, 5. A change counts for new bookings. More than the commission, and the service does not start |
 | `SCANNER_HOST`, `SCANNER_PORT` | identity, catalog | The virus scanner inside the server. It needs 1 GB of memory, 2 GB while it loads new signatures |
 | `MAX_UNPAID_PER_DAY` | booking | Unpaid bookings before an account has to wait, 3 |
 | `DISK_PATH`, `DISK_WARN_BELOW_PERCENT` | notification | Which disk is watched, and when the team is told, 15 |

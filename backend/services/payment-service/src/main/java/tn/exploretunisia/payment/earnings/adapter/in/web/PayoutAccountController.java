@@ -15,11 +15,12 @@ import org.springframework.web.bind.annotation.RestController;
 import tn.exploretunisia.commons.security.CurrentPrincipal;
 import tn.exploretunisia.payment.earnings.application.PayoutAccountService;
 import tn.exploretunisia.payment.earnings.application.port.out.PayoutAccounts;
+import tn.exploretunisia.payment.earnings.domain.Payee;
 
 import java.time.Instant;
 import java.util.UUID;
 
-/** The bank details of a provider. */
+/** The bank details of a provider or a hotel. */
 @RestController
 class PayoutAccountController {
 
@@ -57,19 +58,41 @@ class PayoutAccountController {
     @GetMapping("/api/v1/provider/payout-account")
     @Operation(summary = "Where my money is sent: only the last digits.")
     PayoutAccountResponse mine() {
-        return response(accounts.summary(principal.providerId()).orElse(null));
+        return response(accounts.summary(Payee.provider(principal.providerId())).orElse(null));
     }
 
     @PutMapping("/api/v1/provider/payout-account")
     @Operation(summary = "Change where my money is sent. Needs a login of the last five minutes.")
     PayoutAccountResponse change(@Valid @RequestBody PayoutAccountRequest request) {
-        return response(accounts.change(principal.providerId(), request.holder(), request.number()));
+        return response(accounts.change(Payee.provider(principal.providerId()), request.holder(), request.number()));
+    }
+
+    @GetMapping("/api/v1/partner/payout-account")
+    @Operation(summary = "Where the shares of my hotel are sent: only the last digits.")
+    PayoutAccountResponse ofMyHotel() {
+        return response(accounts.summary(Payee.partner(principal.partnerId())).orElse(null));
+    }
+
+    @PutMapping("/api/v1/partner/payout-account")
+    @Operation(summary = "Change where the shares of my hotel are sent. Needs a login of the last five minutes.")
+    PayoutAccountResponse changeOfMyHotel(@Valid @RequestBody PayoutAccountRequest request) {
+        return response(accounts.change(Payee.partner(principal.partnerId()), request.holder(), request.number()));
     }
 
     @PostMapping("/api/v1/admin/earnings/{providerId}/payout-account/opening")
     @Operation(summary = "Open the bank details of a provider. Each opening is in the audit log.")
     OpenedPayoutAccountResponse open(@PathVariable UUID providerId) {
-        PayoutAccounts.Opened opened = accounts.open(providerId);
+        return opened(Payee.provider(providerId));
+    }
+
+    @PostMapping("/api/v1/admin/partner-earnings/{partnerId}/payout-account/opening")
+    @Operation(summary = "Open the bank details of a hotel. Each opening is in the audit log.")
+    OpenedPayoutAccountResponse openOfHotel(@PathVariable UUID partnerId) {
+        return opened(Payee.partner(partnerId));
+    }
+
+    private OpenedPayoutAccountResponse opened(Payee payee) {
+        PayoutAccounts.Opened opened = accounts.open(payee);
         return new OpenedPayoutAccountResponse(opened.account().holder(), opened.account().iban(), opened.summary().version(),
                 opened.summary().changedAt());
     }

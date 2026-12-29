@@ -5,7 +5,7 @@ import java.util.Locale;
 import java.util.regex.Pattern;
 
 /**
- * Where a provider wants the money: a Tunisian account, because all amounts are in dinars.
+ * Where a provider or a hotel wants the money: a Tunisian account, because all amounts are in dinars.
  *
  * @param iban TN59 and the 20 digits of the RIB
  */

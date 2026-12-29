@@ -7,6 +7,6 @@ import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 
 public record PayoutRequest(@NotNull @Positive Long amount,
-                            @Schema(description = "For example the number of the transfer. The provider reads it.") @NotBlank @Size(max = 500) String note,
+                            @Schema(description = "For example the number of the transfer. The provider or the hotel reads it.") @NotBlank @Size(max = 500) String note,
                             @Schema(description = "Of the bank details that were opened; empty when it was paid another way") Long accountVersion) {
 }

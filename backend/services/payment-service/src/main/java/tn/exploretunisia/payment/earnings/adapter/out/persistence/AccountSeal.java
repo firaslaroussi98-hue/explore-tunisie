@@ -15,8 +15,8 @@ import java.util.HexFormat;
 import java.util.UUID;
 
 /**
- * AES-256-GCM with a key that only this program has. The provider is part of the seal, so a row that is copied to another
- * provider cannot be opened: nobody can redirect money through the database.
+ * AES-256-GCM with a key that only this program has. The provider or hotel is part of the seal, so a row that is copied to
+ * another one cannot be opened: nobody can redirect money through the database.
  */
 @Component
 class AccountSeal {
@@ -36,14 +36,14 @@ class AccountSeal {
         this.key = new SecretKeySpec(bytes, "AES");
     }
 
-    byte[] seal(UUID provider, String text) {
+    byte[] seal(UUID payee, String text) {
         byte[] nonce = new byte[NONCE];
         random.nextBytes(nonce);
-        byte[] sealed = run(Cipher.ENCRYPT_MODE, provider, nonce, text.getBytes(StandardCharsets.UTF_8));
+        byte[] sealed = run(Cipher.ENCRYPT_MODE, payee, nonce, text.getBytes(StandardCharsets.UTF_8));
         return ByteBuffer.allocate(1 + NONCE + sealed.length).put(FORMAT).put(nonce).put(sealed).array();
     }
 
-    String open(UUID provider, byte[] stored) {
+    String open(UUID payee, byte[] stored) {
         ByteBuffer parts = ByteBuffer.wrap(stored);
         if (stored.length < 1 + NONCE + TAG_BITS / 8 || parts.get() != FORMAT) {
             throw new IllegalStateException("Unknown format of sealed bank details");
@@ -52,17 +52,17 @@ class AccountSeal {
         parts.get(nonce);
         byte[] sealed = new byte[parts.remaining()];
         parts.get(sealed);
-        return new String(run(Cipher.DECRYPT_MODE, provider, nonce, sealed), StandardCharsets.UTF_8);
+        return new String(run(Cipher.DECRYPT_MODE, payee, nonce, sealed), StandardCharsets.UTF_8);
     }
 
-    private byte[] run(int mode, UUID provider, byte[] nonce, byte[] text) {
+    private byte[] run(int mode, UUID payee, byte[] nonce, byte[] text) {
         try {
             Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
             cipher.init(mode, key, new GCMParameterSpec(TAG_BITS, nonce));
-            cipher.updateAAD(provider.toString().getBytes(StandardCharsets.US_ASCII));
+            cipher.updateAAD(payee.toString().getBytes(StandardCharsets.US_ASCII));
             return cipher.doFinal(text);
         } catch (AEADBadTagException ex) {
-            throw new IllegalStateException("The bank details of provider " + provider + " were changed outside the program, or the key is another one");
+            throw new IllegalStateException("The bank details of " + payee + " were changed outside the program, or the key is another one");
         } catch (GeneralSecurityException ex) {
             throw new IllegalStateException("Bank details cannot be encrypted", ex);
         }

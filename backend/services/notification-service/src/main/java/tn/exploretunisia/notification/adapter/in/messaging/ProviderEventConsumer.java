@@ -28,7 +28,8 @@ public class ProviderEventConsumer {
                 event.payload().userId(), event.payload().documentsUntil());
     }
 
-    @KafkaListener(topics = "identity.partner.v1")
+    /** What the team decides, and a change of the bank details: both name the person. */
+    @KafkaListener(topics = {"identity.partner.v1", "payment.partner.v1"})
     public void onPartnerChanged(String message) {
         EventEnvelope<Partner> event = events.read(message, Partner.class);
         messages.partnerChanged(EventReader.fact(event), event.payload().userId());

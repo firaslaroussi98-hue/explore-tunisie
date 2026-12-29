@@ -250,6 +250,10 @@ Codes: `STAFF_ACCOUNT` (also for oneself), `ACCOUNT_STATE_CONFLICT`, `ACCOUNT_CL
 | GET | `/api/v1/admin/earnings`, `/{providerId}`, `/{providerId}/entries` | FINANCE, ADMIN | The same for each provider. |
 | POST | `/api/v1/admin/earnings/{providerId}/payouts` | FINANCE, ADMIN | `{"amount": 40500, "note": "...", "accountVersion": 3}`: money was sent, to the bank details with this version. `Idempotency-Key` is required. `204`. |
 | POST | `/api/v1/admin/earnings/payouts/{entryId}/reversal` | FINANCE, ADMIN | `{"note": "..."}`: it was a mistake, or came back. `204`. |
+| GET | `/api/v1/partner/earnings`, `/entries` | PARTNER | What the site owes my hotel, and how it came about. A `SHARE` has the activity and the `month`, never the date or the booking. |
+| GET | `/api/v1/partner/earnings/months?from=&to=` | PARTNER | `{ month, activityId, activityTitle, earned }` for each month and activity, at most 24 months. |
+| GET, PUT | `/api/v1/partner/payout-account` | PARTNER | Like `/provider/payout-account`. |
+| GET, POST | `/api/v1/admin/partner-earnings` and what is below it | as for providers | The same addresses as `/api/v1/admin/earnings`, for hotels. |
 
 Codes: `PAYMENT_NOT_OPEN`, `PAYMENT_IN_PROGRESS` (a second attempt could make the traveler pay twice), `TOO_MANY_PAYMENT_ATTEMPTS`,
 `PAYMENT_PROVIDER_UNAVAILABLE` (503), `ATTEMPT_ALREADY_CLEAR`, `REFUND_STATE_CONFLICT`, `OWN_PAYMENT`,

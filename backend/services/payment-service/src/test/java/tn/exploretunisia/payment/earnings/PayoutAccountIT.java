@@ -11,6 +11,7 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import tn.exploretunisia.payment.PaymentIntegrationTest;
 import tn.exploretunisia.payment.earnings.application.port.out.PayoutAccounts;
 import tn.exploretunisia.payment.earnings.domain.BankAccount;
+import tn.exploretunisia.payment.earnings.domain.Payee;
 import tn.exploretunisia.payment.earnings.domain.Sale;
 import tn.exploretunisia.payment.payment.application.port.out.PaymentProvider.State;
 
@@ -98,15 +99,15 @@ class PayoutAccountIT extends PaymentIntegrationTest {
     /** Finance pays the number it sees, and the version says which one that was. */
     @Test
     void theVersionAlwaysBelongsToTheNumberThatWasOpened() throws Exception {
-        accounts.save(provider, BankAccount.of("Odd", RIB), Instant.now());
+        accounts.save(Payee.provider(provider), BankAccount.of("Odd", RIB), Instant.now());
         try (var pool = Executors.newSingleThreadExecutor()) {
             Future<?> changes = pool.submit(() -> {
                 for (int version = 2; version <= 400; version++) {
-                    accounts.save(provider, BankAccount.of(version % 2 == 0 ? "Even" : "Odd", RIB), Instant.now());
+                    accounts.save(Payee.provider(provider), BankAccount.of(version % 2 == 0 ? "Even" : "Odd", RIB), Instant.now());
                 }
             });
             while (!changes.isDone()) {
-                var opened = accounts.open(provider).orElseThrow();
+                var opened = accounts.open(Payee.provider(provider)).orElseThrow();
                 assertThat(opened.account().holder()).isEqualTo(opened.summary().version() % 2 == 0 ? "Even" : "Odd");
             }
             changes.get();

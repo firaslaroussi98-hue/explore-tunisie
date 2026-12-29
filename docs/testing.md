@@ -43,6 +43,7 @@
 - `DestinationPhotoIT`: who may add one, what is refused, and what travelers see. `provider.spec.ts`: a new name, and closing a provider account.
 - `EuroRateIT`, `e2e/euros.spec.ts`: who may enter the euro rate, an unusual one, and when it is too old.
 - `ReferralIT`, `PartnersClosedTest`, `e2e/hotel-link.spec.ts`: which hotel a booking counts for, the question before the cookie, and nothing at all while partners are closed.
+- `PartnerEarningsIT`: when a hotel earns its share, what it may see, payouts, and its bank details.
 - `BookingFiguresIT`: the figures of a provider and the suspended dates.
 - `BookingRulesIT`, `e2e/trips.spec.ts`: trips with nights, the licence, the last moment to book and pickup.
 - `ProviderApplicationIT`: a document of another size, another type or another person is refused.

@@ -31,3 +31,13 @@
 - booking-service decides whether the hotel counts, from its own copy of the partners: only an active one, and never for its own booking (owner). A code that does not count is dropped without an error, because the traveler did not choose it.
 - The hotel stays with the booking. If it is suspended later, that booking still earns. A booking that expired and is paid late is checked again like a new one.
 - Known limit: a hotel that books with the account of somebody else cannot be recognised. The team has to notice it.
+
+## Partners: the share of a hotel
+
+- A hotel gets 5% of the price out of our 15%, so the provider and the traveler notice nothing (owner). `PARTNER_PERCENT` changes it for new bookings; it can never be more than the commission. Less than a millime stays with the site.
+- It is earned when the outing took place or the travelers did not come. A cancelled booking earns nothing, even when a part of the price is kept (owner).
+- The shares have a book of their own, `partner_entry`, apart from the one of the providers: the two have other owners, other rules and other readers. The database refuses to change or remove a line.
+- The hotel sees the activity, the month and its share, because that is what travelers are told. The exact date is not stored in a line, and the hotel does not get the booking number or the time at which the line was written. Finance does.
+- Finance pays by hand, with the same safeguards as for providers ([ADR-0022](0022-cancellation-and-earnings.md), [ADR-0028](0028-remaining-limits.md)): never more than is owed, never twice for one click, never to bank details that changed since, never for one's own hotel.
+- A share of nothing is still a line. identity-service compares the number of bookings before it closes an account.
+- Shares that were earned are paid even when partners are switched off or the hotel is suspended. A suspended hotel cannot open its space, like a suspended provider; finance still can.

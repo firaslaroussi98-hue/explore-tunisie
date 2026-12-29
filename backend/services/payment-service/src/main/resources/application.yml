@@ -21,10 +21,12 @@ etx:
     provider: ${PAYMENT_PROVIDER:none}
     # The share of the site. A booking keeps the one from the day it was made.
     commission-percent: ${COMMISSION_PERCENT:15}
+    # What a hotel gets out of it, in percent of the price, when its link brought the booking (ADR-0031). Also kept.
+    partner-percent: ${PARTNER_PERCENT:5}
     # Where travelers come back to after the page of the payment company.
     site-url: ${PUBLIC_URL:http://localhost:8080}
     accounts:
-      # Encrypts the bank details of providers: 64 hexadecimal digits. Without it they cannot be read any more, so keep a copy.
+      # Encrypts the bank details of providers and hotels: 64 hexadecimal digits. Without it they cannot be read any more, so keep a copy.
       key: ${PAYOUT_ACCOUNT_KEY:6465762d6f6e6c792d7061796f75742d6163636f756e742d6b65792d33326279}
     jobs:
       interval-ms: ${PAYMENT_JOBS_INTERVAL_MS:10000}

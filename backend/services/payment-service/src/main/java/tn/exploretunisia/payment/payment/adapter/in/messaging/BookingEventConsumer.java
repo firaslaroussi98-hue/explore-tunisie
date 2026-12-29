@@ -3,6 +3,7 @@ package tn.exploretunisia.payment.payment.adapter.in.messaging;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 import tn.exploretunisia.commons.event.EventEnvelope;
+import tn.exploretunisia.payment.earnings.domain.Referral;
 import tn.exploretunisia.payment.earnings.domain.Sale;
 import tn.exploretunisia.payment.payment.application.PaymentService;
 import tools.jackson.core.type.TypeReference;
@@ -58,10 +59,11 @@ public class BookingEventConsumer {
     }
 
     private record Booking(UUID bookingId, UUID customerId, Long totalAmount, String currency, Instant holdExpiresAt,
-                           UUID providerId, UUID scheduleId, Instant startAt, Long refundAmount) {
+                           UUID providerId, UUID scheduleId, Instant startAt, Long refundAmount,
+                           UUID partnerId, UUID activityId, String activityTitle) {
 
         Sale sale() {
-            return new Sale(providerId, scheduleId, startAt);
+            return new Sale(providerId, scheduleId, startAt, partnerId == null ? null : new Referral(partnerId, activityId, activityTitle));
         }
     }
 }
