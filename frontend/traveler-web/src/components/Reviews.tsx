@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router';
+import { useCarry } from '@/components/Hotel';
 import type { PublicReview, Rating as Average, ReportTarget } from '@shared/api/types';
 import { ReportReview, reportLink } from '@shared/components/ReportReview';
 import { formatMonth, formatRating } from '@shared/format';
@@ -53,7 +54,8 @@ export function Stars({ rating }: { rating: number }) {
 function Report({ review, target }: { review: string; target: ReportTarget }) {
   const { t } = useTranslation();
   const { pathname, search } = useLocation();
+  const carry = useCarry();
   const { data: session } = useSession();
   if (session?.authenticated) return <ReportReview review={review} target={target} />;
-  return <a className={reportLink} href={`/login?returnTo=${encodeURIComponent(pathname + search)}`}>{t(`report.${target}`)}</a>;
+  return <a className={reportLink} href={`/login?returnTo=${encodeURIComponent(carry(pathname + search))}`}>{t(`report.${target}`)}</a>;
 }

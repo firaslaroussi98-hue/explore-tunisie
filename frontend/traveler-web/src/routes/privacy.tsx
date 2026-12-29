@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { HotelNote } from '@/components/Hotel';
 import { LegalPage } from '@/components/LegalPage';
 import { createI18n } from '@/i18n';
 import { privacy } from '@/legal/privacy';
@@ -17,5 +18,5 @@ export function meta({ params, matches, location }: Route.MetaArgs) {
 
 export default function Privacy({ loaderData: { owner, approved } }: Route.ComponentProps) {
   const { t } = useTranslation();
-  return <LegalPage title={t('legal.privacy')} parts={privacy[useLanguage()]} owner={owner} approved={approved} />;
+  return <LegalPage title={t('legal.privacy')} parts={privacy[useLanguage()]} owner={owner} approved={approved}><HotelNote className="mt-10" /></LegalPage>;
 }

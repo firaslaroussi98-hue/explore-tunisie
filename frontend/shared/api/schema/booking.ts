@@ -738,6 +738,8 @@ export interface components {
             language?: string;
             /** @description Empty when the traveler comes to the meeting point */
             pickup?: components["schemas"]["PickupRequest"];
+            /** @description From the link of a hotel. One that does not work is ignored: the price is the same. */
+            partnerCode?: string;
         };
         CancellationRequest: {
             reason?: string;

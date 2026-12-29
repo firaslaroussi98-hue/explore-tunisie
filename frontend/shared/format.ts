@@ -23,6 +23,11 @@ export function formatMoney(minorUnits: number, currency: string, language: Lang
   return format.format(minorUnits / 10 ** digits);
 }
 
+/** A whole number: the rate is only good for "about". Never for something that is paid. */
+export function formatEuros(millimes: number, millimesPerEuro: number, language: Language): string {
+  return numbers(locales[language], { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(Math.max(1, Math.round(millimes / millimesPerEuro)));
+}
+
 /** "45,5" typed by a person becomes 45500 millimes, without decimals in between. Null when it is not an amount. */
 export function parseDinars(typed: string): number | null {
   const [, dinars, millimes = ''] = /^(\d{1,6})(?:[.,](\d{1,3}))?$/.exec(typed.trim()) ?? [];

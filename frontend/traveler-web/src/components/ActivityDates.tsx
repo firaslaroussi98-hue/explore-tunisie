@@ -2,6 +2,7 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
+import { Euros } from '@/components/Euros';
 import { api } from '@shared/api/client';
 import type { Schedule } from '@shared/api/types';
 import { byDay, dayOf, formatDay, formatMoney, formatTime } from '@shared/format';
@@ -36,7 +37,7 @@ export function ActivityDates({ activityId, price, schedules: first }: { activit
                     <span className="block text-sm">
                       {session.remainingCapacity > 0 ? t('activity.places', { places: session.remainingCapacity }) : t('activity.full')}
                     </span>
-                    {session.priceAmount < price && <span className="block text-sm font-medium">{formatMoney(session.priceAmount, session.priceCurrency, language)}</span>}
+                    {session.priceAmount < price && <span className="block text-sm font-medium">{formatMoney(session.priceAmount, session.priceCurrency, language)} <Euros of={session.priceAmount} className="font-normal" /></span>}
                   </>
                 );
                 const box = 'block min-w-36 rounded-sm border px-4 py-3';

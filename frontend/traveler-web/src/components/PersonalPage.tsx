@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router';
+import { useCarry } from '@/components/Hotel';
 import { useSession } from '@shared/useSession';
 import { Loading, Notice } from '@shared/components/Notice';
 
@@ -8,6 +9,7 @@ import { Loading, Notice } from '@shared/components/Notice';
 export function PersonalPage({ title, children }: { title: string; children: ReactNode }) {
   const { t } = useTranslation();
   const { pathname } = useLocation();
+  const carry = useCarry();
   const session = useSession();
   return (
     <div className="page py-10">
@@ -17,7 +19,7 @@ export function PersonalPage({ title, children }: { title: string; children: Rea
       {session.data && !session.data.authenticated && (
         <>
           <Notice>{t('common.signInFirst')}</Notice>
-          <a className="button mt-6" href={`/login?returnTo=${encodeURIComponent(pathname)}`}>{t('nav.signIn')}</a>
+          <a className="button mt-6" href={`/login?returnTo=${encodeURIComponent(carry(pathname))}`}>{t('nav.signIn')}</a>
         </>
       )}
       {session.data?.authenticated && children}

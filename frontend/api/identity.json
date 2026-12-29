@@ -11,6 +11,10 @@
   ],
   "tags": [
     {
+      "name": "Partner",
+      "description": "Hotels that send travelers to the site"
+    },
+    {
       "name": "Provider application",
       "description": "How a signed-in person asks to become a provider"
     },
@@ -33,6 +37,10 @@
     {
       "name": "Trips with nights",
       "description": "How a provider sends the licence for trips with nights"
+    },
+    {
+      "name": "Partner review",
+      "description": "Staff decisions about partners (MODERATOR or ADMIN)"
     }
   ],
   "paths": {
@@ -119,6 +127,56 @@
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/ApplicationResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/partner-application": {
+      "get": {
+        "tags": [
+          "Partner"
+        ],
+        "summary": "Get my request, or my partner account once it is accepted",
+        "operationId": "get_2",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Partner"
+        ],
+        "summary": "Ask to become a partner, correct a request that waits, or ask again after a refusal",
+        "operationId": "apply",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PartnerApplicationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerResponse"
                 }
               }
             }
@@ -844,6 +902,164 @@
         }
       }
     },
+    "/api/v1/admin/partners/{id}/suspend": {
+      "post": {
+        "tags": [
+          "Partner review"
+        ],
+        "summary": "Suspend a partner: new bookings earn nothing, earlier shares are still paid",
+        "operationId": "suspend_1",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReasonRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/partners/{id}/refuse": {
+      "post": {
+        "tags": [
+          "Partner review"
+        ],
+        "summary": "Refuse a hotel, with a reason it reads",
+        "operationId": "refuse_1",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/partners/{id}/reactivate": {
+      "post": {
+        "tags": [
+          "Partner review"
+        ],
+        "summary": "End a suspension; the same link works again",
+        "operationId": "reactivate_1",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/partners/{id}/accept": {
+      "post": {
+        "tags": [
+          "Partner review"
+        ],
+        "summary": "Accept a hotel; it gets its link",
+        "operationId": "accept_1",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApprovalRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/failed-events/identity-service/{id}/retry": {
       "post": {
         "tags": [
@@ -1020,6 +1236,37 @@
         }
       }
     },
+    "/api/v1/partner/profile": {
+      "patch": {
+        "tags": [
+          "Partner"
+        ],
+        "summary": "Change how the team reaches me; the name and the number stay as they were checked",
+        "operationId": "changeContact",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PartnerContactRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me": {
       "get": {
         "tags": [
@@ -1102,13 +1349,44 @@
         }
       }
     },
+    "/api/v1/partners/{code}": {
+      "get": {
+        "tags": [
+          "Partner"
+        ],
+        "summary": "Get the name of the hotel behind a link",
+        "operationId": "getPublic",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerPublicResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/users/{id}": {
       "get": {
         "tags": [
           "Users (admin)"
         ],
         "summary": "One account with its roles",
-        "operationId": "get_2",
+        "operationId": "get_3",
         "parameters": [
           {
             "name": "id",
@@ -1246,7 +1524,7 @@
           "Provider review"
         ],
         "summary": "Get one application",
-        "operationId": "get_3",
+        "operationId": "get_4",
         "parameters": [
           {
             "name": "id",
@@ -1265,6 +1543,97 @@
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/ApplicationResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/partners": {
+      "get": {
+        "tags": [
+          "Partner review"
+        ],
+        "summary": "List partners in one status, the oldest request first",
+        "operationId": "list_1",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "SUBMITTED",
+              "enum": [
+                "SUBMITTED",
+                "REFUSED",
+                "ACTIVE",
+                "SUSPENDED",
+                "CLOSED"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageResponsePartnerResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/partners/{id}": {
+      "get": {
+        "tags": [
+          "Partner review"
+        ],
+        "summary": "Get one partner",
+        "operationId": "get_5",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerResponse"
                 }
               }
             }
@@ -1523,7 +1892,7 @@
           "Archive (super administrator)"
         ],
         "summary": "Closed accounts, the latest first",
-        "operationId": "list_1",
+        "operationId": "list_2",
         "parameters": [
           {
             "name": "page",
@@ -1824,6 +2193,96 @@
           "registrationNumber"
         ]
       },
+      "PartnerApplicationRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 0
+          },
+          "contactEmail": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 255,
+            "minLength": 0
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 0
+          },
+          "address": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 0
+          },
+          "registrationNumber": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "address",
+          "contactEmail",
+          "name",
+          "phone",
+          "registrationNumber"
+        ]
+      },
+      "PartnerResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "contactEmail": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          },
+          "registrationNumber": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "SUBMITTED",
+              "REFUSED",
+              "ACTIVE",
+              "SUSPENDED",
+              "CLOSED"
+            ]
+          },
+          "code": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "submittedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
       "RegisterUserRequest": {
         "type": "object",
         "properties": {
@@ -1994,6 +2453,24 @@
           },
           "provider": {
             "$ref": "#/components/schemas/Provider"
+          },
+          "partner": {
+            "$ref": "#/components/schemas/Hotel"
+          }
+        }
+      },
+      "Hotel": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
           }
         }
       },
@@ -2226,6 +2703,32 @@
           }
         }
       },
+      "PartnerContactRequest": {
+        "type": "object",
+        "properties": {
+          "contactEmail": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 255,
+            "minLength": 0
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 0
+          },
+          "address": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "address",
+          "contactEmail",
+          "phone"
+        ]
+      },
       "UpdateUserRequest": {
         "type": "object",
         "properties": {
@@ -2266,6 +2769,14 @@
           }
         }
       },
+      "PartnerPublicResponse": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        }
+      },
       "ClosureResponse": {
         "type": "object",
         "properties": {
@@ -2278,6 +2789,9 @@
                 "PROVIDER",
                 "PROVIDER_BOOKINGS",
                 "PROVIDER_BALANCE",
+                "PARTNER",
+                "PARTNER_BOOKINGS",
+                "PARTNER_BALANCE",
                 "APPLICATION",
                 "UPCOMING_BOOKING",
                 "WAITING_FOR_PAYMENT",
@@ -2351,6 +2865,36 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ApplicationResponse"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hasNext": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PageResponsePartnerResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PartnerResponse"
             }
           },
           "page": {

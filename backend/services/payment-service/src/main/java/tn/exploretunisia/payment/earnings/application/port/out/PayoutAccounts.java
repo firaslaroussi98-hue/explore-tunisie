@@ -1,10 +1,10 @@
 package tn.exploretunisia.payment.earnings.application.port.out;
 
 import tn.exploretunisia.payment.earnings.domain.BankAccount;
+import tn.exploretunisia.payment.earnings.domain.Payee;
 
 import java.time.Instant;
 import java.util.Optional;
-import java.util.UUID;
 
 /** Bank details, encrypted before they are stored. */
 public interface PayoutAccounts {
@@ -17,12 +17,12 @@ public interface PayoutAccounts {
     record Opened(BankAccount account, Summary summary) {
     }
 
-    Optional<Summary> summary(UUID provider);
+    Optional<Summary> summary(Payee payee);
 
-    Optional<Opened> open(UUID provider);
+    Optional<Opened> open(Payee payee);
 
     /** @return the new version */
-    long save(UUID provider, BankAccount account, Instant now);
+    long save(Payee payee, BankAccount account, Instant now);
 
-    void erase(UUID provider);
+    void erase(Payee payee);
 }

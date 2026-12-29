@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { createHmac } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page } from '@playwright/test';
@@ -186,6 +187,14 @@ export async function openSession(provider: Page, activity: string, day: string,
     [{ id }] = await send<[{ id: string }]>(provider, 'POST', `/provider/activities/${activity}/schedules`, { startAt: `${day}T09:30:00`, capacity, repeatWeeks: 0 });
   }).toPass({ timeout: 30_000 });
   return id;
+}
+
+/** Nobody can book an outing that is over, so this one is moved two days back once it is paid. */
+export function letTimePass(session: string) {
+  expect(session).toMatch(/^[0-9a-f-]{36}$/);
+  execFileSync('docker', ['exec', process.env.E2E_POSTGRES ?? 'explore-tunisia-postgres-1', 'psql', '-U', 'etx_admin', '-d', 'booking_db', '-v', 'ON_ERROR_STOP=1', '-c', `
+    UPDATE activity_schedule SET start_at = now() - interval '50 hours', end_at = now() - interval '48 hours', booking_closes_at = now() - interval '62 hours' WHERE id = '${session}';
+    UPDATE booking SET session_start_at = now() - interval '50 hours', session_end_at = now() - interval '48 hours' WHERE schedule_id = '${session}'`]);
 }
 
 /** What was just changed. The public pages share their answers for a second, so the first look may still be the old one. */

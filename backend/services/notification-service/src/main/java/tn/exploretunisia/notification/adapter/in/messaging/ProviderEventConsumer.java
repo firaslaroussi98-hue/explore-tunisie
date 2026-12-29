@@ -9,7 +9,7 @@ import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
 
-/** What staff decide about a provider and about their activities. */
+/** What staff decide about a provider, about their activities and about a partner. */
 @Component
 public class ProviderEventConsumer {
 
@@ -26,6 +26,13 @@ public class ProviderEventConsumer {
         EventEnvelope<Provider> event = events.read(message, Provider.class);
         messages.providerChanged(EventReader.fact(event), event.payload().providerId(), event.aggregateVersion(),
                 event.payload().userId(), event.payload().documentsUntil());
+    }
+
+    /** What the team decides, and a change of the bank details: both name the person. */
+    @KafkaListener(topics = {"identity.partner.v1", "payment.partner.v1"})
+    public void onPartnerChanged(String message) {
+        EventEnvelope<Partner> event = events.read(message, Partner.class);
+        messages.partnerChanged(EventReader.fact(event), event.payload().userId());
     }
 
     /** The only event of this topic. */
@@ -45,6 +52,12 @@ public class ProviderEventConsumer {
     private record Provider(UUID providerId, UUID userId, Instant documentsUntil) {
         private Provider {
             Objects.requireNonNull(providerId, "providerId");
+            Objects.requireNonNull(userId, "userId");
+        }
+    }
+
+    private record Partner(UUID userId) {
+        private Partner {
             Objects.requireNonNull(userId, "userId");
         }
     }

@@ -32,7 +32,9 @@ public record CreateBookingRequest(
         @Size(max = 20) List<@NotNull CancellationStep> cancellationSteps,
         @Schema(description = "The language the traveler reads the site in. Messages about the booking use it.")
         @Pattern(regexp = "fr|ar|en") String language,
-        @Schema(description = "Empty when the traveler comes to the meeting point") @Valid PickupRequest pickup
+        @Schema(description = "Empty when the traveler comes to the meeting point") @Valid PickupRequest pickup,
+        @Schema(description = "From the link of a hotel. One that does not work is ignored: the price is the same.")
+        @Pattern(regexp = "[a-z2-9]{8}") String partnerCode
 ) {
 
     public Travelers travelers() {

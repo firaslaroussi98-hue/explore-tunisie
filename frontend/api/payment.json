@@ -60,6 +60,56 @@
         }
       }
     },
+    "/api/v1/partner/payout-account": {
+      "get": {
+        "tags": [
+          "payout-account-controller"
+        ],
+        "summary": "Where the shares of my hotel are sent: only the last digits.",
+        "operationId": "ofMyHotel",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutAccountResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "payout-account-controller"
+        ],
+        "summary": "Change where the shares of my hotel are sent. Needs a login of the last five minutes.",
+        "operationId": "changeOfMyHotel",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayoutAccountRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutAccountResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/webhooks/payments/{provider}": {
       "post": {
         "tags": [
@@ -277,6 +327,118 @@
         }
       }
     },
+    "/api/v1/admin/partner-earnings/{partnerId}/payouts": {
+      "post": {
+        "tags": [
+          "finance-partner-controller"
+        ],
+        "summary": "Write down money that was sent to a hotel. A repeated request with the same Idempotency-Key counts once.",
+        "operationId": "payOut",
+        "parameters": [
+          {
+            "name": "partnerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "minLength": 0
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayoutRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/partner-earnings/{partnerId}/payout-account/opening": {
+      "post": {
+        "tags": [
+          "payout-account-controller"
+        ],
+        "summary": "Open the bank details of a hotel. Each opening is in the audit log.",
+        "operationId": "openOfHotel",
+        "parameters": [
+          {
+            "name": "partnerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenedPayoutAccountResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/partner-earnings/payouts/{entryId}/reversal": {
+      "post": {
+        "tags": [
+          "finance-partner-controller"
+        ],
+        "summary": "Take a payout to a hotel back that was a mistake or did not arrive.",
+        "operationId": "reverse",
+        "parameters": [
+          {
+            "name": "entryId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffNoteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/v1/admin/failed-events/payment-service/{id}/retry": {
       "post": {
         "tags": [
@@ -337,13 +499,89 @@
         }
       }
     },
+    "/api/v1/admin/euro-rates": {
+      "get": {
+        "tags": [
+          "euro-rate-controller"
+        ],
+        "summary": "The rates that were entered, the newest first.",
+        "operationId": "list",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0,
+              "maximum": 100000,
+              "minimum": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageResponseEuroRateResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "euro-rate-controller"
+        ],
+        "summary": "Enter a new rate, also the same one again: it counts for two weeks.",
+        "operationId": "enter",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EuroRateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/EuroRateResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/earnings/{providerId}/payouts": {
       "post": {
         "tags": [
           "finance-earnings-controller"
         ],
         "summary": "Write down money that was sent to a provider. A repeated request with the same Idempotency-Key counts once.",
-        "operationId": "payOut",
+        "operationId": "payOut_1",
         "parameters": [
           {
             "name": "providerId",
@@ -420,7 +658,7 @@
           "finance-earnings-controller"
         ],
         "summary": "Take a payout back that was a mistake or did not arrive.",
-        "operationId": "reverse",
+        "operationId": "reverse_1",
         "parameters": [
           {
             "name": "entryId",
@@ -637,6 +875,134 @@
         }
       }
     },
+    "/api/v1/partner/earnings": {
+      "get": {
+        "tags": [
+          "partner-earnings-controller"
+        ],
+        "summary": "What the site owes my hotel.",
+        "operationId": "mine_2",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerAccountResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/partner/earnings/months": {
+      "get": {
+        "tags": [
+          "partner-earnings-controller"
+        ],
+        "summary": "What my hotel earned, by the month of the outing and by activity. At most 24 months; empty ones are left out.",
+        "operationId": "months_1",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerMonthsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/partner/earnings/entries": {
+      "get": {
+        "tags": [
+          "partner-earnings-controller"
+        ],
+        "summary": "How it came about, the newest first. A share has the month of the outing, never its date.",
+        "operationId": "entries_1",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0,
+              "maximum": 100000,
+              "minimum": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageResponsePartnerEntryResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/euro-rate": {
+      "get": {
+        "tags": [
+          "euro-rate-controller"
+        ],
+        "summary": "To show about how many euros a price is. Empty when the last rate is older than two weeks.",
+        "operationId": "current",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/EuroRateResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/refunds": {
       "get": {
         "tags": [
@@ -738,6 +1104,141 @@
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/PageResponseAttemptResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/partner-earnings": {
+      "get": {
+        "tags": [
+          "finance-partner-controller"
+        ],
+        "summary": "What the site owes each hotel, the largest amount first.",
+        "operationId": "accounts",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0,
+              "maximum": 100000,
+              "minimum": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageResponsePartnerAccountResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/partner-earnings/{partnerId}": {
+      "get": {
+        "tags": [
+          "finance-partner-controller"
+        ],
+        "summary": "What the site owes one hotel.",
+        "operationId": "account",
+        "parameters": [
+          {
+            "name": "partnerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerAccountResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/partner-earnings/{partnerId}/entries": {
+      "get": {
+        "tags": [
+          "finance-partner-controller"
+        ],
+        "summary": "How it came about, the newest first.",
+        "operationId": "entries_2",
+        "parameters": [
+          {
+            "name": "partnerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0,
+              "maximum": 100000,
+              "minimum": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageResponsePartnerEntryResponse"
                 }
               }
             }
@@ -888,7 +1389,7 @@
           "finance-earnings-controller"
         ],
         "summary": "What the site owes each provider, the largest amount first.",
-        "operationId": "accounts",
+        "operationId": "accounts_1",
         "parameters": [
           {
             "name": "page",
@@ -935,7 +1436,7 @@
           "finance-earnings-controller"
         ],
         "summary": "What the site owes one provider.",
-        "operationId": "account",
+        "operationId": "account_1",
         "parameters": [
           {
             "name": "providerId",
@@ -967,7 +1468,7 @@
           "finance-earnings-controller"
         ],
         "summary": "How it came about, the newest first.",
-        "operationId": "entries_1",
+        "operationId": "entries_3",
         "parameters": [
           {
             "name": "providerId",
@@ -1278,19 +1779,6 @@
           "note"
         ]
       },
-      "GiveUpRequest": {
-        "type": "object",
-        "properties": {
-          "reason": {
-            "type": "string",
-            "maxLength": 500,
-            "minLength": 0
-          }
-        },
-        "required": [
-          "reason"
-        ]
-      },
       "PayoutRequest": {
         "type": "object",
         "properties": {
@@ -1301,7 +1789,7 @@
           },
           "note": {
             "type": "string",
-            "description": "For example the number of the transfer. The provider reads it.",
+            "description": "For example the number of the transfer. The provider or the hotel reads it.",
             "maxLength": 500,
             "minLength": 0
           },
@@ -1331,6 +1819,56 @@
             "description": "To be repeated when the payout is written down"
           },
           "changedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "GiveUpRequest": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "EuroRateRequest": {
+        "type": "object",
+        "properties": {
+          "millimesPerEuro": {
+            "type": "integer",
+            "format": "int32",
+            "description": "3380 is 3.380 dinars for a euro",
+            "maximum": 9999,
+            "minimum": 1000
+          },
+          "confirmed": {
+            "type": "boolean",
+            "description": "True after 409 EURO_RATE_UNUSUAL, when the rate is right nevertheless"
+          }
+        },
+        "required": [
+          "millimesPerEuro"
+        ]
+      },
+      "EuroRateResponse": {
+        "type": "object",
+        "properties": {
+          "millimesPerEuro": {
+            "type": "integer",
+            "format": "int32",
+            "description": "What a euro costs: 3380 is 3.380 dinars. Empty when there is no rate of the last two weeks."
+          },
+          "enteredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "validUntil": {
             "type": "string",
             "format": "date-time"
           }
@@ -1476,6 +2014,152 @@
             "format": "int32"
           },
           "hasNext": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PartnerAccountResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The hotel"
+          },
+          "name": {
+            "type": "string"
+          },
+          "balance": {
+            "type": "integer",
+            "format": "int64",
+            "description": "What the site owes, in minor units"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "accountDigits": {
+            "type": "string",
+            "description": "The last digits of the bank account; empty without one"
+          }
+        }
+      },
+      "PartnerMonth": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string"
+          },
+          "activityId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "activityTitle": {
+            "type": "string"
+          },
+          "earned": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "PartnerMonthsResponse": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "months": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PartnerMonth"
+            }
+          }
+        }
+      },
+      "PageResponsePartnerEntryResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PartnerEntryResponse"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hasNext": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PartnerEntryResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "SHARE",
+              "PAYOUT",
+              "PAYOUT_REVERSED"
+            ]
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "bookingId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Only for finance"
+          },
+          "activityId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "activityTitle": {
+            "type": "string"
+          },
+          "month": {
+            "type": "string",
+            "description": "Of the outing, such as 2027-05"
+          },
+          "percent": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "note": {
+            "type": "string"
+          },
+          "accountDigits": {
+            "type": "string"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "For the hotel only of a payout"
+          },
+          "reversed": {
             "type": "boolean"
           }
         }
@@ -1638,6 +2322,36 @@
           }
         }
       },
+      "PageResponsePartnerAccountResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PartnerAccountResponse"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hasNext": {
+            "type": "boolean"
+          }
+        }
+      },
       "PageResponseVersion": {
         "type": "object",
         "properties": {
@@ -1740,6 +2454,36 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/FailedEvent"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hasNext": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PageResponseEuroRateResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EuroRateResponse"
             }
           },
           "page": {

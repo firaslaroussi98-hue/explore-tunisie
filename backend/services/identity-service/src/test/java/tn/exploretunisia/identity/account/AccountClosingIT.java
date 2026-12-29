@@ -257,6 +257,13 @@ class AccountClosingIT {
         close(me).andExpect(status().isOk());
 
         jdbc.sql("UPDATE user_profile SET valid_from = now() - interval '2 years', valid_to = now() - interval '1 year 1 hour' WHERE keycloak_user_id = ?").param(id).update();
+        for (String due : new String[]{"{\"balance\": 85000, \"settledBookings\": 3}", null}) {
+            owed = due;
+            erasure.run();
+            assertThat(jdbc.sql("SELECT erased_at IS NULL FROM user_profile WHERE keycloak_user_id = ?").param(id).query(Boolean.class).single())
+                    .as("a transfer came back, or nobody knows").isTrue();
+        }
+        owed = "{\"balance\": 0, \"settledBookings\": 3}";
         erasure.run();
         assertThat(jdbc.sql("""
                 SELECT concat_ws('|', p.status, p.business_name, p.contact_email, p.phone, p.address, p.registration_number, p.description)
@@ -266,6 +273,52 @@ class AccountClosingIT {
                 SELECT o.event_type FROM outbox_event o JOIN provider_profile p ON p.id::text = o.aggregate_id JOIN user_profile u ON u.id = p.user_profile_id
                  WHERE u.keycloak_user_id = ? ORDER BY o.sequence""").param(id).query(String.class).list())
                 .containsExactly("provider.closed.v1", "provider.reopened.v1", "provider.closed.v1", "provider.erased.v1");
+    }
+
+    @Test
+    void aPartnerLeavesOnceItsBookingsAreOverAndItIsPaid() throws Exception {
+        UUID id = register();
+        RequestPostProcessor me = traveler(id, Instant.now());
+        http.perform(post("/api/v1/users/register").with(me).contentType(MediaType.APPLICATION_JSON).content("{}"));
+        UUID partner = partner(id, "SUBMITTED");
+        http.perform(get(CLOSURE).with(me)).andExpect(jsonPath("$.obstacles", org.hamcrest.Matchers.contains("APPLICATION")));
+        jdbc.sql("UPDATE partner_profile SET status = 'SUSPENDED', code = 'abcdefgh' WHERE id = ?").param(partner).update();
+        http.perform(get(CLOSURE).with(me)).andExpect(jsonPath("$.obstacles", org.hamcrest.Matchers.contains("PARTNER")));
+        jdbc.sql("UPDATE partner_profile SET status = 'ACTIVE' WHERE id = ?").param(partner).update();
+
+        sales = "{\"openBookings\": 1, \"earnedBookings\": 1}";
+        owed = "{\"balance\": 0, \"settledBookings\": 0}";
+        http.perform(get(CLOSURE).with(me)).andExpect(jsonPath("$.obstacles",
+                org.hamcrest.Matchers.containsInAnyOrder("PARTNER_BOOKINGS", "PARTNER_BALANCE")));
+        close(me).andExpect(status().isConflict());
+        sales = null;
+        close(me).andExpect(status().isServiceUnavailable());
+        assertThat(ASKED).noneMatch(question -> question.startsWith("POST"));
+
+        sales = "{\"openBookings\": 0, \"earnedBookings\": 1}";
+        owed = "{\"balance\": 0, \"settledBookings\": 1}";
+        close(me).andExpect(status().isOk());
+        assertThat(ASKED).filteredOn(question -> question.startsWith("POST")).first().asString()
+                .isEqualTo("POST /booking/internal/partners/" + partner + "/closing");
+        assertThat(partnerOf(id)).isEqualTo("CLOSED");
+        restore(id, "Asked by phone", superAdmin).andExpect(status().isNoContent());
+        assertThat(partnerOf(id)).isEqualTo("ACTIVE");
+        close(me).andExpect(status().isOk());
+
+        jdbc.sql("UPDATE outbox_event SET published_at = now() WHERE aggregate_id = ?").param(partner.toString()).update();
+        jdbc.sql("UPDATE user_profile SET valid_from = now() - interval '2 years', valid_to = now() - interval '1 year 1 hour' WHERE keycloak_user_id = ?").param(id).update();
+        owed = "{\"balance\": 6000, \"settledBookings\": 1}";
+        erasure.run();
+        assertThat(jdbc.sql("SELECT name FROM partner_profile WHERE id = ?").param(partner).query(String.class).single()).isEqualTo("Dar Amel");
+        owed = "{\"balance\": 0, \"settledBookings\": 1}";
+        erasure.run();
+        assertThat(jdbc.sql("SELECT concat_ws('|', status, name, contact_email, phone, address, registration_number, reason) FROM partner_profile WHERE id = ?")
+                .param(partner).query(String.class).single()).isEqualTo("CLOSED|-");
+        assertThat(jdbc.sql("SELECT event_type FROM outbox_event WHERE topic = 'identity.partner.v1' AND aggregate_id = ? ORDER BY sequence")
+                .param(partner.toString()).query(String.class).list())
+                .containsExactly("partner.closed.v1", "partner.reopened.v1", "partner.closed.v1", "partner.erased.v1");
+        assertThat(jdbc.sql("SELECT payload::text FROM outbox_event WHERE aggregate_id = ?").param(partner.toString()).query(String.class).list())
+                .noneMatch(payload -> payload.contains("Dar Amel"));
     }
 
     @Test
@@ -332,6 +385,21 @@ class AccountClosingIT {
                 .andExpect(status().isOk());
         assertThat(jdbc.sql("SELECT email FROM user_profile WHERE keycloak_user_id = ?").param(id).query(String.class).single())
                 .isEqualTo("new-" + email);
+    }
+
+    private UUID partner(UUID user, String state) {
+        UUID partner = UUID.randomUUID();
+        jdbc.sql("""
+                INSERT INTO partner_profile (id, user_profile_id, name, contact_email, phone, address, registration_number, status, reason,
+                                             submitted_at, created_at, updated_at, version)
+                SELECT ?, id, 'Dar Amel', 'amel@example.test', '20', 'Rue', 'R1', ?, 'Words', now(), now(), now(), 0
+                  FROM user_profile WHERE keycloak_user_id = ?""").params(partner, state, user).update();
+        return partner;
+    }
+
+    private String partnerOf(UUID user) {
+        return jdbc.sql("SELECT p.status FROM partner_profile p JOIN user_profile u ON u.id = p.user_profile_id WHERE u.keycloak_user_id = ?")
+                .param(user).query(String.class).single();
     }
 
     private String providerOf(UUID user) {
@@ -434,7 +502,7 @@ class AccountClosingIT {
             server.createContext("/", exchange -> {
                 String path = exchange.getRequestURI().getPath();
                 ASKED.add(exchange.getRequestMethod() + " " + path);
-                boolean aboutProvider = path.contains("/internal/providers/");
+                boolean aboutProvider = path.contains("/internal/providers/") || path.contains("/internal/partners/");
                 String answer = path.startsWith("/booking/") ? aboutProvider ? sales : booking : aboutProvider ? owed : payment;
                 boolean allowed = exchange.getRequestHeaders().getFirst("Authorization").startsWith("Bearer ey");
                 byte[] body = (answer == null ? "" : answer).getBytes(StandardCharsets.UTF_8);

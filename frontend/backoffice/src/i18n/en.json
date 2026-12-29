@@ -34,7 +34,12 @@
     "support/suspended": "Suspended dates",
     "super/archive": "Archive",
     "super/history": "History",
-    "staff/names": "New names"
+    "staff/names": "New names",
+    "finance/euro": "Euro rate",
+    "partner": "My hotel",
+    "partner/earnings": "My shares",
+    "staff/partners": "Partner hotels",
+    "finance/partners": "Hotels to pay"
   },
   "common": {
     "loading": "Loading…",
@@ -60,7 +65,8 @@
     "address": "Address",
     "registrationNumber": "Business registration number",
     "description": "About the business",
-    "descriptionHint": "The name and this text are public. The rest is not."
+    "descriptionHint": "The name and this text are public. The rest is not.",
+    "name": "Name of the hotel"
   },
   "application": {
     "title": "Become a provider",
@@ -241,6 +247,13 @@
       "ACTIVE": "Active",
       "BLOCKED": "Blocked",
       "CLOSED": "Closed"
+    },
+    "partner": {
+      "SUBMITTED": "To check",
+      "ACTIVE": "Partner",
+      "SUSPENDED": "Suspended",
+      "REFUSED": "Refused",
+      "CLOSED": "Closed"
     }
   },
   "problem": {
@@ -256,6 +269,10 @@
     "APPLICATION_NOT_EDITABLE": "This application can no longer be changed.",
     "APPLICATION_NOT_WAITING": "A decision was already made.",
     "PROVIDER_STATE_CONFLICT": "The status of this provider changed in the meantime.",
+    "PARTNER_STATE_CONFLICT": "The status of this partner changed in the meantime.",
+    "PARTNERS_NOT_OPEN": "The site does not take partners yet.",
+    "ALREADY_PROVIDER": "This account already belongs to a provider. One account cannot be both.",
+    "ALREADY_PARTNER": "This account already belongs to a partner. One account cannot be both.",
     "OWN_APPLICATION": "Another team member must decide about your own business.",
     "DOCUMENTS_MISSING": "A required document is missing.",
     "INVALID_DOCUMENT": "This file is not accepted. Choose a PDF, JPEG or PNG of up to 10 MB.",
@@ -303,7 +320,7 @@
     "PAYMENT_PROVIDER_UNAVAILABLE": "No payment partner is available.",
     "REFUND_CHANGED": "The refund has changed in the meantime and nothing was cancelled. Read the new amount.",
     "OWN_BOOKING": "This booking or activity is your own. Another member of the team must decide.",
-    "PAYOUT_ABOVE_BALANCE": "This amount is more than the site owes this provider.",
+    "PAYOUT_ABOVE_BALANCE": "This amount is more than the site owes.",
     "IDEMPOTENCY_KEY_REUSED": "A transfer was already recorded from this form. Check the list before you try again.",
     "PAYOUT_ALREADY_REVERSED": "This transfer is already taken back.",
     "OWN_EARNINGS": "These are your own earnings. Another member of the team must decide.",
@@ -332,7 +349,7 @@
     "LOGIN_AGAIN": "More than five minutes have passed since you signed in. Sign in again.",
     "INVALID_ACCOUNT_HOLDER": "Write the name of the account holder as the bank knows it.",
     "INVALID_ACCOUNT_NUMBER": "This is not the number of a Tunisian account. Check every digit.",
-    "PAYOUT_ACCOUNT_CHANGED": "The provider changed the bank account. Open it again and check where the money went.",
+    "PAYOUT_ACCOUNT_CHANGED": "The bank account changed. Open it again and check where the money went.",
     "REGION_UNAVAILABLE": "This region has ended. Choose another one.",
     "STAYS_NOT_ALLOWED": "A trip with nights needs an accepted licence. See “Trips with nights” on the page of the business.",
     "NIGHTS_MISSING": "An activity of a day or longer needs a number of nights.",
@@ -544,25 +561,32 @@
       "REFUND": "Returned to the traveler",
       "COMMISSION": "Commission of the site: {{percent}}%",
       "PAYOUT": "Transfer sent",
-      "PAYOUT_REVERSED": "Transfer taken back"
+      "PAYOUT_REVERSED": "Transfer taken back",
+      "SHARE": "Share of the hotel: {{percent}}% of the price"
     },
     "sentTo": "To the account"
   },
   "payouts": {
-    "hint": "What the site owes each provider. Transfers are made by hand, outside this site; write them down here.",
-    "empty": "No provider has earnings yet.",
     "owed": "To pay: {{amount}}",
     "noName": "Name not received yet",
     "record": "Record a transfer",
     "amount": "Amount sent, in dinars",
-    "note": "Reference of the transfer, shown to the provider",
+    "note": "Reference of the transfer, shown to the recipient",
     "reverse": "Take this transfer back",
-    "reverseNote": "Reason, shown to the provider: a mistake, or a transfer that came back.",
+    "reverseNote": "Reason, shown to the recipient: a mistake, or a transfer that came back.",
     "account": "Bank account:",
-    "noAccount": "This provider has not given a bank account yet.",
+    "noAccount": "No bank account has been given yet.",
     "open": "Open the bank details",
     "openHint": "Open them just before the transfer. The opening is recorded under your name.",
-    "financeOnly": "Only finance can open the whole number."
+    "financeOnly": "Only finance can open the whole number.",
+    "providers": {
+      "hint": "What the site owes each provider. Transfers are made by hand, outside this site; write them down here.",
+      "empty": "No provider has earnings yet."
+    },
+    "partners": {
+      "hint": "What the site owes each partner hotel, out of our commission. Transfers are made by hand, outside this site; write them down here.",
+      "empty": "No hotel has a share yet."
+    }
   },
   "support": {
     "hint": "The traveler finds this number on the page of the booking.",
@@ -613,6 +637,11 @@
       "PROVIDER_STAYS_REJECTED": "Your licence is refused",
       "PROVIDER_STAYS_CHANGES_REQUESTED": "Your licence needs changes",
       "PROVIDER_STAYS_WITHDRAWN": "You can no longer sell trips with nights",
+      "PARTNER_ACCEPTED": "Your hotel is a partner",
+      "PARTNER_REFUSED": "Your partner request is refused",
+      "PARTNER_SUSPENDED": "Your partner account is suspended",
+      "PARTNER_BANK_DETAILS_CHANGED": "The bank account of your hotel changed. If this was not you, write to us at once.",
+      "PARTNER_REACTIVATED": "Your partner account is open again",
       "PROVIDER_STAYS_REMINDER": "Your licence is not sent yet",
       "PROVIDER_DOCUMENTS_REMINDER": "Your application is not sent: its documents will be deleted soon",
       "PROVIDER_BANK_DETAILS_CHANGED": "Your bank account changed. If this was not you, write to us at once."
@@ -693,13 +722,18 @@
       "PROVIDER_STAYS_REJECTED": "Licence for nights refused",
       "PROVIDER_STAYS_CHANGES_REQUESTED": "Changes requested for a licence for nights",
       "PROVIDER_STAYS_WITHDRAWN": "Licence for nights withdrawn",
+      "PARTNER_ACCEPTED": "Partner accepted",
+      "PARTNER_REFUSED": "Partner refused",
+      "PARTNER_SUSPENDED": "Partner suspended",
+      "PARTNER_REACTIVATED": "Partner reactivated",
       "PROVIDER_NAME_REFUSED": "New name refused",
       "DESTINATION_PHOTO_ADDED": "Photo of a destination added",
       "DESTINATION_PHOTO_CHANGED": "Photo of a destination changed",
       "DESTINATION_PHOTO_REMOVED": "Photo of a destination removed",
       "PAYOUT_ACCOUNT_OPENED": "Bank details opened",
       "REVIEW_PUBLISHED_LATER": "Refused review published later",
-      "REVIEW_REPLY_PUBLISHED_LATER": "Refused answer published later"
+      "REVIEW_REPLY_PUBLISHED_LATER": "Refused answer published later",
+      "EURO_RATE_CHANGED": "Euro rate entered"
     },
     "older": "Show older",
     "missing": "These parts of the site do not answer, so their decisions are missing here: {{areas}}"
@@ -764,6 +798,7 @@
     "role": {
       "TRAVELER": "Traveler",
       "PROVIDER": "Provider",
+      "PARTNER": "Partner hotel",
       "MODERATOR": "Moderation",
       "SUPPORT": "Support",
       "FINANCE": "Finance",
@@ -779,7 +814,7 @@
     "block": "Block the account",
     "unblock": "Unblock the account",
     "reason": "Reason, without personal data. Kept in the internal log.",
-    "blockWarning": "The person is signed out within five minutes and cannot sign in. Their bookings stay. A provider is not suspended: do that separately.",
+    "blockWarning": "The person is signed out within five minutes and cannot sign in. Their bookings stay. A provider or a partner hotel is not suspended, and the link of the hotel still counts: do that separately.",
     "changing": "The login server is applying the decision…",
     "decisions": "Decisions about this account",
     "closed": "This person closed their account. It is in the archive; only a super administrator can restore it."
@@ -938,5 +973,65 @@
     "rejected": "You cannot sell trips with nights",
     "withdraw": "Take the permission back",
     "withdrawWarning": "Its trips with nights leave the site at once. Existing bookings stay."
+  },
+  "euro": {
+    "hint": "Travelers see “about €30” beside the price in dinars. Payment, refunds and accounts stay in dinars. A rate is used for 14 days; after that, only dinars are shown. You can enter the same one again.",
+    "financeOnly": "Only the finance team enters the rate.",
+    "entered": "Rates entered",
+    "none": "No rate yet: only dinars are shown.",
+    "costs": "€1 = {{amount}}",
+    "since": "Entered on {{date}}",
+    "until": "valid until {{date}}",
+    "price": "Price of one euro, in dinars",
+    "format": "A number from 1 to 9.999, for example 3.380",
+    "example": "{{dinars}} will be shown as about {{euros}}.",
+    "unusual": "This is far from the last rate ({{amount}}). Check the number, then confirm it.",
+    "save": "Save this rate",
+    "confirm": "The rate is right, save it"
+  },
+  "partner": {
+    "invite": "You have a hotel? Become a partner",
+    "title": "Partner hotel",
+    "intro": "Give your guests the link or the QR code of your hotel. When they book an activity, you receive a part of our commission. Their price stays the same.",
+    "own": "Your own bookings do not count, and one account cannot be both a provider and a partner.",
+    "send": "Send the request",
+    "correct": "Correct the request",
+    "waiting": "Your request is sent. Our team checks the registration number and may call you. The answer will appear here.",
+    "refused": "Your request was refused",
+    "again": "Correct what is missing, then send it again.",
+    "suspended": "Your partner account is suspended",
+    "suspendedHint": "New bookings earn you nothing. The shares you already earned will be paid. Write to our team to talk about it.",
+    "signInAgain": "Your hotel is accepted. Sign out and sign in again to open your space.",
+    "link": "Your link",
+    "linkHint": "Put it on your website or send it to your guests.",
+    "copy": "Copy the link",
+    "copied": "Link copied.",
+    "qr": "Your QR code",
+    "qrAlt": "QR code that opens {{link}}",
+    "qrHint": "Print it for the reception or the rooms.",
+    "download": "Download the image",
+    "contact": "Contact details",
+    "fixed": "The name and the registration number were checked. To change them, write to our team.",
+    "stop": "Stop and close the account",
+    "stopHint": "This is possible when no booking made with your link is open and nothing is owed.",
+    "stopOpen": "See what happens",
+    "earningsHint": "A booking made with your link counts here once the outing is over. A cancelled booking does not count. Our team sends you the money by transfer.",
+    "months": "By month and activity",
+    "monthsHint": "The month is the one of the outing. We show neither the names of the travelers nor the exact date.",
+    "nothing": "Nothing this month.",
+    "total": "Total of the month: {{amount}}"
+  },
+  "staffPartner": {
+    "empty": "No hotel in this status.",
+    "back": "All hotels",
+    "check": "Before you accept: look the number up in the national business register and call the hotel. No document is asked for.",
+    "accept": "Accept",
+    "refuse": "Refuse",
+    "suspend": "Suspend the hotel",
+    "reactivate": "End the suspension",
+    "reason": "Reason, shown to the hotel",
+    "suspendWarning": "Its link no longer counts for new bookings. Shares already earned are still owed.",
+    "code": "Link of the hotel",
+    "decided": "Decided on {{date}}"
   }
 }

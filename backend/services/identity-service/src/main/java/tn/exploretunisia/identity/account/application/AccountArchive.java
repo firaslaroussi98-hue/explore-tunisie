@@ -8,6 +8,9 @@ import tn.exploretunisia.commons.audit.AuditRecorder;
 import tn.exploretunisia.commons.error.ResourceNotFoundException;
 import tn.exploretunisia.commons.history.ArchivePeriod;
 import tn.exploretunisia.identity.account.adapter.out.persistence.AccountBlocks;
+import tn.exploretunisia.identity.partner.adapter.out.persistence.PartnerProfileRepository;
+import tn.exploretunisia.identity.partner.application.PartnerEvents;
+import tn.exploretunisia.identity.partner.domain.PartnerProfile;
 import tn.exploretunisia.identity.provider.adapter.out.persistence.ProviderProfileRepository;
 import tn.exploretunisia.identity.provider.application.ProviderEvents;
 import tn.exploretunisia.identity.provider.domain.ProviderProfile;
@@ -31,17 +34,22 @@ public class AccountArchive {
     private final UserProfileRepository profiles;
     private final ProviderProfileRepository providers;
     private final ProviderEvents providerEvents;
+    private final PartnerProfileRepository partners;
+    private final PartnerEvents partnerEvents;
     private final AccountBlocks blocks;
     private final AccountEvents events;
     private final AuditRecorder audit;
     private final Clock clock;
     private final ArchivePeriod archive;
 
-    AccountArchive(UserProfileRepository profiles, ProviderProfileRepository providers, ProviderEvents providerEvents, AccountBlocks blocks, AccountEvents events, AuditRecorder audit, Clock clock,
+    AccountArchive(UserProfileRepository profiles, ProviderProfileRepository providers, ProviderEvents providerEvents, PartnerProfileRepository partners,
+                   PartnerEvents partnerEvents, AccountBlocks blocks, AccountEvents events, AuditRecorder audit, Clock clock,
                    ArchivePeriod archive) {
         this.profiles = profiles;
         this.providers = providers;
         this.providerEvents = providerEvents;
+        this.partners = partners;
+        this.partnerEvents = partnerEvents;
         this.blocks = blocks;
         this.events = events;
         this.audit = audit;
@@ -71,6 +79,11 @@ public class AccountArchive {
                 .ifPresent(provider -> {
                     provider.reopen(now);
                     providerEvents.publish("provider.reopened.v1", provider);
+                });
+        partners.findByUserProfileKeycloakUserId(id).filter(partner -> partner.getStatus() == PartnerProfile.Status.CLOSED)
+                .ifPresent(partner -> {
+                    partner.reopen(now);
+                    partnerEvents.publish("partner.reopened.v1", partner);
                 });
         blocks.close(id, false);
         audit.record("ACCOUNT_RESTORED", TARGET, id, reason);

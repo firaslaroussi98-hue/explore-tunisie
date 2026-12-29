@@ -4,6 +4,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import tn.exploretunisia.payment.earnings.application.port.out.PayoutAccounts;
 import tn.exploretunisia.payment.earnings.domain.BankAccount;
+import tn.exploretunisia.payment.earnings.domain.Payee;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -11,7 +12,6 @@ import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.Optional;
-import java.util.UUID;
 
 @Repository
 class JdbcPayoutAccounts implements PayoutAccounts {
@@ -24,9 +24,17 @@ class JdbcPayoutAccounts implements PayoutAccounts {
         this.seal = seal;
     }
 
+    /** Two tables of the same form: the constant names of this class, never a text of somebody else. */
+    private static String on(Payee payee, String sql) {
+        return switch (payee.kind()) {
+            case PROVIDER -> sql.replace("{table}", "payout_account").replace("{key}", "provider_id");
+            case PARTNER -> sql.replace("{table}", "partner_payout_account").replace("{key}", "partner_id");
+        };
+    }
+
     @Override
-    public Optional<Summary> summary(UUID provider) {
-        return jdbc.sql("SELECT last_digits, version, updated_at FROM payout_account WHERE provider_id = ?").param(provider)
+    public Optional<Summary> summary(Payee payee) {
+        return jdbc.sql(on(payee, "SELECT last_digits, version, updated_at FROM {table} WHERE {key} = ?")).param(payee.id())
                 .query(JdbcPayoutAccounts::summary).optional();
     }
 
@@ -35,29 +43,29 @@ class JdbcPayoutAccounts implements PayoutAccounts {
     }
 
     @Override
-    public Optional<Opened> open(UUID provider) {
-        return jdbc.sql("SELECT sealed, last_digits, version, updated_at FROM payout_account WHERE provider_id = ?").param(provider)
+    public Optional<Opened> open(Payee payee) {
+        return jdbc.sql(on(payee, "SELECT sealed, last_digits, version, updated_at FROM {table} WHERE {key} = ?")).param(payee.id())
                 .query((row, n) -> {
                     // A name never contains a line break.
-                    String[] parts = seal.open(provider, row.getBytes("sealed")).split("\n", 2);
+                    String[] parts = seal.open(payee.id(), row.getBytes("sealed")).split("\n", 2);
                     return new Opened(new BankAccount(parts[1], parts[0]), summary(row, n));
                 }).optional();
     }
 
     @Override
-    public long save(UUID provider, BankAccount account, Instant now) {
+    public long save(Payee payee, BankAccount account, Instant now) {
         OffsetDateTime at = now.atOffset(ZoneOffset.UTC);
-        return jdbc.sql("""
-                        INSERT INTO payout_account (provider_id, sealed, last_digits, version, created_at, updated_at) VALUES (?, ?, ?, 1, ?, ?)
-                        ON CONFLICT (provider_id) DO UPDATE SET sealed = EXCLUDED.sealed, last_digits = EXCLUDED.last_digits,
-                               version = payout_account.version + 1, updated_at = EXCLUDED.updated_at
-                        RETURNING version""")
-                .params(provider, seal.seal(provider, account.iban() + "\n" + account.holder()), account.lastDigits(), at, at)
+        return jdbc.sql(on(payee, """
+                        INSERT INTO {table} ({key}, sealed, last_digits, version, created_at, updated_at) VALUES (?, ?, ?, 1, ?, ?)
+                        ON CONFLICT ({key}) DO UPDATE SET sealed = EXCLUDED.sealed, last_digits = EXCLUDED.last_digits,
+                               version = {table}.version + 1, updated_at = EXCLUDED.updated_at
+                        RETURNING version"""))
+                .params(payee.id(), seal.seal(payee.id(), account.iban() + "\n" + account.holder()), account.lastDigits(), at, at)
                 .query(Long.class).single();
     }
 
     @Override
-    public void erase(UUID provider) {
-        jdbc.sql("DELETE FROM payout_account WHERE provider_id = ?").param(provider).update();
+    public void erase(Payee payee) {
+        jdbc.sql(on(payee, "DELETE FROM {table} WHERE {key} = ?")).param(payee.id()).update();
     }
 }

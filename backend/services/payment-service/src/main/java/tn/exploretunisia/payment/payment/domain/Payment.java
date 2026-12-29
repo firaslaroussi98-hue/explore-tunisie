@@ -60,6 +60,10 @@ public class Payment {
     @Column(name = "commission_percent", nullable = false, updatable = false)
     private int commissionPercent;
 
+    /** What a hotel gets out of that share when its link brought the booking. Also of the day of the booking. */
+    @Column(name = "partner_percent", nullable = false, updatable = false)
+    private int partnerPercent;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -75,7 +79,7 @@ public class Payment {
     }
 
     public static Payment forBooking(UUID bookingId, UUID customerId, long amount, String currency, Instant expiresAt,
-                                     int commissionPercent, Instant now) {
+                                     int commissionPercent, int partnerPercent, Instant now) {
         if (amount <= 0) {
             throw new IllegalArgumentException("A payment must be positive");
         }
@@ -88,6 +92,7 @@ public class Payment {
         payment.status = PaymentStatus.PENDING;
         payment.expiresAt = Objects.requireNonNull(expiresAt, "expiresAt");
         payment.commissionPercent = commissionPercent;
+        payment.partnerPercent = partnerPercent;
         payment.createdAt = now;
         payment.updatedAt = now;
         return payment;
@@ -155,6 +160,10 @@ public class Payment {
 
     public int getCommissionPercent() {
         return commissionPercent;
+    }
+
+    public int getPartnerPercent() {
+        return partnerPercent;
     }
 
     public String getCurrency() {

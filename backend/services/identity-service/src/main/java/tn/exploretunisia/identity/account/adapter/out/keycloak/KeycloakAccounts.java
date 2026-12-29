@@ -26,7 +26,7 @@ import java.util.stream.Collectors;
 class KeycloakAccounts implements Accounts {
 
     private static final Set<String> OUR_ROLES =
-            Set.of("TRAVELER", "PROVIDER", "STAFF", "MODERATOR", "SUPPORT", "FINANCE", "ADMIN", "SUPER_ADMIN");
+            Set.of("TRAVELER", "PROVIDER", "PARTNER", "STAFF", "MODERATOR", "SUPPORT", "FINANCE", "ADMIN", "SUPER_ADMIN");
     private static final ParameterizedTypeReference<Map<String, Object>> OBJECT = new ParameterizedTypeReference<>() {
     };
 

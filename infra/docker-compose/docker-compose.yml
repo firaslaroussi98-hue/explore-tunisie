@@ -232,6 +232,7 @@ services:
       SERVER_PORT: 8083
       BOOKING_DB_URL: jdbc:postgresql://postgres:5432/booking_db
       BOOKING_DB_USER: booking
+      PARTNERS_ENABLED: ${PARTNERS_ENABLED:-false}
       BOOKING_DB_PASSWORD: ${BOOKING_DB_PASSWORD:-booking_pw}
 
   identity-service:
@@ -249,6 +250,8 @@ services:
       IDENTITY_DB_URL: jdbc:postgresql://postgres:5432/identity_db
       IDENTITY_DB_USER: identity
       ARCHIVE_KEEP_FOR: ${ARCHIVE_KEEP_FOR:-P1Y}
+      # Off unless the settings open it: production waits for the lawyer.
+      PARTNERS_ENABLED: ${PARTNERS_ENABLED:-false}
       KEYCLOAK_ADMIN_URL: http://keycloak:8080
       BOOKING_SERVICE_URL: http://booking-service:8083
       PAYMENT_SERVICE_URL: http://payment-service:8085
@@ -270,6 +273,7 @@ services:
       PUBLIC_URL: http://localhost:8080
       PAYMENT_PROVIDER: ${PAYMENT_PROVIDER:-sandbox}
       COMMISSION_PERCENT: ${COMMISSION_PERCENT:-15}
+      PARTNER_PERCENT: ${PARTNER_PERCENT:-5}
       PAYMENT_SANDBOX_REFUNDS_IN_PART: ${PAYMENT_SANDBOX_REFUNDS_IN_PART:-true}
       PAYMENT_SANDBOX_SECRET: ${PAYMENT_SANDBOX_SECRET:-local-simulator-only}
       PAYOUT_ACCOUNT_KEY: ${PAYOUT_ACCOUNT_KEY:-6465762d6f6e6c792d7061796f75742d6163636f756e742d6b65792d33326279}

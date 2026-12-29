@@ -136,7 +136,7 @@ The same paths exist for what other services keep, see there. A reason is requir
 
 | Method | Path | Description |
 | --- | --- | --- |
-| POST | `/bookings` | Take places for 15 minutes. `Idempotency-Key` is required. `201`. |
+| POST | `/bookings` | Take places for 15 minutes. `Idempotency-Key` is required. `201`. `partnerCode` (optional) is the code of the hotel link; one that does not count is ignored. |
 | GET | `/bookings/{id}` | One of the caller's bookings. `refundIfCancelled` is what comes back now, until `refundFallsAt`. |
 | GET | `/me/bookings` | The caller's bookings. |
 | POST | `/bookings/{id}/cancellation-requests` | Cancel until the start. `{ "refundAmount": 45500 }` is the amount that was read; not needed for a booking that is not paid. |
@@ -200,6 +200,14 @@ The same paths exist for what other services keep, see there. A reason is requir
 | DELETE | `/api/v1/me/provider-application/documents/{id}` | authenticated | Remove a document from my draft. |
 | POST | `/api/v1/me/provider-application/submit` | authenticated | Send it to the staff. |
 | GET, PUT | `/api/v1/provider/stays-application` | PROVIDER | My request to sell trips with nights; `PUT` starts one. Documents and `/submit` work as above. |
+| GET | `/api/v1/me/partner-application` | authenticated | My request to become a partner (a hotel), or my partner account with its `code`. 409 `PARTNERS_NOT_OPEN` for a newcomer while partners are closed. |
+| PUT | `/api/v1/me/partner-application` | authenticated | Ask, correct a request that waits, or ask again after a refusal. |
+| PATCH | `/api/v1/partner/profile` | PARTNER | Change email, phone and address. The name and the number stay as they were checked. |
+| GET | `/api/v1/partners/{code}` | public | Only the name of the hotel behind a link. |
+| GET | `/api/v1/admin/partners?status=SUBMITTED` | MODERATOR, ADMIN | List, oldest request first. |
+| GET | `/api/v1/admin/partners/{id}` | MODERATOR, ADMIN | One partner. |
+| POST | `/api/v1/admin/partners/{id}/accept`, `/refuse` | MODERATOR, ADMIN | Decide, body `{ "version": 3 }`, and a `reason` to refuse. |
+| POST | `/api/v1/admin/partners/{id}/suspend`, `/reactivate` | MODERATOR, ADMIN | Suspend with a `reason`, or end the suspension. Codes: `PARTNERS_NOT_OPEN`, `ALREADY_PROVIDER`, `ALREADY_PARTNER` (applying as a provider), `PARTNER_STATE_CONFLICT`, `OWN_APPLICATION`. |
 | GET | `/api/v1/admin/provider-applications?status=SUBMITTED` | MODERATOR, ADMIN | List, oldest first. |
 | GET | `/api/v1/admin/provider-applications/{id}` | MODERATOR, ADMIN | One application. |
 | POST | `/api/v1/admin/provider-applications/{id}/documents/{documentId}/link` | MODERATOR, ADMIN | Download link for one minute. Logged. |
@@ -210,7 +218,7 @@ The same paths exist for what other services keep, see there. A reason is requir
 | POST | `/api/v1/admin/providers/{id}/reactivate` | MODERATOR, ADMIN | End a suspension. |
 | POST | `/api/v1/admin/providers/{id}/stays/withdraw` | MODERATOR, ADMIN | Take the permission for trips with nights back, body `{ "reason": "..." }`. |
 | POST | `/api/v1/admin/users/find` | ADMIN | `{ email }`, the whole address. Answers `{ id }`. |
-| GET | `/api/v1/admin/users/{id}` | ADMIN | Address, roles, whether it is blocked or closed, and its provider. |
+| GET | `/api/v1/admin/users/{id}` | ADMIN | Address, roles, whether it is blocked or closed, and its provider or partner hotel. |
 | POST | `/api/v1/admin/users/{id}/block`, `/unblock` | ADMIN | `{ reason }`. `changing` is true until Keycloak follows. |
 
 Codes: `STAFF_ACCOUNT` (also for oneself), `ACCOUNT_STATE_CONFLICT`, `ACCOUNT_CLOSED`, `LOGIN_SERVER_UNAVAILABLE` (503).
@@ -231,6 +239,9 @@ Codes: `STAFF_ACCOUNT` (also for oneself), `ACCOUNT_STATE_CONFLICT`, `ACCOUNT_CL
 | GET | `/api/v1/admin/refunds?status=TO_HANDLE` | FINANCE, ADMIN | `TO_HANDLE`, `ON_THE_WAY` or `COMPLETED`. |
 | POST | `/api/v1/admin/refunds/{refundId}/send-again` | FINANCE, ADMIN | The money was not sent. |
 | POST | `/api/v1/admin/refunds/{refundId}/complete` | FINANCE, ADMIN | `{"note": "..."}`: the money went back. |
+| GET | `/api/v1/euro-rate` | public | `{ millimesPerEuro, enteredAt, validUntil }`, or `{}` without a rate of the last 14 days. Only to show about how many euros a price is. |
+| GET | `/api/v1/admin/euro-rates` | FINANCE, ADMIN | The rates that were entered, the newest first. |
+| POST | `/api/v1/admin/euro-rates` | FINANCE | `{"millimesPerEuro": 3380, "confirmed": false}`. `409 EURO_RATE_UNUSUAL` (with `previous`) when it is more than 10% away from the last one: send it again with `confirmed`. |
 | GET | `/api/v1/provider/earnings`, `/entries` | PROVIDER | What the site owes me, and how it came about. |
 | GET | `/api/v1/provider/earnings/months?from=&to=` | PROVIDER | Sales, commission and what is earned, by the month of the outing. |
 | GET | `/api/v1/provider/earnings/statement?from=&to=&language=` | PROVIDER | Every line of at most 24 months, as CSV. |
@@ -239,6 +250,10 @@ Codes: `STAFF_ACCOUNT` (also for oneself), `ACCOUNT_STATE_CONFLICT`, `ACCOUNT_CL
 | GET | `/api/v1/admin/earnings`, `/{providerId}`, `/{providerId}/entries` | FINANCE, ADMIN | The same for each provider. |
 | POST | `/api/v1/admin/earnings/{providerId}/payouts` | FINANCE, ADMIN | `{"amount": 40500, "note": "...", "accountVersion": 3}`: money was sent, to the bank details with this version. `Idempotency-Key` is required. `204`. |
 | POST | `/api/v1/admin/earnings/payouts/{entryId}/reversal` | FINANCE, ADMIN | `{"note": "..."}`: it was a mistake, or came back. `204`. |
+| GET | `/api/v1/partner/earnings`, `/entries` | PARTNER | What the site owes my hotel, and how it came about. A `SHARE` has the activity and the `month`, never the date or the booking. |
+| GET | `/api/v1/partner/earnings/months?from=&to=` | PARTNER | `{ month, activityId, activityTitle, earned }` for each month and activity, at most 24 months. |
+| GET, PUT | `/api/v1/partner/payout-account` | PARTNER | Like `/provider/payout-account`. |
+| GET, POST | `/api/v1/admin/partner-earnings` and what is below it | as for providers | The same addresses as `/api/v1/admin/earnings`, for hotels. |
 
 Codes: `PAYMENT_NOT_OPEN`, `PAYMENT_IN_PROGRESS` (a second attempt could make the traveler pay twice), `TOO_MANY_PAYMENT_ATTEMPTS`,
 `PAYMENT_PROVIDER_UNAVAILABLE` (503), `ATTEMPT_ALREADY_CLEAR`, `REFUND_STATE_CONFLICT`, `OWN_PAYMENT`,

@@ -1772,6 +1772,11 @@
           "pickup": {
             "$ref": "#/components/schemas/PickupRequest",
             "description": "Empty when the traveler comes to the meeting point"
+          },
+          "partnerCode": {
+            "type": "string",
+            "description": "From the link of a hotel. One that does not work is ignored: the price is the same.",
+            "pattern": "[a-z2-9]{8}"
           }
         },
         "required": [

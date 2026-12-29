@@ -149,6 +149,20 @@ public class EventMessages {
         }
     }
 
+    public void partnerChanged(Fact fact, UUID userId) {
+        NotificationType type = switch (fact.type()) {
+            case "partner.accepted.v1" -> NotificationType.PARTNER_ACCEPTED;
+            case "partner.refused.v1" -> NotificationType.PARTNER_REFUSED;
+            case "partner.suspended.v1" -> NotificationType.PARTNER_SUSPENDED;
+            case "partner.reactivated.v1" -> NotificationType.PARTNER_REACTIVATED;
+            case "partner.payout-account-changed.v1" -> NotificationType.PARTNER_BANK_DETAILS_CHANGED;
+            default -> null; // they closed the account themselves
+        };
+        if (type != null && processed.isNew(fact.eventId())) {
+            notifications.tell(userId, type, null, NotificationDetails.none(), until(fact));
+        }
+    }
+
     public void bankDetailsChanged(Fact fact, UUID providerId) {
         if (processed.isNew(fact.eventId())) {
             tellProvider(fact, providerId, NotificationType.PROVIDER_BANK_DETAILS_CHANGED, NotificationDetails.none());

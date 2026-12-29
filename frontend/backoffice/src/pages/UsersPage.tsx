@@ -75,6 +75,11 @@ function Found({ id }: { id: string }) {
               <div><dt className="text-muted">{t('users.provider')}</dt>
                 <dd className="font-medium"><bdi>{account.provider.businessName}</bdi> · {t(`users.providerStatus.${account.provider.status}`)}</dd></div>
             )}
+            {account.partner && (
+              <div><dt className="text-muted">{t('users.role.PARTNER')}</dt>
+                <dd className="font-medium"><Link className="text-sea underline" to={`/${language}/staff/partners/${account.partner.id}`}><bdi>{account.partner.name}</bdi></Link>
+                  {' '}<Status of="partner" value={account.partner.status} /></dd></div>
+            )}
           </dl>
           {account.staff ? <p className="max-w-prose">{t('users.staff')}</p> : account.closed ? <p className="max-w-prose">{t('users.closed')}</p> : account.blocked
             ? <ReasonDialog action={t('users.unblock')} hint={t('users.reason')} maxLength={500} disabled={act.isPending}

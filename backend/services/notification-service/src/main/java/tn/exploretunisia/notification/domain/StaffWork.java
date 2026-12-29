@@ -6,12 +6,14 @@ import java.util.Arrays;
 public enum StaffWork {
     PROVIDER_APPLICATIONS("provider-applications", "MODERATOR"),
     PROVIDER_NAMES("provider-names", "MODERATOR"),
+    PARTNERS("partners", "MODERATOR"),
     ACTIVITIES("activities", "MODERATOR"),
     REVIEWS("reviews", "MODERATOR"),
     REVIEW_REPORTS("review-reports", "MODERATOR"),
     DATES_IN_DOUBT("dates-in-doubt", "SUPPORT"),
     REFUNDS("refunds", "FINANCE"),
     PAYMENTS("payments", "FINANCE"),
+    EURO_RATE("euro-rate", "FINANCE"),
     FAILED_EVENTS("failed-events", "ADMIN"),
     FAILED_EMAILS("failed-emails", "ADMIN");
 

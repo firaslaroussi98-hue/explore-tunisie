@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useRouteLoaderData } from 'react-router';
 import { fill, legalTextsOf, type Part } from '@/legal';
@@ -13,10 +14,11 @@ interface Props {
   approved: string | undefined;
   /** The cancellation rules in words. */
   rules?: string[];
+  children?: ReactNode;
 }
 
 /** The terms and the privacy text: plain words, with a list of parts to jump to. */
-export function LegalPage({ title, parts, owner, approved, rules = [] }: Props) {
+export function LegalPage({ title, parts, owner, approved, rules = [], children }: Props) {
   const { t } = useTranslation();
   const language = useLanguage();
   const site = useRouteLoaderData<typeof rootLoader>('root')?.siteName ?? '';
@@ -46,6 +48,7 @@ export function LegalPage({ title, parts, owner, approved, rules = [] }: Props) 
           </section>
         );
       })}
+      {children}
       <p className="mt-12"><Link className="button-quiet" to={`/${language}/contact`}>{t('contact.title')}</Link></p>
     </div>
   );

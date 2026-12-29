@@ -72,12 +72,25 @@ export type ReviewMonth = Required<Review['schemas']['Month']>;
 export type SuspendedDate = Required<Booking['schemas']['Endangered']>;
 export type Payment = Omit<With<Pay['schemas']['PaymentResponse'], 'id' | 'amount' | 'currency' | 'status' | 'available'>, 'refunds'>
   & { refunds: With<Pay['schemas']['Returned'], 'amount' | 'currency' | 'reason' | 'requestedAt'>[] };
+/** The code is there once the hotel was accepted. */
+export type Partner = With<Identity['schemas']['PartnerResponse'],
+  'id' | 'name' | 'contactEmail' | 'phone' | 'address' | 'registrationNumber' | 'status' | 'submittedAt' | 'version'>;
+export type SavePartner = Identity['schemas']['PartnerApplicationRequest'];
+export type PublicPartner = Required<Identity['schemas']['PartnerPublicResponse']>;
+export type EuroRate = Pay['schemas']['EuroRateResponse'];
 /** Finance only. Neither says who paid. */
 export type PaymentToCheck = With<Pay['schemas']['AttemptResponse'], 'id' | 'bookingId' | 'amount' | 'currency' | 'provider' | 'createdAt'>;
 export type Refund = With<Pay['schemas']['RefundResponse'],
   'id' | 'bookingId' | 'amount' | 'paidAmount' | 'currency' | 'provider' | 'status' | 'reason' | 'requestedAt'>;
 /** What the site owes one provider. */
 export type Earnings = With<Pay['schemas']['AccountResponse'], 'id' | 'balance' | 'currency'>;
+/** What the site owes one hotel. */
+export type PartnerEarnings = With<Pay['schemas']['PartnerAccountResponse'], 'id' | 'balance' | 'currency'>;
+/** For finance: a provider has a businessName, a hotel a name. */
+export type Owed = Earnings & PartnerEarnings;
+/** Only finance gets the booking, and when a share was written down. */
+export type PartnerLine = With<Pay['schemas']['PartnerEntryResponse'], 'id' | 'type' | 'amount' | 'currency'>;
+export type PartnerMonths = { currency: string; months: Required<Pay['schemas']['PartnerMonth']>[] };
 /** Where the money goes. The provider sees the last digits, and finance opens the rest. */
 export type PayoutAccount = With<Pay['schemas']['PayoutAccountResponse'], 'freshLogin'>;
 export type OpenedPayoutAccount = Required<Pay['schemas']['OpenedPayoutAccountResponse']>;
@@ -125,8 +138,8 @@ export type ManagedRegion = With<Catalog['schemas']['AdminRegionResponse'], 'id'
   | 'summaryFr' | 'summaryAr' | 'summaryEn' | 'sortOrder' | 'validFrom' | 'shown' | 'version'>;
 export type ManagedDestination = With<Catalog['schemas']['AdminDestinationResponse'], 'id' | 'slug' | 'nameFr' | 'nameAr' | 'nameEn'
   | 'summaryFr' | 'summaryAr' | 'summaryEn' | 'sortOrder' | 'validFrom' | 'publishedActivities' | 'version'>;
-export type Account = Omit<With<Identity['schemas']['AccountResponse'], 'id' | 'emailVerified' | 'roles' | 'staff' | 'blocked' | 'closed' | 'changing'>, 'provider'>
-  & { provider?: Required<Identity['schemas']['Provider']> };
+export type Account = Omit<With<Identity['schemas']['AccountResponse'], 'id' | 'emailVerified' | 'roles' | 'staff' | 'blocked' | 'closed' | 'changing'>, 'provider' | 'partner'>
+  & { provider?: Required<Identity['schemas']['Provider']>; partner?: Required<Identity['schemas']['Hotel']> };
 
 /** Super administrators only: what has ended, and every earlier version of a record. */
 export type ArchivedAccount = With<Identity['schemas']['ArchivedAccountResponse'], 'id' | 'validTo' | 'restorableUntil'>;

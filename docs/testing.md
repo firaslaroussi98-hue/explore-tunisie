@@ -41,6 +41,11 @@
 - `PayoutAccountIT`, `BankAccountTest`: nothing readable in the database, only finance opens, a wrong digit is refused, a changed account stops a transfer.
   `StatementWriterTest`: no text of a stranger becomes a formula.
 - `DestinationPhotoIT`: who may add one, what is refused, and what travelers see. `provider.spec.ts`: a new name, and closing a provider account.
+- `EuroRateIT`, `e2e/euros.spec.ts`: who may enter the euro rate, an unusual one, and when it is too old.
+- `ReferralIT`, `PartnersClosedTest`, `e2e/hotel-link.spec.ts`: which hotel a booking counts for, the question before the cookie, and nothing at all while partners are closed.
+  The browser tests of hotels need `PARTNERS_ENABLED=true`.
+- `partner.spec.ts`: a hotel asks, is refused, accepted, earns its share and is paid; every page of that path is checked for accessibility.
+- `PartnerEarningsIT`: when a hotel earns its share, what it may see, payouts, and its bank details.
 - `BookingFiguresIT`: the figures of a provider and the suspended dates.
 - `BookingRulesIT`, `e2e/trips.spec.ts`: trips with nights, the licence, the last moment to book and pickup.
 - `ProviderApplicationIT`: a document of another size, another type or another person is refused.
@@ -54,7 +59,8 @@
 - `ClamAvScannerTest`, `ProviderApplicationIT`, `ActivityPhotoIT`: an infected file is refused, by a real scanner.
 - `security.spec.ts`: the pages work under the strict browser rules, a script from outside does not run, no other site can show ours in a frame.
 - The pipeline runs the booking race, a busy moment, a storm of visitors and the failure tests on each push, then looks for known vulnerabilities in
-  our libraries and images, and reads our code for dangerous patterns. Any finding fails it.
+  our libraries and images, and reads our code for dangerous patterns. Any finding fails it. The browser tests, the load and failure tests, and the scan of the images each
+  have a computer of their own, at the same time.
 - Measured on 27 December 2026 on the machine of the pipeline, where the whole system and the test shared four processors: 20 pages a second for a
   minute, no failure, 95 % of the answers within 22 ms. A storm that grows to 300 pages a second: 6.6 % were told to come back, 95 % answered within
   1.0 s, nothing broke, and 15 seconds later all was normal. 30 people for 20 places: exactly 20 bookings. Each of the 15 parts of the

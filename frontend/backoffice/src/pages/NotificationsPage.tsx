@@ -11,6 +11,7 @@ function pageOf({ type, details }: AppNotification): string {
   if (type.startsWith('ACTIVITY_')) return `activities/${details.activityId}`;
   if (type.startsWith('PROVIDER_BOOKING_')) return `sessions/${details.scheduleId}`;
   if (type === 'PROVIDER_REVIEW_PUBLISHED') return 'reviews';
+  if (type.startsWith('PARTNER_')) return 'partner';
   if (type.startsWith('PROVIDER_NAME_')) return 'profile';
   if (type === 'PROVIDER_BANK_DETAILS_CHANGED') return 'earnings';
   return 'application';

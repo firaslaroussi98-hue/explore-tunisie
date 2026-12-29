@@ -16,6 +16,7 @@ tested backups and a tested rollback. This page lists what is already known.
 | `KEYCLOAK_IDENTITY_SECRET` | identity | New secret, also set in Keycloak. It can change every user: protect it like an administrator password |
 | `KEYCLOAK_ACCOUNTS_SECRET` | identity | New secret, also set in Keycloak for the client `etx-accounts`. Asks booking-service and payment-service before an account is closed |
 | `BOOKING_SERVICE_URL`, `PAYMENT_SERVICE_URL` | identity | Addresses inside the server |
+| `PARTNERS_ENABLED` | identity, booking | `false`. Hotels cannot join and their links do not work. Set it to `true` only once the lawyer has answered questions 19 and 20 of [legal-questions.md](legal-questions.md) |
 | `ARCHIVE_KEEP_FOR` | identity, review | How long personal details stay after an account or a review has ended, `P1Y`. The same in both |
 | `KEYCLOAK_NOTIFICATION_SECRET` | notification | New secret, also set in Keycloak. It can read the address of every user |
 | `KEYCLOAK_TOKEN_URL`, `IDENTITY_SERVICE_URL` | notification | Addresses inside the server |
@@ -35,6 +36,7 @@ tested backups and a tested rollback. This page lists what is already known.
 | `NOTIFICATION_DIGEST_AFTER` | notification | Time in Tunisia from which the team gets the email about waiting work, `07:00` |
 | `PAYMENT_PROVIDER` | payment | `none` until a real payment company is connected: the site then says that nothing can be paid |
 | `COMMISSION_PERCENT` | payment | Part of the site in what is kept, 15. A change counts for new bookings |
+| `PARTNER_PERCENT` | payment | What a hotel gets of the price out of that commission, 5. A change counts for new bookings. More than the commission, and the service does not start |
 | `SCANNER_HOST`, `SCANNER_PORT` | identity, catalog | The virus scanner inside the server. It needs 1 GB of memory, 2 GB while it loads new signatures |
 | `MAX_UNPAID_PER_DAY` | booking | Unpaid bookings before an account has to wait, 3 |
 | `DISK_PATH`, `DISK_WARN_BELOW_PERCENT` | notification | Which disk is watched, and when the team is told, 15 |
@@ -51,7 +53,9 @@ With the profile `prod` no program starts with a value from development, an empt
 off. It lists everything that is wrong at once.
 
 For a realm that already exists, add by hand what is new in `infra/keycloak/realm-export.json`: with milestone 11 the role `view-realm` of `realm-management` for the
-account of `etx-identity`, the numbers for wrong passwords, the longer password, and the events.
+account of `etx-identity`, the numbers for wrong passwords, the longer password, and the events;
+with milestone 12b the role `PARTNER`, the attribute `partner_id` of the user profile, and in the client scopes the claim `partner_id` and the role. Without them a hotel is
+accepted but gets no access: identity-service tries again and logs an error.
 
 Also needed: a production realm without the demo users, Keycloak in production mode, HTTPS, and only the
 proxy's ports open.

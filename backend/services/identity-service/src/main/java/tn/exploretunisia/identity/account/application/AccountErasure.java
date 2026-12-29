@@ -8,6 +8,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionOperations;
 import tn.exploretunisia.commons.history.ArchivePeriod;
 import tn.exploretunisia.identity.account.adapter.out.persistence.AccountBlocks;
+import tn.exploretunisia.identity.partner.adapter.out.persistence.PartnerProfileRepository;
+import tn.exploretunisia.identity.partner.application.PartnerEvents;
 import tn.exploretunisia.identity.provider.adapter.out.persistence.ProviderApplicationRepository;
 import tn.exploretunisia.identity.provider.adapter.out.persistence.ProviderProfileRepository;
 import tn.exploretunisia.identity.provider.application.ProviderDocumentService;
@@ -37,12 +39,16 @@ public class AccountErasure {
     private final AccountBlocks blocks;
     private final AccountEvents events;
     private final ProviderEvents providerEvents;
+    private final PartnerProfileRepository partners;
+    private final PartnerEvents partnerEvents;
+    private final Obligations obligations;
     private final TransactionOperations transaction;
     private final Clock clock;
     private final ArchivePeriod archive;
 
     AccountErasure(UserProfileRepository profiles, ProviderProfileRepository providers, ProviderApplicationRepository applications,
                    ProviderDocumentService documents, Accounts accounts, AccountBlocks blocks, AccountEvents events, ProviderEvents providerEvents,
+                   PartnerProfileRepository partners, PartnerEvents partnerEvents, Obligations obligations,
                    TransactionOperations transaction, Clock clock, ArchivePeriod archive) {
         this.profiles = profiles;
         this.providers = providers;
@@ -52,6 +58,9 @@ public class AccountErasure {
         this.blocks = blocks;
         this.events = events;
         this.providerEvents = providerEvents;
+        this.partners = partners;
+        this.partnerEvents = partnerEvents;
+        this.obligations = obligations;
         this.transaction = transaction;
         this.clock = clock;
         this.archive = archive;
@@ -69,9 +78,20 @@ public class AccountErasure {
         }
     }
 
+    /** An error when payment-service does not answer: then nothing is erased in this run. */
+    private boolean moneyIsDue(UUID id) {
+        return providers.findByUserProfileKeycloakUserId(id).filter(provider -> obligations.account(provider.getId()).balance() != 0).isPresent()
+                || partners.findByUserProfileKeycloakUserId(id).filter(partner -> obligations.partnerAccount(partner.getId()).balance() != 0).isPresent();
+    }
+
     private void erase(UUID id) {
         if (accounts.find(id).filter(Accounts.Account::isStaff).isPresent()) {
             log.error("Account {} joined the staff after it was closed and is not erased; decide in Keycloak", id);
+            return;
+        }
+        if (moneyIsDue(id)) {
+            // A transfer that came back after the account was closed. Without the name and the bank details nobody could pay it.
+            log.error("Account {} is not erased: money is still due. Finance has to settle it first", id);
             return;
         }
         boolean started = Boolean.TRUE.equals(transaction.execute(status -> {
@@ -99,6 +119,10 @@ public class AccountErasure {
                 provider.erase(now);
                 applications.eraseReasons(provider.getId());
                 providerEvents.erased(provider);
+            });
+            partners.findByUserProfileKeycloakUserId(id).ifPresent(partner -> {
+                partner.erase(now);
+                partnerEvents.erased(partner);
             });
             blocks.gone(id);
             events.publish(AccountEvents.ERASED, user);

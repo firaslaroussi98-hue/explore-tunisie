@@ -9,7 +9,7 @@ public class EarningsException extends DomainException {
     }
 
     public static EarningsException aboveBalance() {
-        return new EarningsException("PAYOUT_ABOVE_BALANCE", "The provider is not owed that much");
+        return new EarningsException("PAYOUT_ABOVE_BALANCE", "The site does not owe that much");
     }
 
     public static EarningsException keyReused() {
@@ -33,10 +33,10 @@ public class EarningsException extends DomainException {
     }
 
     public static EarningsException accountChanged() {
-        return new EarningsException("PAYOUT_ACCOUNT_CHANGED", "The provider changed the bank details since you opened them");
+        return new EarningsException("PAYOUT_ACCOUNT_CHANGED", "The bank details changed since you opened them");
     }
 
-    /** Finance staff may also be a provider. */
+    /** Finance staff may also be a provider or have a hotel. */
     public static EarningsException own() {
         return new EarningsException("OWN_EARNINGS", "Another member of the team must handle this money");
     }

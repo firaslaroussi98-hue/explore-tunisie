@@ -28,6 +28,7 @@ import tn.exploretunisia.booking.booking.domain.CancelledBy;
 import tn.exploretunisia.booking.booking.domain.Pickup;
 import tn.exploretunisia.booking.booking.domain.BookingStatusHistory;
 import tn.exploretunisia.booking.customer.adapter.out.persistence.CustomerClosures;
+import tn.exploretunisia.booking.partner.application.Referrals;
 import tn.exploretunisia.booking.schedule.adapter.out.persistence.ActivityScheduleRepository;
 import tn.exploretunisia.booking.schedule.application.SessionEvents;
 import tn.exploretunisia.booking.schedule.domain.ActivitySchedule;
@@ -53,7 +54,7 @@ import java.util.function.Predicate;
 
 /**
  * Booking use cases. Places are taken by the conditional SQL update in {@link ActivityScheduleRepository}.
- * A new booking first locks its customer and its provider. Whatever changes a booking locks its session and then the booking, so two changes at the same
+ * A new booking first locks its customer, its provider and the hotel that sent the traveler. Whatever changes a booking locks its session and then the booking, so two changes at the same
  * moment happen one after the other and never wait for each other in a circle.
  */
 @Service
@@ -80,6 +81,7 @@ public class BookingService {
     private final DatesInDoubt datesInDoubt;
     private final CustomerClosures closures;
     private final ProviderPauses providers;
+    private final Referrals referrals;
     private final ProcessedEvents processed;
     private final TransactionOperations transaction;
     private final Clock clock;
@@ -93,7 +95,7 @@ public class BookingService {
                           ActivityCopies activities, CancellationPolicies policies, CurrentPrincipal principal,
                           AuditRecorder audit, SessionEvents sessionEvents, BookingEvents events, DatesInDoubt datesInDoubt,
                           CustomerClosures closures,
-                          ProviderPauses providers, ProcessedEvents processed, TransactionOperations transaction, Clock clock,
+                          ProviderPauses providers, Referrals referrals, ProcessedEvents processed, TransactionOperations transaction, Clock clock,
                           @Value("${etx.booking.hold-duration:PT15M}") Duration holdDuration,
                           @Value("${etx.booking.max-holds-per-person:3}") int maxHolds,
                           @Value("${etx.booking.max-unpaid-per-day:3}") int maxUnpaid,
@@ -111,6 +113,7 @@ public class BookingService {
         this.datesInDoubt = datesInDoubt;
         this.closures = closures;
         this.providers = providers;
+        this.referrals = referrals;
         this.processed = processed;
         this.transaction = transaction;
         this.clock = clock;
@@ -149,6 +152,7 @@ public class BookingService {
                 policies.of(activity.cancellationPolicy()), request.travelers(), request.language(), now, now.plus(holdDuration),
                 idempotencyKey);
         hold.fetchAt(offered(request.wantedPickup(), activity), now);
+        referrals.find(request.partnerCode(), customerId).ifPresent(hold::broughtBy);
         if (hold.getTotalAmount() != request.totalAmount()) {
             throw BookingDomainException.priceChanged(hold.getTotalAmount(), hold.getTotalCurrency());
         }
@@ -319,10 +323,11 @@ public class BookingService {
         if (!processed.isNew(eventId)) {
             return;
         }
-        // Like a new booking: first the customer and the provider, then the session.
+        // Like a new booking: first the customer, the provider and the hotel, then the session.
         UUID customer = bookings.findCustomerId(bookingId).orElseThrow(() -> notFound(bookingId));
         bookings.lockCustomer(customer);
         providers.share(bookings.findProviderId(bookingId).orElseThrow());
+        referrals.shareOf(bookingId);
         Booking booking = lock(bookingId, one -> true);
         if (booking.getStatus().isPaid()) {
             return;
@@ -330,6 +335,9 @@ public class BookingService {
         Instant now = Instant.now(clock);
         BookingStatus before = booking.getStatus();
         if (before == BookingStatus.PENDING_PAYMENT || before == BookingStatus.EXPIRED && !closures.isStopped(customer) && takePlacesAgain(booking, now)) {
+            if (before == BookingStatus.EXPIRED && booking.getPartnerId() != null && !referrals.stillEarns(booking.getPartnerId(), customer)) {
+                booking.broughtBy(null);
+            }
             change(booking, SYSTEM, reason, BookingEvents.CONFIRMED, one -> one.confirm(now));
             datesInDoubt.confirmed(booking);
             return;

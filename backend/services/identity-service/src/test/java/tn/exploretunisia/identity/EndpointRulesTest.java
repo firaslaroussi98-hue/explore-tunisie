@@ -41,4 +41,17 @@ class EndpointRulesTest extends EndpointRulesContract {
         assertThat(List.of("SUPPORT", "FINANCE", "PROVIDER", "TRAVELER"))
                 .noneMatch(role -> allowed(role, "POST", "/api/v1/admin/providers/x/stays/withdraw"));
     }
+
+    @Test
+    void theTeamDecidesAboutPartnersAndPartnersOnlyAboutTheirDetails() {
+        for (String decision : List.of("accept", "refuse", "suspend", "reactivate")) {
+            assertThat(allowed("MODERATOR", "POST", "/api/v1/admin/partners/x/" + decision)).isTrue();
+            assertThat(allowed("ADMIN", "POST", "/api/v1/admin/partners/x/" + decision)).isTrue();
+            assertThat(List.of("SUPPORT", "FINANCE", "PROVIDER", "PARTNER", "TRAVELER"))
+                    .noneMatch(role -> allowed(role, "POST", "/api/v1/admin/partners/x/" + decision));
+        }
+        assertThat(allowed("PARTNER", "PATCH", "/api/v1/partner/profile")).isTrue();
+        assertThat(List.of("ADMIN", "PROVIDER", "TRAVELER")).noneMatch(role -> allowed(role, "PATCH", "/api/v1/partner/profile"));
+        assertThat(List.of("/api/v1/provider/profile", "/api/v1/admin/partners")).noneMatch(path -> allowed("PARTNER", "GET", path));
+    }
 }

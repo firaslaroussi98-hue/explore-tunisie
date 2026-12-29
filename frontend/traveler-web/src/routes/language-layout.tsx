@@ -3,17 +3,19 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { isRouteErrorResponse, Link, Outlet, useMatches, useRouteLoaderData } from 'react-router';
 import { ErrorPage } from '@/components/ErrorPage';
+import { HotelProvider, HotelQuestion } from '@/components/Hotel';
 import { I18n } from '@/components/I18n';
 import { SiteHeader } from '@/components/SiteHeader';
+import { euroRate } from '@/lib/euroRate.server';
 import { isLanguage } from '@shared/languages';
 import { useLanguage } from '@shared/useLanguage';
 import type { loader as rootLoader } from '@/root';
 import type { ReactNode } from 'react';
 import type { Route } from './+types/language-layout';
 
-export function loader({ params }: Route.LoaderArgs) {
+export async function loader({ params }: Route.LoaderArgs) {
   if (!isLanguage(params.lang)) throw new Response(null, { status: 404 });
-  return null;
+  return { euroRate: await euroRate() };
 }
 
 function Frame({ children, overPhoto = false }: { children: ReactNode; overPhoto?: boolean }) {
@@ -22,11 +24,14 @@ function Frame({ children, overPhoto = false }: { children: ReactNode; overPhoto
   return (
     <I18n language={useLanguage()} siteName={siteName}>
       <QueryClientProvider client={queries}>
-        <div className="relative flex min-h-dvh flex-col">
-          <SiteHeader siteName={siteName} overPhoto={overPhoto} />
-          <main id="content" className="on-light flex-1">{children}</main>
-          <Footer />
-        </div>
+        <HotelProvider>
+          <div className="relative flex min-h-dvh flex-col">
+            <SiteHeader siteName={siteName} overPhoto={overPhoto} />
+            <main id="content" className="on-light flex-1">{children}</main>
+            <HotelQuestion />
+            <Footer />
+          </div>
+        </HotelProvider>
       </QueryClientProvider>
     </I18n>
   );

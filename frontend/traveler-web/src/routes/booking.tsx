@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams, useSearchParams } from 'react-router';
+import { Euros } from '@/components/Euros';
 import { BookingPickup } from '@/components/BookingPickup';
 import { Directions } from '@/components/Directions';
 import { PaymentStep, Refunds } from '@/components/PaymentStep';
@@ -134,6 +135,7 @@ function Booking({ id }: { id: string }) {
             </>
           )}
           <h3 className="mt-6 text-xl">{t('booking.payment')}</h3>
+          {!over && <Euros of={booking.totalAmount} note className="mb-3 block text-sm" />}
           <PaymentStep step={step} over={over} payment={payment.data} failed={payment.error instanceof ApiError && payment.error.status >= 500} onChange={() => void payment.refetch()} />
           {/* The clock of the phone may be wrong, so it never decides what can be done. */}
           <div className="mt-6"><ConfirmDialog action={t('booking.cancel')} question={t('booking.cancelHint')} disabled={cancel.isPending} onConfirm={() => cancel.mutate(undefined)} /></div>

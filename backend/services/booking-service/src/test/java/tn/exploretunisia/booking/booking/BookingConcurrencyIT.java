@@ -56,7 +56,7 @@ class BookingConcurrencyIT extends BookingIntegrationTest {
         assertThat(results).hasSize(20).containsOnly(results.getFirst());
         assertThat(samples.reserved(session)).isEqualTo(1);
 
-        CreateBookingRequest other = new CreateBookingRequest(session, 1, 0, "Someone Else", "+216 20 000 000", 50_000L, "FLEXIBLE", null, "ar", null);
+        CreateBookingRequest other = new CreateBookingRequest(session, 1, 0, "Someone Else", "+216 20 000 000", 50_000L, "FLEXIBLE", null, "ar", null, null);
         assertThatThrownBy(() -> bookings.create(customer, other, "same-key"))
                 .isInstanceOfSatisfying(DomainException.class,
                         ex -> assertThat(ex.errorCode()).isEqualTo("IDEMPOTENCY_KEY_REUSED"));

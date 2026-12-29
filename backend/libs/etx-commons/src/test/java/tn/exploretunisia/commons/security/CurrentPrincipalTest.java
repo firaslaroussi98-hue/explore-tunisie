@@ -29,6 +29,16 @@ class CurrentPrincipalTest {
         assertThat(principal.providerId()).isEqualTo(provider);
     }
 
+    @Test
+    void aHotelIsNotAProviderAndNobodyDecidesAboutTheirOwn() {
+        UUID hotel = UUID.randomUUID();
+        signIn(Jwt.withTokenValue("t").header("alg", "none").subject(UUID.randomUUID().toString()).claim("partner_id", hotel.toString()).build());
+        assertThat(principal.partnerId()).isEqualTo(hotel);
+        assertThatThrownBy(principal::providerId).isInstanceOf(AccessDeniedException.class);
+        assertThat(principal.actsFor(hotel)).isTrue();
+        assertThat(principal.actsFor(UUID.randomUUID())).isFalse();
+    }
+
     /** Guessing would create activities for a provider that does not exist. */
     @Test
     void withoutAProviderTheCallerIsRefused() {

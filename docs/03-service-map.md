@@ -5,11 +5,11 @@
 | Service | Responsibility | Database | Publishes | Consumes |
 | --- | --- | --- | --- | --- |
 | catalog-service **impl** | Activities, categories, destinations, versions and their approval, photos, public search | `catalog_db` | `catalog.activity.v1` | `identity.provider.v1`, `booking.availability.v1`, `review.review.v1` |
-| booking-service **impl** | Schedules, capacity, bookings, holds, cancellations, completion | `booking_db` | `booking.availability.v1`, `booking.booking.v1` | `catalog.activity.v1`, `identity.provider.v1`, `identity.account.v1`, `payment.payment.v1` |
-| identity-service **impl** | Application user profiles, blocked and closed accounts, provider applications and their private documents, provider profiles | `identity_db` | `identity.provider.v1`, `identity.account.v1` | — |
-| payment-service **impl** | Payment attempts, verified webhooks, refunds, reconciliation, what the site owes each provider and the encrypted bank details | `payment_db` | `payment.payment.v1`, `payment.provider.v1` | `booking.booking.v1`, `identity.provider.v1` |
+| booking-service **impl** | Schedules, capacity, bookings, holds, cancellations, completion | `booking_db` | `booking.availability.v1`, `booking.booking.v1` | `catalog.activity.v1`, `identity.provider.v1`, `identity.partner.v1`, `identity.account.v1`, `payment.payment.v1` |
+| identity-service **impl** | Application user profiles, blocked and closed accounts, provider applications and their private documents, provider profiles, partners (hotels) | `identity_db` | `identity.provider.v1`, `identity.partner.v1`, `identity.account.v1` | — |
+| payment-service **impl** | Payment attempts, verified webhooks, refunds, reconciliation, what the site owes each provider and each hotel, and the encrypted bank details | `payment_db` | `payment.payment.v1`, `payment.provider.v1`, `payment.partner.v1` | `booking.booking.v1`, `identity.provider.v1`, `identity.partner.v1` |
 | review-service **impl** | Reviews and who may write one, answers, moderation, reports, ratings of providers | `review_db` | `review.review.v1` | `booking.booking.v1`, `identity.account.v1` |
-| notification-service **impl** | Emails and in-app notifications with delivery tracking | `notification_db` | — | `booking.booking.v1`, `payment.payment.v1`, `payment.provider.v1`, `identity.provider.v1`, `identity.account.v1`, `catalog.activity.v1`, `review.review.v1`, `operations.failure.v1`, `operations.waiting.v1` |
+| notification-service **impl** | Emails and in-app notifications with delivery tracking | `notification_db` | — | `booking.booking.v1`, `payment.payment.v1`, `payment.provider.v1`, `payment.partner.v1`, `identity.provider.v1`, `identity.partner.v1`, `identity.account.v1`, `catalog.activity.v1`, `review.review.v1`, `operations.failure.v1`, `operations.waiting.v1` |
 | api-gateway **impl** | Login session, CSRF, routing, rate limiting, correlation IDs | — | — | — |
 
 ## Implemented dependencies
@@ -41,4 +41,4 @@ Only payment-service knows whether a payment succeeded, and only because the pay
 of the browser proves nothing. booking-service hears of it on `payment.payment.v1`. It asks for a refund with
 `booking.refund-required.v1` when the places are gone. payment-service sends refunds by itself; finance staff handle
 those that did not work, and a part that the company cannot return. After a cancellation booking-service decides the amount.
-payment-service also keeps the account of each provider ([ADR-0022](adr/0022-cancellation-and-earnings.md)). The simulator is for development only (see [ADR-0021](adr/0021-payment-attempts.md)).
+payment-service also keeps the account of each provider ([ADR-0022](adr/0022-cancellation-and-earnings.md)) and of each hotel ([ADR-0031](adr/0031-prices-in-euros-and-partners.md)). The simulator is for development only (see [ADR-0021](adr/0021-payment-attempts.md)).

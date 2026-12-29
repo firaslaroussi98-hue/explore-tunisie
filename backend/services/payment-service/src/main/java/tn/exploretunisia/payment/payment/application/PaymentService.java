@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import tn.exploretunisia.commons.error.ResourceNotFoundException;
 import tn.exploretunisia.payment.earnings.application.EarningsService;
+import tn.exploretunisia.payment.earnings.application.PartnerEarningsService;
 import tn.exploretunisia.payment.earnings.domain.Sale;
 import tn.exploretunisia.payment.payment.application.port.out.PaymentAttemptRepository;
 import tn.exploretunisia.payment.payment.application.port.out.PaymentRepository;
@@ -38,14 +39,20 @@ public class PaymentService {
     private final PaymentEvents events;
     private final PaymentLock locked;
     private final EarningsService earnings;
+    private final PartnerEarningsService partnerEarnings;
     private final int commissionPercent;
+    private final int partnerPercent;
     private final Clock clock;
 
     PaymentService(PaymentRepository payments, PaymentAttemptRepository attempts, RefundRepository refunds,
-                   RefundService refunding, PaymentEvents events, PaymentLock locked, EarningsService earnings,
-                   @Value("${etx.payment.commission-percent}") int commissionPercent, Clock clock) {
+                   RefundService refunding, PaymentEvents events, PaymentLock locked, EarningsService earnings, PartnerEarningsService partnerEarnings,
+                   @Value("${etx.payment.commission-percent}") int commissionPercent,
+                   @Value("${etx.payment.partner-percent}") int partnerPercent, Clock clock) {
         if (commissionPercent < 0 || commissionPercent > 100) {
             throw new IllegalArgumentException("The commission is a percentage, not " + commissionPercent);
+        }
+        if (partnerPercent < 0 || partnerPercent > commissionPercent) {
+            throw new IllegalArgumentException("A hotel is paid out of the commission of " + commissionPercent + ", so it cannot get " + partnerPercent);
         }
         this.payments = payments;
         this.attempts = attempts;
@@ -54,7 +61,9 @@ public class PaymentService {
         this.events = events;
         this.locked = locked;
         this.earnings = earnings;
+        this.partnerEarnings = partnerEarnings;
         this.commissionPercent = commissionPercent;
+        this.partnerPercent = partnerPercent;
         this.clock = clock;
     }
 
@@ -67,7 +76,7 @@ public class PaymentService {
             return;
         }
         try {
-            payments.save(Payment.forBooking(bookingId, customerId, amount, currency, holdExpiresAt, commissionPercent,
+            payments.save(Payment.forBooking(bookingId, customerId, amount, currency, holdExpiresAt, commissionPercent, partnerPercent,
                     Instant.now(clock)));
         } catch (DataIntegrityViolationException ex) {
             if (!payments.existsByBookingId(bookingId)) {
@@ -103,10 +112,12 @@ public class PaymentService {
         earnings.earned(payment, sale, refund);
     }
 
-    /** It took place, or the travelers did not come: the provider earned the price. */
+    /** It took place, or the travelers did not come: the provider earned the price, and the hotel that brought it its share. */
     @Transactional
     public void bookingFinished(UUID bookingId, Sale sale) {
-        earnings.earned(lockPaid(bookingId), sale, 0);
+        Payment payment = lockPaid(bookingId);
+        earnings.earned(payment, sale, 0);
+        partnerEarnings.earned(payment, sale);
     }
 
     private Payment lockPaid(UUID bookingId) {

@@ -365,6 +365,22 @@ class NotificationServiceIT implements AuditLogContract, FailedEventsContract {
     }
 
     @Test
+    void aHotelHearsWhatTheTeamDecidedAboutIt() {
+        UUID hotel = UUID.randomUUID();
+        UUID partner = UUID.randomUUID();
+        int version = 1;
+        for (String type : List.of("refused", "accepted", "updated", "suspended", "reactivated", "closed", "erased")) {
+            kafka.send("identity.partner.v1", partner.toString(), event("partner." + type + ".v1", version++, Instant.now(),
+                    "{\"partnerId\":\"%s\",\"userId\":\"%s\",\"name\":\"Dar\",\"code\":null,\"status\":\"ACTIVE\"}".formatted(partner, hotel)));
+        }
+        kafka.send("payment.partner.v1", partner.toString(), event("partner.payout-account-changed.v1", 1, Instant.now(),
+                "{\"partnerId\":\"%s\",\"userId\":\"%s\"}".formatted(partner, hotel)));
+        awaitMessages(hotel, Audience.PROVIDER, NotificationType.PARTNER_REFUSED, NotificationType.PARTNER_ACCEPTED,
+                NotificationType.PARTNER_SUSPENDED, NotificationType.PARTNER_REACTIVATED, NotificationType.PARTNER_BANK_DETAILS_CHANGED);
+        assertThat(types(hotel, Audience.TRAVELER)).isEmpty();
+    }
+
+    @Test
     void everyoneReadsOnlyTheirOwn() throws Exception {
         send(booking("booking.confirmed.v1", 2, "CONFIRMED", ""));
         awaitMessages(traveler, Audience.TRAVELER, NotificationType.BOOKING_CONFIRMED);

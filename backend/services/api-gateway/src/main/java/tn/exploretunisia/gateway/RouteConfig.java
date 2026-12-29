@@ -49,7 +49,8 @@ public class RouteConfig {
                 "/api/v1/admin/payments/**", "/api/v1/admin/refunds", "/api/v1/admin/refunds/**",
                 "/api/v1/provider/earnings", "/api/v1/provider/earnings/entries", "/api/v1/provider/earnings/months",
                 "/api/v1/provider/earnings/statement", "/api/v1/provider/payout-account", "/api/v1/admin/earnings",
-                "/api/v1/admin/earnings/**");
+                "/api/v1/admin/earnings/**", "/api/v1/partner/earnings", "/api/v1/partner/earnings/entries", "/api/v1/partner/earnings/months",
+                "/api/v1/partner/payout-account", "/api/v1/admin/partner-earnings", "/api/v1/admin/partner-earnings/**", "/api/v1/euro-rate", "/api/v1/admin/euro-rates");
         api.route(routes, "review", to.review(), "/api/v1/activities/*/reviews",
                 "/api/v1/activities/*/reviews/summary", "/api/v1/reviews", "/api/v1/reviews/**",
                 "/api/v1/me/reviews", "/api/v1/bookings/*/review", "/api/v1/providers/*/reviews",
@@ -78,6 +79,8 @@ public class RouteConfig {
                 "/api/v1/admin/provider-applications",
                 "/api/v1/admin/provider-applications/**", "/api/v1/admin/providers/*/suspend",
                 "/api/v1/admin/providers/*/reactivate", "/api/v1/admin/providers/*/stays/withdraw", "/api/v1/admin/provider-names",
+                "/api/v1/partners/*", "/api/v1/me/partner-application", "/api/v1/partner/profile",
+                "/api/v1/admin/partners", "/api/v1/admin/partners/**",
                 "/api/v1/admin/providers/*/name/*", "/api/v1/admin/users/**",
                 "/api/v1/admin/archive/accounts", "/api/v1/admin/archive/accounts/**");
         // Front-end servers never receive the session cookie.

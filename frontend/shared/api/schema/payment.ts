@@ -18,6 +18,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/partner/payout-account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Where the shares of my hotel are sent: only the last digits. */
+        get: operations["ofMyHotel"];
+        /** Change where the shares of my hotel are sent. Needs a login of the last five minutes. */
+        put: operations["changeOfMyHotel"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/webhooks/payments/{provider}": {
         parameters: {
             query?: never;
@@ -136,6 +154,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/partner-earnings/{partnerId}/payouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Write down money that was sent to a hotel. A repeated request with the same Idempotency-Key counts once. */
+        post: operations["payOut"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/partner-earnings/{partnerId}/payout-account/opening": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Open the bank details of a hotel. Each opening is in the audit log. */
+        post: operations["openOfHotel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/partner-earnings/payouts/{entryId}/reversal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take a payout to a hotel back that was a mistake or did not arrive. */
+        post: operations["reverse"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/failed-events/payment-service/{id}/retry": {
         parameters: {
             query?: never;
@@ -170,6 +239,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/euro-rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The rates that were entered, the newest first. */
+        get: operations["list"];
+        put?: never;
+        /** Enter a new rate, also the same one again: it counts for two weeks. */
+        post: operations["enter"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/earnings/{providerId}/payouts": {
         parameters: {
             query?: never;
@@ -180,7 +267,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Write down money that was sent to a provider. A repeated request with the same Idempotency-Key counts once. */
-        post: operations["payOut"];
+        post: operations["payOut_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -214,7 +301,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Take a payout back that was a mistake or did not arrive. */
-        post: operations["reverse"];
+        post: operations["reverse_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -306,6 +393,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/partner/earnings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the site owes my hotel. */
+        get: operations["mine_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/partner/earnings/months": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What my hotel earned, by the month of the outing and by activity. At most 24 months; empty ones are left out. */
+        get: operations["months_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/partner/earnings/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How it came about, the newest first. A share has the month of the outing, never its date. */
+        get: operations["entries_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/euro-rate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** To show about how many euros a price is. Empty when the last rate is older than two weeks. */
+        get: operations["current"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/refunds": {
         parameters: {
             query?: never;
@@ -332,6 +487,57 @@ export interface paths {
         };
         /** Payments whose result is not clear, the oldest first. */
         get: operations["toCheck"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/partner-earnings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the site owes each hotel, the largest amount first. */
+        get: operations["accounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/partner-earnings/{partnerId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the site owes one hotel. */
+        get: operations["account"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/partner-earnings/{partnerId}/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How it came about, the newest first. */
+        get: operations["entries_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -382,7 +588,7 @@ export interface paths {
             cookie?: never;
         };
         /** What the site owes each provider, the largest amount first. */
-        get: operations["accounts"];
+        get: operations["accounts_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -399,7 +605,7 @@ export interface paths {
             cookie?: never;
         };
         /** What the site owes one provider. */
-        get: operations["account"];
+        get: operations["account_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -416,7 +622,7 @@ export interface paths {
             cookie?: never;
         };
         /** How it came about, the newest first. */
-        get: operations["entries_1"];
+        get: operations["entries_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -495,13 +701,10 @@ export interface components {
         StaffNoteRequest: {
             note: string;
         };
-        GiveUpRequest: {
-            reason: string;
-        };
         PayoutRequest: {
             /** Format: int64 */
             amount: number;
-            /** @description For example the number of the transfer. The provider reads it. */
+            /** @description For example the number of the transfer. The provider or the hotel reads it. */
             note: string;
             /**
              * Format: int64
@@ -519,6 +722,29 @@ export interface components {
             version?: number;
             /** Format: date-time */
             changedAt?: string;
+        };
+        GiveUpRequest: {
+            reason: string;
+        };
+        EuroRateRequest: {
+            /**
+             * Format: int32
+             * @description 3380 is 3.380 dinars for a euro
+             */
+            millimesPerEuro: number;
+            /** @description True after 409 EURO_RATE_UNUSUAL, when the rate is right nevertheless */
+            confirmed?: boolean;
+        };
+        EuroRateResponse: {
+            /**
+             * Format: int32
+             * @description What a euro costs: 3380 is 3.380 dinars. Empty when there is no rate of the last two weeks.
+             */
+            millimesPerEuro?: number;
+            /** Format: date-time */
+            enteredAt?: string;
+            /** Format: date-time */
+            validUntil?: string;
         };
         AccountResponse: {
             /**
@@ -582,6 +808,75 @@ export interface components {
             /** Format: int32 */
             totalPages?: number;
             hasNext?: boolean;
+        };
+        PartnerAccountResponse: {
+            /**
+             * Format: uuid
+             * @description The hotel
+             */
+            id?: string;
+            name?: string;
+            /**
+             * Format: int64
+             * @description What the site owes, in minor units
+             */
+            balance?: number;
+            currency?: string;
+            /** @description The last digits of the bank account; empty without one */
+            accountDigits?: string;
+        };
+        PartnerMonth: {
+            month?: string;
+            /** Format: uuid */
+            activityId?: string;
+            activityTitle?: string;
+            /** Format: int64 */
+            earned?: number;
+        };
+        PartnerMonthsResponse: {
+            currency?: string;
+            months?: components["schemas"]["PartnerMonth"][];
+        };
+        PageResponsePartnerEntryResponse: {
+            items?: components["schemas"]["PartnerEntryResponse"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
+            hasNext?: boolean;
+        };
+        PartnerEntryResponse: {
+            /** Format: uuid */
+            id?: string;
+            /** @enum {string} */
+            type?: "SHARE" | "PAYOUT" | "PAYOUT_REVERSED";
+            /** Format: int64 */
+            amount?: number;
+            currency?: string;
+            /**
+             * Format: uuid
+             * @description Only for finance
+             */
+            bookingId?: string;
+            /** Format: uuid */
+            activityId?: string;
+            activityTitle?: string;
+            /** @description Of the outing, such as 2027-05 */
+            month?: string;
+            /** Format: int32 */
+            percent?: number;
+            note?: string;
+            accountDigits?: string;
+            /**
+             * Format: date-time
+             * @description For the hotel only of a payout
+             */
+            occurredAt?: string;
+            reversed?: boolean;
         };
         PageResponseRefundResponse: {
             items?: components["schemas"]["RefundResponse"][];
@@ -649,6 +944,18 @@ export interface components {
             totalPages?: number;
             hasNext?: boolean;
         };
+        PageResponsePartnerAccountResponse: {
+            items?: components["schemas"]["PartnerAccountResponse"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
+            hasNext?: boolean;
+        };
         PageResponseVersion: {
             items?: components["schemas"]["Version"][];
             /** Format: int32 */
@@ -690,6 +997,18 @@ export interface components {
         };
         PageResponseFailedEvent: {
             items?: components["schemas"]["FailedEvent"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
+            hasNext?: boolean;
+        };
+        PageResponseEuroRateResponse: {
+            items?: components["schemas"]["EuroRateResponse"][];
             /** Format: int32 */
             page?: number;
             /** Format: int32 */
@@ -766,6 +1085,50 @@ export interface operations {
         };
     };
     change: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayoutAccountRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PayoutAccountResponse"];
+                };
+            };
+        };
+    };
+    ofMyHotel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PayoutAccountResponse"];
+                };
+            };
+        };
+    };
+    changeOfMyHotel: {
         parameters: {
             query?: never;
             header?: never;
@@ -945,6 +1308,78 @@ export interface operations {
             };
         };
     };
+    payOut: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                partnerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayoutRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    openOfHotel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                partnerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OpenedPayoutAccountResponse"];
+                };
+            };
+        };
+    };
+    reverse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffNoteRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     tryAgain: {
         parameters: {
             query?: never;
@@ -989,7 +1424,54 @@ export interface operations {
             };
         };
     };
-    payOut: {
+    list: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseEuroRateResponse"];
+                };
+            };
+        };
+    };
+    enter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EuroRateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EuroRateResponse"];
+                };
+            };
+        };
+    };
+    payOut_1: {
         parameters: {
             query?: never;
             header: {
@@ -1037,7 +1519,7 @@ export interface operations {
             };
         };
     };
-    reverse: {
+    reverse_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -1173,6 +1655,92 @@ export interface operations {
             };
         };
     };
+    mine_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PartnerAccountResponse"];
+                };
+            };
+        };
+    };
+    months_1: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PartnerMonthsResponse"];
+                };
+            };
+        };
+    };
+    entries_1: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponsePartnerEntryResponse"];
+                };
+            };
+        };
+    };
+    current: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EuroRateResponse"];
+                };
+            };
+        };
+    };
     refunds: {
         parameters: {
             query?: {
@@ -1216,6 +1784,76 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PageResponseAttemptResponse"];
+                };
+            };
+        };
+    };
+    accounts: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponsePartnerAccountResponse"];
+                };
+            };
+        };
+    };
+    account: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                partnerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PartnerAccountResponse"];
+                };
+            };
+        };
+    };
+    entries_2: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                partnerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponsePartnerEntryResponse"];
                 };
             };
         };
@@ -1271,7 +1909,7 @@ export interface operations {
             };
         };
     };
-    accounts: {
+    accounts_1: {
         parameters: {
             query?: {
                 page?: number;
@@ -1294,7 +1932,7 @@ export interface operations {
             };
         };
     };
-    account: {
+    account_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -1316,7 +1954,7 @@ export interface operations {
             };
         };
     };
-    entries_1: {
+    entries_3: {
         parameters: {
             query?: {
                 page?: number;

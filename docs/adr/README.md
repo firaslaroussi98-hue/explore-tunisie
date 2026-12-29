@@ -35,6 +35,7 @@ the decision, and its consequences.
 | [0028](0028-remaining-limits.md) | Nothing that a visitor, a provider or the team needs is left to a developer | Accepted |
 | [0029](0029-all-of-tunisia.md) | Regions, our own map of Tunisia, and a search near the visitor that stores no position | Accepted |
 | [0030](0030-trips-with-nights-and-pickup.md) | Trips with nights need a checked licence; the last moment to book; pickup, whose address only the booked provider sees | Accepted |
+| [0031](0031-prices-in-euros-and-partners.md) | About how many euros a price is, while everything is paid in dinars; hotels that bring travelers get a share | Accepted |
 
 ## Adding an ADR
 

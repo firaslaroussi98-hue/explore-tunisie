@@ -41,6 +41,12 @@ public enum NotificationType {
     PROVIDER_STAYS_REMINDER(PROVIDER, true),
     /** If it was not them, a thief would get the next payout. */
     PROVIDER_BANK_DETAILS_CHANGED(PROVIDER, true),
+    /** A hotel works in the same space as a provider, so its messages are found there. */
+    PARTNER_ACCEPTED(PROVIDER, true),
+    PARTNER_REFUSED(PROVIDER, true),
+    PARTNER_SUSPENDED(PROVIDER, true),
+    PARTNER_REACTIVATED(PROVIDER, true),
+    PARTNER_BANK_DETAILS_CHANGED(PROVIDER, true),
     ACTIVITY_APPROVED(PROVIDER, true),
     ACTIVITY_REJECTED(PROVIDER, true),
     ACTIVITY_SUSPENDED(PROVIDER, true),

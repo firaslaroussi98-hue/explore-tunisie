@@ -3,6 +3,7 @@ package tn.exploretunisia.payment.payment.adapter.in.messaging;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import tn.exploretunisia.payment.earnings.domain.Referral;
 import tn.exploretunisia.payment.earnings.domain.Sale;
 import tn.exploretunisia.payment.payment.application.PaymentService;
 import tools.jackson.databind.json.JsonMapper;
@@ -61,6 +62,16 @@ class BookingEventConsumerTest {
     void aBookingThatIsOverWasEarned(String type) {
         consumer.onBookingChanged(event(type, sale));
         verify(payments).bookingFinished(booking, new Sale(provider, schedule, Instant.parse("2026-10-24T08:00:00Z")));
+    }
+
+    @Test
+    void theHotelThatBroughtItIsPassedOn() {
+        UUID partner = UUID.randomUUID();
+        UUID activity = UUID.randomUUID();
+        String brought = ", \"partnerId\": \"" + partner + "\"";
+        consumer.onBookingChanged(event("booking.completed.v1", sale + brought + ", \"activityId\": \"" + activity + "\", \"activityTitle\": \"Kayak\""));
+        verify(payments).bookingFinished(booking, new Sale(provider, schedule, Instant.parse("2026-10-24T08:00:00Z"), new Referral(partner, activity, "Kayak")));
+        assertThatThrownBy(() -> consumer.onBookingChanged(event("booking.completed.v1", sale + brought))).isInstanceOf(NullPointerException.class);
     }
 
     @ParameterizedTest

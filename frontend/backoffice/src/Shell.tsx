@@ -41,13 +41,14 @@ function Frame() {
   const handlesMoney = roles.includes('FINANCE') || roles.includes('ADMIN');
   const helps = roles.includes('SUPPORT') || roles.includes('ADMIN');
   const pages = [
-    ...(moderates ? ['staff/applications', 'staff/activities', 'staff/reviews', 'staff/names'] : []),
-    ...(handlesMoney ? ['finance/payments', 'finance/refunds', 'finance/earnings'] : []),
+    ...(moderates ? ['staff/applications', 'staff/partners', 'staff/activities', 'staff/reviews', 'staff/names'] : []),
+    ...(handlesMoney ? ['finance/payments', 'finance/refunds', 'finance/earnings', 'finance/partners', 'finance/euro'] : []),
     ...(helps ? ['support/bookings', 'support/suspended'] : []),
     ...(roles.includes('ADMIN') ? ['admin/users', 'admin/categories', 'admin/regions', 'admin/destinations', 'admin/failures', 'admin/audit'] : []),
     ...(roles.includes('SUPER_ADMIN') ? ['super/archive', 'super/history'] : []),
     ...(roles.includes('PROVIDER') ? ['overview', 'activities', 'sessions', 'bookings', 'reviews', 'earnings', 'profile', 'notifications'] : []),
-    ...(session.data?.authenticated && !moderates && !handlesMoney && !helps && !roles.includes('PROVIDER') ? ['application', 'notifications'] : []),
+    ...(roles.includes('PARTNER') ? ['partner', 'partner/earnings', 'notifications'] : []),
+    ...(session.data?.authenticated && !moderates && !handlesMoney && !helps && !roles.includes('PROVIDER') && !roles.includes('PARTNER') ? ['application', 'notifications'] : []),
   ];
   const unread = useUnread('PROVIDER', session.data?.authenticated === true && pages.includes('notifications'));
   const link = 'inline-flex min-h-11 items-center underline-offset-8 decoration-sun decoration-2 hover:underline aria-[current=page]:underline aria-[current=true]:underline';
@@ -67,7 +68,7 @@ function Frame() {
             ))}
           </nav>
           <nav aria-label={t('nav.main')} className="flex w-full flex-wrap items-center gap-x-5 text-sm">
-            {pages.map((page) => <NavLink key={page} className={link} to={`/${language}/${page}`}>{page === 'notifications' && unread > 0 ? t('nav.unread', { unread }) : t(`nav.${page}`)}</NavLink>)}
+            {pages.map((page) => <NavLink key={page} end={page === 'partner'} className={link} to={`/${language}/${page}`}>{page === 'notifications' && unread > 0 ? t('nav.unread', { unread }) : t(`nav.${page}`)}</NavLink>)}
             <span className="ms-auto flex min-h-11 items-center gap-4">
               <a className={link} href={`/${language}`}>{t('nav.site')}</a>
               {session.data?.authenticated && (

@@ -22,7 +22,7 @@ export function EarningsPage() {
         {({ balance, currency }) => <p>{t('earnings.balance')}<strong className="mt-1 block text-4xl font-semibold tabular-nums">{formatMoney(balance, currency, language)}</strong></p>}
       </Loaded>
       <p className="mt-4 max-w-prose">{t('earnings.hint')}</p>
-      <BankDetails />
+      <BankDetails path="/provider/payout-account" page="earnings" />
       <Statement />
       <EarningsLines path={`${path}/entries`} />
     </div>
