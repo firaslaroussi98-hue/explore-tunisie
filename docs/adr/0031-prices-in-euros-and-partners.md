@@ -22,3 +22,12 @@
 - The reason of a refusal or a suspension stays with the partner and is erased with the account. The audit log has the decision without it.
 - A hotel can close its account once its bookings are over and it is paid. A suspended one must talk to the team first.
 - `PARTNERS_ENABLED` is off unless somebody sets it, so partners stay closed in production until the lawyer has answered questions 19 and 20 (owner).
+
+## Partners: the link of a hotel
+
+- `/h/{code}` leads to the home page with the code in the address. The site servers still never read a cookie, so a rendered page is the same for everybody; the hotel is known in the browser only.
+- We ask before we remember. After a yes, the cookie `__Host-hotel` holds the code, and nothing else, for seven days. After a no, or without an answer, the code counts for this visit and only travels in the address. The last link opened counts (owner).
+- The booking page names the hotel, says that it receives a part of our commission and that the price is the same. The traveler can stop it there. The code is sent only when that text was shown.
+- booking-service decides whether the hotel counts, from its own copy of the partners: only an active one, and never for its own booking (owner). A code that does not count is dropped without an error, because the traveler did not choose it.
+- The hotel stays with the booking. If it is suspended later, that booking still earns. A booking that expired and is paid late is checked again like a new one.
+- Known limit: a hotel that books with the account of somebody else cannot be recognised. The team has to notice it.

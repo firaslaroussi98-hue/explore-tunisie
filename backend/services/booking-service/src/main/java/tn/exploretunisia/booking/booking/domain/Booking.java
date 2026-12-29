@@ -38,6 +38,10 @@ public class Booking {
     @Column(name = "provider_id", nullable = false, updatable = false)
     private UUID providerId;
 
+    /** The hotel that sent the traveler, or nobody. It gets a share once the activity took place. */
+    @Column(name = "partner_id")
+    private UUID partnerId;
+
     @Column(name = "customer_id", nullable = false, updatable = false)
     private UUID customerId;
 
@@ -154,12 +158,21 @@ public class Booking {
         return booking;
     }
 
+    public void broughtBy(UUID partner) {
+        partnerId = partner;
+    }
+
     /** @param pickup null when the traveler comes to the meeting point */
     public void fetchAt(Pickup pickup, Instant now) {
         pickupPlace = pickup == null ? null : pickup.place();
         pickupMinutesBefore = pickup == null ? null : pickup.minutesBefore();
         pickupAddress = pickup == null ? null : pickup.address();
         updatedAt = now;
+    }
+
+    /** Null when no hotel sent the traveler. Never shown to the traveler or the provider. */
+    public UUID getPartnerId() {
+        return partnerId;
     }
 
     public Pickup getPickup() {

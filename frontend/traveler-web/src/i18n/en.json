@@ -184,6 +184,14 @@
     "unavailable": "This information is not available right now",
     "unavailableHint": "Please try again in a moment."
   },
+  "hotel": {
+    "title": "Your hotel",
+    "share": "You came here through {{hotel}}. If you book, it receives a part of our commission. Your price stays the same.",
+    "question": "May we remember it for 7 days with a cookie?",
+    "yes": "Yes, 7 days",
+    "no": "No, this visit only",
+    "stop": "Do not count it any more"
+  },
   "book": {
     "title": "Book",
     "gone": "This date is no longer available. Please choose another one.",

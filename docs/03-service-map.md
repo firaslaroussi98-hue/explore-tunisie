@@ -5,7 +5,7 @@
 | Service | Responsibility | Database | Publishes | Consumes |
 | --- | --- | --- | --- | --- |
 | catalog-service **impl** | Activities, categories, destinations, versions and their approval, photos, public search | `catalog_db` | `catalog.activity.v1` | `identity.provider.v1`, `booking.availability.v1`, `review.review.v1` |
-| booking-service **impl** | Schedules, capacity, bookings, holds, cancellations, completion | `booking_db` | `booking.availability.v1`, `booking.booking.v1` | `catalog.activity.v1`, `identity.provider.v1`, `identity.account.v1`, `payment.payment.v1` |
+| booking-service **impl** | Schedules, capacity, bookings, holds, cancellations, completion | `booking_db` | `booking.availability.v1`, `booking.booking.v1` | `catalog.activity.v1`, `identity.provider.v1`, `identity.partner.v1`, `identity.account.v1`, `payment.payment.v1` |
 | identity-service **impl** | Application user profiles, blocked and closed accounts, provider applications and their private documents, provider profiles, partners (hotels) | `identity_db` | `identity.provider.v1`, `identity.partner.v1`, `identity.account.v1` | — |
 | payment-service **impl** | Payment attempts, verified webhooks, refunds, reconciliation, what the site owes each provider and the encrypted bank details | `payment_db` | `payment.payment.v1`, `payment.provider.v1` | `booking.booking.v1`, `identity.provider.v1` |
 | review-service **impl** | Reviews and who may write one, answers, moderation, reports, ratings of providers | `review_db` | `review.review.v1` | `booking.booking.v1`, `identity.account.v1` |

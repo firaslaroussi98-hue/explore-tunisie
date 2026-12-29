@@ -232,6 +232,7 @@ services:
       SERVER_PORT: 8083
       BOOKING_DB_URL: jdbc:postgresql://postgres:5432/booking_db
       BOOKING_DB_USER: booking
+      PARTNERS_ENABLED: ${PARTNERS_ENABLED:-false}
       BOOKING_DB_PASSWORD: ${BOOKING_DB_PASSWORD:-booking_pw}
 
   identity-service:

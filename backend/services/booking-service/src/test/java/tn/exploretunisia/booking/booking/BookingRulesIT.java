@@ -52,7 +52,7 @@ class BookingRulesIT extends BookingIntegrationTest {
     @Test
     void aBookingKeepsWhatTheTravelerAgreedTo() {
         UUID session = samples.session(5);
-        var made = bookings.create(customer, new CreateBookingRequest(session, 2, 1, " Amel Test ", "+216 20 000 000", 3 * PRICE, "FLEXIBLE", null, "ar", null), key());
+        var made = bookings.create(customer, new CreateBookingRequest(session, 2, 1, " Amel Test ", "+216 20 000 000", 3 * PRICE, "FLEXIBLE", null, "ar", null, null), key());
         samples.activity(samples.activityOf(session), samples.providerOf(session), "PUBLISHED", 99_000, 2);
 
         var booking = bookings.getForCustomer(made.id(), customer);
@@ -274,7 +274,7 @@ class BookingRulesIT extends BookingIntegrationTest {
         assertThat(Duration.between(session.bookingClosesAt(), session.startAt())).isEqualTo(Duration.ofDays(10));
         assertThat(Duration.between(session.startAt(), session.endAt())).isEqualTo(Duration.ofHours(57));
 
-        var request = new CreateBookingRequest(session.id(), 1, 0, "Amel Test", "+216 20 000 000", PRICE, "TRIP", null, "ar", null);
+        var request = new CreateBookingRequest(session.id(), 1, 0, "Amel Test", "+216 20 000 000", PRICE, "TRIP", null, "ar", null, null);
         UUID booking = bookings.create(customer, request, key()).id();
         bookings.paymentSucceeded(UUID.randomUUID(), booking, "paid");
         assertThat(bookings.getForCustomer(booking, customer).refundIfCancelled()).as("twenty days before: a half").isEqualTo(PRICE / 2);
@@ -289,7 +289,7 @@ class BookingRulesIT extends BookingIntegrationTest {
         UUID activity = UUID.randomUUID(), provider = UUID.randomUUID();
         samples.trip(activity, provider, 1, true);
         UUID session = samples.session(activity, provider, 5, 20);
-        var request = new CreateBookingRequest(session, 1, 0, "Amel Test", "+216 20 000 000", PRICE, "TRIP", null, "ar", null);
+        var request = new CreateBookingRequest(session, 1, 0, "Amel Test", "+216 20 000 000", PRICE, "TRIP", null, "ar", null, null);
         UUID late = bookings.create(customer, request, key()).id();
         samples.holdEnded(late);
         bookings.expireDueHolds();
@@ -344,7 +344,7 @@ class BookingRulesIT extends BookingIntegrationTest {
 
     private static CreateBookingRequest fetched(UUID session, String place, int minutesBefore) {
         return new CreateBookingRequest(session, 1, 0, "Amel Test", "+216 20 000 000", PRICE, "FLEXIBLE", null, "ar",
-                new PickupRequest(place, minutesBefore, " Hotel Amel 12 "));
+                new PickupRequest(place, minutesBefore, " Hotel Amel 12 "), null);
     }
 
     private static CreateScheduleRequest starting(int days) {

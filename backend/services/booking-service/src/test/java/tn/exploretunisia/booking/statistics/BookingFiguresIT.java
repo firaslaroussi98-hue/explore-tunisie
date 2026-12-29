@@ -101,7 +101,7 @@ class BookingFiguresIT extends BookingIntegrationTest {
         UUID trip = UUID.randomUUID(), guide = UUID.randomUUID();
         samples.trip(trip, guide, 1, true);
         UUID nights = samples.session(trip, guide, 5, 20);
-        UUID onTrip = bookings.create(UUID.randomUUID(), new CreateBookingRequest(nights, 1, 0, "Amel Test", "+216 20 000 000", PRICE, "TRIP", null, "ar", null), key()).id();
+        UUID onTrip = bookings.create(UUID.randomUUID(), new CreateBookingRequest(nights, 1, 0, "Amel Test", "+216 20 000 000", PRICE, "TRIP", null, "ar", null, null), key()).id();
         bookings.paymentSucceeded(UUID.randomUUID(), onTrip, "paid");
         assertThat(endangered(nights)).isNull();
         samples.trip(trip, guide, 2, false);

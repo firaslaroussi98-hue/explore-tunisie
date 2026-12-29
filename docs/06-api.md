@@ -136,7 +136,7 @@ The same paths exist for what other services keep, see there. A reason is requir
 
 | Method | Path | Description |
 | --- | --- | --- |
-| POST | `/bookings` | Take places for 15 minutes. `Idempotency-Key` is required. `201`. |
+| POST | `/bookings` | Take places for 15 minutes. `Idempotency-Key` is required. `201`. `partnerCode` (optional) is the code of the hotel link; one that does not count is ignored. |
 | GET | `/bookings/{id}` | One of the caller's bookings. `refundIfCancelled` is what comes back now, until `refundFallsAt`. |
 | GET | `/me/bookings` | The caller's bookings. |
 | POST | `/bookings/{id}/cancellation-requests` | Cancel until the start. `{ "refundAmount": 45500 }` is the amount that was read; not needed for a booking that is not paid. |

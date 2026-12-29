@@ -14,11 +14,12 @@ export const privacy: Record<Language, Part[]> = {
       'Un journal de sécurité : les connexions et les décisions de l’équipe, pour trouver les abus.'] },
     { title: 'Qui peut les voir', points: [
       'Le prestataire voit le nom et le téléphone de la personne à contacter, et l’adresse où venir vous chercher, seulement quand la réservation est confirmée.',
+      'Si vous réservez en venant d’un hôtel partenaire, la réservation garde le nom de cet hôtel. Il voit l’activité, le mois et sa part, jamais votre nom ni la date exacte.',
       'Dans notre équipe, chacun ne voit que ce que demande son travail. Seules les personnes des finances ouvrent les coordonnées bancaires, et chaque ouverture est notée.',
       'Le partenaire de paiement et la société qui achemine nos e-mails reçoivent ce qu’il leur faut, rien de plus.',
       'Nous ne vendons aucune donnée. Le site n’a ni publicité ni outil qui vous suit.'] },
     { title: 'Votre position', text: ['Si vous choisissez « Près de moi », votre navigateur demande votre accord. La position est arrondie à environ 1 km avant de quitter votre appareil, sert à trier les activités et n’est ni enregistrée ni transmise à une autre société. La carte des activités vient de notre propre serveur.'] },
-    { title: 'Cookies', text: ['Le site utilise seulement les cookies nécessaires pour rester connecté et protéger les formulaires. Le lien vers une carte ouvre un autre site, avec ses propres règles ; rien ne lui est envoyé avant votre clic.'] },
+    { title: 'Cookies', text: ['Le site utilise les cookies nécessaires pour rester connecté et protéger les formulaires. Si vous arrivez par le lien d’un hôtel partenaire, un autre cookie peut retenir cet hôtel pendant 7 jours, seulement si vous dites oui. Sinon, l’hôtel compte pour cette visite et rien n’est enregistré sur votre appareil. Vous pouvez changer d’avis au bas de cette page ou au moment de réserver. Le lien vers une carte ouvre un autre site, avec ses propres règles ; rien ne lui est envoyé avant votre clic.'] },
     { title: 'Combien de temps', points: [
       'Quand vous fermez votre compte, il part dans nos archives pendant un an, pour pouvoir être rétabli. Ensuite votre nom, votre e-mail, votre téléphone, vos adresses de prise en charge et les textes de vos avis sont effacés. Les réservations et les paiements restent sans votre nom.',
       'Un avis que vous retirez quitte le site tout de suite ; son texte est effacé après un an.',
@@ -38,11 +39,12 @@ export const privacy: Record<Language, Part[]> = {
       'سجل أمان: عمليات الدخول وقرارات الفريق، لكشف التجاوزات.'] },
     { title: 'من يمكنه رؤيتها', points: [
       'يرى مقدم النشاط اسم وهاتف الشخص الذي نتصل به والعنوان الذي يأخذك منه، فقط بعد تأكيد الحجز.',
+      'إذا حجزت بعد وصولك عن طريق فندق شريك، يحتفظ الحجز باسم هذا الفندق. يرى الفندق النشاط والشهر وحصته، ولا يرى أبدًا اسمك ولا التاريخ الدقيق.',
       'في فريقنا لا يرى كل شخص إلا ما يتطلبه عمله. لا يفتح البيانات البنكية إلا المكلفون بالمالية، وتُسجَّل كل عملية فتح.',
       'يستلم شريك الدفع والشركة التي توصل رسائلنا ما يحتاجان إليه فقط.',
       'لا نبيع أي معطيات. لا توجد في الموقع إعلانات ولا أدوات تتبع.'] },
     { title: 'موقعك', text: ['إذا اخترت «بالقرب مني» يطلب متصفحك موافقتك. يُقرَّب الموقع إلى نحو كيلومتر واحد قبل أن يغادر جهازك، ويُستعمل لترتيب الأنشطة، ولا يُحفظ ولا يُرسل إلى شركة أخرى. خريطة الأنشطة تأتي من خادمنا الخاص.'] },
-    { title: 'ملفات تعريف الارتباط', text: ['لا يستعمل الموقع إلا الملفات اللازمة لإبقائك متصلًا وحماية الاستمارات. رابط الخريطة يفتح موقعًا آخر له قواعده، ولا يُرسل إليه شيء قبل أن تضغط عليه.'] },
+    { title: 'ملفات تعريف الارتباط', text: ['يستعمل الموقع الملفات اللازمة لإبقائك متصلًا وحماية الاستمارات. إذا وصلت عبر رابط فندق شريك، يمكن لملف آخر أن يتذكر هذا الفندق لمدة 7 أيام، فقط إذا وافقت. وإلا يُحتسب الفندق لهذه الزيارة ولا يُحفظ شيء على جهازك. يمكنك تغيير رأيك في أسفل هذه الصفحة أو عند الحجز. رابط الخريطة يفتح موقعًا آخر له قواعده، ولا يُرسل إليه شيء قبل أن تضغط عليه.'] },
     { title: 'إلى متى', points: [
       'عندما تغلق حسابك ينتقل إلى أرشيفنا لمدة سنة حتى تمكن استعادته. بعد ذلك يُمحى اسمك وبريدك الإلكتروني وهاتفك وعناوين أخذك ونصوص تقييماتك. وتبقى الحجوزات والمدفوعات دون اسمك.',
       'التقييم الذي تسحبه يختفي من الموقع فورًا، ويُمحى نصه بعد سنة.',
@@ -62,11 +64,12 @@ export const privacy: Record<Language, Part[]> = {
       'A security log: logins and decisions of the team, to find abuse.'] },
     { title: 'Who can see it', points: [
       'The provider sees the name and phone of the contact person, and the address to pick you up, only once the booking is confirmed.',
+      'If you book after coming from a partner hotel, the booking keeps which hotel it was. The hotel sees the activity, the month and its share, never your name or the exact date.',
       'In our team, everyone sees only what their work needs. Only finance opens bank details, and each opening is written down.',
       'The payment partner and the company that carries our emails receive what they need, nothing more.',
       'We sell no data. The site has no advertising and no tool that follows you.'] },
     { title: 'Your position', text: ['If you choose “Near me”, your browser asks for your permission. The position is rounded to about 1 km before it leaves your device, serves to sort the activities, and is neither stored nor passed to another company. The map of the activities comes from our own server.'] },
-    { title: 'Cookies', text: ['The site uses only the cookies that keep you signed in and protect the forms. The link to a map opens another site with its own rules; nothing is sent to it before you click.'] },
+    { title: 'Cookies', text: ['The site uses the cookies that keep you signed in and protect the forms. If you arrive through the link of a partner hotel, another cookie can remember that hotel for 7 days, only if you say yes. Otherwise the hotel counts for this visit and nothing is stored on your device. You can change your mind at the bottom of this page or when you book. The link to a map opens another site with its own rules; nothing is sent to it before you click.'] },
     { title: 'For how long', points: [
       'When you close your account, it stays in our archive for a year so that it can be restored. Then your name, email, phone, pickup addresses and the texts of your reviews are erased. Bookings and payments stay without your name.',
       'A review that you take back leaves the site at once; its text is erased after a year.',

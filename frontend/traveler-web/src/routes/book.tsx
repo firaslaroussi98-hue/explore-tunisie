@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useRevalidator } from 'react-router';
 import { Euros } from '@/components/Euros';
+import { HotelNote, useHotel } from '@/components/Hotel';
 import { meetingPoint, PickupChoice } from '@/components/PickupChoice';
 import { PersonalPage } from '@/components/PersonalPage';
 import { createI18n } from '@/i18n';
@@ -65,6 +66,7 @@ function BookingForm({ activity, session, steps, dates }: { activity: ActivityDe
   const language = useLanguage();
   const navigate = useNavigate();
   const { revalidate } = useRevalidator();
+  const hotel = useHotel();
   const [adults, setAdults] = useState('1');
   const [children, setChildren] = useState('0');
   const [contactName, setName] = useState('');
@@ -92,6 +94,7 @@ function BookingForm({ activity, session, steps, dates }: { activity: ActivityDe
       contactPhone: phoneDigits(contactPhone).trim(), totalAmount: total,
       cancellationPolicy: activity.cancellationPolicy, cancellationSteps: steps, language,
       ...(fetched && { pickup: { ...fetched, address: address.trim() } }),
+      ...(hotel.code && { partnerCode: hotel.code }),
     } satisfies CreateBooking));
   };
   const number = { type: 'number', inputMode: 'numeric', step: 1, required: true, dir: 'ltr' } as const;
@@ -144,6 +147,7 @@ function BookingForm({ activity, session, steps, dates }: { activity: ActivityDe
         {steps && (
           <p className="mt-4 text-sm"><span className="font-medium">{t('activity.cancellation')}</span><br />{cancellationText(steps, language)}</p>
         )}
+        <HotelNote className="mt-4" />
         <button className="button mt-6 min-h-12 w-full" disabled={book.isPending || tooMany}>{t('book.submit')}</button>
         <p className="mt-3 text-sm">{t('book.hold')}</p>
         <p className="mt-3 flex flex-wrap items-center gap-x-4 text-sm">

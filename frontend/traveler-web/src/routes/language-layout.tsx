@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { isRouteErrorResponse, Link, Outlet, useMatches, useRouteLoaderData } from 'react-router';
 import { ErrorPage } from '@/components/ErrorPage';
+import { HotelProvider, HotelQuestion } from '@/components/Hotel';
 import { I18n } from '@/components/I18n';
 import { SiteHeader } from '@/components/SiteHeader';
 import { euroRate } from '@/lib/euroRate.server';
@@ -23,11 +24,14 @@ function Frame({ children, overPhoto = false }: { children: ReactNode; overPhoto
   return (
     <I18n language={useLanguage()} siteName={siteName}>
       <QueryClientProvider client={queries}>
-        <div className="relative flex min-h-dvh flex-col">
-          <SiteHeader siteName={siteName} overPhoto={overPhoto} />
-          <main id="content" className="on-light flex-1">{children}</main>
-          <Footer />
-        </div>
+        <HotelProvider>
+          <div className="relative flex min-h-dvh flex-col">
+            <SiteHeader siteName={siteName} overPhoto={overPhoto} />
+            <main id="content" className="on-light flex-1">{children}</main>
+            <HotelQuestion />
+            <Footer />
+          </div>
+        </HotelProvider>
       </QueryClientProvider>
     </I18n>
   );

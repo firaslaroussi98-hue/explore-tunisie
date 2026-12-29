@@ -13,6 +13,8 @@ token that it sends back in `X-XSRF-TOKEN` on every write. See [ADR-0010](adr/00
   the session here ends too.
 - A failed login stops at an error page.
 - An `Authorization` header sent by a caller is dropped. The site servers never receive the cookie.
+- Besides the session and form protection cookies, a visitor can get `__Host-hotel`, only after a yes: the public code of a hotel, for seven days. Scripts can read it,
+  and it opens nothing. See [ADR-0031](adr/0031-prices-in-euros-and-partners.md).
 
 ## Who may do what
 

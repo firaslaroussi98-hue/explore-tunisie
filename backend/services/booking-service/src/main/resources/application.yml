@@ -15,6 +15,9 @@ spring:
 etx:
   history:
     enabled: true
+  partners:
+    # The same as in identity-service: until the lawyer has answered, no link of a hotel counts.
+    enabled: ${PARTNERS_ENABLED:false}
   booking:
     hold-duration: ${BOOKING_HOLD_DURATION:PT15M}
     closes-before-start: ${BOOKING_CLOSES_BEFORE_START:PT12H}

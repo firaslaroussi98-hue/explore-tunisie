@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Link, NavLink, useLocation } from 'react-router';
+import { useCarry } from '@/components/Hotel';
 import { languageNames, languages, translatedPath } from '@shared/languages';
 import { SignOut } from '@shared/components/SignOut';
 import { useLanguage } from '@shared/useLanguage';
@@ -12,6 +13,7 @@ export function SiteHeader({ siteName, overPhoto }: { siteName: string; overPhot
   const { data: session } = useSession();
   const unread = useUnread('TRAVELER', session?.authenticated === true);
   const { pathname, search } = useLocation();
+  const carry = useCarry();
   const link = 'inline-flex min-h-11 items-center hover:underline aria-[current=page]:underline underline-offset-8 decoration-sun decoration-2';
 
   return (
@@ -21,7 +23,7 @@ export function SiteHeader({ siteName, overPhoto }: { siteName: string; overPhot
         <Link to={`/${language}`} className="me-auto inline-flex min-h-11 items-center text-lg font-semibold">{siteName}</Link>
         <nav aria-label={t('nav.language')} className="flex gap-4 text-sm">
           {languages.map((other) => (
-            <a key={other} lang={other} hrefLang={other} href={translatedPath(pathname, other) + search}
+            <a key={other} lang={other} hrefLang={other} href={carry(translatedPath(pathname, other) + search)}
                aria-current={other === language ? 'true' : undefined}
                // Otherwise every page would load a second font for one word.
                className="inline-flex min-h-11 items-center font-[system-ui] underline-offset-8 hover:underline aria-[current=true]:underline aria-[current=true]:decoration-sun aria-[current=true]:decoration-2">
@@ -41,7 +43,7 @@ export function SiteHeader({ siteName, overPhoto }: { siteName: string; overPhot
           <span className="ms-auto flex min-h-11 items-center gap-4">
             {session?.authenticated && <><bdi>{session.name}</bdi><SignOut className="min-h-11 cursor-pointer underline-offset-8 hover:underline">{t('nav.signOut')}</SignOut></>}
             {session && !session.authenticated && (
-              <a className={link} href={`/login?returnTo=${encodeURIComponent(pathname)}`}>{t('nav.signIn')}</a>
+              <a className={link} href={`/login?returnTo=${encodeURIComponent(carry(pathname))}`}>{t('nav.signIn')}</a>
             )}
           </span>
         </nav>
