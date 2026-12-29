@@ -14,6 +14,8 @@ export default function handleRequest(request: Request, status: number, headers:
   const nonce = randomBytes(18).toString('base64');
   headers.set('Content-Type', 'text/html; charset=utf-8');
   headers.set('Content-Security-Policy', contentPolicy(nonce));
+  // Like the gateway's own, which it adds where this is missing, but "Near me" may ask for the position.
+  headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(self), payment=(), usb=(), display-capture=()');
   if (request.method.toUpperCase() === 'HEAD') return new Response(null, { status, headers });
 
   return new Promise<Response>((resolve, reject) => {

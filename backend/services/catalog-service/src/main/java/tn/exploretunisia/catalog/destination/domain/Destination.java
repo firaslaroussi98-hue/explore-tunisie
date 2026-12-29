@@ -48,8 +48,12 @@ public class Destination {
     @Column(name = "country_code", nullable = false, length = 2)
     private String countryCode;
 
-    @Column(name = "region")
-    private String region;
+    @Column(name = "governorate")
+    private String governorate;
+
+    /** Empty only for a destination from before the regions. */
+    @Column(name = "region_id")
+    private UUID regionId;
 
     @Column(name = "latitude", precision = 9, scale = 6)
     private BigDecimal latitude;
@@ -92,8 +96,9 @@ public class Destination {
         this.summaryEn = summaryEn.strip();
     }
 
-    public void locate(String region, BigDecimal latitude, BigDecimal longitude) {
-        this.region = region == null || region.isBlank() ? null : region.strip();
+    public void locate(UUID regionId, String governorate, BigDecimal latitude, BigDecimal longitude) {
+        this.regionId = regionId;
+        this.governorate = governorate == null || governorate.isBlank() ? null : governorate.strip();
         this.latitude = latitude;
         this.longitude = longitude;
     }
@@ -147,8 +152,12 @@ public class Destination {
         return countryCode;
     }
 
-    public String getRegion() {
-        return region;
+    public String getGovernorate() {
+        return governorate;
+    }
+
+    public UUID getRegionId() {
+        return regionId;
     }
 
     public BigDecimal getLatitude() {

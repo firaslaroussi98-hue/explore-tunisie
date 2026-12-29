@@ -7,6 +7,7 @@ export default [
   route('assets/*', 'routes/missing-file.ts'),
   route(':lang', 'routes/language-layout.tsx', [
     index('routes/home.tsx'),
+    route('regions/:slug', 'routes/region.tsx'),
     route('destinations/:slug', 'routes/destination.tsx'),
     route('categories/:code', 'routes/category.tsx'),
     route('activities', 'routes/activities.tsx'),

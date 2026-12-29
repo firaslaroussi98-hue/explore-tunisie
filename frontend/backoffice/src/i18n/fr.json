@@ -25,6 +25,7 @@
     "reviews": "Avis reçus",
     "admin/users": "Comptes",
     "admin/categories": "Catégories",
+    "admin/regions": "Régions",
     "admin/destinations": "Destinations",
     "admin/failures": "Messages en échec",
     "admin/audit": "Journal",
@@ -329,7 +330,8 @@
     "LOGIN_AGAIN": "Votre connexion date de plus de cinq minutes. Connectez-vous de nouveau.",
     "INVALID_ACCOUNT_HOLDER": "Écrivez le nom du titulaire comme la banque le connaît.",
     "INVALID_ACCOUNT_NUMBER": "Ce n’est pas un numéro de compte tunisien. Vérifiez chaque chiffre.",
-    "PAYOUT_ACCOUNT_CHANGED": "Le prestataire a changé son compte bancaire. Ouvrez-le de nouveau et vérifiez où l’argent est parti."
+    "PAYOUT_ACCOUNT_CHANGED": "Le prestataire a changé son compte bancaire. Ouvrez-le de nouveau et vérifiez où l’argent est parti.",
+    "REGION_UNAVAILABLE": "Cette région est terminée. Choisissez-en une autre."
   },
   "activity": {
     "new": "Nouvelle activité",
@@ -672,10 +674,12 @@
   "managed": {
     "hint": {
       "categories": "Rien n’est supprimé : une catégorie dont on n’a plus besoin reçoit une date de fin, puis part dans les archives.",
+      "regions": "Une partie du pays, avec plusieurs destinations. Les voyageurs la voient dès qu’une activité y est publiée. Rien n’est supprimé : une région dont on n’a plus besoin reçoit une date de fin, puis part dans les archives.",
       "destinations": "Rien n’est supprimé : une destination dont on n’a plus besoin reçoit une date de fin, puis part dans les archives. Ajoutez ses photos ici ; seule la carte dessinée d’une nouvelle destination demande un développeur."
     },
     "add": {
       "categories": "Ajouter une catégorie",
+      "regions": "Ajouter une région",
       "destinations": "Ajouter une destination"
     },
     "change": "Modifier",
@@ -684,7 +688,11 @@
     "addressHint": "Lettres minuscules sans accent, chiffres et tirets, par exemple cap-bon. Elle ne peut plus être changée.",
     "name": "Nom",
     "summary": "Présentation",
+    "governorate": "Gouvernorat",
     "region": "Région",
+    "chooseRegion": "Choisir une région",
+    "shown": "Visible sur le site",
+    "hidden": "Pas encore visible : aucune activité publiée",
     "order": "Ordre : le plus petit nombre vient en premier",
     "begins": "À partir du {{date}}",
     "ends": "Fin le {{date}}",
@@ -693,8 +701,10 @@
     "datesHint": "Sans date de début, c’est aujourd’hui. Sans date de fin, elle reste sur le site. Le jour de la fin, elle quitte le site dès minuit ; seul un super administrateur peut alors la rétablir.",
     "endedHint": {
       "categories": "Une catégorie terminée ne peut plus être choisie. Ses activités restent publiées.",
+      "regions": "Une région terminée n’a plus de page et ne peut plus être choisie. Ses destinations et leurs activités restent sur le site.",
       "destinations": "Une destination terminée n’a plus de page et ne peut plus être choisie. Ses activités restent publiées."
-    }
+    },
+    "endedRegion": "Région actuelle, terminée"
   },
   "users": {
     "who": "E-mail ou numéro de compte",
@@ -743,6 +753,7 @@
       "accounts": "Comptes",
       "reviews": "Avis",
       "categories": "Catégories",
+      "regions": "Régions",
       "destinations": "Destinations"
     },
     "empty": "Rien dans les archives.",
@@ -761,6 +772,7 @@
       "accounts": "En une minute environ, la personne pourra se reconnecter et ses avis archivés avec le compte reviennent.",
       "reviews": "L’avis revient avec le statut qu’il avait. S’il était publié, tout le monde peut de nouveau le lire.",
       "categories": "La catégorie revient sur le site et peut de nouveau être choisie.",
+      "regions": "La région peut de nouveau être choisie, et revient sur le site si une activité y est publiée.",
       "destinations": "La destination revient sur le site et peut de nouveau être choisie."
     },
     "history": "Voir son historique"
@@ -784,6 +796,7 @@
       "provider_document": "Document de prestataire",
       "account_block": "Blocage de compte",
       "category": "Catégorie",
+      "region": "Région",
       "destination": "Destination",
       "activity": "Activité",
       "activity_revision": "Version d’une activité",

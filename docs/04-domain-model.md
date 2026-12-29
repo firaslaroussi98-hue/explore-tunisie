@@ -20,7 +20,8 @@ Category 1───* Activity *───1 Destination
   See [ADR-0016](adr/0016-activity-versions.md).
 - **ActivityPhoto**: status, storage keys, MIME type, size. The first photo of a version is its cover.
 - **Category**: code (unique), localized names (EN/FR/AR), sortOrder, validFrom, validTo (empty: no end). Reference data.
-- **Destination**: slug (unique), localized names and summaries, countryCode, region, lat/lng, sortOrder, validFrom, validTo. Administrators change
+- **Region**: slug (unique), localized names and summaries, sortOrder, validFrom, validTo. Public once an activity is published in it.
+- **Destination**: slug (unique), localized names and summaries, countryCode, governorate, region, lat/lng, sortOrder, validFrom, validTo. Administrators change
   both; the code and the slug never change.
 - **ActivityStatusHistory**: action, from/to status, changedBy, reason, changedAt.
 

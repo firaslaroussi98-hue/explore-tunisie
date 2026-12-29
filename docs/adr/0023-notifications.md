@@ -47,4 +47,4 @@ providers heard nothing, and a switched-off mail server counted as "sent".
 - When identity-service is down, emails wait; everything else continues.
 - A Keycloak database from before this change does not have the new account: create it again in development, add it by hand
   elsewhere. Until then the emails wait and the log says why.
-- Administrators see failed emails since [ADR-0025](0025-pages-for-administrators.md). There is no real email company (milestone 12).
+- Administrators see failed emails since [ADR-0025](0025-pages-for-administrators.md). There is no real email company (milestone 14).

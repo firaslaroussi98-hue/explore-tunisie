@@ -13,6 +13,7 @@ export function contentPolicy(nonce: string, development = process.env.NODE_ENV 
     "font-src 'self'",
     "img-src 'self' data:",
     `connect-src 'self'${development ? ' ws:' : ''}`,
+    "worker-src 'self'", // draws the map
     "manifest-src 'self'",
     `form-action 'self' ${login}`,
     "base-uri 'none'",

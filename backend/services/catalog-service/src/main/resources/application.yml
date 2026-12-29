@@ -1,5 +1,9 @@
 server:
   port: ${SERVER_PORT:8082}
+  compression: # the points of a map are many; nothing here is secret
+    enabled: true
+    mime-types: application/json
+    min-response-size: 8KB
 
 spring:
   application:

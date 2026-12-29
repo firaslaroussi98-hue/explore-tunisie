@@ -15,6 +15,7 @@ import java.util.UUID;
  *
  * @param texts only the languages the provider wrote; the page falls back to the original
  * @param rating of published reviews; empty without any
+ * @param distanceKm only in a search around somebody
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record ActivitySummaryResponse(
@@ -35,7 +36,8 @@ public record ActivitySummaryResponse(
         Set<LanguageCode> languages,
         Set<String> tags,
         PhotoResponse photo,
-        Rating rating
+        Rating rating,
+        Integer distanceKm
 ) {
 
     public record Text(String title, String summary) {

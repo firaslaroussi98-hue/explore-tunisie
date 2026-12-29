@@ -17,6 +17,7 @@ export const privacy: Record<Language, Part[]> = {
       'Dans notre équipe, chacun ne voit que ce que demande son travail. Seules les personnes des finances ouvrent les coordonnées bancaires, et chaque ouverture est notée.',
       'Le partenaire de paiement et la société qui achemine nos e-mails reçoivent ce qu’il leur faut, rien de plus.',
       'Nous ne vendons aucune donnée. Le site n’a ni publicité ni outil qui vous suit.'] },
+    { title: 'Votre position', text: ['Si vous choisissez « Près de moi », votre navigateur demande votre accord. La position est arrondie à environ 1 km avant de quitter votre appareil, sert à trier les activités et n’est ni enregistrée ni transmise à une autre société. La carte des activités vient de notre propre serveur.'] },
     { title: 'Cookies', text: ['Le site utilise seulement les cookies nécessaires pour rester connecté et protéger les formulaires. Le lien vers une carte ouvre un autre site, avec ses propres règles ; rien ne lui est envoyé avant votre clic.'] },
     { title: 'Combien de temps', points: [
       'Quand vous fermez votre compte, il part dans nos archives pendant un an, pour pouvoir être rétabli. Ensuite votre nom, votre e-mail, votre téléphone et les textes de vos avis sont effacés. Les réservations et les paiements restent sans votre nom.',
@@ -40,6 +41,7 @@ export const privacy: Record<Language, Part[]> = {
       'في فريقنا لا يرى كل شخص إلا ما يتطلبه عمله. لا يفتح البيانات البنكية إلا المكلفون بالمالية، وتُسجَّل كل عملية فتح.',
       'يستلم شريك الدفع والشركة التي توصل رسائلنا ما يحتاجان إليه فقط.',
       'لا نبيع أي معطيات. لا توجد في الموقع إعلانات ولا أدوات تتبع.'] },
+    { title: 'موقعك', text: ['إذا اخترت «بالقرب مني» يطلب متصفحك موافقتك. يُقرَّب الموقع إلى نحو كيلومتر واحد قبل أن يغادر جهازك، ويُستعمل لترتيب الأنشطة، ولا يُحفظ ولا يُرسل إلى شركة أخرى. خريطة الأنشطة تأتي من خادمنا الخاص.'] },
     { title: 'ملفات تعريف الارتباط', text: ['لا يستعمل الموقع إلا الملفات اللازمة لإبقائك متصلًا وحماية الاستمارات. رابط الخريطة يفتح موقعًا آخر له قواعده، ولا يُرسل إليه شيء قبل أن تضغط عليه.'] },
     { title: 'إلى متى', points: [
       'عندما تغلق حسابك ينتقل إلى أرشيفنا لمدة سنة حتى تمكن استعادته. بعد ذلك يُمحى اسمك وبريدك الإلكتروني وهاتفك ونصوص تقييماتك. وتبقى الحجوزات والمدفوعات دون اسمك.',
@@ -63,6 +65,7 @@ export const privacy: Record<Language, Part[]> = {
       'In our team, everyone sees only what their work needs. Only finance opens bank details, and each opening is written down.',
       'The payment partner and the company that carries our emails receive what they need, nothing more.',
       'We sell no data. The site has no advertising and no tool that follows you.'] },
+    { title: 'Your position', text: ['If you choose “Near me”, your browser asks for your permission. The position is rounded to about 1 km before it leaves your device, serves to sort the activities, and is neither stored nor passed to another company. The map of the activities comes from our own server.'] },
     { title: 'Cookies', text: ['The site uses only the cookies that keep you signed in and protect the forms. The link to a map opens another site with its own rules; nothing is sent to it before you click.'] },
     { title: 'For how long', points: [
       'When you close your account, it stays in our archive for a year so that it can be restored. Then your name, email, phone and the texts of your reviews are erased. Bookings and payments stay without your name.',

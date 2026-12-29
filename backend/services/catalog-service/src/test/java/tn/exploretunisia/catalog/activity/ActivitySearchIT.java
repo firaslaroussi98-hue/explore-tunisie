@@ -179,8 +179,8 @@ class ActivitySearchIT {
         assertThat(matching(filter(null, null, null, null, 240, null, null, null))).containsExactly(diving, kayak);
         assertThat(matching(filter(null, null, null, null, null, 8, null, null))).containsExactly(walk, kayak);
         assertThat(matching(filter(null, null, null, null, null, null, LanguageCode.AR, null))).containsExactly(kayak);
-        assertThat(matching(new ActivitySearchFilter(null, UUID.randomUUID(), provider, null, null, null, null, null,
-                null, null, null))).isEmpty();
+        assertThat(matching(new ActivitySearchFilter(null, null, UUID.randomUUID(), provider, null, null, null, null,
+                null, null, null, null, null))).isEmpty();
     }
 
     @Test
@@ -282,6 +282,43 @@ class ActivitySearchIT {
     }
 
     @Test
+    void theNearestComesFirstAndTheMapHasTheSame() throws Exception {
+        // El Haouaria is at 37.0489, 11.0172. Kelibia lies about 24 km to the south, Tunis about 80 km to the west.
+        jdbc.sql("UPDATE activity SET latitude = 36.8475, longitude = 11.0939 WHERE id = ?").param(kayak).update();
+        jdbc.sql("UPDATE activity SET latitude = 36.8065, longitude = 10.1815 WHERE id = ?").param(diving).update();
+        String mine = "/api/v1/activities?providerId=" + provider;
+        http.perform(around(mine, "36.85,11.09")).andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(2))
+                .andExpect(jsonPath("$.items[0].id").value(kayak.toString())).andExpect(jsonPath("$.items[0].distanceKm").value(0))
+                .andExpect(jsonPath("$.items[1].id").value(walk.toString())).andExpect(jsonPath("$.items[1].distanceKm").value(23));
+        http.perform(around(mine + "&withinKm=100", "36.85,11.09")).andExpect(jsonPath("$.items[2].id").value(diving.toString()))
+                .andExpect(jsonPath("$.items[2].distanceKm").value(81));
+        http.perform(around(mine + "&withinKm=100&q=zembra", "36.85,11.09")).andExpect(jsonPath("$.items.length()").value(1));
+        http.perform(get(mine)).andExpect(jsonPath("$.items[0].distanceKm").doesNotExist());
+
+        http.perform(get("/api/v1/activities/positions").param("providerId", provider.toString())).andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(3))
+                .andExpect(jsonPath("$[?(@.id == '" + kayak + "')].latitude").value(36.8475))
+                .andExpect(jsonPath("$[?(@.id == '" + kayak + "')].ofPlace").isEmpty())
+                .andExpect(jsonPath("$[?(@.id == '" + walk + "')].ofPlace").value(true));
+        http.perform(around(mine.replace("activities?", "activities/positions?"), "36.85,11.09")).andExpect(jsonPath("$.length()").value(2));
+        // Nobody can send more precisely where they are, or half of it.
+        for (String wrong : List.of("36.851,11.09", "36.85", "91,11", "90.5,11", "36.85,181", "36.85,11.09,3", "here", "36.85, 11.09")) {
+            http.perform(around(mine, wrong)).andExpect(status().isBadRequest());
+        }
+        http.perform(around(mine + "&withinKm=1001", "36.85,11.09")).andExpect(status().isBadRequest());
+    }
+
+    private static org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder around(String address, String position) {
+        return get(URI.create(address)).header("X-Visitor-Position", position);
+    }
+
+    @Test
+    void theNameOfTheRegionFindsEverythingThere() {
+        assertThat(found("cap bon")).contains(kayak, diving, walk);
+        assertThat(found("cap bon kayak")).containsExactly(kayak);
+    }
+
+    @Test
     void theAddressIsChecked() throws Exception {
         http.perform(get("/api/v1/activities").param("providerId", provider.toString()).param("q", "kayak")
                         .param("people", "2").param("maxDuration", "180").param("language", "FR"))
@@ -293,6 +330,16 @@ class ActivitySearchIT {
         }
         http.perform(get("/api/v1/activities").param("page", "2000000000").param("size", "100"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(0));
+    }
+
+    @Test
+    void aPageAfterTheLastOneStillTellsHowManyThereAre() throws Exception {
+        for (String word : List.of("kayak", "kayac")) {
+            http.perform(get("/api/v1/activities").param("providerId", provider.toString()).param("q", word)
+                            .param("people", "2").param("maxDuration", "180").param("language", "FR").param("page", "7"))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(0))
+                    .andExpect(jsonPath("$.totalElements").value(1));
+        }
     }
 
     private UUID publish(UUID category, int minutes, int people, long price, Set<LanguageCode> spoken,
@@ -318,8 +365,8 @@ class ActivitySearchIT {
 
     private ActivitySearchFilter filter(UUID category, Long minPrice, Long maxPrice, Integer minDuration,
                                         Integer maxDuration, Integer people, LanguageCode language, String text) {
-        return new ActivitySearchFilter(category, HAOUARIA, provider, minPrice, maxPrice, minDuration, maxDuration,
-                people, language, null, text);
+        return new ActivitySearchFilter(category, null, HAOUARIA, provider, minPrice, maxPrice, minDuration, maxDuration,
+                people, language, null, text, null);
     }
 
     private List<UUID> found(String words) {
@@ -327,7 +374,7 @@ class ActivitySearchIT {
     }
 
     private List<UUID> onDay(LocalDate day, Integer people) {
-        return matching(new ActivitySearchFilter(null, null, provider, null, null, null, null, people, null, day, null));
+        return matching(new ActivitySearchFilter(null, null, null, provider, null, null, null, null, people, null, day, null, null));
     }
 
     private List<UUID> matching(ActivitySearchFilter filter) {

@@ -3,7 +3,7 @@ import { useState, type FormEvent, type InputHTMLAttributes } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { api } from '@shared/api/client';
-import type { ManagedCategory, ManagedDestination } from '@shared/api/types';
+import type { ManagedCategory, ManagedDestination, ManagedRegion } from '@shared/api/types';
 import { Failure } from '@shared/components/Failure';
 import { languageNames, languages, type Language } from '@shared/languages';
 import { nameOf } from '@shared/names';
@@ -11,16 +11,17 @@ import { useLanguage } from '@shared/useLanguage';
 import { dayOf, formatDate } from '@shared/format';
 import { Loaded } from '../components/Loaded';
 
-type Item = ManagedCategory | ManagedDestination;
-type Kind = 'categories' | 'destinations';
+type Item = ManagedCategory | ManagedRegion | ManagedDestination;
+type Kind = 'categories' | 'regions' | 'destinations';
 
 const suffix: Record<Language, 'Fr' | 'Ar' | 'En'> = { fr: 'Fr', ar: 'Ar', en: 'En' };
 const addressOf = (item: Item) => ('slug' in item ? item.slug : item.code);
 
 export const CategoriesPage = () => <ManagedPage key="categories" kind="categories" />;
+export const RegionsPage = () => <ManagedPage key="regions" kind="regions" />;
 export const DestinationsPage = () => <ManagedPage key="destinations" kind="destinations" />;
 
-/** Categories and destinations: added, changed, put in order and ended on a date. Nothing is deleted: what has ended is in the archive. */
+/** Categories, regions and destinations: added, changed, put in order and ended on a date. Nothing is deleted: what has ended is in the archive. */
 function ManagedPage({ kind }: { kind: Kind }) {
   const { t } = useTranslation();
   const language = useLanguage();
@@ -62,7 +63,7 @@ function ManagedPage({ kind }: { kind: Kind }) {
                           {item.validFrom > today && <span className={badge}>{t('managed.begins', { date: formatDate(item.validFrom, language) })}</span>}
                           {item.validTo && <span className={badge}>{t('managed.ends', { date: formatDate(item.validTo, language) })}</span>}
                         </h2>
-                        <p className="text-sm text-muted"><bdi>{addressOf(item)}</bdi> · {t('managed.activities', { number: item.publishedActivities })}</p>
+                        <p className="text-sm text-muted"><bdi>{addressOf(item)}</bdi> · {'shown' in item ? t(item.shown ? 'managed.shown' : 'managed.hidden') : t('managed.activities', { number: item.publishedActivities })}</p>
                       </div>
                       <div className="flex flex-wrap gap-3">
                         {kind === 'destinations' && <Link className="button-quiet" to={`${item.id}/photos`}>{t('photos.title')} <span className="sr-only">{nameOf(item, language)}</span></Link>}
@@ -94,7 +95,10 @@ function Editor({ kind, item: current, order, onDone }: EditorProps) {
   const [item] = useState(current);
   const queries = useQueryClient();
   const path = `/admin/${kind}`;
-  const destination = item && 'slug' in item ? item : undefined;
+  const described = item && 'slug' in item ? item : undefined;
+  const destination = kind === 'destinations' ? (item as ManagedDestination | undefined) : undefined;
+  const regions = useQuery({ queryKey: ['/admin/regions'], queryFn: () => api<ManagedRegion[]>('/admin/regions'), enabled: kind === 'destinations' });
+  const language = useLanguage();
   const save = useMutation({
     mutationFn: (form: FormData) => {
       const { address, validFrom, validTo, sortOrder, latitude, longitude, ...texts } =
@@ -134,18 +138,30 @@ function Editor({ kind, item: current, order, onDone }: EditorProps) {
         <fieldset key={language} className="space-y-3 border-s-4 border-line ps-4">
           <legend className="font-medium" lang={language}>{languageNames[language]}</legend>
           {input(`name${suffix[language]}`, t('managed.name'), item?.[`name${suffix[language]}`], { required: true, maxLength: 100, dir: 'auto', lang: language })}
-          {kind === 'destinations' && (
+          {kind !== 'categories' && (
             <label className="block">
               <span className="mb-1 block">{t('managed.summary')}</span>
-              <textarea name={`summary${suffix[language]}`} defaultValue={destination?.[`summary${suffix[language]}`]} required maxLength={1000} rows={3}
+              <textarea name={`summary${suffix[language]}`} defaultValue={described?.[`summary${suffix[language]}`]} required maxLength={1000} rows={3}
                         dir="auto" lang={language} className="input" />
             </label>
           )}
         </fieldset>
       ))}
       {kind === 'destinations' && (
-        <div className="grid gap-4 sm:grid-cols-3">
-          {input('region', `${t('managed.region')} (${t('common.optional')})`, destination?.region, { maxLength: 128, dir: 'auto' })}
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="block">
+            <span className="mb-1 block">{t('managed.region')}</span>
+            {/* The choices load after the form; the key makes the browser take the default again. */}
+            <select key={regions.data ? 'loaded' : 'waiting'} name="regionId" defaultValue={destination?.regionId ?? ''} required className="input">
+              <option value="">{t('managed.chooseRegion')}</option>
+              {/* It stays in a region that has ended until somebody chooses another one. */}
+              {regions.data && destination?.regionId && !regions.data.some(({ id }) => id === destination.regionId)
+                && <option value={destination.regionId}>{t('managed.endedRegion')}</option>}
+              {regions.data?.map((region) => <option key={region.id} value={region.id}>{nameOf(region, language)}</option>)}
+            </select>
+            <Failure error={regions.error} />
+          </label>
+          {input('governorate', `${t('managed.governorate')} (${t('common.optional')})`, destination?.governorate, { maxLength: 128, dir: 'auto' })}
           {input('latitude', `${t('activity.fact.latitude')} (${t('common.optional')})`, destination?.latitude, { type: 'number', min: -90, max: 90, step: 0.000001, dir: 'ltr' })}
           {input('longitude', `${t('activity.fact.longitude')} (${t('common.optional')})`, destination?.longitude, { type: 'number', min: -180, max: 180, step: 0.000001, dir: 'ltr' })}
         </div>

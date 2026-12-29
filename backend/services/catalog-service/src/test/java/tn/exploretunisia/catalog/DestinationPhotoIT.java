@@ -181,7 +181,7 @@ class DestinationPhotoIT {
 
     private UUID destination() throws Exception {
         Map<String, Object> content = Map.of("nameFr", "Lieu", "nameAr", "مكان", "nameEn", "Place", "summaryFr", "x", "summaryAr", "x",
-                "summaryEn", "x", "sortOrder", 900);
+                "summaryEn", "x", "sortOrder", 900, "regionId", "33333333-0000-0000-0000-000000000002");
         String created = send(post("/api/v1/admin/destinations"), Map.of("slug", slug, "content", content), admin).andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
         return UUID.fromString(json.readTree(created).path("id").asString());

@@ -11,14 +11,15 @@ import java.util.UUID;
  * @param minDuration in minutes
  * @param people      the group must fit, and with a date also find enough free places
  * @param date        a day in Tunisia with a free session
+ * @param near        only what begins around there, the nearest first
  */
-public record ActivitySearchFilter(UUID categoryId, UUID destinationId, UUID providerId, Long minPrice, Long maxPrice,
+public record ActivitySearchFilter(UUID categoryId, UUID regionId, UUID destinationId, UUID providerId, Long minPrice, Long maxPrice,
                                    Integer minDuration, Integer maxDuration, Integer people, LanguageCode language,
-                                   LocalDate date, String text) {
+                                   LocalDate date, String text, Near near) {
 
     public static final ActivitySearchFilter ALL = ofText(null);
 
     public static ActivitySearchFilter ofText(String text) {
-        return new ActivitySearchFilter(null, null, null, null, null, null, null, null, null, null, text);
+        return new ActivitySearchFilter(null, null, null, null, null, null, null, null, null, null, null, text, null);
     }
 }

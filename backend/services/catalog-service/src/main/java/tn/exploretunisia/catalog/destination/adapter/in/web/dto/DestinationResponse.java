@@ -17,7 +17,8 @@ public record DestinationResponse(
         String summaryFr,
         String summaryAr,
         String countryCode,
-        String region,
+        String governorate,
+        UUID regionId,
         BigDecimal latitude,
         BigDecimal longitude,
         List<DestinationPhotoResponse> photos
@@ -26,6 +27,6 @@ public record DestinationResponse(
     public static DestinationResponse from(Destination d, List<DestinationPhotoResponse> photos) {
         return new DestinationResponse(d.getId(), d.getSlug(), d.getNameEn(), d.getNameFr(), d.getNameAr(),
                 d.getSummaryEn(), d.getSummaryFr(), d.getSummaryAr(),
-                d.getCountryCode(), d.getRegion(), d.getLatitude(), d.getLongitude(), photos);
+                d.getCountryCode(), d.getGovernorate(), d.getRegionId(), d.getLatitude(), d.getLongitude(), photos);
     }
 }

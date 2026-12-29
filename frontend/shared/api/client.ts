@@ -64,9 +64,9 @@ async function ask(path: string, init: Init, onServer: boolean): Promise<Respons
 }
 
 /** For loaders: a missing object is a 404 page, anything else a temporary failure. */
-export async function loadOrFail<T>(path: string): Promise<T> {
+export async function loadOrFail<T>(path: string, init?: Init): Promise<T> {
   try {
-    return await api<T>(path);
+    return await api<T>(path, init);
   } catch (error) {
     const missing = error instanceof ApiError && (error.status === 404 || error.status === 400);
     throw new Response(null, { status: missing ? 404 : 503 });

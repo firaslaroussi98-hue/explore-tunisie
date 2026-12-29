@@ -29,3 +29,4 @@ The words are in `frontend/traveler-web/src/legal/`.
 14. The documents of providers: identity document, registration, sea permit. How long may they stay after the approval?
 15. The email company and the payment company receive personal data. Which contracts are needed, and must the text name them?
 16. From which age may somebody book, and what about the data of children? Today only their number is kept.
+17. "Near me" uses a position rounded to about one kilometre, only after a click, and stores nothing. Is the text about it in the privacy page enough?

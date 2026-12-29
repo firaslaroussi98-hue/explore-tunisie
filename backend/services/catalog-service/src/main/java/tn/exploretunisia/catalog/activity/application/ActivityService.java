@@ -5,6 +5,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.exploretunisia.catalog.activity.adapter.in.web.dto.ActivityDetailResponse;
+import tn.exploretunisia.catalog.activity.adapter.in.web.dto.ActivityPosition;
 import tn.exploretunisia.catalog.activity.adapter.in.web.dto.ActivitySummaryResponse;
 import tn.exploretunisia.catalog.activity.adapter.in.web.dto.PhotoResponse;
 import tn.exploretunisia.catalog.activity.adapter.out.persistence.ActivityRepository;
@@ -72,19 +73,26 @@ public class ActivityService {
                 .collect(Collectors.toMap(ActivityRevision::getActivityId, ActivityRevision::getContent));
         Map<UUID, PhotoResponse> covers = work.covers(versions);
         Map<UUID, Rating> rated = ratings.of(page.getContent());
+        Map<UUID, Integer> distances = filter.near() == null ? Map.of() : search.distances(page.getContent(), filter.near());
         return PageResponse.of(page.getContent().stream().map(found::get)
                         .map(activity -> summary(activity, live.get(activity.getId()), covers.get(activity.getId()),
-                                rated.get(activity.getId())))
+                                rated.get(activity.getId()), distances.get(activity.getId())))
                         .toList(),
                 page.getNumber(), page.getSize(), page.getTotalElements());
     }
 
-    private static ActivitySummaryResponse summary(Activity a, ActivityContent live, PhotoResponse cover, Rating rating) {
+    @Transactional(readOnly = true)
+    public List<ActivityPosition> positions(ActivitySearchFilter filter) {
+        return search.positions(filter);
+    }
+
+    private static ActivitySummaryResponse summary(Activity a, ActivityContent live, PhotoResponse cover, Rating rating,
+                                                   Integer distance) {
         var texts = live.texts().entrySet().stream().collect(Collectors.toMap(Map.Entry::getKey,
                 text -> new ActivitySummaryResponse.Text(text.getValue().title(), text.getValue().summary())));
         return new ActivitySummaryResponse(a.getId(), a.getProviderId(), a.getSlug(), live.originalLanguage(), texts,
                 a.getCategoryId(), a.getDestinationId(), a.getDurationMinutes(), a.getMinParticipants(),
                 a.getMaxParticipants(), a.getPriceAmount(), a.getPriceCurrency(), a.getLatitude(), a.getLongitude(),
-                live.languages(), live.tags(), cover, rating);
+                live.languages(), live.tags(), cover, rating, distance);
     }
 }

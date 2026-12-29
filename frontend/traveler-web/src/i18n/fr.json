@@ -16,19 +16,22 @@
     "provider": "Proposer vos activités"
   },
   "home": {
-    "title": "El Haouaria, côté mer",
-    "intro": "Des sorties menées par ceux qui vivent ici, à la pointe du Cap Bon.",
-    "description": "Sorties en mer, randonnées et visites à El Haouaria, avec des prestataires locaux dont nous vérifions les documents.",
-    "activities": "À faire près de l’eau",
+    "title": "La Tunisie avec ceux qui y vivent",
+    "intro": "Des sorties en mer, à pied et au désert, menées par des gens du pays.",
+    "description": "Sorties en mer, randonnées et visites en Tunisie, avec des prestataires locaux dont nous vérifions les documents.",
+    "activities": "À faire en ce moment",
     "noActivities": "Aucune activité n’est encore publiée.",
     "discover": "Découvrir {{name}}",
     "categories": "Par envie",
-    "noDestinations": "Aucune destination n’est encore publiée."
+    "noDestinations": "Aucune destination n’est encore publiée.",
+    "regions": "Où aller",
+    "elsewhere": "Ailleurs en Tunisie"
   },
   "destination": {
     "region": "Région :",
     "activities": "Activités sur place",
-    "noActivities": "Aucune activité n’est encore publiée ici."
+    "noActivities": "Aucune activité n’est encore publiée ici.",
+    "governorate": "Gouvernorat :"
   },
   "category": {
     "description": "{{name}} : toutes les activités proposées par des prestataires locaux vérifiés.",
@@ -44,7 +47,9 @@
     "title": "Crédits photos et carte",
     "changes": "Ces photos sont de leurs auteurs, nommés ici ; beaucoup viennent de Wikimedia Commons. Nous en avons réduit la taille, et certaines sont recadrées à l’écran. Elles restent sous la licence indiquée.",
     "coast": "Trait de côte simplifié :",
-    "source": "Voir l’original"
+    "source": "Voir l’original",
+    "map": "Carte de la Tunisie :",
+    "mapSource": "Fond de carte tiré de Protomaps, gardé sur notre propre serveur."
   },
   "activities": {
     "title": "Activités",
@@ -65,7 +70,8 @@
       "price": "Prix par personne",
       "duration": "Durée",
       "people": "Participants",
-      "language": "Langue parlée"
+      "language": "Langue parlée",
+      "region": "Région"
     },
     "any": {
       "category": "Toutes",
@@ -73,7 +79,8 @@
       "price": "Tous les prix",
       "duration": "Toutes",
       "people": "Peu importe",
-      "language": "Toutes"
+      "language": "Toutes",
+      "region": "Toutes"
     },
     "duration": {
       "short": "2 h au plus",
@@ -380,5 +387,41 @@
     "address": "Adresse",
     "registration": "Registre national des entreprises",
     "missing": "Pas encore renseigné"
+  },
+  "region": {
+    "destinations": "Destinations",
+    "activities": "Activités dans la région",
+    "map": "Voir sur la carte"
+  },
+  "near": {
+    "button": "Près de moi",
+    "finding": "Recherche de votre position…",
+    "hint": "Votre navigateur demande votre accord. Votre position est arrondie à environ 1 km, sert à cette recherche et n’est jamais enregistrée.",
+    "within": "À {{km}} km au plus de vous",
+    "label": "Distance",
+    "stop": "Ne plus utiliser ma position",
+    "again": "Votre position n’est pas gardée d’une visite à l’autre.",
+    "denied": "Votre navigateur n’a pas donné votre position. Vous pouvez choisir une région ou un lieu.",
+    "distance": "À environ {{km}} km de vous",
+    "close": "À moins de 1 km de vous",
+    "empty": "Rien à cette distance. Essayez plus loin."
+  },
+  "map": {
+    "title": "Carte des activités",
+    "loading": "La carte se charge…",
+    "failed": "La carte ne peut pas s’afficher ici. La liste ci-dessous contient les mêmes activités.",
+    "hint": "Choisissez un point pour voir l’activité. Un nombre regroupe plusieurs activités proches.",
+    "ofPlace": "Un point plus clair indique seulement le lieu : le point de rendez-vous n’est pas précisé.",
+    "nothing": "Aucune de ces activités n’a encore de position sur la carte.",
+    "chosen": "Activités à cet endroit",
+    "close": "Fermer",
+    "credit": "Données de la carte :",
+    "windows": "Utilisez Ctrl et la molette pour agrandir la carte",
+    "mac": "Utilisez ⌘ et la molette pour agrandir la carte",
+    "mobile": "Utilisez deux doigts pour déplacer la carte",
+    "zoomIn": "Agrandir",
+    "zoomOut": "Réduire",
+    "more": "Et {{number}} autres : agrandissez la carte ou utilisez la liste.",
+    "canvas": "Carte interactive"
   }
 }

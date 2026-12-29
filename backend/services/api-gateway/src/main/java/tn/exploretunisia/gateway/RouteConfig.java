@@ -63,12 +63,14 @@ public class RouteConfig {
                 "/api/v1/provider/bookings/**", "/api/v1/me/bookings", "/api/v1/bookings", "/api/v1/bookings/**",
                 "/api/v1/admin/bookings/**", "/api/v1/admin/schedules/**");
         api.route(routes, "catalog", to.catalog(), "/api/v1/activities", "/api/v1/activities/*",
-                "/api/v1/categories", "/api/v1/destinations", "/api/v1/destinations/*",
+                "/api/v1/categories", "/api/v1/regions", "/api/v1/regions/*", "/api/v1/destinations", "/api/v1/destinations/*",
                 "/api/v1/provider/activities", "/api/v1/provider/activities/**", "/api/v1/admin/activities",
                 "/api/v1/admin/activities/**", "/api/v1/admin/categories", "/api/v1/admin/categories/*",
+                "/api/v1/admin/regions", "/api/v1/admin/regions/*",
                 "/api/v1/admin/destinations", "/api/v1/admin/destinations/*", "/api/v1/admin/destinations/*/photos",
                 "/api/v1/admin/destinations/*/photos/*", "/api/v1/admin/destinations/*/photos/*/complete",
                 "/api/v1/admin/archive/categories", "/api/v1/admin/archive/categories/**",
+                "/api/v1/admin/archive/regions", "/api/v1/admin/archive/regions/**",
                 "/api/v1/admin/archive/destinations", "/api/v1/admin/archive/destinations/**");
         api.route(routes, "identity", to.identity(), "/api/v1/me", "/api/v1/me/closure", "/api/v1/users/register",
                 "/api/v1/me/provider-application", "/api/v1/me/provider-application/**",

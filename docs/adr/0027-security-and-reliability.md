@@ -57,7 +57,7 @@ switched off, or the description of the API switched on. It names all of them at
   of the realm (`view-realm`), not change them.
 - If nobody has the role, the administrators are told.
 - When notification-service or the mail server is down, it cannot tell anybody. Grafana has alarms of its own for that. An alarm from outside,
-  for a server that is off, comes with milestone 12.
+  for a server that is off, comes with milestone 14.
 
 ## Growth of the history
 

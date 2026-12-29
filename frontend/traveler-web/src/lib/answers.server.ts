@@ -3,7 +3,7 @@ import { ApiError, siteServer } from '@shared/api/client';
 const keepFor = 1_000;
 const most = 500;
 /** Never the free places of a date: they change with every booking. */
-const kept = /^\/(categories|destinations|activities|providers)(?!.*\/schedules)/;
+const kept = /^\/(categories|regions|destinations|activities|providers)(?!.*\/schedules)/;
 const answers = new Map<string, { until: number; answer: Promise<unknown> }>();
 
 /**

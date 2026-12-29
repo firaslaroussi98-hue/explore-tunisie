@@ -17,6 +17,7 @@ import tn.exploretunisia.catalog.validity.domain.Validity;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.UUID;
 
 public record DestinationContent(
         @NotBlank @Size(max = 100) @Pattern(regexp = Patterns.ONE_LINE) String nameFr,
@@ -25,7 +26,8 @@ public record DestinationContent(
         @NotBlank @Size(max = 1000) String summaryFr,
         @NotBlank @Size(max = 1000) String summaryAr,
         @NotBlank @Size(max = 1000) String summaryEn,
-        @Size(max = 128) @Pattern(regexp = Patterns.ONE_LINE) String region,
+        @Size(max = 128) @Pattern(regexp = Patterns.ONE_LINE) String governorate,
+        @NotNull UUID regionId,
         @DecimalMin("-90") @DecimalMax("90") @Digits(integer = 2, fraction = 6) BigDecimal latitude,
         @DecimalMin("-180") @DecimalMax("180") @Digits(integer = 3, fraction = 6) BigDecimal longitude,
         @NotNull @Min(0) @Max(100_000) Integer sortOrder,

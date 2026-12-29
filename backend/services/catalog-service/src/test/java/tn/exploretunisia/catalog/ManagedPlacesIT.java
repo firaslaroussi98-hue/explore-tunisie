@@ -65,6 +65,7 @@ class ManagedPlacesIT {
     private ActivityModeration moderation;
 
     private static final String ARCHIVE = "/api/v1/admin/archive/";
+    private static final String CAP_BON = "33333333-0000-0000-0000-000000000002";
     private static final LocalDate TODAY = LocalDate.now(ZoneId.of("Africa/Tunis"));
 
     private final RequestPostProcessor admin = as("ADMIN");
@@ -79,7 +80,7 @@ class ManagedPlacesIT {
 
     @Test
     void onlyAdministratorsManageThem() throws Exception {
-        for (String path : List.of("/api/v1/admin/categories", "/api/v1/admin/destinations")) {
+        for (String path : List.of("/api/v1/admin/categories", "/api/v1/admin/regions", "/api/v1/admin/destinations")) {
             http.perform(get(path)).andExpect(status().isUnauthorized());
             for (String role : List.of("MODERATOR", "SUPPORT", "FINANCE", "PROVIDER", "TRAVELER")) {
                 http.perform(get(path).with(as(role))).andExpect(status().isForbidden());
@@ -148,6 +149,54 @@ class ManagedPlacesIT {
     }
 
     @Test
+    void aRegionIsSeenOnceSomethingCanBeDoneThere() throws Exception {
+        String path = "/api/v1/admin/regions";
+        String slug = "r-" + unique;
+        Map<String, Object> texts = region("Coast" + unique, true);
+        String created = send(post(path), Map.of("slug", slug, "content", texts), admin).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.shown").value(false)).andReturn().getResponse().getContentAsString();
+        UUID id = UUID.fromString(json.readTree(created).path("id").asString());
+        send(post(path), Map.of("slug", slug, "content", texts), admin).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("ADDRESS_TAKEN"));
+        String it = "$[?(@.id == '" + id + "')]";
+        http.perform(get("/api/v1/regions")).andExpect(status().isOk()).andExpect(jsonPath(it).isEmpty());
+        http.perform(get("/api/v1/regions/" + slug)).andExpect(status().isNotFound());
+
+        Map<String, Object> inside = destination("Inside" + unique, true);
+        inside.put("regionId", id.toString());
+        String place = send(post("/api/v1/admin/destinations"), Map.of("slug", "i-" + unique, "content", inside), admin)
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.regionId").value(id.toString())).andReturn().getResponse().getContentAsString();
+        UUID destination = UUID.fromString(json.readTree(place).path("id").asString());
+        http.perform(get("/api/v1/regions/" + slug)).andExpect(status().isNotFound());
+        UUID activity = published(UUID.fromString("11111111-0000-0000-0000-000000000001"), destination);
+        http.perform(get("/api/v1/regions")).andExpect(jsonPath(it + ".nameFr").value("Coast" + unique));
+        http.perform(get("/api/v1/regions/" + slug)).andExpect(status().isOk()).andExpect(jsonPath("$.summaryEn").value("A port"));
+        assertThat(search("Coast" + unique)).as("the name of the region finds it").contains(activity.toString());
+        http.perform(get("/api/v1/activities").param("regionId", id.toString())).andExpect(jsonPath("$.items.length()").value(1));
+
+        // Nothing of a suspended provider is seen, so the region is empty again.
+        UUID provider = jdbc.sql("SELECT provider_id FROM activity WHERE id = ?").param(activity).query(UUID.class).single();
+        jdbc.sql("INSERT INTO provider_copy (provider_id, business_name, status, version) VALUES (?, 'Away', 'SUSPENDED', 1)").param(provider).update();
+        http.perform(get("/api/v1/regions/" + slug)).andExpect(status().isNotFound());
+        jdbc.sql("UPDATE provider_copy SET status = 'ACTIVE' WHERE provider_id = ?").param(provider).update();
+
+        send(put(path + "/" + id), Map.of("version", 0, "content", region("Coast" + unique, false)), admin).andExpect(status().isOk());
+        http.perform(get("/api/v1/regions/" + slug)).andExpect(status().isNotFound());
+        http.perform(get("/api/v1/destinations/i-" + unique)).andExpect(status().isOk());
+        Map<String, Object> other = destination("Other" + unique, true);
+        other.put("regionId", id.toString());
+        send(post("/api/v1/admin/destinations"), Map.of("slug", "o-" + unique, "content", other), admin)
+                .andExpect(jsonPath("$.code").value("REGION_UNAVAILABLE"));
+        send(put("/api/v1/admin/destinations/" + destination), Map.of("version", 0, "content", inside), admin).andExpect(status().isOk());
+        other.remove("regionId");
+        send(post("/api/v1/admin/destinations"), Map.of("slug", "o-" + unique, "content", other), admin).andExpect(status().isBadRequest());
+        isRestored("regions", id);
+        http.perform(get("/api/v1/regions/" + slug)).andExpect(status().isOk());
+        assertThat(jdbc.sql("SELECT count(*) FROM record_history WHERE table_name = 'region' AND row_id = ?").param(id.toString())
+                .query(Integer.class).single()).isEqualTo(2);
+    }
+
+    @Test
     void itBeginsAndEndsByItself() throws Exception {
         String path = "/api/v1/admin/categories";
         Map<String, Object> later = category("Later", true);
@@ -209,10 +258,16 @@ class ManagedPlacesIT {
         return content;
     }
 
-    private static Map<String, Object> destination(String name, boolean goesOn) {
+    private static Map<String, Object> region(String name, boolean goesOn) {
         Map<String, Object> content = category(name, goesOn);
-        content.putAll(Map.of("summaryFr", "Un port", "summaryAr", "ميناء", "summaryEn", "A port", "region", "Bizerte",
-                "latitude", 37.2, "longitude", 9.8));
+        content.putAll(Map.of("summaryFr", "Un port", "summaryAr", "ميناء", "summaryEn", "A port"));
+        return content;
+    }
+
+    private static Map<String, Object> destination(String name, boolean goesOn) {
+        Map<String, Object> content = region(name, goesOn);
+        content.putAll(Map.of("governorate", "Nabeul",
+                "regionId", CAP_BON, "latitude", 37.2, "longitude", 9.8));
         return content;
     }
 

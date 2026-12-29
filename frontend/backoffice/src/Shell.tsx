@@ -44,7 +44,7 @@ function Frame() {
     ...(moderates ? ['staff/applications', 'staff/activities', 'staff/reviews', 'staff/names'] : []),
     ...(handlesMoney ? ['finance/payments', 'finance/refunds', 'finance/earnings'] : []),
     ...(helps ? ['support/bookings', 'support/suspended'] : []),
-    ...(roles.includes('ADMIN') ? ['admin/users', 'admin/categories', 'admin/destinations', 'admin/failures', 'admin/audit'] : []),
+    ...(roles.includes('ADMIN') ? ['admin/users', 'admin/categories', 'admin/regions', 'admin/destinations', 'admin/failures', 'admin/audit'] : []),
     ...(roles.includes('SUPER_ADMIN') ? ['super/archive', 'super/history'] : []),
     ...(roles.includes('PROVIDER') ? ['overview', 'activities', 'sessions', 'bookings', 'reviews', 'earnings', 'profile', 'notifications'] : []),
     ...(session.data?.authenticated && !moderates && !handlesMoney && !helps && !roles.includes('PROVIDER') ? ['application', 'notifications'] : []),

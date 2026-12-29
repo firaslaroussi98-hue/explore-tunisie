@@ -51,6 +51,7 @@ export default function Credits({ loaderData: { destinations } }: Route.Componen
         ))}
       </ul>
       <h2 className="mt-12 text-2xl">{t('chart.title')}</h2>
+      <p className="mt-3">{t('credits.map')} <a className={link} href="https://www.openstreetmap.org/copyright"><bdi>© OpenStreetMap contributors, ODbL</bdi></a>. {t('credits.mapSource')}</p>
       <p className="mt-3">{t('credits.coast')} <a className={link} href="https://www.openstreetmap.org/copyright"><bdi>© OpenStreetMap contributors, ODbL</bdi></a></p>
     </div>
   );

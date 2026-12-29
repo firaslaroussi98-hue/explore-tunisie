@@ -98,6 +98,9 @@ class GatewaySecurityTest {
     @Test
     void publicCatalogIsReadableWithoutASession() {
         client.get().uri("/api/v1/destinations/el-haouaria").exchange().expectStatus().isOk();
+        client.get().uri("/api/v1/regions").exchange().expectStatus().isOk();
+        client.get().uri("/api/v1/regions/cap-bon").exchange().expectStatus().isOk();
+        client.get().uri("/api/v1/activities/positions").exchange().expectStatus().isOk();
     }
 
     @Test
@@ -224,7 +227,7 @@ class GatewaySecurityTest {
     @Test
     void theArchiveAndTheClosingNeedASession() {
         for (String path : List.of("/api/v1/me/closure", "/api/v1/admin/archive/accounts", "/api/v1/admin/archive/reviews/x/restore",
-                "/api/v1/admin/archive/categories", "/api/v1/admin/archive/destinations/x/restore", "/api/v1/provider/earnings/months",
+                "/api/v1/admin/archive/categories", "/api/v1/admin/regions", "/api/v1/admin/regions/x", "/api/v1/admin/archive/regions/x/restore", "/api/v1/admin/archive/destinations/x/restore", "/api/v1/provider/earnings/months",
                 "/api/v1/provider/reviews/months", "/api/v1/provider/bookings/overview", "/api/v1/admin/schedules/suspended")) {
             client.get().uri(path).exchange().expectStatus().isUnauthorized();
             client.mutateWith(mockOidcLogin()).get().uri(path).exchange().expectStatus().isOk();

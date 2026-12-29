@@ -11,6 +11,7 @@ import tn.exploretunisia.catalog.destination.adapter.in.web.dto.AdminDestination
 import tn.exploretunisia.catalog.destination.adapter.in.web.dto.DestinationContent;
 import tn.exploretunisia.catalog.destination.adapter.out.persistence.DestinationRepository;
 import tn.exploretunisia.catalog.destination.domain.Destination;
+import tn.exploretunisia.catalog.region.adapter.out.persistence.RegionRepository;
 import tn.exploretunisia.catalog.shared.domain.CatalogDomainException;
 import tn.exploretunisia.catalog.validity.domain.Validity;
 import tn.exploretunisia.commons.audit.AuditRecorder;
@@ -27,14 +28,16 @@ public class DestinationEditor {
     private static final String TARGET = "Destination";
 
     private final DestinationRepository destinations;
+    private final RegionRepository regions;
     private final ActivityRepository activities;
     private final SearchedNames searched;
     private final AuditRecorder audit;
     private final Clock clock;
 
-    public DestinationEditor(DestinationRepository destinations, ActivityRepository activities, SearchedNames searched, AuditRecorder audit,
-                             Clock clock) {
+    public DestinationEditor(DestinationRepository destinations, RegionRepository regions, ActivityRepository activities,
+                             SearchedNames searched, AuditRecorder audit, Clock clock) {
         this.destinations = destinations;
+        this.regions = regions;
         this.activities = activities;
         this.searched = searched;
         this.audit = audit;
@@ -91,9 +94,14 @@ public class DestinationEditor {
     }
 
     private AdminDestinationResponse save(Destination destination, DestinationContent content, String action) {
+        // One that has ended stays where it was, but cannot be chosen again.
+        if (!content.regionId().equals(destination.getRegionId()) && regions.findById(content.regionId())
+                .filter(region -> !region.getValidity().hasEnded(Validity.today(clock))).isEmpty()) {
+            throw CatalogDomainException.regionUnavailable();
+        }
         destination.rename(content.nameFr(), content.nameAr(), content.nameEn());
         destination.describe(content.summaryFr(), content.summaryAr(), content.summaryEn());
-        destination.locate(content.region(), content.latitude(), content.longitude());
+        destination.locate(content.regionId(), content.governorate(), content.latitude(), content.longitude());
         destination.show(content.sortOrder(), content.validity(destination.getValidity(), Validity.today(clock)));
         Destination saved = destinations.saveAndFlush(destination);
         audit.record(action, TARGET, saved.getId(), saved.getSlug() + ", " + saved.getValidity());

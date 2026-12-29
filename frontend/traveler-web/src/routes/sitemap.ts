@@ -1,13 +1,15 @@
 import { sitemap } from '@/lib/sitemap';
 import { loadOrFail } from '@shared/api/client';
-import type { ActivitySummary, Category, Destination, Page } from '@shared/api/types';
+import type { ActivitySummary, Category, Destination, Page, Region } from '@shared/api/types';
 
 /** A sitemap may hold 50,000 addresses, and each page has one per language. */
 const maxActivities = 10_000;
 
 /** Every public page. When a service is down the answer is 503, never a shorter list. */
 export async function loader() {
-  const [categories, destinations] = await Promise.all([loadOrFail<Category[]>('/categories'), loadOrFail<Destination[]>('/destinations')]);
+  const [categories, regions, destinations] = await Promise.all([
+    loadOrFail<Category[]>('/categories'), loadOrFail<Region[]>('/regions'), loadOrFail<Destination[]>('/destinations'),
+  ]);
   const activities: ActivitySummary[] = [];
   for (let page = 0, pages = 1; page < pages && activities.length < maxActivities; page++) {
     const found = await loadOrFail<Page<ActivitySummary>>(`/activities?page=${page}&size=100`);
@@ -16,6 +18,7 @@ export async function loader() {
   }
   const paths = [
     '', '/activities', '/contact', '/terms', '/privacy',
+    ...regions.map(({ slug }) => `/regions/${slug}`),
     ...destinations.map(({ slug }) => `/destinations/${slug}`),
     ...categories.map(({ code }) => `/categories/${code}`),
     ...activities.map(({ id }) => `/activities/${id}`),
