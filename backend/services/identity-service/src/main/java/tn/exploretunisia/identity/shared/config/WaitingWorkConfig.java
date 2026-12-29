@@ -17,4 +17,9 @@ class WaitingWorkConfig {
     WaitingWork namesWait() {
         return new WaitingWork("provider-names", "SELECT count(*) FROM provider_profile WHERE proposed_name IS NOT NULL");
     }
+
+    @Bean
+    WaitingWork partnersWait() {
+        return new WaitingWork("partners", "SELECT count(*) FROM partner_profile WHERE status = 'SUBMITTED'");
+    }
 }

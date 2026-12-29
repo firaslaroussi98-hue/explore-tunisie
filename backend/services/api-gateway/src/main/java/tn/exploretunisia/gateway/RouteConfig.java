@@ -78,6 +78,8 @@ public class RouteConfig {
                 "/api/v1/admin/provider-applications",
                 "/api/v1/admin/provider-applications/**", "/api/v1/admin/providers/*/suspend",
                 "/api/v1/admin/providers/*/reactivate", "/api/v1/admin/providers/*/stays/withdraw", "/api/v1/admin/provider-names",
+                "/api/v1/partners/*", "/api/v1/me/partner-application", "/api/v1/partner/profile",
+                "/api/v1/admin/partners", "/api/v1/admin/partners/**",
                 "/api/v1/admin/providers/*/name/*", "/api/v1/admin/users/**",
                 "/api/v1/admin/archive/accounts", "/api/v1/admin/archive/accounts/**");
         // Front-end servers never receive the session cookie.

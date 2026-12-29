@@ -47,6 +47,14 @@ public interface Obligations {
 
     Account account(UUID providerId);
 
+    /** The same questions about a hotel: bookings that came through its link, and its account book. */
+    Sales referrals(UUID partnerId);
+
+    /** The same answer. When nothing is open, new bookings earn this hotel nothing for the next minutes. */
+    Sales stopReferring(UUID partnerId);
+
+    Account partnerAccount(UUID partnerId);
+
     /** One of them did not answer, or not clearly. Nothing may be closed then. */
     class UnavailableException extends RuntimeException {
 

@@ -8,6 +8,9 @@ import tn.exploretunisia.commons.history.ArchivePeriod;
 import tn.exploretunisia.commons.security.CurrentPrincipal;
 import tn.exploretunisia.identity.account.adapter.out.persistence.AccountBlocks;
 import tn.exploretunisia.identity.account.domain.AccountDomainException;
+import tn.exploretunisia.identity.partner.adapter.out.persistence.PartnerProfileRepository;
+import tn.exploretunisia.identity.partner.application.PartnerEvents;
+import tn.exploretunisia.identity.partner.domain.PartnerProfile;
 import tn.exploretunisia.identity.provider.adapter.out.persistence.ProviderApplicationRepository;
 import tn.exploretunisia.identity.provider.adapter.out.persistence.ProviderProfileRepository;
 import tn.exploretunisia.identity.provider.application.ProviderEvents;
@@ -27,7 +30,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * A traveler or a provider closes the account. Nothing is deleted: it ends, leaves the site and goes to the archive, where a super
+ * A traveler, a provider or a partner closes the account. Nothing is deleted: it ends, leaves the site and goes to the archive, where a super
  * administrator can restore it until {@link AccountErasure} removes the personal details.
  */
 @Service
@@ -43,6 +46,10 @@ public class AccountClosing {
         PROVIDER_BOOKINGS,
         /** The site still owes the provider money, or the other way round. */
         PROVIDER_BALANCE,
+        /** The same three for a hotel. */
+        PARTNER,
+        PARTNER_BOOKINGS,
+        PARTNER_BALANCE,
         APPLICATION,
         UPCOMING_BOOKING,
         WAITING_FOR_PAYMENT,
@@ -55,12 +62,18 @@ public class AccountClosing {
     public record Outlook(Set<Obstacle> obstacles, boolean freshLogin, Instant restorableUntil) {
     }
 
+    /** What earns money with this account. It is never both. */
+    private record Business(boolean partner, UUID id) {
+    }
+
     private static final Duration FRESH = Duration.ofMinutes(5);
 
     private final UserService users;
     private final UserProfileRepository profiles;
     private final ProviderProfileRepository providers;
     private final ProviderApplicationRepository applications;
+    private final PartnerProfileRepository partners;
+    private final PartnerEvents partnerEvents;
     private final Accounts accounts;
     private final AccountBlocks blocks;
     private final Obligations obligations;
@@ -74,13 +87,15 @@ public class AccountClosing {
     private final ArchivePeriod archive;
 
     AccountClosing(UserService users, UserProfileRepository profiles, ProviderProfileRepository providers,
-                   ProviderApplicationRepository applications, Accounts accounts, AccountBlocks blocks, AccountBlockSync login, Obligations obligations,
+                   ProviderApplicationRepository applications, PartnerProfileRepository partners, PartnerEvents partnerEvents, Accounts accounts, AccountBlocks blocks, AccountBlockSync login, Obligations obligations,
                    AccountEvents events, ProviderEvents providerEvents, AuditRecorder audit, CurrentPrincipal currentPrincipal, TransactionOperations transaction,
                    Clock clock, ArchivePeriod archive) {
         this.users = users;
         this.profiles = profiles;
         this.providers = providers;
         this.applications = applications;
+        this.partners = partners;
+        this.partnerEvents = partnerEvents;
         this.accounts = accounts;
         this.blocks = blocks;
         this.login = login;
@@ -99,7 +114,7 @@ public class AccountClosing {
         Set<Obstacle> obstacles = own(id);
         add(obstacles, obligations.payments(id));
         add(obstacles, obligations.bookings(id));
-        working(id).ifPresent(provider -> addSales(obstacles, provider, obligations.sales(provider)));
+        working(id).ifPresent(business -> addSales(obstacles, business, sales(business)));
         return new Outlook(obstacles, isFresh(), archive.until(Instant.now(clock)));
     }
 
@@ -119,10 +134,10 @@ public class AccountClosing {
         Set<Obstacle> obstacles = own(id);
         add(obstacles, obligations.payments(id));
         add(obstacles, obligations.bookings(id));
-        Optional<UUID> working = working(id);
-        working.ifPresent(provider -> addSales(obstacles, provider, obligations.sales(provider)));
+        Optional<Business> working = working(id);
+        working.ifPresent(business -> addSales(obstacles, business, sales(business)));
         if (obstacles.isEmpty()) {
-            working.ifPresent(provider -> addSales(obstacles, provider, obligations.stopSelling(provider)));
+            working.ifPresent(business -> addSales(obstacles, business, stop(business)));
         }
         if (obstacles.isEmpty()) {
             add(obstacles, obligations.stopBooking(id));
@@ -131,10 +146,10 @@ public class AccountClosing {
         Instant restorableUntil = transaction.execute(status -> {
             UserProfile user = profiles.lock(id).orElseThrow();
             // An application that was sent meanwhile held the same lock.
-            refuse(ofProvider(id));
-            // Accepted as a provider meanwhile: nobody was asked about their bookings.
+            refuse(ofBusiness(id));
+            // Accepted as a provider or a partner meanwhile: nobody was asked about their bookings.
             if (!working(id).equals(working)) {
-                throw AccountDomainException.inUse(List.of(Obstacle.PROVIDER.name()));
+                throw AccountDomainException.inUse(List.of(Obstacle.APPLICATION.name()));
             }
             Instant now = Instant.now(clock);
             user.close(now);
@@ -143,6 +158,10 @@ public class AccountClosing {
                 applications.findFirstByProviderIdAndPurposeOrderByCreatedAtDesc(provider.getId(), ProviderApplication.Purpose.STAYS)
                         .filter(licence -> licence.getStatus() == ProviderApplication.Status.SUBMITTED).ifPresent(licence -> licence.takeBack(now));
                 providerEvents.publish("provider.closed.v1", provider);
+            });
+            partners.findByUserProfileKeycloakUserId(id).filter(PartnerProfile::isActive).ifPresent(partner -> {
+                partner.close(now);
+                partnerEvents.publish("partner.closed.v1", partner);
             });
             blocks.close(id, true);
             audit.record("ACCOUNT_CLOSED", "User", id, null);
@@ -165,14 +184,14 @@ public class AccountClosing {
     }
 
     private Set<Obstacle> own(UUID id) {
-        Set<Obstacle> obstacles = ofProvider(id);
+        Set<Obstacle> obstacles = ofBusiness(id);
         if (accounts.find(id).orElseThrow(() -> new ResourceNotFoundException("User", id)).isStaff()) {
             obstacles.add(Obstacle.STAFF);
         }
         return obstacles;
     }
 
-    private Set<Obstacle> ofProvider(UUID id) {
+    private Set<Obstacle> ofBusiness(UUID id) {
         Set<Obstacle> obstacles = EnumSet.noneOf(Obstacle.class);
         providers.findByUserProfileKeycloakUserId(id).ifPresent(provider -> {
             if (provider.getStatus() == ProviderProfile.Status.SUSPENDED) {
@@ -183,21 +202,37 @@ public class AccountClosing {
                 obstacles.add(Obstacle.APPLICATION);
             }
         });
+        partners.findByUserProfileKeycloakUserId(id).ifPresent(partner -> {
+            if (partner.getStatus() == PartnerProfile.Status.SUSPENDED) {
+                obstacles.add(Obstacle.PARTNER);
+            } else if (partner.getStatus() == PartnerProfile.Status.SUBMITTED) {
+                obstacles.add(Obstacle.APPLICATION);
+            }
+        });
         return obstacles;
     }
 
-    private Optional<UUID> working(UUID id) {
-        return providers.findByUserProfileKeycloakUserId(id).filter(ProviderProfile::isActive).map(ProviderProfile::getId);
+    private Optional<Business> working(UUID id) {
+        return providers.findByUserProfileKeycloakUserId(id).filter(ProviderProfile::isActive).map(provider -> new Business(false, provider.getId()))
+                .or(() -> partners.findByUserProfileKeycloakUserId(id).filter(PartnerProfile::isActive).map(partner -> new Business(true, partner.getId())));
     }
 
-    private void addSales(Set<Obstacle> obstacles, UUID provider, Obligations.Sales sales) {
+    private Obligations.Sales sales(Business business) {
+        return business.partner() ? obligations.referrals(business.id()) : obligations.sales(business.id());
+    }
+
+    private Obligations.Sales stop(Business business) {
+        return business.partner() ? obligations.stopReferring(business.id()) : obligations.stopSelling(business.id());
+    }
+
+    private void addSales(Set<Obstacle> obstacles, Business business, Obligations.Sales sales) {
         if (sales.open() > 0) {
-            obstacles.add(Obstacle.PROVIDER_BOOKINGS);
+            obstacles.add(business.partner() ? Obstacle.PARTNER_BOOKINGS : Obstacle.PROVIDER_BOOKINGS);
         }
         // Asked after the sales: an outing whose money is not written down yet is never taken for a settled account.
-        Obligations.Account account = obligations.account(provider);
+        Obligations.Account account = business.partner() ? obligations.partnerAccount(business.id()) : obligations.account(business.id());
         if (account.balance() != 0 || account.settled() < sales.earned()) {
-            obstacles.add(Obstacle.PROVIDER_BALANCE);
+            obstacles.add(business.partner() ? Obstacle.PARTNER_BALANCE : Obstacle.PROVIDER_BALANCE);
         }
     }
 

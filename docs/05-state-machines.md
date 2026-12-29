@@ -90,6 +90,17 @@ Report:  OPEN    -> KEPT | REMOVED             KEPT | REMOVED -> OPEN   (the sam
   and it cannot return ([ADR-0026](adr/0026-end-dates-instead-of-deletion.md)).
 - Every change of a review is one event on `review.review.v1`. See [ADR-0024](adr/0024-reviews.md).
 
+## Partner
+
+```
+SUBMITTED -> ACTIVE | REFUSED        REFUSED -> SUBMITTED       (the hotel asks again)
+ACTIVE   <-> SUSPENDED                                          (staff; the reason is for the hotel)
+ACTIVE    -> CLOSED -> ACTIVE                                   (with its account, and when that is restored)
+```
+
+- Only `ACTIVE` has the role `PARTNER` and a link that works. The code of the link never changes and is never given again.
+- Every decision is one event on `identity.partner.v1`. See [ADR-0031](adr/0031-prices-in-euros-and-partners.md).
+
 ## Account
 
 ```

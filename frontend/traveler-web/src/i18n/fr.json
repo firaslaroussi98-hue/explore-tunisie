@@ -369,12 +369,15 @@
     "obstacle": {
       "STAFF": "C’est un compte de l’équipe. Le responsable du site le gère.",
       "PROVIDER": "Votre compte de prestataire est suspendu. Écrivez-nous d’abord.",
-      "APPLICATION": "Votre demande de prestataire est en cours de vérification. Attendez la réponse.",
+      "APPLICATION": "Votre demande de prestataire ou de partenaire est en cours de vérification. Attendez la réponse.",
       "UPCOMING_BOOKING": "Vous avez une réservation payée à venir. Annulez-la ou attendez la fin de la sortie.",
       "WAITING_FOR_PAYMENT": "Une réservation attend son paiement, ou un paiement est en cours de vérification. Annulez-la ou attendez son résultat.",
       "OPEN_REFUND": "Un remboursement est en route. Attendez de l’avoir reçu.",
       "PROVIDER_BOOKINGS": "Des voyageurs ont réservé chez vous. Attendez la fin de ces sorties, ou annulez les dates.",
-      "PROVIDER_BALANCE": "Le compte entre vous et le site n’est pas à zéro. Attendez le virement de votre solde, ou écrivez-nous."
+      "PROVIDER_BALANCE": "Le compte entre vous et le site n’est pas à zéro. Attendez le virement de votre solde, ou écrivez-nous.",
+      "PARTNER": "Votre compte partenaire est suspendu. Écrivez-nous d’abord.",
+      "PARTNER_BOOKINGS": "Des voyageurs venus de votre hôtel ont une réservation à venir. Attendez la fin de ces sorties.",
+      "PARTNER_BALANCE": "Nous vous devons encore votre part. Attendez le virement, ou écrivez-nous."
     },
     "help": "Besoin d’aide ?",
     "space": "Ouvrir mon espace prestataire"

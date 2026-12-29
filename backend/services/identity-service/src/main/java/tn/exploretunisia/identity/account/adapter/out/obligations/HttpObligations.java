@@ -75,16 +75,34 @@ class HttpObligations implements Obligations {
 
     @Override
     public Account account(UUID providerId) {
+        return account("/internal/providers/{id}/obligations", providerId);
+    }
+
+    @Override
+    public Sales referrals(UUID partnerId) {
+        return sales(HttpMethod.GET, "/internal/partners/{id}/obligations", partnerId);
+    }
+
+    @Override
+    public Sales stopReferring(UUID partnerId) {
+        return sales(HttpMethod.POST, "/internal/partners/{id}/closing", partnerId);
+    }
+
+    @Override
+    public Account partnerAccount(UUID partnerId) {
+        return account("/internal/partners/{id}/obligations", partnerId);
+    }
+
+    private Account account(String path, UUID id) {
         return asking(() -> {
-            AccountAnswer answer = ask(HttpMethod.GET, properties.paymentUrl() + "/internal/providers/{id}/obligations", providerId,
-                    AccountAnswer.class);
+            AccountAnswer answer = ask(HttpMethod.GET, properties.paymentUrl() + path, id, AccountAnswer.class);
             return new Account(answer.balance(), answer.settledBookings());
         });
     }
 
-    private Sales sales(HttpMethod method, String path, UUID providerId) {
+    private Sales sales(HttpMethod method, String path, UUID id) {
         return asking(() -> {
-            SalesAnswer answer = ask(method, properties.bookingUrl() + path, providerId, SalesAnswer.class);
+            SalesAnswer answer = ask(method, properties.bookingUrl() + path, id, SalesAnswer.class);
             return new Sales(answer.openBookings(), answer.earnedBookings());
         });
     }

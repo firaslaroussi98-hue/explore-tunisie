@@ -249,6 +249,8 @@ services:
       IDENTITY_DB_URL: jdbc:postgresql://postgres:5432/identity_db
       IDENTITY_DB_USER: identity
       ARCHIVE_KEEP_FOR: ${ARCHIVE_KEEP_FOR:-P1Y}
+      # Off unless the settings open it: production waits for the lawyer.
+      PARTNERS_ENABLED: ${PARTNERS_ENABLED:-false}
       KEYCLOAK_ADMIN_URL: http://keycloak:8080
       BOOKING_SERVICE_URL: http://booking-service:8083
       PAYMENT_SERVICE_URL: http://payment-service:8085

@@ -6,6 +6,7 @@ import java.util.Arrays;
 public enum StaffWork {
     PROVIDER_APPLICATIONS("provider-applications", "MODERATOR"),
     PROVIDER_NAMES("provider-names", "MODERATOR"),
+    PARTNERS("partners", "MODERATOR"),
     ACTIVITIES("activities", "MODERATOR"),
     REVIEWS("reviews", "MODERATOR"),
     REVIEW_REPORTS("review-reports", "MODERATOR"),

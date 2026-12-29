@@ -33,7 +33,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 public abstract class EndpointRulesContract {
 
     private static final Authentication EVERY_ROLE = new TestingAuthenticationToken("user", "n/a",
-            "ROLE_TRAVELER", "ROLE_PROVIDER", "ROLE_ADMIN", "ROLE_MODERATOR", "ROLE_SUPPORT", "ROLE_FINANCE",
+            "ROLE_TRAVELER", "ROLE_PROVIDER", "ROLE_PARTNER", "ROLE_ADMIN", "ROLE_MODERATOR", "ROLE_SUPPORT", "ROLE_FINANCE",
             "ROLE_SERVICE", "ROLE_CONTACT_READER", "ROLE_SUPER_ADMIN", "ROLE_ACCOUNT_CHECKER");
 
     private final Class<?> securityConfig;
@@ -87,7 +87,7 @@ public abstract class EndpointRulesContract {
                 new Endpoint("POST", "/api/v1/admin/failed-events/some-service/x/retry"),
                 new Endpoint("POST", "/api/v1/admin/failed-events/some-service/x/give-up"))) {
             assertThat(allowed("ADMIN", endpoint.method(), endpoint.path())).as(endpoint.path()).isTrue();
-            assertThat(List.of("MODERATOR", "SUPPORT", "FINANCE", "PROVIDER", "TRAVELER", "SERVICE", "CONTACT_READER"))
+            assertThat(List.of("MODERATOR", "SUPPORT", "FINANCE", "PROVIDER", "PARTNER", "TRAVELER", "SERVICE", "CONTACT_READER"))
                     .as(endpoint.path()).noneMatch(role -> allowed(role, endpoint.method(), endpoint.path()));
         }
     }
@@ -99,7 +99,7 @@ public abstract class EndpointRulesContract {
                 new Endpoint("GET", "/api/v1/admin/archive/things"),
                 new Endpoint("POST", "/api/v1/admin/archive/things/x/restore"))) {
             assertThat(allowed("SUPER_ADMIN", endpoint.method(), endpoint.path())).as(endpoint.path()).isTrue();
-            assertThat(List.of("ADMIN", "MODERATOR", "SUPPORT", "FINANCE", "PROVIDER", "TRAVELER", "SERVICE", "CONTACT_READER",
+            assertThat(List.of("ADMIN", "MODERATOR", "SUPPORT", "FINANCE", "PROVIDER", "PARTNER", "TRAVELER", "SERVICE", "CONTACT_READER",
                     "ACCOUNT_CHECKER")).as(endpoint.path()).noneMatch(role -> allowed(role, endpoint.method(), endpoint.path()));
         }
     }

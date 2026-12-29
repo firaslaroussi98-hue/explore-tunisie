@@ -200,6 +200,14 @@ The same paths exist for what other services keep, see there. A reason is requir
 | DELETE | `/api/v1/me/provider-application/documents/{id}` | authenticated | Remove a document from my draft. |
 | POST | `/api/v1/me/provider-application/submit` | authenticated | Send it to the staff. |
 | GET, PUT | `/api/v1/provider/stays-application` | PROVIDER | My request to sell trips with nights; `PUT` starts one. Documents and `/submit` work as above. |
+| GET | `/api/v1/me/partner-application` | authenticated | My request to become a partner (a hotel), or my partner account with its `code`. |
+| PUT | `/api/v1/me/partner-application` | authenticated | Ask, correct a request that waits, or ask again after a refusal. |
+| PATCH | `/api/v1/partner/profile` | PARTNER | Change email, phone and address. The name and the number stay as they were checked. |
+| GET | `/api/v1/partners/{code}` | public | Only the name of the hotel behind a link. |
+| GET | `/api/v1/admin/partners?status=SUBMITTED` | MODERATOR, ADMIN | List, oldest request first. |
+| GET | `/api/v1/admin/partners/{id}` | MODERATOR, ADMIN | One partner. |
+| POST | `/api/v1/admin/partners/{id}/accept`, `/refuse` | MODERATOR, ADMIN | Decide, body `{ "version": 3 }`, and a `reason` to refuse. |
+| POST | `/api/v1/admin/partners/{id}/suspend`, `/reactivate` | MODERATOR, ADMIN | Suspend with a `reason`, or end the suspension. Codes: `PARTNERS_NOT_OPEN`, `ALREADY_PROVIDER`, `ALREADY_PARTNER` (applying as a provider), `PARTNER_STATE_CONFLICT`, `OWN_APPLICATION`. |
 | GET | `/api/v1/admin/provider-applications?status=SUBMITTED` | MODERATOR, ADMIN | List, oldest first. |
 | GET | `/api/v1/admin/provider-applications/{id}` | MODERATOR, ADMIN | One application. |
 | POST | `/api/v1/admin/provider-applications/{id}/documents/{documentId}/link` | MODERATOR, ADMIN | Download link for one minute. Logged. |

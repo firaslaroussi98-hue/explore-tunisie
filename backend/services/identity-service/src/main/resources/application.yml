@@ -27,6 +27,9 @@ etx:
     token-url: ${KEYCLOAK_ADMIN_URL:http://localhost:8081}/realms/explore-tunisia/protocol/openid-connect/token
     client-id: etx-accounts
     client-secret: ${KEYCLOAK_ACCOUNTS_SECRET:dev-only-accounts-secret}
+  partners:
+    # Hotels that earn a share. Closed until the lawyer has answered questions 19 and 20 (docs/legal-questions.md).
+    enabled: ${PARTNERS_ENABLED:false}
   archive:
     # How long a closed account can be restored; then its personal details are erased for good. The same in review-service.
     keep-for: ${ARCHIVE_KEEP_FOR:P1Y}

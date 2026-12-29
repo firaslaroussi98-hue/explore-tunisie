@@ -16,6 +16,7 @@ tested backups and a tested rollback. This page lists what is already known.
 | `KEYCLOAK_IDENTITY_SECRET` | identity | New secret, also set in Keycloak. It can change every user: protect it like an administrator password |
 | `KEYCLOAK_ACCOUNTS_SECRET` | identity | New secret, also set in Keycloak for the client `etx-accounts`. Asks booking-service and payment-service before an account is closed |
 | `BOOKING_SERVICE_URL`, `PAYMENT_SERVICE_URL` | identity | Addresses inside the server |
+| `PARTNERS_ENABLED` | identity | `false`. Hotels cannot join and their links do not work. Set it to `true` only once the lawyer has answered questions 19 and 20 of [legal-questions.md](legal-questions.md) |
 | `ARCHIVE_KEEP_FOR` | identity, review | How long personal details stay after an account or a review has ended, `P1Y`. The same in both |
 | `KEYCLOAK_NOTIFICATION_SECRET` | notification | New secret, also set in Keycloak. It can read the address of every user |
 | `KEYCLOAK_TOKEN_URL`, `IDENTITY_SERVICE_URL` | notification | Addresses inside the server |

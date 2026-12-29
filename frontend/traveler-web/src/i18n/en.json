@@ -369,12 +369,15 @@
     "obstacle": {
       "STAFF": "It is an account of the team. The owner of the site manages it.",
       "PROVIDER": "Your provider account is suspended. Write to us first.",
-      "APPLICATION": "Your application as a provider is being checked. Wait for the answer.",
+      "APPLICATION": "Your provider or partner request is being checked. Wait for the answer.",
       "UPCOMING_BOOKING": "You have a paid booking coming up. Cancel it, or wait until the outing is over.",
       "WAITING_FOR_PAYMENT": "A booking is waiting for payment, or a payment is still being checked. Cancel it or wait for its result.",
       "OPEN_REFUND": "A refund is on its way. Wait until you have received it.",
       "PROVIDER_BOOKINGS": "Travelers have booked with you. Wait until these outings are over, or cancel the dates.",
-      "PROVIDER_BALANCE": "The account between you and the site is not settled. Wait for the transfer of what we owe you, or write to us."
+      "PROVIDER_BALANCE": "The account between you and the site is not settled. Wait for the transfer of what we owe you, or write to us.",
+      "PARTNER": "Your partner account is suspended. Write to us first.",
+      "PARTNER_BOOKINGS": "Travelers from your hotel have a booking to come. Wait until these outings are over.",
+      "PARTNER_BALANCE": "We still owe you your share. Wait for the transfer, or write to us."
     },
     "help": "Need help?",
     "space": "Open my provider space"

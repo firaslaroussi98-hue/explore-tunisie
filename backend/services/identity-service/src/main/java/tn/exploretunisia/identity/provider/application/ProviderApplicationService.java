@@ -8,6 +8,8 @@ import org.springframework.transaction.annotation.Transactional;
 import tn.exploretunisia.commons.audit.AuditRecorder;
 import tn.exploretunisia.commons.error.ResourceNotFoundException;
 import tn.exploretunisia.commons.security.CurrentPrincipal;
+import tn.exploretunisia.identity.partner.adapter.out.persistence.PartnerProfileRepository;
+import tn.exploretunisia.identity.partner.domain.PartnerProfile;
 import tn.exploretunisia.identity.provider.adapter.out.persistence.ProviderApplicationRepository;
 import tn.exploretunisia.identity.provider.adapter.out.persistence.ProviderDocumentRepository;
 import tn.exploretunisia.identity.provider.adapter.out.persistence.ProviderProfileRepository;
@@ -47,6 +49,7 @@ public class ProviderApplicationService {
     private final ProviderProfileRepository providers;
     private final ProviderApplicationRepository applications;
     private final ProviderDocumentRepository documents;
+    private final PartnerProfileRepository partners;
     private final UserService users;
     private final CurrentPrincipal currentPrincipal;
     private final ProviderEvents events;
@@ -54,12 +57,13 @@ public class ProviderApplicationService {
     private final Clock clock;
 
     public ProviderApplicationService(ProviderProfileRepository providers, ProviderApplicationRepository applications,
-                                      ProviderDocumentRepository documents, UserService users,
+                                      ProviderDocumentRepository documents, PartnerProfileRepository partners, UserService users,
                                       CurrentPrincipal currentPrincipal, ProviderEvents events, AuditRecorder audit,
                                       Clock clock) {
         this.providers = providers;
         this.applications = applications;
         this.documents = documents;
+        this.partners = partners;
         this.users = users;
         this.currentPrincipal = currentPrincipal;
         this.events = events;
@@ -77,6 +81,7 @@ public class ProviderApplicationService {
         Instant now = Instant.now(clock);
         UserProfile user = users.holdOpen(currentPrincipal.userId())
                 .orElseThrow(() -> new ResourceNotFoundException("User", currentPrincipal.userId()));
+        requireNoPartner();
         ProviderProfile provider = providers.findByUserProfileKeycloakUserId(currentPrincipal.userId()).orElse(null);
         if (provider == null) {
             provider = ProviderProfile.create(user, business.name(), business.contactEmail(), business.phone(),
@@ -126,6 +131,7 @@ public class ProviderApplicationService {
 
     private Details submit(Purpose purpose) {
         users.holdOpen(currentPrincipal.userId());
+        requireNoPartner();
         ProviderApplication application = lock(own(purpose).getId());
         Set<DocumentType> ready = documents.findByApplicationIdOrderByCreatedAt(application.getId()).stream()
                 .filter(ProviderDocument::isReady).map(ProviderDocument::getType)
@@ -226,6 +232,13 @@ public class ProviderApplicationService {
             return "provider.stays-" + event + ".v1";
         }
         return "approved".equals(event) ? "provider.approved.v1" : "provider.application." + event + ".v1";
+    }
+
+    /** With its own link a provider would take back a part of our commission. */
+    private void requireNoPartner() {
+        if (partners.existsByUserProfileKeycloakUserIdAndStatusNot(currentPrincipal.userId(), PartnerProfile.Status.REFUSED)) {
+            throw new ProviderDomainException("ALREADY_PARTNER", "One account cannot be both a provider and a partner");
+        }
     }
 
     private void requireOtherPerson(ProviderProfile provider) {
