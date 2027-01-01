@@ -42,7 +42,7 @@
     <spring-cloud.version>2026.0.1</spring-cloud.version>
     <springdoc.version>3.3.1</springdoc.version>
     <archunit.version>1.5.1</archunit.version>
-    <aws-sdk.version>2.61.7</aws-sdk.version>
+    <aws-sdk.version>2.61.8</aws-sdk.version>
 
     <!--
       Integration tests (Testcontainers) are tagged "integration" and excluded from the
@@ -97,7 +97,7 @@
       <dependency>
         <groupId>at.yawk.lz4</groupId>
         <artifactId>lz4-java</artifactId>
-        <version>1.11.4</version>
+        <version>1.17.1</version>
       </dependency>
       <dependency>
         <groupId>org.xerial.snappy</groupId>
