@@ -1,5 +1,6 @@
 import type { TextLanguage } from '../activity';
 import type { CancellationStep } from '../cancellation';
+import type { components as Assist } from './schema/assistant';
 import type { components as Booking } from './schema/booking';
 import type { components as Catalog } from './schema/catalog';
 import type { components as Identity } from './schema/identity';
@@ -162,3 +163,8 @@ export interface Session {
   name: string | null;
   roles: string[];
 }
+
+/** How our AI sorted a message. It never comes with a text of its own. */
+export type AssistantReply = Assist['schemas']['AssistantReplyResponse'];
+export type AssistantSearch = Assist['schemas']['AssistantSearch'];
+export type AssistantAnswer = NonNullable<AssistantReply['answer']>;

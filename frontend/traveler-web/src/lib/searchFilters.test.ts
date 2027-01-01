@@ -1,6 +1,6 @@
 import type { Category, Destination, Region } from '@shared/api/types';
 import { expect, it } from 'vitest';
-import { isDay, isFiltered, readFilters, readNear, today, toQuery } from './searchFilters';
+import { isDay, isFiltered, readFilters, readNear, today, toQuery, withChosen } from './searchFilters';
 
 const categories = [{ id: 'c1', code: 'hiking' }] as Category[];
 const regions = [{ id: 'r1', slug: 'cap-bon' }, { id: 'r2', slug: 'sahel' }] as Region[];
@@ -17,11 +17,17 @@ it('translates the address into the words of the API', () => {
 });
 
 it('ignores values that nobody could choose', () => {
-  const odd = 'category=nothing&destination=mars&date=2027-02-30&price=1&duration=toString&people=-3&language=XX&page=4';
+  const odd = 'category=nothing&destination=mars&date=2027-02-30&price=1.5&duration=toString&people=-3&language=XX&page=4';
   expect(query(odd)).toBe('');
   expect(isFiltered(read(odd))).toBe(false);
   expect(isFiltered(read('q=mer'))).toBe(true);
   expect(read(`q=${'x'.repeat(500)}`).q).toHaveLength(100);
+});
+
+it('takes a price and a group that the assistant understood, and shows them in the lists', () => {
+  expect(query('price=45&people=7')).toBe('maxPrice=45000&people=7');
+  expect(['price=0', 'price=10000', 'people=51', 'people=1e1', 'price=045'].map(query)).toEqual(['', '', '', '', '']);
+  expect([withChosen([30, 60], '45'), withChosen([30, 60], '60'), withChosen([30, 60], '')]).toEqual([[30, 45, 60], [30, 60], [30, 60]]);
 });
 
 it('drops a destination outside the chosen region', () => {

@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Form, useSubmit } from 'react-router';
-import { durations, filterNames, groups, nights, prices, spokenLanguages, type Choices, type FilterName, type Filters } from '@/lib/searchFilters';
+import { durations, filterNames, groups, nights, prices, spokenLanguages, withChosen, type Choices, type FilterName, type Filters } from '@/lib/searchFilters';
 import { spokenLanguage } from '@shared/activity';
 import { formatMoney } from '@shared/format';
 import { nameOf } from '@shared/names';
@@ -65,10 +65,10 @@ export function SearchFilters({ filters, choices: { categories, regions, destina
         {/* One is no choice yet. */}
         {regions.length > 1 && select('region', regions.map((one) => [one.slug, nameOf(one, language)]))}
         {destinations.length > 1 && select('destination', places.map((one) => [one.slug, nameOf(one, language)]))}
-        {select('price', prices.map((price) => [String(price), t('activities.upTo', { price: formatMoney(price * 1000, 'TND', language) })]))}
+        {select('price', withChosen(prices, filters.price).map((price) => [String(price), t('activities.upTo', { price: formatMoney(price * 1000, 'TND', language) })]))}
         {select('duration', Object.keys(durations).map((name) => [name, t(`activities.duration.${name as keyof typeof durations}`)]))}
         {select('nights', Object.keys(nights).map((name) => [name, t(`activities.nights.${name as keyof typeof nights}`)]))}
-        {select('people', groups.map((count) => [String(count), String(count)]))}
+        {select('people', withChosen(groups, filters.people).map((count) => [String(count), String(count)]))}
         {select('language', spokenLanguages.map((code) => [code, spokenLanguage(code, language)]))}
       </div>
       {destinations.length <= 1 && filters.destination && <input type="hidden" name="destination" value={filters.destination} />}

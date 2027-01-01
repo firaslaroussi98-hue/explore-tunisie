@@ -1,0 +1,149 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "assistant-service",
+    "version": "v1"
+  },
+  "security": [
+    {
+      "bearer-jwt": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "Assistant",
+      "description": "Sorts a message with our own AI model. Nothing of it is kept."
+    }
+  ],
+  "paths": {
+    "/api/v1/assistant/messages": {
+      "post": {
+        "tags": [
+          "Assistant"
+        ],
+        "summary": "A search with filters, the name of one of our answers, or UNKNOWN",
+        "operationId": "send",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssistantMessageRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantReplyResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AssistantMessageRequest": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "message"
+        ]
+      },
+      "AssistantReplyResponse": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "SEARCH",
+              "ANSWER",
+              "UNKNOWN"
+            ]
+          },
+          "answer": {
+            "type": "string",
+            "description": "With ANSWER: which of our answers; the page has its words",
+            "enum": [
+              "PAY_HOW",
+              "PAY_FAILED",
+              "EUROS",
+              "CANCEL_HOW",
+              "REFUND_AMOUNT",
+              "PROVIDER_CANCELS",
+              "BOOKING_CLOSES",
+              "CHANGE_BOOKING",
+              "NO_EMAIL",
+              "PASSWORD",
+              "REVIEW",
+              "CONTACT",
+              "CANNOT_DO"
+            ]
+          },
+          "search": {
+            "$ref": "#/components/schemas/AssistantSearch",
+            "description": "With SEARCH"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "AssistantSearch": {
+        "type": "object",
+        "properties": {
+          "region": {
+            "type": "string",
+            "description": "Slug"
+          },
+          "destination": {
+            "type": "string",
+            "description": "Slug"
+          },
+          "category": {
+            "type": "string",
+            "description": "Code"
+          },
+          "words": {
+            "type": "string",
+            "description": "Search words"
+          },
+          "people": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxPrice": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Millimes for each person"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "description": "A day in Tunisia"
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "bearer-jwt": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    }
+  }
+}

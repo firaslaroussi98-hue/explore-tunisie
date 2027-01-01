@@ -3,8 +3,8 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import openapiTS, { astToString } from 'openapi-typescript';
 
-const services = { catalog: 8082, booking: 8083, identity: 8084, payment: 8085, review: 8086, notification: 8087 };
-const used = ['catalog', 'booking', 'identity', 'payment', 'review', 'notification'];
+const services = { catalog: 8082, booking: 8083, identity: 8084, payment: 8085, review: 8086, notification: 8087, assistant: 8089 };
+const used = ['catalog', 'booking', 'identity', 'payment', 'review', 'notification', 'assistant'];
 const root = new URL('../', import.meta.url);
 
 if (process.argv.includes('--fetch')) {
