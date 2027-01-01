@@ -147,6 +147,32 @@ class DatesInDoubtIT extends BookingIntegrationTest {
         assertThat(samples.bookingEvents(paid)).endsWith("booking.confirmed.v1", IN_DOUBT, BACK_ON);
     }
 
+    @Test
+    void aNewVersionWithoutNightsNeedsNoLicenceSoTheTripIsBackOn() {
+        UUID trip = UUID.randomUUID();
+        licence(trip, true, 1);
+        UUID paid = trip(samples.session(trip, provider, 9, 20));
+        licence(false, 2);
+        directory.activityChanged(UUID.randomUUID(), 2, new ActivityCopy(trip, provider, "PUBLISHED", "Sahara", 10 * 60, 1, 10, PRICE, "TND",
+                "TRIP", false, 0, 240, List.of()));
+        assertThat(samples.bookingEvents(paid)).endsWith(IN_DOUBT, BACK_ON);
+        licence(true, 3);
+        assertThat(samples.bookingEvents(paid)).as("told once").containsOnlyOnce(BACK_ON);
+    }
+
+    @Test
+    void anOldOutingOfMoreThanADayNeedsTheLicenceToo() {
+        UUID trip = UUID.randomUUID();
+        licence(trip, true, 1);
+        UUID paid = trip(samples.session(trip, provider, 9, 20));
+        directory.activityChanged(UUID.randomUUID(), 2, new ActivityCopy(trip, provider, "PUBLISHED", "Sahara", 30 * 60, 1, 10, PRICE, "TND",
+                "TRIP", false, 0, 240, List.of()));
+        licence(false, 2);
+        assertThat(samples.bookingEvents(paid)).endsWith("booking.confirmed.v1", IN_DOUBT);
+        licence(true, 3);
+        assertThat(samples.bookingEvents(paid)).endsWith(IN_DOUBT, BACK_ON);
+    }
+
     private void licence(UUID trip, boolean licensed, long version) {
         samples.trip(trip, provider, version, licensed);
     }

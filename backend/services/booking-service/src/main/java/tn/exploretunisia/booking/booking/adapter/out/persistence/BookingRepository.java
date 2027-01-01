@@ -84,13 +84,13 @@ public interface BookingRepository extends JpaRepository<Booking, UUID> {
      * Without the activities that are suspended themselves: for them nothing changes.
      *
      * @param days outings without nights
-     * @param nights trips with nights
+     * @param nights trips with nights, and old ones of a whole day or longer
      */
     @Query(value = """
             SELECT b.* FROM booking b LEFT JOIN activity_copy a ON a.activity_id = b.activity_id
              WHERE b.provider_id = :provider AND b.status = 'CONFIRMED' AND b.session_end_at > now()
                AND a.status IS DISTINCT FROM 'SUSPENDED'
-               AND CASE WHEN a.nights > 0 THEN :nights ELSE :days END ORDER BY b.id""", nativeQuery = true)
+               AND CASE WHEN a.nights > 0 OR a.duration_minutes >= 1440 THEN :nights ELSE :days END ORDER BY b.id""", nativeQuery = true)
     List<Booking> findPaidAheadOfProvider(@Param("provider") UUID provider, @Param("days") boolean days, @Param("nights") boolean nights);
 
     @Query("select b.id from Booking b where b.status = :status and b.holdExpiresAt < :now order by b.holdExpiresAt")
