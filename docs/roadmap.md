@@ -18,7 +18,7 @@ The milestones are defined in section 8 of [the brief](BRIEF.md). One at a time.
 | 11a | Security and reliability | Done, approved on 2026-12-27 |
 | 11b | Remaining limits for users and staff | Done, approved on 2026-12-28 |
 | 12 | Ready for all of Tunisia: map, regions, trips of several days, pickup, prices in euros, partners | 12a (finding) done, approved on 2026-12-29; 12b-1 (trips with nights and pickup) done, approved on 2026-12-29; 12b-2 (euros and partners) done, approved on 2026-12-29 |
-| 13 | AI agent, our own and free for travelers | 13a in progress: an assistant that opens the search or one of our written answers ([ADR-0032](adr/0032-the-assistant.md)). 13b, planning several days, comes later |
+| 13 | AI agent, our own and free for travelers | 13a (an assistant that opens the search or one of our written answers, [ADR-0032](adr/0032-the-assistant.md)) done, approved on 2027-01-01; 13b (planning several days) not started |
 | 14 | Production | Not started |
 
 Parts of later milestones already exist in the backend, from before the brief. They are tested but
