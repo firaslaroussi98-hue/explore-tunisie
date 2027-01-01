@@ -1,5 +1,5 @@
 # One file for both sites: --target web or --target backoffice.
-FROM node:24-alpine AS build
+FROM node:26-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY traveler-web/package.json traveler-web/
@@ -8,14 +8,14 @@ RUN npm ci
 COPY . .
 RUN npm run build
 
-FROM node:24-alpine AS web-dependencies
+FROM node:26-alpine AS web-dependencies
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY traveler-web/package.json traveler-web/
 COPY backoffice/package.json backoffice/
 RUN npm ci --omit=dev -w traveler-web
 
-FROM node:24-alpine AS web
+FROM node:26-alpine AS web
 # Security fixes that are newer than the base image. The running site needs no npm, which brings libraries of its own.
 RUN apk upgrade --no-cache && rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /opt/yarn* /usr/local/bin/yarn*
 WORKDIR /app/traveler-web
