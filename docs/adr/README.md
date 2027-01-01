@@ -36,6 +36,7 @@ the decision, and its consequences.
 | [0029](0029-all-of-tunisia.md) | Regions, our own map of Tunisia, and a search near the visitor that stores no position | Accepted |
 | [0030](0030-trips-with-nights-and-pickup.md) | Trips with nights need a checked licence; the last moment to book; pickup, whose address only the booked provider sees | Accepted |
 | [0031](0031-prices-in-euros-and-partners.md) | About how many euros a price is, while everything is paid in dinars; hotels that bring travelers get a share | Accepted |
+| [0032](0032-the-assistant.md) | The assistant only chooses between our answers and our filters; its own service, its own free model, nothing kept | Accepted |
 
 ## Adding an ADR
 
