@@ -1,0 +1,102 @@
+{
+  "anyOf": [
+    {
+      "type": "object",
+      "properties": {
+        "topic": {
+          "const": "search"
+        },
+        "theme": {
+          "type": "string",
+          "enum": [
+            "boat",
+            "water",
+            "hiking",
+            "camping",
+            "desert",
+            "culture",
+            "food",
+            "workshop",
+            "guided",
+            "family",
+            "none"
+          ]
+        },
+        "place": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "people": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 99
+        },
+        "maxPrice": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9999
+        },
+        "when": {
+          "anyOf": [
+            {
+              "enum": [
+                "none",
+                "today",
+                "tomorrow",
+                "weekend",
+                "monday",
+                "tuesday",
+                "wednesday",
+                "thursday",
+                "friday",
+                "saturday",
+                "sunday"
+              ]
+            },
+            {
+              "type": "string",
+              "pattern": "^[0-9]{1,2} (january|february|march|april|may|june|july|august|september|october|november|december)$"
+            }
+          ]
+        }
+      },
+      "required": [
+        "topic",
+        "theme",
+        "place",
+        "people",
+        "maxPrice",
+        "when"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "topic": {
+          "type": "string",
+          "enum": [
+            "pay_how",
+            "pay_failed",
+            "euros",
+            "cancel_how",
+            "refund_amount",
+            "provider_cancels",
+            "booking_closes",
+            "change_booking",
+            "no_email",
+            "password",
+            "review",
+            "contact",
+            "cannot_do",
+            "none"
+          ]
+        }
+      },
+      "required": [
+        "topic"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}
