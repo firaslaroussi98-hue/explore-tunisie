@@ -11,14 +11,14 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@fontsource-variable/alexandria": "^6.0.0",
-    "@fontsource-variable/markazi-text": "^6.0.0",
+    "@fontsource-variable/alexandria": "^6.0.1",
+    "@fontsource-variable/markazi-text": "^6.0.1",
     "@protomaps/basemaps": "^5.7.2",
     "@react-router/node": "^8.5.5",
     "@react-router/serve": "^8.5.5",
-    "@tanstack/react-query": "^5.108.9",
+    "@tanstack/react-query": "^5.109.0",
     "i18next": "^27.2.17",
-    "isbot": "^5.2.8",
+    "isbot": "^5.2.10",
     "maplibre-gl": "^6.23.1",
     "pmtiles": "^4.5.0",
     "react": "^19.3.1",
