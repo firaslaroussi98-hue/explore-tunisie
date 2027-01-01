@@ -16,12 +16,13 @@ import java.util.UUID;
 @Repository
 public class ActivityCopies {
 
+    /** As in the search of catalog-service, an outing of a whole day or longer needs the licence too: old ones have no number of nights. */
     private static final String SELECT = """
             SELECT a.activity_id, a.provider_id, a.status, a.title, a.duration_minutes, a.min_participants,
                    a.max_participants, a.price_amount, a.price_currency, a.cancellation_policy, a.nights, a.notice_hours, a.pickup,
                    coalesce(p.status <> 'ACTIVE', false)
                        OR EXISTS (SELECT 1 FROM provider_pause s WHERE s.provider_id = a.provider_id AND s.paused_until > now())
-                       OR a.nights > 0 AND NOT coalesce(p.stays_allowed, false) AS provider_away
+                       OR (a.nights > 0 OR a.duration_minutes >= 1440) AND NOT coalesce(p.stays_allowed, false) AS provider_away
               FROM activity_copy a LEFT JOIN provider_copy p ON p.provider_id = a.provider_id
              WHERE a.activity_id IN (:ids)""";
 
@@ -54,8 +55,20 @@ public class ActivityCopies {
         return jdbc.sql("SELECT status FROM activity_copy WHERE activity_id = ?").param(activityId).query(String.class).optional();
     }
 
-    public Optional<String> statusOfProvider(UUID providerId) {
-        return jdbc.sql("SELECT status FROM provider_copy WHERE provider_id = ?").param(providerId).query(String.class).optional();
+    public Optional<ProviderState> stateOfProvider(UUID providerId) {
+        return jdbc.sql("SELECT status, stays_allowed FROM provider_copy WHERE provider_id = ?").param(providerId)
+                .query(ProviderState.class).optional();
+    }
+
+    public record ProviderState(String status, boolean staysAllowed) {
+    }
+
+    /** Its provider is suspended, or lacks the licence that this trip with nights needs. */
+    public boolean isInDoubtForItsProvider(UUID activityId) {
+        return jdbc.sql("""
+                        SELECT EXISTS (SELECT 1 FROM activity_copy a LEFT JOIN provider_copy p ON p.provider_id = a.provider_id
+                                        WHERE a.activity_id = ? AND (p.status = 'SUSPENDED' OR (a.nights > 0 OR a.duration_minutes >= 1440) AND NOT coalesce(p.stays_allowed, false)))""")
+                .param(activityId).query(Boolean.class).single();
     }
 
     /** @return false when a newer version is already here */

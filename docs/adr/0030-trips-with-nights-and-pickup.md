@@ -8,7 +8,7 @@
 - It is a second application of the same provider, with the steps that already exist: draft, private document, decision of the staff, audit log. Nothing about the
   business is asked again. The provider can write the trip before, but not send it.
 - Staff can take the permission back, with a reason. The trips leave the site at once and nobody can book them. Bookings that exist stay: support finds them in the
-  list of suspended dates, with the reason `LICENCE`, and decides about them. Travelers are not told automatically.
+  list of suspended dates, with the reason `LICENCE`, and decides about them. Since milestone 13a (owner) whoever paid for such a trip is told at once, on the site and by email, and again when the licence is back. Nothing is cancelled or refunded by itself.
 - The licence is checked by catalog-service when a trip is sent and when it is approved, and by booking-service when somebody books. Both know it from the events of identity-service.
 - When a provider closes the account, a request that waits goes back to a draft, so nobody checks it. After a restore it can be sent again.
 - **Known limit:** the site does not know until when a licence is valid. The team has to look again until the lawyer has said which document counts.

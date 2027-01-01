@@ -14,6 +14,7 @@ export const middleware: Route.MiddlewareFunction[] = [({ request }, next) => un
 export function loader() {
   return data({
     siteName: process.env.SITE_NAME ?? 'Explore Tunisia',
+    assistant: process.env.ASSISTANT_ENABLED === 'true',
     publicUrl: process.env.PUBLIC_URL ?? 'http://localhost:8080',
   });
 }

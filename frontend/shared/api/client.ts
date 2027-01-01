@@ -18,7 +18,8 @@ export function csrfToken(): string {
   return decodeURIComponent(document.cookie.match(/(?:^|; )__Host-XSRF-TOKEN=([^;]*)/)?.[1] ?? '');
 }
 
-type Init = Omit<RequestInit, 'headers'> & { headers?: Record<string, string> };
+/** `wait`: milliseconds in the browser, for the few answers that take longer. */
+type Init = Omit<RequestInit, 'headers'> & { headers?: Record<string, string>; wait?: number };
 
 /**
  * Calls the gateway: same origin in the browser, GATEWAY_URL during server rendering. Server calls
@@ -37,14 +38,14 @@ async function call<T>(path: string, init: Init, onServer: boolean): Promise<T> 
   return (text ? JSON.parse(text) : undefined) as T;
 }
 
-async function ask(path: string, init: Init, onServer: boolean): Promise<Response> {
+async function ask(path: string, { wait = 15000, ...init }: Init, onServer: boolean): Promise<Response> {
   const base = onServer ? (process.env.GATEWAY_URL ?? 'http://localhost:8080') : '';
   const write = init.method !== undefined && init.method !== 'GET';
   let response: Response;
   try {
     response = await fetch(`${base}/api/v1${path}`, {
       ...init,
-      signal: AbortSignal.timeout(onServer ? 4000 : 15000),
+      signal: AbortSignal.timeout(onServer ? 4000 : wait),
       headers: {
         Accept: 'application/json',
         ...init.headers,

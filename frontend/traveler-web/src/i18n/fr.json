@@ -478,5 +478,34 @@
   "euros": {
     "about": "(environ {{amount}})",
     "note": "Environ {{amount}}. Vous payez en dinars ; votre banque fixe le montant exact en euros."
+  },
+  "assistant": {
+    "title": "Assistant",
+    "close": "Fermer",
+    "notice": "C’est une IA, pas une personne. Elle peut se tromper. N’écrivez ni nom, ni téléphone, ni numéro de carte : rien de ce que vous écrivez n’est conservé.",
+    "example": "Dites ce que vous cherchez, par exemple « une randonnée samedi pour 4 personnes », ou demandez comment payer ou annuler.",
+    "message": "Votre message",
+    "send": "Envoyer",
+    "waiting": "Un instant…",
+    "understood": "L’assistant a choisi ces filtres d’après votre message. Corrigez-les ci-dessus si quelque chose ne va pas.",
+    "unknown": "Je n’ai pas de réponse sûre. Pour une question sur une activité, lisez sa page ; pour le reste, écrivez à notre équipe.",
+    "busy": "Beaucoup de personnes écrivent en ce moment. Réessayez dans un instant, ou cherchez avec vos mots.",
+    "unavailable": "L’assistant n’est pas disponible pour le moment. La recherche fonctionne comme toujours.",
+    "search": "Chercher avec ces mots",
+    "answer": {
+      "PAY_HOW": "Vous payez en ligne, juste après la réservation, sur la page sécurisée de notre partenaire de paiement. Vos places sont gardées 15 minutes. Le paiement se fait en dinars ; il n’y a pas de paiement en espèces sur place.",
+      "PAY_FAILED": "Rien n’est perdu : vos places restent gardées jusqu’à l’heure indiquée sur votre réservation. Ouvrez-la dans « Mes réservations » et réessayez. Si un paiement est encore en cours de vérification, attendez son résultat pour ne pas payer deux fois.",
+      "EUROS": "Vous payez en dinars. Les prix en euros sont seulement indicatifs : votre banque fixe le montant exact.",
+      "CANCEL_HOW": "Ouvrez « Mes réservations », choisissez la réservation, puis « Annuler la réservation ». Avant de confirmer, vous voyez exactement combien vous est rendu. Une fois la sortie commencée, on ne peut plus annuler.",
+      "REFUND_AMOUNT": "Cela dépend de la règle d’annulation de l’activité, affichée sur sa page avant la réservation. Avant de confirmer une annulation, votre réservation montre le montant exact qui vous est rendu.",
+      "PROVIDER_CANCELS": "Si le prestataire ou notre équipe annule la sortie, vous récupérez tout. Le remboursement peut prendre quelques jours.",
+      "BOOKING_CLOSES": "La page de chaque activité indique jusqu’à quand on peut réserver, à côté de « Réserver au plus tard ».",
+      "CHANGE_BOOKING": "La date et le nombre de personnes d’une réservation ne peuvent pas être modifiés. Vous pouvez l’annuler et réserver à nouveau : regardez d’abord combien vous est rendu.",
+      "NO_EMAIL": "Regardez dans les courriers indésirables. Votre réservation est de toute façon dans « Mes réservations », avec son état. Votre adresse email est dans « Mon compte ».",
+      "PASSWORD": "Choisissez « Se connecter » en haut de la page, puis le lien pour le mot de passe oublié. Vous recevez un email pour en choisir un nouveau.",
+      "REVIEW": "Seule une personne qui a participé peut écrire un avis, dans les 30 jours après la sortie. Vous le trouvez sur votre réservation, dans « Mes réservations ».",
+      "CONTACT": "Vous joignez notre équipe par la page Contact. Pour une réservation, donnez son numéro.",
+      "CANNOT_DO": "Je ne peux ni réserver, ni payer, ni annuler, ni modifier à votre place. Vous le faites vous-même : choisissez une activité ou ouvrez « Mes réservations »."
+    }
   }
 }

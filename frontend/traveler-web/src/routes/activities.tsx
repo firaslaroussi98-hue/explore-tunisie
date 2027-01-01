@@ -1,9 +1,10 @@
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigation, useSearchParams } from 'react-router';
+import { Link, useLocation, useNavigation, useSearchParams } from 'react-router';
 import { ActivityMap } from '@/components/ActivityMap';
 import { ActivityGrid } from '@/components/ActivityTile';
 import { NearMe } from '@/components/NearMe';
 import { SearchFilters } from '@/components/SearchFilters';
+import { Understood } from '@/components/Understood';
 import { createI18n } from '@/i18n';
 import { pageMeta } from '@/lib/pageMeta';
 import { positionHeader, visitorPosition } from '@/lib/position';
@@ -53,6 +54,7 @@ export default function Activities({ loaderData }: Route.ComponentProps) {
   const { t } = useTranslation();
   const language = useLanguage();
   const loading = useNavigation().state === 'loading';
+  const byAssistant = (useLocation().state as { byAssistant?: boolean } | null)?.byAssistant;
   const [search] = useSearchParams();
   const otherView = new URLSearchParams(search);
   if (showsMap) otherView.delete('map'); else otherView.set('map', '1');
@@ -69,6 +71,7 @@ export default function Activities({ loaderData }: Route.ComponentProps) {
             <Link className="button-quiet" to={`?${otherView}`} preventScrollReset>{t(showsMap ? 'activities.hideMap' : 'activities.showMap')}</Link>
           )}
         </div>
+        {byAssistant && <Understood filters={filters} choices={choices} />}
         <NearMe near={near} active={!!position} />
         {showsMap && <ActivityMap key={`${query} ${position}`} query={query} position={position} />}
         {activities.items.length === 0 ? (

@@ -1,7 +1,7 @@
 import type { Category, Destination, Region } from '@shared/api/types';
 import { dayOf } from '@shared/format';
 
-/** Highest price in dinars, as offered in the list. */
+/** Highest price in dinars, as offered in the list. The assistant may choose another one. */
 export const prices = [30, 60, 100, 200];
 /** In minutes. */
 export const durations = { short: { max: 120 }, half: { min: 120, max: 240 }, long: { min: 240 } } as const;
@@ -22,6 +22,12 @@ export function isDay(value: string): boolean {
   return !!day && !Number.isNaN(day.getTime()) && day.toISOString().startsWith(value);
 }
 
+const isWhole = (value: string, most: number) => /^[1-9]\d{0,3}$/.test(value) && Number(value) <= most;
+
+/** The list with the value of the address, when it is not one of the usual ones. */
+export const withChosen = (usual: number[], chosen: string) =>
+  (chosen && !usual.includes(Number(chosen)) ? [...usual, Number(chosen)].sort((a, b) => a - b) : usual);
+
 /** What can be chosen, as the services give it. */
 export interface Choices {
   categories: Category[];
@@ -39,10 +45,10 @@ export function readFilters(search: URLSearchParams, { categories, regions, dest
     region: () => !!region,
     // Another region was chosen after it.
     destination: (value) => destinations.some(({ slug, regionId }) => slug === value && (!region || regionId === region.id)),
-    price: (value) => prices.map(String).includes(value),
+    price: (value) => isWhole(value, 9999),
     duration: (value) => Object.hasOwn(durations, value),
     nights: (value) => Object.hasOwn(nights, value),
-    people: (value) => groups.map(String).includes(value),
+    people: (value) => isWhole(value, 50),
     language: (value) => spokenLanguages.includes(value),
   };
   return Object.fromEntries(filterNames.map((name) => {

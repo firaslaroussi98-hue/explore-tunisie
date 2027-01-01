@@ -60,6 +60,7 @@ class VisitorKeyTest {
                 "/api/v1/%62ookings", Limit.COSTLY, "/api/v1/provider/activities/1/submit-review", Limit.COSTLY,
                 "/api/v1/provider/stays-application/documents", Limit.COSTLY, "/api/v1/bookings/1/cancel", Limit.WRITES, "/api/v1/webhooks/payments/x", Limit.MESSAGES)
                 .forEach((path, limit) -> assertThat(Limit.ofApi(MockServerHttpRequest.method(HttpMethod.POST, URI.create(path)).build())).as(path).isEqualTo(limit));
+        assertThat(Limit.ofApi(MockServerHttpRequest.post("/api/v1/assistant/messages").build())).isEqualTo(Limit.ASSISTANT);
         assertThat(Limit.ofApi(MockServerHttpRequest.get("/api/v1/bookings").build())).isEqualTo(Limit.READS);
         assertThat(Limit.ofPage(MockServerHttpRequest.get("/fr").build())).isEqualTo(Limit.PAGES);
         assertThat(Limit.ofPage(MockServerHttpRequest.get("/assets/a.js").build())).isEqualTo(Limit.FILES);

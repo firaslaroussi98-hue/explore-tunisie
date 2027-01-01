@@ -59,7 +59,7 @@ export function HotelQuestion() {
   const { visit, name, answer } = use(Context);
   if (visit?.step !== 'asking' || !name) return null;
   return (
-    <section aria-label={t('hotel.title')} className="on-light sticky bottom-0 z-20 border-t border-line bg-white py-4">
+    <section aria-label={t('hotel.title')} className="on-light sticky bottom-0 z-30 border-t border-line bg-white py-4">
       <div className="page flex flex-wrap items-center gap-x-8 gap-y-3">
         <div className="min-w-0 flex-1 basis-80 space-y-1 text-sm">
           <p>{t('hotel.share', { hotel: name })}</p>

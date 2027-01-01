@@ -19,6 +19,8 @@ enum Limit {
     WRITES(5, 30, 1),
     /** Holds places, starts payments, stores files or sends something to staff: 30 at once, then one every two seconds. */
     COSTLY(1, 60, 2),
+    /** Our computer works for seconds on each message: six at once, then one every ten seconds. */
+    ASSISTANT(1, 60, 10),
     /** Before anybody is known. Keycloak itself slows down whoever guesses a password. */
     LOGIN(2, 60, 1),
     /** The payment company repeats a message that was refused, so nothing is lost. */
@@ -45,6 +47,9 @@ enum Limit {
         }
         if (request.getMethod() == HttpMethod.GET || request.getMethod() == HttpMethod.HEAD) {
             return READS;
+        }
+        if (path.startsWith("/api/v1/assistant/")) {
+            return ASSISTANT;
         }
         return request.getMethod() == HttpMethod.POST && COSTLY_PATHS.matcher(path).matches() ? COSTLY : WRITES;
     }

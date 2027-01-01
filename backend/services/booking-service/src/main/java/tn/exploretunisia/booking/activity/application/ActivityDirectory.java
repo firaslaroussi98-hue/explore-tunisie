@@ -13,6 +13,8 @@ import java.util.UUID;
 public class ActivityDirectory {
 
     private static final String SUSPENDED = "SUSPENDED";
+    private static final String ACTIVE = "ACTIVE";
+    private static final String PUBLISHED = "PUBLISHED";
 
     private final ActivityCopies copies;
     private final ProcessedEvents processed;
@@ -29,11 +31,16 @@ public class ActivityDirectory {
         if (!processed.isNew(eventId)) {
             return;
         }
-        String before = copies.statusOf(activity.activityId()).orElse(null);
-        // While the provider is suspended nothing changes for the travelers: they were told, and it is still in doubt.
-        if (copies.saveUnlessOlder(activity, version) && changesDoubt(before, activity.status(), "PUBLISHED")
-                && !SUSPENDED.equals(copies.statusOfProvider(activity.providerId()).orElse(null))) {
-            listener.activityChanged(activity.activityId(), activity.providerId(), SUSPENDED.equals(activity.status()));
+        UUID id = activity.activityId();
+        // Either its own state or its provider, also when a new version no longer has nights. Who was told hears nothing until no reason is left.
+        boolean before = SUSPENDED.equals(copies.statusOf(id).orElse(null)) || copies.isInDoubtForItsProvider(id);
+        if (!copies.saveUnlessOlder(activity, version)) {
+            return;
+        }
+        boolean now = SUSPENDED.equals(activity.status()) || copies.isInDoubtForItsProvider(id);
+        // An activity that goes from suspended to the archive is not online again.
+        if (now && !before || before && !now && PUBLISHED.equals(activity.status())) {
+            listener.activityChanged(id, activity.providerId(), now);
         }
     }
 
@@ -42,14 +49,15 @@ public class ActivityDirectory {
         if (!processed.isNew(eventId)) {
             return;
         }
-        String before = copies.statusOfProvider(providerId).orElse(null);
-        if (copies.saveProviderUnlessOlder(providerId, status, staysAllowed, version) && changesDoubt(before, status, "ACTIVE")) {
-            listener.providerChanged(providerId, SUSPENDED.equals(status));
+        ActivityCopies.ProviderState before = copies.stateOfProvider(providerId).orElse(new ActivityCopies.ProviderState(null, staysAllowed));
+        if (!copies.saveProviderUnlessOlder(providerId, status, staysAllowed, version)) {
+            return;
         }
-    }
-
-    /** An activity that goes from suspended to the archive is not online again. */
-    private static boolean changesDoubt(String before, String now, String good) {
-        return SUSPENDED.equals(before) ? good.equals(now) : SUSPENDED.equals(now);
+        if (SUSPENDED.equals(before.status()) ? ACTIVE.equals(status) : SUSPENDED.equals(status)) {
+            boolean inDoubt = SUSPENDED.equals(status);
+            listener.providerChanged(providerId, inDoubt, inDoubt ? before.staysAllowed() : staysAllowed);
+        } else if (before.staysAllowed() != staysAllowed && ACTIVE.equals(status)) {
+            listener.licenceChanged(providerId, !staysAllowed);
+        }
     }
 }

@@ -478,5 +478,34 @@
   "euros": {
     "about": "(about {{amount}})",
     "note": "About {{amount}}. You pay in dinars; your bank sets the exact amount in euros."
+  },
+  "assistant": {
+    "title": "Assistant",
+    "close": "Close",
+    "notice": "This is an AI, not a person. It can be wrong. Do not write names, phone numbers or card numbers: nothing you write is kept.",
+    "example": "Say what you are looking for, like “a hike on Saturday for 4 people”, or ask how to pay or cancel.",
+    "message": "Your message",
+    "send": "Send",
+    "waiting": "One moment…",
+    "understood": "The assistant chose these filters from your message. Change them above if something is wrong.",
+    "unknown": "I have no sure answer to this. For a question about one activity, read its page; for anything else, write to our team.",
+    "busy": "Many people are writing at the moment. Try again shortly, or search with your words.",
+    "unavailable": "The assistant is not available at the moment. The search works as always.",
+    "search": "Search with these words",
+    "answer": {
+      "PAY_HOW": "You pay online, right after you book, on the secure page of our payment partner. Your places are held for 15 minutes. You pay in dinars; there is no cash payment on the spot.",
+      "PAY_FAILED": "Nothing is lost: your places stay held until the time shown on your booking. Open it under “My bookings” and try again. If a payment is still being checked, wait for its result so that you do not pay twice.",
+      "EUROS": "You pay in dinars. Prices in euros are only an indication: your bank sets the exact amount.",
+      "CANCEL_HOW": "Open “My bookings”, choose the booking, then “Cancel the booking”. Before you confirm, you see exactly how much comes back. You cannot cancel once the outing has started.",
+      "REFUND_AMOUNT": "It depends on the cancellation rule of the activity, shown on its page before you book. Before you confirm a cancellation, your booking shows the exact amount that comes back.",
+      "PROVIDER_CANCELS": "When the provider or our team cancels the outing, you get everything back. The refund can take a few days.",
+      "BOOKING_CLOSES": "The page of each activity says until when you can book, next to “Book at the latest”.",
+      "CHANGE_BOOKING": "The date and the number of people of a booking cannot be changed. You can cancel it and book again: look first at how much comes back.",
+      "NO_EMAIL": "Look in your spam folder. Your booking is in any case under “My bookings”, with its state. Your email address is under “My account”.",
+      "PASSWORD": "Choose “Sign in” at the top of the page, then the link for a forgotten password. You receive an email to choose a new one.",
+      "REVIEW": "Only somebody who took part can write a review, within 30 days after the outing. You find it on your booking, under “My bookings”.",
+      "CONTACT": "You reach our team through the Contact page. For a booking, give its number.",
+      "CANNOT_DO": "I cannot book, pay, cancel or change anything for you. You do that yourself: choose an activity, or open “My bookings”."
+    }
   }
 }

@@ -1,0 +1,18 @@
+server:
+  port: ${SERVER_PORT:8089}
+
+spring:
+  application:
+    name: assistant-service
+  config:
+    import: classpath:etx-service-defaults.yml
+
+etx:
+  assistant:
+    enabled: ${ASSISTANT_ENABLED:false}
+    model-url: ${ASSISTANT_MODEL_URL:http://localhost:8091} # llama.cpp, never reachable from outside
+    catalog-url: ${CATALOG_SERVICE_URL:http://localhost:8082}
+    at-once: ${ASSISTANT_AT_ONCE:1} # as many as the model server has places
+    waiting: 3
+    max-wait: 8s # with the time of the model less than the 25 seconds of the page
+    model-timeout: 15s
