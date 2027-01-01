@@ -1,7 +1,7 @@
 # One image definition for every backend module:
 #   docker build --build-arg MODULE=catalog-service backend
 # This part is the same for every image, so Docker does it once: eight Mavens at a time were refused by the library server (HTTP 429).
-FROM maven:3.10-eclipse-temurin-25 AS build
+FROM maven:3-eclipse-temurin-27 AS build
 WORKDIR /workspace
 COPY . .
 # That server also counts strangers on the same address. Ten tries, each waiting five seconds longer than the last.
