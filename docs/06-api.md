@@ -307,7 +307,7 @@ An activity of catalog-service, in the search and on its page, has `rating: { av
 | --- | --- | --- | --- |
 | POST | `/api/v1/assistant/messages` | public | `{ message }`, at most 300 characters. Answers `{ kind: SEARCH, search: { region, destination, category, words, people, maxPrice, date } }` with what was said only, `{ kind: ANSWER, answer }` with the name of one of our answers, or `{ kind: UNKNOWN }`. Never a text. It can take 20 seconds. |
 
-Codes, all 503: `ASSISTANT_OFF`, `ASSISTANT_BUSY`, `ASSISTANT_UNAVAILABLE`. The gateway lets each visitor send 12 messages at once, then one every five seconds (429).
+Codes, all 503: `ASSISTANT_OFF`, `ASSISTANT_BUSY`, `ASSISTANT_UNAVAILABLE`. The gateway lets each visitor send six messages at once, then one every ten seconds (429).
 
 ## Booking request example
 

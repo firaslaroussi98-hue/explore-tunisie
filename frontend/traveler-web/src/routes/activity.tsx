@@ -20,6 +20,9 @@ import { isOnChart, placeOf } from '@shared/places';
 import { useLanguage } from '@shared/useLanguage';
 import type { Route } from './+types/activity';
 
+/** As in booking-service (closes-before-start), for an activity that gives no time of its own. */
+const usualNoticeHours = 12;
+
 export const handle = overPhoto;
 
 export async function loader({ params }: Route.LoaderArgs) {
@@ -124,7 +127,7 @@ export default function Activity({ loaderData: { activity, destination, schedule
             ))}
             <div><dt className="font-medium">{t('activity.languages')}</dt><dd className="mt-1">{activity.languages?.map((code) => spokenLanguage(code, language)).join(' · ')}</dd></div>
             {cancellation && <div><dt className="font-medium">{t('activity.cancellation')}</dt><dd className="mt-1">{cancellation}</dd></div>}
-            {activity.bookingNoticeHours != null && <div><dt className="font-medium">{t('activity.notice')}</dt><dd className="mt-1">{t('activity.beforeStart', { period: formatPeriod(activity.bookingNoticeHours, language) })}</dd></div>}
+            <div><dt className="font-medium">{t('activity.notice')}</dt><dd className="mt-1">{t('activity.beforeStart', { period: formatPeriod(activity.bookingNoticeHours ?? usualNoticeHours, language) })}</dd></div>
           </dl>
           <section className="mt-14">
             <h2 className="display text-3xl">{t('activity.meetingPoint')}</h2>

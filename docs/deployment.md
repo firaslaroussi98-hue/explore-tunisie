@@ -18,7 +18,8 @@ tested backups and a tested rollback. This page lists what is already known.
 | `BOOKING_SERVICE_URL`, `PAYMENT_SERVICE_URL` | identity | Addresses inside the server |
 | `PARTNERS_ENABLED` | identity, booking | `false`. Hotels cannot join and their links do not work. Set it to `true` only once the lawyer has answered questions 19 and 20 of [legal-questions.md](legal-questions.md) |
 | `ASSISTANT_ENABLED` | assistant, web | `false` unless the model runs. See "The AI assistant" |
-| `ASSISTANT_MODEL_URL`, `CATALOG_SERVICE_URL` | assistant | Addresses inside the server. The model must not be reachable from anywhere else |
+| `ASSISTANT_SERVICE_URL` | gateway | Address inside the server, also when the assistant is off |
+| `ASSISTANT_MODEL_URL`, `CATALOG_SERVICE_URL`, `KAFKA_BOOTSTRAP_SERVERS` | assistant | Addresses inside the server. It does not use Kafka, but like every service it refuses to start with the address from development |
 | `ARCHIVE_KEEP_FOR` | identity, review | How long personal details stay after an account or a review has ended, `P1Y`. The same in both |
 | `KEYCLOAK_NOTIFICATION_SECRET` | notification | New secret, also set in Keycloak. It can read the address of every user |
 | `KEYCLOAK_TOKEN_URL`, `IDENTITY_SERVICE_URL` | notification | Addresses inside the server |
@@ -79,6 +80,7 @@ Put a cache in front of `/images/`: each copy is otherwise made again for every 
 The model is one file, `gemma-4-E2B-it-Q4_0.gguf` (Gemma 4 E2B, Apache 2.0, about 3 GB), which is not in Git. Put it into a folder and check it first:
 its SHA-256 is `8e30dff3ac4c8434c49a7036fa15564bdbb6044e42bf04550bf1a096ad7e6a52`. Set `ASSISTANT_MODEL_DIR` to that folder and `ASSISTANT_ENABLED=true`
 in `.env`, then start with `--profile ai` as well. It needs about 2 GB of memory and four processor cores (`ASSISTANT_THREADS`), and works on one message at a time. Without it everything else runs as always.
+The container has no internet, but on Linux it may still reach what listens on all addresses of the server itself: close that with the firewall.
 
 ## Monitoring
 

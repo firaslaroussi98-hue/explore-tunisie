@@ -498,7 +498,7 @@
       "EUROS": "Vous payez en dinars. Les prix en euros sont seulement indicatifs : votre banque fixe le montant exact.",
       "CANCEL_HOW": "Ouvrez « Mes réservations », choisissez la réservation, puis « Annuler la réservation ». Avant de confirmer, vous voyez exactement combien vous est rendu. Une fois la sortie commencée, on ne peut plus annuler.",
       "REFUND_AMOUNT": "Cela dépend de la règle d’annulation de l’activité, affichée sur sa page avant la réservation. Avant de confirmer une annulation, votre réservation montre le montant exact qui vous est rendu.",
-      "PROVIDER_CANCELS": "Si le prestataire ou notre équipe annule, vous récupérez tout. Le remboursement peut prendre quelques jours.",
+      "PROVIDER_CANCELS": "Si le prestataire ou notre équipe annule la sortie, vous récupérez tout. Le remboursement peut prendre quelques jours.",
       "BOOKING_CLOSES": "La page de chaque activité indique jusqu’à quand on peut réserver, à côté de « Réserver au plus tard ».",
       "CHANGE_BOOKING": "La date et le nombre de personnes d’une réservation ne peuvent pas être modifiés. Vous pouvez l’annuler et réserver à nouveau : regardez d’abord combien vous est rendu.",
       "NO_EMAIL": "Regardez dans les courriers indésirables. Votre réservation est de toute façon dans « Mes réservations », avec son état. Votre adresse email est dans « Mon compte ».",

@@ -19,12 +19,14 @@ the owner added it on 2026-12-28.
 - `assistant-service` is a service of its own, without a database, without Kafka and without a login. It reads the public list of places from catalog-service, like any visitor. Nothing depends on it: when it is slow or off,
   the page offers the normal search with the words of the visitor.
 - The model is Gemma 4 E2B (Apache 2.0), run by `llama.cpp` on our own machine (owner: free, not Claude, no outside service). Its container has no way to the internet and is reached by assistant-service only.
+- It answers in one short line whose form is fixed by a grammar, not in JSON. That is half as long and twice as fast (5 to 7 seconds for a search on the computer of the owner with everything running, and 1 to 2 for most questions), and nearly as often right:
+  157 of 178 test sentences instead of 160.
 - Few messages are worked on at a time, a few more wait for a short while, and the rest are told at once that the assistant is busy. The gateway also limits each visitor.
 - `ASSISTANT_ENABLED` is off unless somebody sets it.
 
 ## What is kept
 
-- Nothing of a message: no database, no log, no trace (owner). Only numbers are counted: how many messages, which topic, how long it took, how many failed.
+- Nothing of a message: no database, no log, no trace (owner). When somebody then searches, the words of that search stand in the address, as with every search, so the gateway leaves them out of its traces. Only numbers are counted: how many messages, which topic, how long it took, how many failed.
 
 ## Consequences
 
