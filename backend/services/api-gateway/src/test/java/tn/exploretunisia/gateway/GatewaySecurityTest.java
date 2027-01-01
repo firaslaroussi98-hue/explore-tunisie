@@ -60,7 +60,7 @@ class GatewaySecurityTest {
     @DynamicPropertySource
     static void routes(DynamicPropertyRegistry registry) {
         String url = "http://localhost:" + DOWNSTREAM.getAddress().getPort();
-        for (String name : List.of("catalog", "booking", "identity", "payment", "review", "notification",
+        for (String name : List.of("catalog", "booking", "identity", "payment", "review", "notification", "assistant",
                 "images", "web")) {
             registry.add("etx.routes." + name, () -> url);
         }
@@ -113,6 +113,14 @@ class GatewaySecurityTest {
         client.get().uri("/api/v1/providers/x/reviews/summary").exchange().expectStatus().isOk();
         client.get().uri("/api/v1/provider/reviews").exchange().expectStatus().isUnauthorized();
         client.mutateWith(mockOidcLogin()).get().uri("/api/v1/provider/reviews").exchange().expectStatus().isOk();
+    }
+
+    @Test
+    void theAssistantNeedsNoSessionButAPageOfThisSite() {
+        client.mutateWith(csrf()).post().uri("/api/v1/assistant/messages").exchange().expectStatus().isOk();
+        client.post().uri("/api/v1/assistant/messages").exchange().expectStatus().isForbidden();
+        client.get().uri("/api/v1/assistant/messages").exchange().expectStatus().isUnauthorized();
+        verify(rateLimiter).isAllowed(eq("ASSISTANT"), any());
     }
 
     @Test

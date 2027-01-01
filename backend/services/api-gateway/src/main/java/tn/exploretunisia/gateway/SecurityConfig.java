@@ -71,7 +71,7 @@ public class SecurityConfig {
                 .authorizeExchange(exchange -> exchange
                         .pathMatchers("/actuator/health", "/actuator/health/**").permitAll()
                         .pathMatchers("/actuator/**", "/internal/**").denyAll()
-                        .pathMatchers(HttpMethod.POST, WEBHOOKS).permitAll()
+                        .pathMatchers(HttpMethod.POST, WEBHOOKS, "/api/v1/assistant/messages").permitAll()
                         .pathMatchers(HttpMethod.GET,
                                 "/api/v1/session",
                                 "/api/v1/activities", "/api/v1/activities/**",

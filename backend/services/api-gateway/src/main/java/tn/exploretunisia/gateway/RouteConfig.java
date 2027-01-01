@@ -24,7 +24,7 @@ public class RouteConfig {
 
     @ConfigurationProperties("etx.routes")
     public record Targets(String catalog, String booking, String identity, String payment, String review,
-                          String notification, String images, String backoffice, String web) {
+                          String notification, String assistant, String images, String backoffice, String web) {
     }
 
     @Bean
@@ -83,6 +83,12 @@ public class RouteConfig {
                 "/api/v1/admin/partners", "/api/v1/admin/partners/**",
                 "/api/v1/admin/providers/*/name/*", "/api/v1/admin/users/**",
                 "/api/v1/admin/archive/accounts", "/api/v1/admin/archive/accounts/**");
+        // Needs no login, so the assistant never learns who is writing.
+        routes.route("assistant", r -> r.path("/api/v1/assistant/messages").and().method(HttpMethod.POST)
+                .filters(f -> f.removeRequestHeader("Cookie").removeRequestHeader("Authorization")
+                        .filter((exchange, chain) -> limiter.limit(exchange, Limit.ofApi(exchange.getRequest()), () -> chain.filter(exchange)))
+                        .removeRequestHeader(VisitorKey.HEADER).filter(new BodyLimitFilter()))
+                .uri(to.assistant()));
         // Front-end servers never receive the session cookie.
         routes.route("backoffice", r -> r.path("/backoffice", "/backoffice/**")
                 .filters(f -> f.removeRequestHeader("Cookie").removeRequestHeader("Authorization").removeRequestHeader(VisitorKey.HEADER)
