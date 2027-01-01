@@ -59,6 +59,38 @@ class SearchTest {
         assertThat(search("for two", new Sorted("search", "hiking", "none", 2, 0, "none")).orElseThrow().people()).isEqualTo(2);
     }
 
+    @Test
+    void aNumberGluedToItsWordIsANumberOfPeople() {
+        assertThat(search("rando pour 4pers", new Sorted("search", "hiking", "none", 4, 0, "none")).orElseThrow().people()).isEqualTo(4);
+        assertThat(search("kayak x2", new Sorted("search", "water", "none", 2, 0, "none")).orElseThrow().people()).isEqualTo(2);
+    }
+
+    @Test
+    void eurosAreNotReadAsDinars() {
+        for (String message : List.of("kayak under 50 euros", "kayak 50€", "kayak 50euro", "كاياك بأقل من 50 يورو")) {
+            assertThat(search(message, new Sorted("search", "water", "none", 0, 50, "none")).orElseThrow().maxPrice()).as(message).isNull();
+        }
+    }
+
+    @Test
+    void aNameWithTwoMeaningsNeedsSupport() {
+        List<Place> regions = List.of(new Place(Place.Kind.REGION, "tunis", List.of("Tunis et ses environs", "Tunis", "تونس")),
+                new Place(Place.Kind.REGION, "centre", List.of("Centre", "الوسط")), new Place(Place.Kind.REGION, "sahel", List.of("Sahel", "الساحل")));
+        assertThat(region("ماذا أفعل في تونس؟", "تونس", regions)).as("the country").isNull();
+        assertThat(region("chnowa na3mel fi tounes", "tounes", regions)).isNull();
+        assertThat(region("جولة في مدينة تونس", "تونس", regions)).isEqualTo("tunis");
+        assertThat(region("Que faire à Tunis ?", "Tunis", regions)).isEqualTo("tunis");
+        assertThat(region("نزهة على الساحل", "none", regions)).as("on the coast").isNull();
+        assertThat(region("شنوة فما في الساحل", "الساحل", regions)).isEqualTo("sahel");
+        Search diving = Search.from(new Sorted("search", "water", "Hammamet", 0, 0, "none"), "un centre de plongée à Hammamet", regions, TODAY).orElseThrow();
+        assertThat(diving.region()).isNull();
+        assertThat(diving.words()).isEqualTo("Hammamet");
+    }
+
+    private static String region(String message, String place, List<Place> regions) {
+        return Search.from(new Sorted("search", "boat", place, 0, 0, "none"), message, regions, TODAY).orElseThrow().region();
+    }
+
     private static Optional<Search> search(String message, Sorted sorted) {
         return Search.from(sorted, message, PLACES, TODAY);
     }

@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 /** Finds the place of a message among those of the site, also when it is written as people write: "touzeur", "لتوزر", "el haouaria". */
 public final class PlaceFinder {
@@ -15,15 +16,30 @@ public final class PlaceFinder {
     private static final int LONG_ENOUGH = 5;
 
     /** How places are written in dialect, when it differs by more than one letter from the names of the site. */
-    private static final Map<String, String> DIALECT = Map.of("tounes", "tunis", "tounis", "tunis", "jerba", "djerba", "9irwan", "kairouan",
+    private static final Map<String, String> DIALECT = Map.of("jerba", "djerba", "9irwan", "kairouan",
             "kairwan", "kairouan", "9afsa", "gafsa", "soussa", "sousse", "5mir", "khmir", "nabel", "nabeul", "binzart", "bizerte");
+
+    /** Also the whole country. Only with one of the words below it is the city. */
+    private static final Set<String> COUNTRY_OR_CITY = Set.of("تونس", "tounes", "tounis");
+    private static final Set<String> CITY = Set.of("مدينه", "عاصمه", "medina", "mdina", "capitale", "capital", "3asma", "ville", "city");
+    /** Regions whose name is an everyday word: "un centre de plongée", "on the coast". */
+    private static final Set<String> EVERYDAY = Set.of("centre", "center", "وسط", "ساحل");
 
     private PlaceFinder() {
     }
 
     /** The place with the longest name that stands in the text. A destination wins over a region with the same name. */
     public static Optional<Place> in(String text, List<Place> places) {
-        List<String> words = words(text);
+        return in(text, "", places);
+    }
+
+    /** @param understood the place that the model saw in the text; decides when a name is also an everyday word */
+    public static Optional<Place> in(String text, String understood, List<Place> places) {
+        List<String> all = words(text);
+        boolean city = all.stream().anyMatch(CITY::contains);
+        List<String> meant = words(understood == null ? "" : understood);
+        List<String> words = all.stream().map(word -> COUNTRY_OR_CITY.contains(word) ? city ? "tunis" : "" : word)
+                .map(word -> EVERYDAY.contains(word) && !meant.equals(List.of(word)) ? "" : word).toList();
         record Hit(Place place, int length, int mistakes) {
         }
         List<Hit> hits = new ArrayList<>();
@@ -58,6 +74,9 @@ public final class PlaceFinder {
 
     private static int mistakes(String written, String name) {
         // "To", "in", "and" are one letter glued to an Arabic word.
+        if (written.isEmpty()) {
+            return -1;
+        }
         if (written.equals(name) || written.length() == name.length() + 1 && "لبوف".indexOf(written.charAt(0)) >= 0 && written.endsWith(name)) {
             return 0;
         }

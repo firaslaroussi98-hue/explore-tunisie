@@ -1,0 +1,9 @@
+root ::= search | topic
+search ::= "search;theme=" theme ";place=" place ";people=" number ";price=" price ";when=" when
+theme ::= "boat" | "water" | "hiking" | "camping" | "desert" | "culture" | "food" | "workshop" | "guided" | "family" | "none"
+place ::= [^;=\n]{1,40}
+number ::= "0" | [1-9] [0-9]?
+price ::= "0" | [1-9] [0-9]{0,3}
+when ::= "none" | "today" | "tomorrow" | "weekend" | "monday" | "tuesday" | "wednesday" | "thursday" | "friday" | "saturday" | "sunday" | [1-3]? [0-9] " " month
+month ::= "january" | "february" | "march" | "april" | "may" | "june" | "july" | "august" | "september" | "october" | "november" | "december"
+topic ::= "pay_how" | "pay_failed" | "euros" | "cancel_how" | "refund_amount" | "provider_cancels" | "booking_closes" | "change_booking" | "no_email" | "password" | "review" | "contact" | "cannot_do" | "none"

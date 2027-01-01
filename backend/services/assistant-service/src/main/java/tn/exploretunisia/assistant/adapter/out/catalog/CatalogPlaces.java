@@ -2,6 +2,8 @@ package tn.exploretunisia.assistant.adapter.out.catalog;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
@@ -16,6 +18,8 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.locks.LockSupport;
 import java.util.stream.Stream;
 
 /** Reads the public lists like any visitor, every ten minutes. When catalog-service is down the last ones count. */
@@ -28,6 +32,7 @@ class CatalogPlaces implements Places {
 
     private final RestClient http;
     private final Clock clock;
+    private final AtomicBoolean reading = new AtomicBoolean();
     private volatile Known known = new Known(List.of(), Instant.MIN);
 
     CatalogPlaces(AssistantProperties properties, Clock clock) {
@@ -38,21 +43,43 @@ class CatalogPlaces implements Places {
         this.clock = clock;
     }
 
+    /** Nobody waits for it: the last list answers while the next one is read. */
     @Override
     public List<Place> all() {
-        Instant now = clock.instant();
-        Known before = known;
-        if (now.isBefore(before.until())) {
-            return before.places();
-        }
-        try {
-            List<Place> places = Stream.concat(read("/api/v1/regions", Kind.REGION), read("/api/v1/destinations", Kind.DESTINATION)).toList();
-            known = new Known(places, now.plus(FRESH));
-        } catch (RestClientException ex) {
-            log.warn("The places could not be read: {}", ex.getClass().getSimpleName());
-            known = new Known(before.places(), now.plus(AFTER_A_FAILURE));
+        if (!clock.instant().isBefore(known.until()) && reading.compareAndSet(false, true)) {
+            Thread.ofVirtual().name("assistant-places").start(() -> {
+                try {
+                    refresh();
+                } finally {
+                    reading.set(false);
+                }
+            });
         }
         return known.places();
+    }
+
+    /** catalog-service may start after this one. */
+    @EventListener(ApplicationReadyEvent.class)
+    void readFirstList() {
+        refresh();
+        if (known.places().isEmpty()) {
+            Thread.ofVirtual().name("assistant-first-places").start(() -> {
+                while (known.places().isEmpty()) {
+                    LockSupport.parkNanos(Duration.ofSeconds(5).toNanos());
+                    refresh();
+                }
+            });
+        }
+    }
+
+    private void refresh() {
+        try {
+            List<Place> places = Stream.concat(read("/api/v1/regions", Kind.REGION), read("/api/v1/destinations", Kind.DESTINATION)).toList();
+            known = new Known(places, clock.instant().plus(FRESH));
+        } catch (RestClientException ex) {
+            log.warn("The places could not be read: {}", ex.getClass().getSimpleName());
+            known = new Known(known.places(), clock.instant().plus(AFTER_A_FAILURE));
+        }
     }
 
     private Stream<Place> read(String path, Kind kind) {
