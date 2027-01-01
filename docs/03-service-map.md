@@ -10,11 +10,13 @@
 | payment-service **impl** | Payment attempts, verified webhooks, refunds, reconciliation, what the site owes each provider and each hotel, and the encrypted bank details | `payment_db` | `payment.payment.v1`, `payment.provider.v1`, `payment.partner.v1` | `booking.booking.v1`, `identity.provider.v1`, `identity.partner.v1` |
 | review-service **impl** | Reviews and who may write one, answers, moderation, reports, ratings of providers | `review_db` | `review.review.v1` | `booking.booking.v1`, `identity.account.v1` |
 | notification-service **impl** | Emails and in-app notifications with delivery tracking | `notification_db` | — | `booking.booking.v1`, `payment.payment.v1`, `payment.provider.v1`, `payment.partner.v1`, `identity.provider.v1`, `identity.partner.v1`, `identity.account.v1`, `catalog.activity.v1`, `review.review.v1`, `operations.failure.v1`, `operations.waiting.v1` |
+| assistant-service **impl** | Sorts a message of a visitor with our own AI model. Keeps nothing | — | — | — |
 | api-gateway **impl** | Login session, CSRF, routing, rate limiting, correlation IDs | — | — | — |
 
 ## Implemented dependencies
 
-Two services call another over HTTP. notification-service asks identity-service for the verified address of a person each time it
+Three services call another over HTTP. assistant-service reads the public lists of regions and destinations from catalog-service, and asks the AI model, which only it can reach
+([ADR-0032](adr/0032-the-assistant.md)). When either is down the site offers its normal search. notification-service asks identity-service for the verified address of a person each time it
 sends an email ([ADR-0023](adr/0023-notifications.md)). Emails wait while it is down.
 identity-service asks booking-service and payment-service whether something is still open before it closes an account
 ([ADR-0026](adr/0026-end-dates-instead-of-deletion.md)); when one of them is down, nothing is closed. booking-service keeps a copy of the public activities and of the

@@ -7,7 +7,7 @@ frontend is React, not Angular). Decisions: [docs/adr/](docs/adr/). State of wor
 ## Layout
 
 - `backend/`: Maven, package `tn.exploretunisia`. `libs/etx-commons` (errors, security, outbox: never
-  domain classes), `libs/etx-production` (refuses unsafe settings), `libs/etx-test-support`, `services/*` (six services and `api-gateway`).
+  domain classes), `libs/etx-production` (refuses unsafe settings), `libs/etx-test-support`, `services/*` (six services with a database, `assistant-service` and `api-gateway`).
 - `frontend/`: npm workspace. `traveler-web` (public, server-rendered), `backoffice` (providers
   and staff), `shared` (API client, generated types, session), `e2e` (Playwright).
 - `infra/docker-compose`, `infra/keycloak` (realm, demo users), `infra/observability` (dashboard, alarms).

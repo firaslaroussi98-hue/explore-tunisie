@@ -10,7 +10,8 @@ the owner added it on 2026-12-28.
 - **The model writes no text that anybody reads.** It only chooses: a topic from a fixed list, and for a search a theme, a number of people, a highest price and a day. In a test a model that wrote its own answers
   repeated "all bookings are free today" because a message told it to. One that chooses cannot.
 - Activities, prices and free places come from the normal search, never from the model. It cannot book, cancel, pay or read anything about a person (owner).
-- Our own code works out dates ("Saturday") and recognises places. A place counts only when it stands in the message.
+- Our own code works out dates ("Saturday") and recognises places. A place counts only when it stands in the message; one that the site does not have is searched as a word.
+- Our code also corrects what the model often gets wrong: days in dialect, digits that are letters ("3la"), and "culture" for a town alone.
 - The button says that it is an AI and can be wrong, and the filters can be seen and changed (owner).
 
 ## The service
