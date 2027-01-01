@@ -4,6 +4,7 @@ import { ActivityMap } from '@/components/ActivityMap';
 import { ActivityGrid } from '@/components/ActivityTile';
 import { NearMe } from '@/components/NearMe';
 import { SearchFilters } from '@/components/SearchFilters';
+import { Understood } from '@/components/Understood';
 import { createI18n } from '@/i18n';
 import { pageMeta } from '@/lib/pageMeta';
 import { positionHeader, visitorPosition } from '@/lib/position';
@@ -70,11 +71,7 @@ export default function Activities({ loaderData }: Route.ComponentProps) {
             <Link className="button-quiet" to={`?${otherView}`} preventScrollReset>{t(showsMap ? 'activities.hideMap' : 'activities.showMap')}</Link>
           )}
         </div>
-        {byAssistant && (
-          <p className="mb-8 border-s-4 border-sun bg-surf p-4">
-            {t('assistant.understood')} <Link className="text-sea underline underline-offset-4" to={`/${language}/activities`}>{t('activities.showAll')}</Link>
-          </p>
-        )}
+        {byAssistant && <Understood filters={filters} choices={choices} />}
         <NearMe near={near} active={!!position} />
         {showsMap && <ActivityMap key={`${query} ${position}`} query={query} position={position} />}
         {activities.items.length === 0 ? (

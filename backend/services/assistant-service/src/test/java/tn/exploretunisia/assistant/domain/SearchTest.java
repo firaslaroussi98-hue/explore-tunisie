@@ -39,7 +39,10 @@ class SearchTest {
     }
 
     @Test
-    void aTownAloneIsNotCulture() {
+    void aTownAloneIsNeitherCultureNorFood() {
+        assertThat(search("شنوة فما في الهوارية؟", new Sorted("search", "food", "الهوارية", 0, 0, "none")).orElseThrow().category()).isNull();
+        assertThat(search("ماذا نفعل في الهوارية غدا؟", new Sorted("search", "food", "الهوارية", 0, 0, "tomorrow")).orElseThrow().category()).as("tomorrow is not lunch").isNull();
+        assertThat(search("n7eb nekel 7aja bnina", new Sorted("search", "food", "none", 0, 0, "none")).orElseThrow().category()).isEqualTo("cultural");
         assertThat(search("What's on in El Haouaria?", new Sorted("search", "culture", "El Haouaria", 0, 0, "none")).orElseThrow().category()).isNull();
         assertThat(search("أريد زيارة متحف", new Sorted("search", "culture", "none", 0, 0, "none")).orElseThrow().category()).isEqualTo("cultural");
     }

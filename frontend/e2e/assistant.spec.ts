@@ -19,6 +19,8 @@ test('a message becomes a normal search that the visitor can correct', async ({ 
   await ask(page, 'Assistant', 'Votre message', 'une rando pour 7 personnes, 45 dinars');
   await expect(page).toHaveURL(/\/fr\/activities\?/);
   await expect(page.getByText('L’assistant a choisi ces filtres')).toBeVisible();
+  await expect(page.getByText('Jusqu’à 45,000')).not.toHaveCount(0);
+  await expect(page.getByRole('definition').filter({ hasText: '7' })).toBeVisible();
   await expect(page.locator('select[name=people]')).toHaveValue('7');
   await expect(page.locator('select[name=price]')).toHaveValue('45');
   await expect(page.locator('select[name=category]')).toHaveValue('hiking');

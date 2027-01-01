@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate } from 'react-router';
+import { Link, useMatch, useNavigate } from 'react-router';
 import { searchOf } from '@/lib/assistant';
 import { api, ApiError } from '@shared/api/client';
 import type { AssistantAnswer, AssistantReply } from '@shared/api/types';
@@ -19,6 +19,7 @@ export function Assistant() {
   const { t } = useTranslation();
   const language = useLanguage();
   const navigate = useNavigate();
+  const overBookingBar = useMatch('/:lang/activities/:id');
   const dialog = useRef<HTMLDialogElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
   const [exchanges, setExchanges] = useState<Exchange[]>([]);
@@ -52,11 +53,11 @@ export function Assistant() {
   const question = (text: string) => <p className="ms-8 rounded-md bg-surf p-3 break-words" dir="auto">{text}</p>;
   return (
     <>
-      <button type="button" className="button fixed end-4 bottom-20 z-20 shadow-lg lg:bottom-4 print:hidden" aria-haspopup="dialog"
+      <button type="button" className={`button fixed end-4 z-20 shadow-lg lg:bottom-4 print:hidden ${overBookingBar ? 'bottom-24' : 'bottom-4'}`} aria-haspopup="dialog"
               onClick={() => { dialog.current?.showModal(); field.current?.focus(); }}>{t('assistant.title')}</button>
       <dialog ref={dialog} aria-labelledby="assistant-title"
               className="on-light fixed inset-x-0 top-auto bottom-0 m-0 max-h-[90dvh] w-full max-w-none overflow-y-auto bg-white p-5 text-ink backdrop:bg-deep/50 sm:start-auto sm:end-4 sm:bottom-4 sm:w-[26rem] sm:rounded-md">
-        <div className="flex items-start justify-between gap-4">
+        <div className="flex items-center justify-between gap-4">
           <h2 id="assistant-title" className="text-xl">{t('assistant.title')}</h2>
           <button type="button" className="min-h-11 cursor-pointer underline underline-offset-4" onClick={close}>{t('assistant.close')}</button>
         </div>

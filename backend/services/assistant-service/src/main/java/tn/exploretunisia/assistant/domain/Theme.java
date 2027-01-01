@@ -14,6 +14,10 @@ public enum Theme {
             "monument", "mosq", "archeo", "archaeo", "romain", "roman", "amphi", "theat", "concert", "music", "musiq", "festival", "artis", "tradition",
             "mat7af", "mat7ef", "tha9af", "ثقاف", "متحف", "متاحف", "تاريخ", "اثار", "اثري", "عتيق", "تراث", "مسجد", "جامع", "حضار", "مسرح", "موسيق", "مهرجان");
 
+    private static final List<String> FOOD_WORDS = List.of("mang", "cuisin", "gastro", "degust", "gout", "restau", "repas", "dejeun", "diner", "plat", "couscous", "pain",
+            "huile", "eat", "food", "cook", "tast", "meal", "lunch", "dinner", "culinar", "olive", "wine", "bread", "nekel", "nekl", "neklou", "nak", "mekl", "makl", "akl",
+            "tayeb", "ntay", "bnin", "طبخ", "مطبخ", "اكل", "طعام", "ناكل", "ماكل", "تذوق", "غداء", "عشاء", "كسكس", "زيت", "بنين", "مطعم");
+
     private final String category;
     private final String word;
 
@@ -22,9 +26,10 @@ public enum Theme {
         this.word = word;
     }
 
-    /** For a town alone the model likes to add culture, which would hide everything else there. */
+    /** For a town alone the model likes to add culture or food, which would hide everything else there. */
     boolean fits(String message) {
-        return this != CULTURE || PlaceFinder.words(message).stream().anyMatch(word -> CULTURE_WORDS.stream().anyMatch(word::startsWith));
+        List<String> needed = this == CULTURE ? CULTURE_WORDS : this == FOOD ? FOOD_WORDS : List.of();
+        return needed.isEmpty() || PlaceFinder.words(message).stream().anyMatch(word -> needed.stream().anyMatch(word::startsWith));
     }
 
     public static Optional<Theme> of(String name) {
