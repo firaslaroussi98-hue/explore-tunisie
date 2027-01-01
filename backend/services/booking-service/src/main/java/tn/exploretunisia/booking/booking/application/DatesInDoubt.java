@@ -46,15 +46,22 @@ class DatesInDoubt implements SuspensionListener {
 
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
-    public void providerChanged(UUID provider, boolean inDoubt) {
+    public void providerChanged(UUID provider, boolean inDoubt, boolean withNights) {
         providers.hold(provider);
-        tell(bookings.findPaidAheadOfProvider(provider), inDoubt);
+        tell(bookings.findPaidAheadOfProvider(provider, true, withNights), inDoubt);
     }
 
-    /** For a payment that arrives after the suspension. */
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void licenceChanged(UUID provider, boolean inDoubt) {
+        providers.hold(provider);
+        tell(bookings.findPaidAheadOfProvider(provider, false, true), inDoubt);
+    }
+
+    /** For a payment that arrives after the suspension, or after the loss of the licence. */
     void confirmed(Booking booking) {
         if (SUSPENDED.equals(activities.statusOf(booking.getActivityId()).orElse(null))
-                || SUSPENDED.equals(activities.statusOfProvider(booking.getProviderId()).orElse(null))) {
+                || activities.isInDoubtForItsProvider(booking.getActivityId())) {
             tell(List.of(booking), true);
         }
     }

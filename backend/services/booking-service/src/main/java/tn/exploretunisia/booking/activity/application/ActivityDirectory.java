@@ -13,6 +13,7 @@ import java.util.UUID;
 public class ActivityDirectory {
 
     private static final String SUSPENDED = "SUSPENDED";
+    private static final String ACTIVE = "ACTIVE";
 
     private final ActivityCopies copies;
     private final ProcessedEvents processed;
@@ -30,9 +31,9 @@ public class ActivityDirectory {
             return;
         }
         String before = copies.statusOf(activity.activityId()).orElse(null);
-        // While the provider is suspended nothing changes for the travelers: they were told, and it is still in doubt.
+        // While the provider is suspended or lacks the licence nothing changes for the travelers: they were told, and it is still in doubt.
         if (copies.saveUnlessOlder(activity, version) && changesDoubt(before, activity.status(), "PUBLISHED")
-                && !SUSPENDED.equals(copies.statusOfProvider(activity.providerId()).orElse(null))) {
+                && !copies.isInDoubtForItsProvider(activity.activityId())) {
             listener.activityChanged(activity.activityId(), activity.providerId(), SUSPENDED.equals(activity.status()));
         }
     }
@@ -42,9 +43,15 @@ public class ActivityDirectory {
         if (!processed.isNew(eventId)) {
             return;
         }
-        String before = copies.statusOfProvider(providerId).orElse(null);
-        if (copies.saveProviderUnlessOlder(providerId, status, staysAllowed, version) && changesDoubt(before, status, "ACTIVE")) {
-            listener.providerChanged(providerId, SUSPENDED.equals(status));
+        ActivityCopies.ProviderState before = copies.stateOfProvider(providerId).orElse(new ActivityCopies.ProviderState(null, staysAllowed));
+        if (!copies.saveProviderUnlessOlder(providerId, status, staysAllowed, version)) {
+            return;
+        }
+        if (changesDoubt(before.status(), status, ACTIVE)) {
+            boolean inDoubt = SUSPENDED.equals(status);
+            listener.providerChanged(providerId, inDoubt, inDoubt ? before.staysAllowed() : staysAllowed);
+        } else if (before.staysAllowed() != staysAllowed && ACTIVE.equals(status)) {
+            listener.licenceChanged(providerId, !staysAllowed);
         }
     }
 

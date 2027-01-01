@@ -54,8 +54,20 @@ public class ActivityCopies {
         return jdbc.sql("SELECT status FROM activity_copy WHERE activity_id = ?").param(activityId).query(String.class).optional();
     }
 
-    public Optional<String> statusOfProvider(UUID providerId) {
-        return jdbc.sql("SELECT status FROM provider_copy WHERE provider_id = ?").param(providerId).query(String.class).optional();
+    public Optional<ProviderState> stateOfProvider(UUID providerId) {
+        return jdbc.sql("SELECT status, stays_allowed FROM provider_copy WHERE provider_id = ?").param(providerId)
+                .query(ProviderState.class).optional();
+    }
+
+    public record ProviderState(String status, boolean staysAllowed) {
+    }
+
+    /** Its provider is suspended, or lacks the licence that this trip with nights needs. */
+    public boolean isInDoubtForItsProvider(UUID activityId) {
+        return jdbc.sql("""
+                        SELECT EXISTS (SELECT 1 FROM activity_copy a LEFT JOIN provider_copy p ON p.provider_id = a.provider_id
+                                        WHERE a.activity_id = ? AND (p.status = 'SUSPENDED' OR a.nights > 0 AND NOT coalesce(p.stays_allowed, false)))""")
+                .param(activityId).query(Boolean.class).single();
     }
 
     /** @return false when a newer version is already here */
